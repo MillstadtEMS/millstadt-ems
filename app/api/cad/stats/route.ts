@@ -10,6 +10,7 @@ import { NextResponse } from "next/server";
 import { sql } from "@/lib/neon";
 import { ensureCadStructuredSchema } from "@/lib/cad/structured";
 import { monthlyPeaks } from "@/lib/cad/stats";
+import { publicNatureText } from "@/lib/cad/public-feed";
 
 export const runtime = "nodejs";
 export const revalidate = 0;
@@ -84,12 +85,13 @@ export async function GET() {
       trauma:  caRows.filter((r) => r.classification === "trauma").length,
     },
     months,
-    // Individual calls (already public on the ticker) so the stats page
-    // can list a category's calls on hover/tap.
+    // Individual calls so the stats page can list a category's calls on
+    // hover/tap. Same public boundary as the ticker feed: the stored text
+    // can contain staff notes, which publicNatureText() removes.
     calls: rows.map((r) => ({
       date: r.dispatch_date,
       time: r.dispatch_time,
-      nature: r.dispatch_nature,
+      nature: publicNatureText(r.dispatch_nature, r.category),
       category: r.category ?? "",
       classification: classOf(r),
       fireType: isFire(r.category) ? fireType(r.category) : null,

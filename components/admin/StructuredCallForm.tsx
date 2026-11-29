@@ -14,8 +14,8 @@
  *   - HEMS Requested      → force-pick handoff vs disregarded
  *   - Category dropdown populated from /api/admin/calls/categories
  *   - "+ New category" inline action POSTs a new name and re-selects
- *   - Notes — free text, surfaces in (parentheses) on the public ticker
- *   - Live preview of the generated dispatch_nature line
+ *   - Notes — free text for staff reports; never sent to the public
+ *   - Live preview of the line as the public will see it (notes removed)
  *
  * The form intentionally re-uses the existing date/time/eventNumber/
  * active controls in the caller (page.tsx) so this component stays
@@ -29,6 +29,7 @@ import {
   UNIT_DISPOSITIONS,
 } from "@/lib/cad/agencies";
 import { DISPOSITION_DISCLAIMER } from "@/lib/cad/disclaimers";
+import { publicNatureText } from "@/lib/cad/public-feed";
 
 export const MILLSTADT_UNITS = ["M3925", "M3926", "M3935"] as const;
 export type MillstadtUnit = (typeof MILLSTADT_UNITS)[number];
@@ -285,7 +286,9 @@ export default function StructuredCallForm({
       .map((x) => x.c);
   }, [newCat, categories]);
 
-  const preview = previewDispatchNature(value);
+  // The stored line still carries the staff note; the preview shows the line
+  // as the public receives it, with the note removed.
+  const preview = publicNatureText(previewDispatchNature(value), value.category);
 
   function patch(next: Partial<StructuredValue>) {
     onChange({ ...value, ...next });
@@ -387,7 +390,7 @@ export default function StructuredCallForm({
       <div style={{ background: "linear-gradient(90deg, rgba(45,212,191,0.12), transparent 80%)", border: "1px solid rgba(45,212,191,0.30)", borderRadius: 12, padding: "11px 14px" }}>
         <div style={{ color: "#5eead4", fontSize: 12.5, fontWeight: 800, letterSpacing: "0.01em" }}>✓ Safe to edit — nothing goes public until you press Save</div>
         <div style={{ color: "#94a3b8", fontSize: 11.5, marginTop: 3, lineHeight: 1.5 }}>
-          Only the one-line <strong style={{ color: "#cbd5e1" }}>Live preview</strong> at the bottom shows on the scrolling ticker. Everything else fills the tap-to-view detail box — so add as much as you like.
+          Only the one-line <strong style={{ color: "#cbd5e1" }}>Live preview</strong> at the bottom shows on the scrolling ticker. Everything else fills the tap-to-view detail box, except Notes, which stay with staff and are never public.
         </div>
       </div>
 
@@ -832,12 +835,12 @@ export default function StructuredCallForm({
           standby location via the field under the category dropdown. */}
       {value.category.toLowerCase() !== STANDBY_CATEGORY.toLowerCase()
         && value.category.toLowerCase() !== ASSIST_CATEGORY.toLowerCase() && (
-        <Section title="Notes (optional)" hint="Anything in here surfaces in (parentheses) on the public ticker — not counted in stats.">
+        <Section title="Notes (optional, staff only)" hint="Never shown to the public: not on the ticker, the website, or the statistics page. Staff reports only. Do not enter names or addresses.">
           <textarea
             rows={2}
             value={value.notes}
             onChange={(e) => patch({ notes: e.target.value })}
-            placeholder="e.g. Arch Requested, School Bus Involved, Coughing up blood"
+            placeholder="Internal note for staff reports"
             style={{ ...fieldInput, resize: "vertical", fontFamily: "inherit" }}
           />
         </Section>
