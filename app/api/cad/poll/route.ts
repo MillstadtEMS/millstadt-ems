@@ -1,15 +1,15 @@
 /**
  * POST /api/cad/poll
  *
- * Triggered by Vercel Cron every 5 minutes (see vercel.json).
- * Also callable manually with the correct secret for testing.
+ * Triggered by the external cron-job.org schedule (not vercel.json), and by the
+ * admin "poll now" button through /api/admin/cad-poll.
  *
- * Security: requires Authorization: Bearer <CAD_POLL_SECRET> header,
- * OR the request must come from Vercel Cron (which sends the CRON_SECRET header
- * automatically in production).
+ * Security: every request must carry CAD_POLL_SECRET. See lib/cad/poll-auth.ts
+ * for the accepted transports.
  */
 
 import { NextRequest, NextResponse } from "next/server";
+import { isAuthorizedCadPoll } from "@/lib/cad/poll-auth";
 import { fetchUnreadDispatchEmails, markAsRead } from "@/lib/cad/gmail";
 import { parseDispatchEmail, isCloseoutEmail, isStatusUpdateEmail, parseCloseoutEmail } from "@/lib/cad/parser";
 import { isDuplicate, saveCall, saveFailedParse, markCallComplete, isEventNumberDuplicate } from "@/lib/cad/db";
@@ -164,18 +164,15 @@ async function handlePoll(req: NextRequest): Promise<NextResponse> {
 }
 
 function isAuthorized(req: NextRequest): boolean {
-  const secret = process.env.CAD_POLL_SECRET;
-  if (!secret) return false; // refuse if secret not set
-
-  // Vercel Cron sends this header automatically
-  const cronSecret = req.headers.get("x-vercel-cron-signature");
-  if (cronSecret) return true; // Vercel cron is always trusted
-
-  // Manual trigger with bearer token
-  const auth = req.headers.get("authorization") ?? "";
-  if (auth === `Bearer ${secret}`) return true;
-
-  // Query parameter auth (for cron-job.org which supports URL params)
-  const qsSecret = req.nextUrl.searchParams.get("secret");
-  return qsSecret === secret;
+  // Every caller must present CAD_POLL_SECRET: as a bearer token (admin "poll now"),
+  // as ?secret= (cron-job.org), or as the value of the legacy cron header.
+  // A header that is merely present no longer authorizes anything.
+  return isAuthorizedCadPoll(
+    {
+      authorization: req.headers.get("authorization"),
+      legacyCronHeader: req.headers.get("x-vercel-cron-signature"),
+      querySecret: req.nextUrl.searchParams.get("secret"),
+    },
+    process.env.CAD_POLL_SECRET,
+  );
 }

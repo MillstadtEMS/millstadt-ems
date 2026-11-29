@@ -6,6 +6,11 @@
  *
  * Twilio sends: Body, From, To, etc. as application/x-www-form-urlencoded
  * Webhook URL must be set in your Twilio phone number settings.
+ *
+ * Security: the ticker is only updated when the request carries a valid
+ * X-Twilio-Signature (TWILIO_AUTH_TOKEN) and comes from ADMIN_PHONE_NUMBER.
+ * If the webhook URL in Twilio differs from the public site address, set
+ * TWILIO_SMS_REPLY_WEBHOOK_URL to the exact URL configured in Twilio.
  */
 import { NextRequest, NextResponse } from "next/server";
 import Twilio from "twilio";
@@ -18,6 +23,7 @@ import {
   decideAccessRequestFromSms,
 } from "@/lib/financials-hub/dev-store";
 import { notifyRequesterAccessDecision } from "@/lib/financials-hub/notifications";
+import { twilioWebhookUrlCandidates, verifyTwilioWebhook } from "@/lib/security/twilio-webhook";
 
 export const runtime = "nodejs";
 
@@ -47,6 +53,31 @@ export async function POST(req: NextRequest) {
       }
       return twimlResponse(handled.message);
     }
+  }
+
+  // Only a genuine Twilio delivery of a text from the admin phone may touch the
+  // ticker. Everything else stops here, before any call data is read or changed.
+  const verification = verifyTwilioWebhook({
+    authToken: process.env.TWILIO_AUTH_TOKEN,
+    signature: req.headers.get("x-twilio-signature"),
+    candidateUrls: twilioWebhookUrlCandidates({
+      explicitUrl: process.env.TWILIO_SMS_REPLY_WEBHOOK_URL,
+      requestUrl: req.url,
+      forwardedHost: req.headers.get("x-forwarded-host") ?? req.headers.get("host"),
+      forwardedProto: req.headers.get("x-forwarded-proto"),
+    }),
+    params: formParams(form),
+    from: String(form.get("From") ?? ""),
+    allowedNumbers: [process.env.ADMIN_PHONE_NUMBER],
+  });
+  if (!verification.ok) {
+    console.warn(`[sms/reply] Ignored an inbound request (${verification.reason}).`);
+    // A stranger texting the number gets no reply. A verification failure answers
+    // through Twilio so a misconfigured webhook is noticed instead of failing silently.
+    if (verification.reason === "sender-not-allowed") {
+      return new NextResponse("<?xml version=\"1.0\"?><Response/>", { headers: { "Content-Type": "text/xml" } });
+    }
+    return twimlResponse("Not applied: this reply could not be verified. Use Ticker Control in the Lounge to update the call.");
   }
 
   const pending = await getLatestUnrepliedSms();
