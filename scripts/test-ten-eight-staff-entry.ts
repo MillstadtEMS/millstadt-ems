@@ -17,6 +17,7 @@ test("Both entry paths have a usable private sign-in form and separate setup",as
     assert.ok(get.headers.get("content-security-policy")?.includes("form-action 'self' "+host+";"));assert.equal(get.status,200);assert.match(html,/<h1>Sign in<\/h1>/);
     assert.ok(html.includes('action="'+path+'"'));assert.ok(html.includes('Email me a code'));
     assert.ok(html.includes('https://ten-eight-crew.vercel.app/join'));
+    assert.ok(html.includes(host+"/"+(dispatch?"#settings/mock-dispatch":"#command")));
     assert.equal(get.headers.get("referrer-policy"),"no-referrer");
     assert.match(get.headers.get("x-robots-tag")??"",/noindex/);
     assert.match(get.headers.get("cache-control")??"",/no-store/);
@@ -30,7 +31,7 @@ test("Website passes email alone to the private host and redirects with only the
       assert.equal(options?.redirect,"error");assert.equal(options?.credentials,"omit");
       if(++calls===1){assert.equal(String(url),"https://ten-eight-crew.vercel.app/field.json");assert.equal(options?.headers,undefined);return Response.json({origin:host});}
       assert.equal(String(url),host+"/api/v1/staff-sign-in/start");assert.deepEqual(JSON.parse(String(options?.body)),{email:sample});
-      assert.deepEqual(options?.headers,{"Content-Type":"application/json"});return Response.json({challengeId:code,deliveryMode:"email"},{status:202});
+      assert.deepEqual(options?.headers,{"Content-Type":"application/json",Origin:host});return Response.json({challengeId:code,deliveryMode:"email"},{status:202});
     };
     const nativeForm = dispatch ? request(undefined,{headers:{Origin:"null","Sec-Fetch-Site":"same-origin","Content-Type":"application/x-www-form-urlencoded"}}) : request();
     const result=await staffEntry(nativeForm,dispatch,allowed,fetcher);
