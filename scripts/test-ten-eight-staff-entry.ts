@@ -12,15 +12,15 @@ function request(path="/ten-eight", options: RequestInit={}) {
 test("Both entry paths have a usable private sign-in form and separate setup",async()=>{
   for (const dispatch of [false,true]) {
     const path=dispatch?"/ten-eight/dispatch":"/ten-eight";
-    const get=await staffEntry(new Request(agency+path),dispatch,allowed);
+    const get=await staffEntry(new Request(agency+path),dispatch,allowed,async()=>Response.json({origin:host}));
     const html=await get.text();
-    assert.equal(get.status,200);assert.match(html,/<h1>Sign in<\/h1>/);
+    assert.ok(get.headers.get("content-security-policy")?.includes("form-action 'self' "+host+";"));assert.equal(get.status,200);assert.match(html,/<h1>Sign in<\/h1>/);
     assert.ok(html.includes('action="'+path+'"'));assert.ok(html.includes('Email me a code'));
     assert.ok(html.includes('https://ten-eight-crew.vercel.app/join'));
     assert.equal(get.headers.get("referrer-policy"),"no-referrer");
     assert.match(get.headers.get("x-robots-tag")??"",/noindex/);
     assert.match(get.headers.get("cache-control")??"",/no-store/);
-    assert.equal(await (await staffEntry(new Request(agency+path,{method:"HEAD"}),dispatch,allowed)).text(),"");
+    assert.equal(await (await staffEntry(new Request(agency+path,{method:"HEAD"}),dispatch,allowed,async()=>Response.json({origin:host}))).text(),"");
   }
 });
 test("Website passes email alone to the private host and redirects with only the opaque handle",async()=>{
@@ -32,12 +32,14 @@ test("Website passes email alone to the private host and redirects with only the
       assert.equal(String(url),host+"/api/v1/staff-sign-in/start");assert.deepEqual(JSON.parse(String(options?.body)),{email:sample});
       assert.deepEqual(options?.headers,{"Content-Type":"application/json"});return Response.json({challengeId:code},{status:202});
     };
-    const result=await staffEntry(request(),dispatch,allowed,fetcher);
+    const nativeForm = dispatch ? request(undefined,{headers:{Origin:"null","Sec-Fetch-Site":"same-origin","Content-Type":"application/x-www-form-urlencoded"}}) : request();
+    const result=await staffEntry(nativeForm,dispatch,allowed,fetcher);
     assert.equal(result.status,303);assert.equal(result.headers.get("location"),host+"/#staff-verify/"+code+"/"+(dispatch?"dispatch":"home"));
   }
 });
 test("Foreign origin, rate limit, extra parameters, unsafe directory and ambiguous provider outcomes fail closed",async()=>{
   const unexpected:typeof fetch=async()=>{throw Error("unexpected fetch");};
+  assert.equal((await staffEntry(request(undefined,{headers:{Origin:"null","sec-fetch-site":"cross-site"}}),false,allowed,unexpected)).status,403);
   assert.equal((await staffEntry(request(undefined,{headers:{Origin:"https://outside.invalid"}}),false,allowed,unexpected)).status,403);
   assert.equal((await staffEntry(request(),false,async()=>({allowed:false,retryAfterSeconds:50}),unexpected)).status,429);
   assert.equal((await staffEntry(request(undefined,{body:new URLSearchParams({email:sample,redirect:"https://outside.invalid"})}),false,allowed,unexpected)).status,400);

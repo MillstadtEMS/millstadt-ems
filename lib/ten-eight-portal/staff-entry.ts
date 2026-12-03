@@ -6,19 +6,19 @@ const fieldOrigin = /^https:\/\/[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.trycloudfl
 const neutralError = "We couldn’t request a code. Try again in a moment.";
 type Allowance = () => Promise<{ allowed: boolean; retryAfterSeconds: number }>;
 
-function secure(response: Response) {
+function secure(response: Response, destination = "") {
   protectResponse(response);
   response.headers.set("Referrer-Policy", "no-referrer");
-  response.headers.set("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'; img-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'");
+  response.headers.set("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'; img-src 'self'; form-action 'self'" + (destination ? " " + destination : "") + "; frame-ancestors 'none'; base-uri 'none'");
   return response;
 }
 
-function page(request: Request, path: string, status = 200, message = "") {
+function page(request: Request, path: string, status = 200, message = "", destination = "") {
   const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Sign in · Ten-Eight by Kelari</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#0b1114;color:#f5f8f8;color-scheme:dark;font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}main{width:min(100% - 40px,405px);margin:clamp(42px,14vh,132px) auto 48px}.wordmark{display:block;width:min(100%,300px);height:auto;margin:0 0 40px}h1{font-size:clamp(32px,6vw,42px);letter-spacing:-.04em;line-height:1.1;margin:0 0 28px}label{display:block;font-weight:600;margin-bottom:7px}input,button{font:inherit;width:100%;border-radius:8px;min-height:50px}input{background:#182226;color:#fff;border:1px solid #687a7d;padding:12px}button{background:#81e3d2;color:#102320;border:0;font-weight:700;margin-top:16px;cursor:pointer}button:hover{background:#9aeddc}a{color:#92e7d8;text-underline-offset:4px}footer{border-top:1px solid #344145;margin-top:28px;padding-top:20px}[role=alert]{color:#ffd0c4;margin:12px 0 0}:focus-visible{outline:3px solid #98bffa;outline-offset:3px}
-</style></head><body><main><img class="wordmark" src="/images/ten-eight-by-kelari-night.png" alt="Ten-Eight by Kelari" width="750" height="120"><h1>Sign in</h1><form method="post" action="${path}"><label for="email">Work email</label><input id="email" name="email" type="email" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="254" required>${message ? `<p role="alert">${message}</p>` : ""}<button type="submit">Email me a code</button></form><footer><a href="${setupUrl}">Set up an account</a></footer></main></body></html>`;
-  return secure(new Response(request.method === "HEAD" ? null : html, { status, headers: { "Content-Type": "text/html; charset=utf-8" } }));
+</style></head><body><main><img class="wordmark" src="/images/ten-eight-by-kelari-night.png" alt="Ten-Eight by Kelari" width="750" height="120"><h1>Sign in</h1>${message ? `<p role="alert">${message}</p><p><a href="${path}">Back to sign in</a></p>` : `<form method="post" action="${path}"><label for="email">Work email</label><input id="email" name="email" type="email" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="254" required><button type="submit">Email me a code</button></form>`}<footer><a href="${setupUrl}">Set up an account</a></footer></main></body></html>`;
+  return secure(new Response(request.method === "HEAD" ? null : html, { status, headers: { "Content-Type": "text/html; charset=utf-8" } }), destination);
 }
 
 async function boundedText(message: Request | Response, maximum: number) {
@@ -41,11 +41,27 @@ async function boundedText(message: Request | Response, maximum: number) {
   } finally { reader.releaseLock(); }
 }
 
+async function currentField(fetcher: typeof fetch) {
+  const response = await fetcher(directoryUrl,{redirect:"error",cache:"no-store",credentials:"omit",referrerPolicy:"no-referrer",signal:AbortSignal.timeout(3500)});
+  if (response.status !== 200) throw new Error("Directory unavailable");
+  const {origin} = JSON.parse(await boundedText(response,2048));
+  if (typeof origin !== "string" || !fieldOrigin.test(origin) || new URL(origin).origin !== origin) throw new Error("Invalid origin");
+  return origin as string;
+}
+
 export async function staffEntry(request: Request, dispatch: boolean, allowance: Allowance, fetcher: typeof fetch = fetch) {
   const path = dispatch ? "/ten-eight/dispatch" : "/ten-eight";
-  if (request.method === "GET" || request.method === "HEAD") return page(request, path);
+  if (request.method === "GET" || request.method === "HEAD") {
+    // Chrome applies the initial document's form-action policy to the final 303 destination.
+    let destination = "";
+    try {destination = await currentField(fetcher);} catch { /* POST will check again. */ }
+    return page(request,path,200,"",destination);
+  }
   if (request.method !== "POST") return secure(new Response(null, {status:405,headers:{Allow:"GET, HEAD, POST"}}));
-  if (!sameOriginMutation(request) || !request.headers.get("origin")) return page(request, path, 403, "Open this page again to sign in.");
+  // A no-referrer form in Chrome and Safari can send an opaque Origin even to its own website.
+  const originHeader = request.headers.get("origin");
+  const opaqueSameOrigin = originHeader === "null" && request.headers.get("sec-fetch-site") === "same-origin";
+  if (!opaqueSameOrigin && (!originHeader || !sameOriginMutation(request))) return page(request, path, 403, "Open this page again to sign in.");
   try {
     const rate = await allowance();
     if (!rate.allowed) {
@@ -66,10 +82,7 @@ export async function staffEntry(request: Request, dispatch: boolean, allowance:
   } catch { return page(request, path, 400, "Enter your Millstadt EMS work email."); }
   try {
     const options: RequestInit = {redirect:"error",cache:"no-store",credentials:"omit",referrerPolicy:"no-referrer"};
-    const location = await fetcher(directoryUrl, {...options,signal:AbortSignal.timeout(3500)});
-    if (location.status !== 200) throw new Error("Directory unavailable");
-    const {origin} = JSON.parse(await boundedText(location, 2048));
-    if (typeof origin !== "string" || !fieldOrigin.test(origin) || new URL(origin).origin !== origin) throw new Error("Invalid origin");
+    const origin = await currentField(fetcher);
     const upstream = await fetcher(origin+"/api/v1/staff-sign-in/start", {
       ...options,method:"POST",signal:AbortSignal.timeout(5000),headers:{"Content-Type":"application/json"},
       body:JSON.stringify({email}),
