@@ -88,7 +88,8 @@ export async function staffEntry(request: Request, dispatch: boolean, allowance:
       body:JSON.stringify({email}),
     });
     if (upstream.status !== 202) throw new Error("Unavailable");
-    const {challengeId} = JSON.parse(await boundedText(upstream, 2048));
+    const {challengeId,deliveryMode} = JSON.parse(await boundedText(upstream, 2048));
+    if (deliveryMode !== "email") return page(request,path,503,"Verification email is temporarily unavailable. Try again in a few minutes.");
     if (typeof challengeId !== "string" || challengeId.length !== 43 || !/^[A-Za-z0-9_-]+$/.test(challengeId)) throw new Error("Invalid response");
     return secure(new Response(null,{status:303,headers:{Location:origin+"/#staff-verify/"+challengeId+"/"+(dispatch?"dispatch":"home")}}));
   } catch {return page(request,path,503,neutralError);}

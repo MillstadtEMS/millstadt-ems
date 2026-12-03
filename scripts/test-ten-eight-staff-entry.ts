@@ -30,7 +30,7 @@ test("Website passes email alone to the private host and redirects with only the
       assert.equal(options?.redirect,"error");assert.equal(options?.credentials,"omit");
       if(++calls===1){assert.equal(String(url),"https://ten-eight-crew.vercel.app/field.json");assert.equal(options?.headers,undefined);return Response.json({origin:host});}
       assert.equal(String(url),host+"/api/v1/staff-sign-in/start");assert.deepEqual(JSON.parse(String(options?.body)),{email:sample});
-      assert.deepEqual(options?.headers,{"Content-Type":"application/json"});return Response.json({challengeId:code},{status:202});
+      assert.deepEqual(options?.headers,{"Content-Type":"application/json"});return Response.json({challengeId:code,deliveryMode:"email"},{status:202});
     };
     const nativeForm = dispatch ? request(undefined,{headers:{Origin:"null","Sec-Fetch-Site":"same-origin","Content-Type":"application/x-www-form-urlencoded"}}) : request();
     const result=await staffEntry(nativeForm,dispatch,allowed,fetcher);
@@ -47,7 +47,7 @@ test("Foreign origin, rate limit, extra parameters, unsafe directory and ambiguo
     let calls=0;
     assert.equal((await staffEntry(request(),false,allowed,async()=>{calls++;return Response.json({origin:bad});})).status,503);assert.equal(calls,1);
   }
-  for(const answer of [Response.json({challengeId:code}),Response.json({challengeId:"invalid"},{status:202}),new Response(null,{status:302,headers:{Location:"https://other.invalid"}})]) {
+  for(const answer of [Response.json({challengeId:code}),Response.json({challengeId:"invalid",deliveryMode:"email"},{status:202}),Response.json({challengeId:code,deliveryMode:"unavailable"},{status:202}),new Response(null,{status:302,headers:{Location:"https://other.invalid"}})]) {
     let i=0;const result=await staffEntry(request(),false,allowed,async()=>i++?answer:Response.json({origin:host}));assert.equal(result.status,503);
     assert.equal(result.headers.get("location"),null);
   }
