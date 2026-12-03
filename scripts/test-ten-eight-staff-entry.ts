@@ -1,4 +1,6 @@
 import test from "node:test";
+import {NextRequest} from "next/server";
+import {GET, HEAD, POST} from "../app/ten-eight/[[...portal]]/route";
 import assert from "node:assert/strict";
 import {staffEntry} from "../lib/ten-eight-portal/staff-entry";
 const agency = "https://www.millstadtems.org", host = "https://isolated-mail-test.trycloudflare.com";
@@ -52,4 +54,34 @@ test("Foreign origin, rate limit, extra parameters, unsafe directory and ambiguo
     let i=0;const result=await staffEntry(request(),false,allowed,async()=>i++?answer:Response.json({origin:host}));assert.equal(result.status,503);
     assert.equal(result.headers.get("location"),null);
   }
+});
+
+
+test("Old bookmarks redirect only ordinary navigation and preserve open sign-in forms",async()=>{
+  for(const dispatch of [false,true]){
+    const context={params:Promise.resolve({portal:dispatch?["dispatch"]:[]})};
+    const old=agency+"/ten-eight"+(dispatch?"/dispatch":"");
+    const destination="https://flux911.com/teneight"+(dispatch?"/dispatch":"");
+    for(const method of ["GET","HEAD"]){
+      const result=await (method==="GET"?GET:HEAD)(new NextRequest(old+"?unused=discard",{method}),context);
+      assert.equal(result.status,302);
+      assert.equal(result.headers.get("location"),destination);
+      assert.equal(result.headers.get("referrer-policy"),"no-referrer");
+      assert.match(result.headers.get("x-robots-tag")??"",/noindex/);
+      assert.match(result.headers.get("cache-control")??"",/no-store/);
+      assert.equal(await result.text(),"");
+    }
+    const mocked = test.mock.method(globalThis,"fetch",async (url: string | URL | Request) =>
+      String(url)===host+"/api/v1/staff-sign-in/start"
+        ? Response.json({challengeId:code,deliveryMode:"email"},{status:202})
+        : Response.json({origin:host}));
+    try{
+      const submitted=await POST(new NextRequest(request(old.slice(agency.length))),context);
+      assert.equal(submitted.status,303);
+      assert.equal(submitted.headers.get("location"),host+"/#staff-verify/"+code+"/"+(dispatch?"dispatch":"home"));
+      assert.equal(mocked.mock.callCount(),2);
+    }finally{mocked.mock.restore();}
+  }
+  const unrelated=await GET(new NextRequest(agency+"/ten-eight/staff"),{params:Promise.resolve({portal:["staff"]})});
+  assert.equal(unrelated.headers.get("location"),null);
 });
