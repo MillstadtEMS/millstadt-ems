@@ -1,0 +1,13 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "routes": [
+    {"src":"/","dest":"/index.html","headers":{"x-robots-tag":"noindex, nofollow"}},
+    {"src":"/teneight/?","dest":"/api/staff"},
+    {"src":"/teneight/dispatch/?","dest":"/api/dispatch"},
+    {"src":"/teneight/join/?","status":302,"headers":{"location":"https://ten-eight-crew.vercel.app/join","referrer-policy":"no-referrer","cache-control":"no-store","x-robots-tag":"noindex"}},
+    {"src":"/images/ten-eight-by-kelari-night\\.png","dest":"/images/ten-eight-by-kelari-night.png","headers":{"x-robots-tag":"noindex"}},
+    {"src":"/robots\\.txt","dest":"/robots.txt"},
+    {"src":"/.*","status":404,"headers":{"x-robots-tag":"noindex","cache-control":"no-store"}}
+  ]
+}

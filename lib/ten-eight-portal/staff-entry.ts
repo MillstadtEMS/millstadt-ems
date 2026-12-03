@@ -14,10 +14,11 @@ function secure(response: Response, destination = "") {
 }
 
 function page(request: Request, path: string, status = 200, message = "", destination = "") {
+  const setup = path === "/teneight" || path === "/teneight/dispatch" ? "/teneight/join" : setupUrl;
   const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Sign in · Ten-Eight by Kelari</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#0b1114;color:#f5f8f8;color-scheme:dark;font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}main{width:min(100% - 40px,405px);margin:clamp(42px,14vh,132px) auto 48px}.wordmark{display:block;width:min(100%,300px);height:auto;margin:0 0 40px}h1{font-size:clamp(32px,6vw,42px);letter-spacing:-.04em;line-height:1.1;margin:0 0 28px}label{display:block;font-weight:600;margin-bottom:7px}input,button{font:inherit;width:100%;border-radius:8px;min-height:50px}input{background:#182226;color:#fff;border:1px solid #687a7d;padding:12px}button{background:#165dae;color:#fff;border:0;font-weight:700;margin-top:16px;cursor:pointer}button:hover{background:#206dbf}a{color:#9fc8ff;text-underline-offset:4px}footer{display:flex;gap:16px 24px;flex-wrap:wrap;border-top:1px solid #344145;margin-top:28px;padding-top:20px}[role=alert]{color:#ffd0c4;margin:12px 0 0}:focus-visible{outline:3px solid #98bffa;outline-offset:3px}
-</style></head><body><main><img class="wordmark" src="/images/ten-eight-by-kelari-night.png" alt="Ten-Eight by Kelari" width="750" height="120"><h1>Sign in</h1>${message ? `<p role="alert">${message}</p><p><a href="${path}">Back to sign in</a></p>` : `<form method="post" action="${path}"><label for="email">Work email</label><input id="email" name="email" type="email" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="254" required><button type="submit">Email me a code</button></form>`}<footer><a href="${setupUrl}">Set up an account</a>${destination ? `<a href="${destination}/${path.endsWith("/dispatch") ? "#settings/mock-dispatch" : "#command"}">Open existing session</a>` : ""}</footer></main></body></html>`;
+</style></head><body><main><img class="wordmark" src="/images/ten-eight-by-kelari-night.png" alt="Ten-Eight by Kelari" width="750" height="120"><h1>Sign in</h1>${message ? `<p role="alert">${message}</p><p><a href="${path}">Back to sign in</a></p>` : `<form method="post" action="${path}"><label for="email">Work email</label><input id="email" name="email" type="email" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="254" required><button type="submit">Email me a code</button></form>`}<footer><a href="${setup}">Set up an account</a>${destination ? `<a href="${destination}/${path.endsWith("/dispatch") ? "#settings/mock-dispatch" : "#command"}">Open existing session</a>` : ""}</footer></main></body></html>`;
   return secure(new Response(request.method === "HEAD" ? null : html, { status, headers: { "Content-Type": "text/html; charset=utf-8" } }), destination);
 }
 
@@ -49,8 +50,8 @@ async function currentField(fetcher: typeof fetch) {
   return origin as string;
 }
 
-export async function staffEntry(request: Request, dispatch: boolean, allowance: Allowance, fetcher: typeof fetch = fetch) {
-  const path = dispatch ? "/ten-eight/dispatch" : "/ten-eight";
+export async function staffEntry(request: Request, dispatch: boolean, allowance: Allowance, fetcher: typeof fetch = fetch, mount: "/ten-eight" | "/teneight" = "/ten-eight") {
+  const path = dispatch ? mount + "/dispatch" : mount;
   if (request.method === "GET" || request.method === "HEAD") {
     // Chrome applies the initial document's form-action policy to the final 303 destination.
     let destination = "";
