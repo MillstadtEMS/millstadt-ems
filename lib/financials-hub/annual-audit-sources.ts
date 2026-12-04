@@ -8,6 +8,7 @@ export type AnnualAuditSource = {
 // Complete reports only. Fiscal years 1984-1985 and 2016-2017 are withheld
 // because their supplied scans omit audit pages. Blank scan reverses are retained.
 export const ANNUAL_AUDIT_SOURCES: readonly AnnualAuditSource[] = [
+  { ending: 2026, pageCount: 23, reportDate: "November 18, 2026", auditor: "Scheffel Boyle" },
   { ending: 2025, pageCount: 22, reportDate: "August 24, 2026", auditor: "Scheffel Boyle" },
   { ending: 2024, pageCount: 21, reportDate: "April 4, 2026", auditor: "Scheffel Boyle" },
   { ending: 2023, pageCount: 20, reportDate: "March 31, 2026", auditor: "Scheffel Boyle" },

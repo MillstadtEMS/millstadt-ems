@@ -21,12 +21,13 @@ const verifiedSources = {
   "annual-audit-fy-2022-2023": { pages: 20, reportDate: "March 31, 2026", auditor: "Scheffel Boyle", sha256: "6cc5a9be8033bf6b0978a389934a99e1c6e2071f5b05c6c2d05abdabacd2cba3" },
   "annual-audit-fy-2023-2024": { pages: 21, reportDate: "April 4, 2026", auditor: "Scheffel Boyle", sha256: "74914f3fcecdf23d15342d0082ecbbb4943efe78d454d9c9c4081de085b161ed" },
   "annual-audit-fy-2024-2025": { pages: 22, reportDate: "August 24, 2026", auditor: "Scheffel Boyle", sha256: "984dc60ccd3be917a1657bf5b3d0ec9639a035a545cf8a5144d3b278c1778f7a" },
+  "annual-audit-fy-2025-2026": { pages: 23, reportDate: "November 18, 2026", auditor: "Scheffel Boyle", sha256: "f2f810c7da73fe40663fe732da36ec355e8648ac5647ade70dc78050bdc1d373" },
 };
 
 test("complete annual audits have canonical public PDF actions and correct fiscal years", () => {
-  assert.equal(completed.length, 34);
+  assert.equal(completed.length, 35);
   assert.deepEqual(completed.map(document => document.filingYear).sort((a, b) => a - b),
-    [1982, 1984, 1986, 1987, 1988, 1989, 1990, 1991, 1992, 1993, 1994, 1995, 1996, 1997, 1998, 1999, 2000, 2001, 2002, 2006, 2007, 2008, 2009, 2011, 2012, 2013, 2014, 2015, 2016, 2018, 2019, 2023, 2024, 2025]);
+    [1982, 1984, 1986, 1987, 1988, 1989, 1990, 1991, 1992, 1993, 1994, 1995, 1996, 1997, 1998, 1999, 2000, 2001, 2002, 2006, 2007, 2008, 2009, 2011, 2012, 2013, 2014, 2015, 2016, 2018, 2019, 2023, 2024, 2025, 2026]);
   assert.deepEqual(new Set(completed.map(document => document.id)), new Set(Object.keys(verifiedSources)));
   assert.ok(!posted.some(document => [1985, 2017].includes(document.filingYear)), "Incomplete scans must remain unpublished");
   for (const document of completed) {
@@ -50,28 +51,23 @@ test("every published annual-audit entry has a complete local PDF for deployment
     assert.equal(file.subarray(0, 5).toString("ascii"), "%PDF-", document.id);
     assert.ok(file.length > 1024, `${document.id} must contain the actual report`);
     assert.match(file.subarray(-2048).toString("ascii"), /%%EOF/, `${document.id} must not be a partial download`);
-    const expectedHash = document.statusLabel === "Draft"
-      ? "2452a730b7c207b65f15d40057dd7a5819b8116e8a14199fedca5f8296e8d95e"
-      : verifiedSources[document.id].sha256;
+    const expectedHash = verifiedSources[document.id].sha256;
     assert.equal(createHash("sha256").update(file).digest("hex"), expectedHash, `${document.id} must match the supplied publication copy`);
   }
 });
 
-test("the FY 2025–2026 draft replaces its pending placeholder with clearly labeled PDF actions", () => {
-  assert.equal(pending.length, 0);
-  assert.equal(posted.length, 35);
-  const drafts = posted.filter(document => document.statusLabel === "Draft");
-  assert.equal(drafts.length, 1);
-  const draft = drafts[0];
-  assert.equal(draft.id, "annual-audit-fy-2025-2026");
-  assert.equal(draft.filingYear, 2026);
-  assert.equal(draft.pageCount, 23);
-  assert.match(draft.title, /FY 2025–2026 \(Draft\)/);
-  assert.match(draft.note, /draft form.*not final.*subject to change/);
-  assert.equal(draft.viewUrl, "/financial-transparency/audits/annual-audit-fy-2025-2026-draft.pdf");
-  assert.equal(draft.downloadUrl, draft.viewUrl);
-  assert.equal(draft.printUrl, draft.viewUrl);
-  assert.ok(transparency.matchesSearch(transparency.documentSearchText(draft), "draft"));
+test("the signed FY 2025–2026 audit replaces the draft and its bookmarked URL", () => {
+  const matches = posted.filter(document => document.filingYear === 2026);
+  assert.equal(matches.length, 1);
+  const [audit] = matches;
+  assert.equal(audit.statusLabel, "Approved public report");
+  assert.equal(audit.viewUrl, "/financial-transparency/audits/annual-audit-fy-2025-2026.pdf");
+  assert.doesNotMatch(audit.title, /draft/i);
+
+  const { redirects } = JSON.parse(readFileSync(new URL("../vercel.json", import.meta.url), "utf8"));
+  const redirect = redirects.find(rule => rule.source === "/financial-transparency/audits/annual-audit-fy-2025-2026-draft.pdf");
+  assert.equal(redirect?.destination, audit.viewUrl);
+  assert.equal(redirect.permanent, true);
 });
 
 test("pending audits do not invent downloadable files", () => {
