@@ -18,6 +18,7 @@
     "test:security": "npm run protect:public-forms && node scripts/test-security-hardening.mjs && node --import tsx --test scripts/test-webauthn-config.ts && node --import tsx scripts/test-truckcheck-boundary.ts && node --import tsx --test scripts/test-truckcheck-persistence.ts && npm run test:turnstile && node --import tsx --test scripts/test-public-form-delivery.ts",
     "protect:public-forms": "node scripts/protect-public-form-contract.mjs && node scripts/test-public-form-guard.mjs && node scripts/protect-public-form-files.mjs",
     "test:turnstile": "node --import tsx --test scripts/test-turnstile.ts",
+    "test:cad-whisper": "node --import tsx --test scripts/test-cad-whisper-b016.ts",
     "test:truckcheck": "node --import tsx scripts/test-truckcheck-boundary.ts && node --import tsx --test scripts/test-truckcheck-persistence.ts",
     "test:analytics-boundary": "node --import tsx scripts/test-analytics-boundary.ts",
     "test:sports-score-boundary": "node scripts/test-sports-score-boundary.cjs",
