@@ -128,7 +128,7 @@ html[data-snowball-timeout] .aim { pointer-events: none; cursor: auto; }
 .actor[data-phase="lob"] .motion { animation: lob .52s ease-in-out both; }
 .actor[data-phase="woozy"] .motion { animation: woozy 1.45s ease-in-out infinite; }
 .actor[data-phase="crouch"] .motion { animation: squat .38s ease-in-out both; }
-.actor[data-phase="land"] .motion { animation: land .3s ease-out both, cheer .52s .3s ease-in-out 3; }
+.actor[data-phase="land"] .motion { animation: balance .56s ease-in-out both, cheer .52s .56s ease-in-out 2; }
 .actor[data-phase="pose"] .motion { animation: strut .9s ease-in-out both; }
 
 /* Braeden's serenade: strum, strum, strum, kick, flip-book style (each beat is one picture). */
@@ -196,7 +196,7 @@ html[data-station] .remaining { display: none; }
 .counter:focus-visible { border: 2px dashed #fff9c1; outline: 2px solid #315444; outline-offset: 2px; }
 .sr { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); overflow: hidden; white-space: nowrap; }
 
-/* Hits: small, quick and gone in about a quarter second (no lingering white poofs). */
+/* Powder flashes first, followed by a few loose flakes. */
 .puff, .smack {
   position: absolute; width: var(--d); height: var(--d); margin: calc(var(--d) / -2) 0 0 calc(var(--d) / -2);
   border-radius: 50%; pointer-events: none; opacity: 0;
@@ -210,7 +210,7 @@ html[data-station] .remaining { display: none; }
 .fleck {
   position: absolute; width: 5px; height: 5px; margin: -2.5px 0 0 -2.5px; border-radius: 50%;
   background: #fff; box-shadow: 0 0 1px #6f8ba3; pointer-events: none;
-  animation: fleck .23s ease-out forwards;
+  animation: fleck .36s linear forwards;
 }
 
 @keyframes growDrift { from { opacity: .05; transform: scale(.35,.3); } to { opacity: 1; transform: none; } }
@@ -258,6 +258,11 @@ html[data-station] .remaining { display: none; }
 @keyframes woozy { 0%,100% { transform: rotate(-5deg) translateX(-2%); } 50% { transform: rotate(5deg) translateX(2%) skewX(-3deg); } }
 @keyframes squat { 55% { transform: scale(1.04,.93); } }
 @keyframes land { 0% { transform: scale(1.06,.9); } 60% { transform: scale(.98,1.03); } to { transform: none; } }
+@keyframes balance {
+  26% { transform: rotate(-9deg) translateX(-3%); }
+  59% { transform: rotate(5deg) translateX(2%); }
+  84% { transform: rotate(-2deg); }
+}
 @keyframes cheer { 45% { transform: translateY(-4.5%); } }
 @keyframes strut { 30% { transform: rotate(-1.8deg); } 65% { transform: rotate(1.6deg); } }
 @keyframes strumBounce {
@@ -267,9 +272,14 @@ html[data-station] .remaining { display: none; }
 @keyframes strumA { 0% { opacity: 1; } 12.5% { opacity: 0; } 25% { opacity: 1; } 37.5% { opacity: 0; } 50% { opacity: 1; } 62.5%,100% { opacity: 0; } }
 @keyframes strumB { 0% { opacity: 0; } 12.5% { opacity: 1; } 25% { opacity: 0; } 37.5% { opacity: 1; } 50% { opacity: 0; } 62.5% { opacity: 1; } 75% { opacity: 0; } 87.5%,100% { opacity: 1; } }
 @keyframes strumKick { 0% { opacity: 0; } 75% { opacity: 1; } 87.5%,100% { opacity: 0; } }
+/* Quadratic rise and fall. He opens out before landing, then absorbs the weight at his knees. */
 @keyframes flipArc {
-  0% { transform: none; } 22% { transform: translateY(-34%); } 42% { transform: translateY(-52%); }
-  58% { transform: translateY(-47%); } 79% { transform: translateY(-7%); } 85% { transform: translateY(1.5%) scale(1.04,.94); } to { transform: none; }
+  0% { transform: none; animation-timing-function: cubic-bezier(.333,.667,.667,1); }
+  42% { transform: translateY(-52%); animation-timing-function: cubic-bezier(.333,0,.667,.333); }
+  84% { transform: none; }
+  89% { transform: scale(1.055,.91); animation-timing-function: ease-out; }
+  97% { transform: scale(.99,1.015); }
+  100% { transform: none; }
 }
 @keyframes flipF2 { 0% { opacity: 1; } 24%,100% { opacity: 0; } }
 @keyframes flipF3 { 0% { opacity: 0; } 24% { opacity: 1; } 58%,100% { opacity: 0; } }
@@ -289,7 +299,12 @@ html[data-station] .remaining { display: none; }
   70% { opacity: .9; } to { opacity: 0; transform: translate(calc(var(--dir, 1) * (var(--drift, 1) * 8px + 22px)), -74px) rotate(calc(var(--drift, 1) * 14deg)) scale(1.05); }
 }
 @keyframes smack { 0% { opacity: 0; transform: scale(.42); } 22% { opacity: 1; transform: scale(1.06); } 100% { opacity: 0; transform: scale(1.14); } }
-@keyframes fleck { from { opacity: 1; transform: none; } to { opacity: 0; transform: translate(var(--fx), var(--fy)) scale(.5); } }
+@keyframes fleck {
+  0% { opacity: 1; transform: none; }
+  42% { opacity: .96; transform: translate(calc(var(--fx) * .64), calc(var(--fy) * .64 - var(--d) * .12)) scale(.9); }
+  72% { opacity: .72; transform: translate(calc(var(--fx) * .87), calc(var(--fy) * .87 + var(--d) * .08)) scale(.72); }
+  100% { opacity: 0; transform: translate(var(--fx), calc(var(--fy) + var(--d) * .48)) scale(.4); }
+}
 
 /* Car screens: bigger art (set in code) and lighter effects. */
 html[data-device="tesla"] .stage { filter: none; }
@@ -304,3 +319,4 @@ html[data-device="tesla"] .notes i:nth-child(n+2), html[data-device="tesla"] .fl
   .puff, .smack { opacity: .85; transform: none; }
 }
 @media print { .overlay { display: none; } }
+:global(body:has([data-ladder-stage])) .overlay { visibility:hidden; opacity:0; }

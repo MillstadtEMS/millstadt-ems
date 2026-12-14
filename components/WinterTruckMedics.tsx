@@ -6,7 +6,7 @@ import { isSnowballTimeout, snowballTimeoutEvent } from "@/lib/seasonal/snowball
 import { isTesla, reachSamples, tapSlop, touchReach } from "@/lib/device/profile";
 import { throwSnowball, visitorThrow, type Point } from "@/lib/seasonal/snowballFlight";
 import { snowHit } from "./WinterSnowballFight";
-import { crewNames, crewRig, loadArt, paintedAt, type Crew, type Rig, type XY } from "./WinterSnowballAmbush";
+import { FieldBag, crewNames, crewRig, loadArt, paintedAt, type Crew, type Rig, type XY } from "./WinterSnowballAmbush";
 import styles from "./WinterTruckMedics.module.css";
 
 // Medics pop up from behind the parked rigs in the village picture. One at a time, every few
@@ -364,6 +364,7 @@ function MedicFigure({ medic, onShoot }: { medic: Medic; onShoot: () => void }) 
               preserveAspectRatio="none" focusable="false"
               style={{ left: pct(pose.x / rig.W), top: pct(pose.y / rig.H), width: pct(pose.w * pose.s / rig.W), height: pct(pose.h * pose.s / rig.H) }}>
               <image href={pose.src} width={pose.w} height={pose.h} preserveAspectRatio="none" />
+              <FieldBag pose={pose} />
             </svg>
           ))}
           <svg className={styles.stageRef} viewBox={`0 0 ${rig.W} ${rig.H}`} preserveAspectRatio="none" focusable="false">

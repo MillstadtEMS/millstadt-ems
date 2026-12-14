@@ -5,7 +5,7 @@ import { Pause, Play, Snowflake, Trophy, X } from "lucide-react";
 import {
   CREW, FLIGHT_MS, PRACTICE_HITS, ROUND_MS, initialRound, nextRoundDelay, roundReducer, wave, type Lane,
 } from "@/lib/seasonal/snowballRound";
-import { crewNames, crewRig } from "./WinterSnowballAmbush";
+import { FieldBag, crewNames, crewRig } from "./WinterSnowballAmbush";
 import styles from "./WinterSnowballGame.module.css";
 
 const bestKey = "millstadt:snowball-best:v1";
@@ -32,7 +32,11 @@ function CrewMember({ lane, elapsed }: { lane: Lane; elapsed: number }) {
   };
   return (
     <span aria-hidden="true" className={styles.member} data-pose={pose}>
-      <span className={styles.portrait} style={position} />
+      <span className={styles.portrait} style={position}>
+        <svg viewBox={`0 0 ${rig.W} ${rig.H}`} preserveAspectRatio="none" width="100%" height="100%">
+          <g transform={`translate(${frame.x},0) scale(${frame.s})`}><FieldBag pose={frame} /></g>
+        </svg>
+      </span>
       {winding && !lane.hit && <span className={styles.bonus}>+10 bonus</span>}
       {lane.hit && !hit && <span className={styles.shot}><i /></span>}
       {hit && lane.hit && <>
@@ -192,7 +196,9 @@ export default function WinterSnowballGame({ onExit }: { onExit: () => void }) {
             </>}
           </div>
           <div className={styles.cast} aria-hidden="true">
-            <span /><span /><span />
+            <span><svg width="100%" height="100%" viewBox="0 0 626 560" preserveAspectRatio="xMidYMax meet">
+              <FieldBag pose={crewRig("braeden").frames.boo} />
+            </svg></span><span /><span />
           </div>
         </div>}
         <div className={styles.bank} aria-hidden="true" />

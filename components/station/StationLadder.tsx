@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import CrewKit from "../CrewKit";
 import { useImperativeHandle, useRef, useState, type CSSProperties, type Ref } from "react";
 import { chiefIsDown, restoreChief, type HangingChief } from "@/components/WinterRoofline";
 import styles from "./StationLadder.module.css";
@@ -317,6 +318,7 @@ export default function StationLadder({ ref }: { ref?: Ref<LadderHandle> }) {
     <div ref={hsu} className={styles.hsu} aria-hidden="true" style={{ width: plan.hsu.w, height: plan.hsu.h }}>
       <Image src={ART.src} alt="" width={ART.w} height={ART.h} unoptimized loading="eager" draggable={false}
         onLoad={() => { ready.current?.(); ready.current = null; }} />
+      <CrewKit name="medical-director" pose="waving" />
     </div>
   </>);
 }

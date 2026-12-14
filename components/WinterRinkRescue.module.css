@@ -55,7 +55,6 @@
   aspect-ratio: 2;
   transform-origin: center bottom;
   filter: drop-shadow(.26cqh .65cqh .3cqh rgb(46 52 70 / 29%));
-  animation: pickupFootfalls var(--run) linear both;
 }
 .crew::before, .downLane::before {
   content: "";
@@ -76,11 +75,12 @@
 .stage .rigPart, .rigBed { position: absolute; inset: 0; width: 100%; height: 100%; }
 /* He bends at the hips (95,188); she squats from the boots; the stretcher bed drops 30px while the
    scissor legs fold toward the base bar (y 327) and the wheels stay round on the ice. */
-.rigManBody { transform-origin: 12.37% 48.96%; animation: manBend var(--run) ease-in-out both; }
+/* Only the medics take steps. The cot wheels keep contact with the ice, even on the return trip. */
+.rigManBody { transform-origin: 12.37% 48.96%; animation: manBend var(--run) ease-in-out both, pickupFootfalls var(--run) ease-in-out both; }
 .rigBed { animation: bedDrop var(--run) ease-in-out both; }
 .rigScissor { transform-origin: 50% 85.16%; animation: scissorFold var(--run) ease-in-out both; }
 .rigWomanLegs { transform-origin: 84.6% 100%; animation: squatLegs var(--run) ease-in-out both; }
-.rigWomanBody { animation: squatBody var(--run) ease-in-out both; }
+.rigWomanBody { animation: squatBody var(--run) ease-in-out both, pickupFootfalls var(--run) ease-in-out both; }
 /* Once lifted on, the patient rides the bed out, back on the mattress line. */
 .stage .onBed {
   position: absolute;
@@ -102,8 +102,18 @@
   52% { transform: rotate(36deg); }
   62%, 100% { transform: none; }
 }
-@keyframes bedDrop { 0%, 33% { transform: none; } 39%, 52% { transform: translateY(7.8125%); } 62%, 100% { transform: none; } }
-@keyframes scissorFold { 0%, 33% { transform: none; } 39%, 52% { transform: scaleY(.531); } 62%, 100% { transform: none; } }
+@keyframes bedDrop {
+  0%, 33%, 65%, 100% { transform: none; }
+  39%, 52% { transform: translateY(7.8125%); }
+  61.5% { transform: translateY(-.55%); }
+  63% { transform: translateY(.22%); }
+}
+@keyframes scissorFold {
+  0%, 33%, 65%, 100% { transform: none; }
+  39%, 52% { transform: scaleY(.531); }
+  61.5% { transform: scaleY(1.033); }
+  63% { transform: scaleY(.987); }
+}
 @keyframes squatLegs { 0%, 33% { transform: none; } 39%, 52% { transform: scaleY(.84); } 62%, 100% { transform: none; } }
 @keyframes squatBody { 0%, 33% { transform: none; } 39%, 52% { transform: translateY(7.8125%); } 62%, 100% { transform: none; } }
 @keyframes bedPatient { 0% { opacity: 0; } 52%, 100% { opacity: 1; } }
@@ -121,8 +131,8 @@
   100% { transform: translateX(121%); }
 }
 @keyframes pickupFootfalls {
-  0%, 8%, 11%, 14%, 17%, 20%, 23%, 26%, 29%, 33%, 72%, 75%, 78%, 81%, 84%, 87%, 90%, 93%, 96%, 100% { transform: none; }
-  9.5%, 12.5%, 15.5%, 18.5%, 21.5%, 24.5%, 27.5%, 30.5%, 73.5%, 76.5%, 79.5%, 82.5%, 85.5%, 88.5%, 91.5%, 94.5%, 97.5% { transform: translateY(-1.4%) rotate(-.45deg); }
+  0%, 8%, 11%, 14%, 17%, 20%, 23%, 26%, 29%, 33%, 72%, 75%, 78%, 81%, 84%, 87%, 90%, 93%, 96%, 100% { translate: 0 0; }
+  9.5%, 12.5%, 15.5%, 18.5%, 21.5%, 24.5%, 27.5%, 30.5%, 73.5%, 76.5%, 79.5%, 82.5%, 85.5%, 88.5%, 91.5%, 94.5%, 97.5% { translate: 0 -1.25%; }
 }
 @keyframes onIce { 0% { opacity: 1; } 52%, 100% { opacity: 0; } }
 /* The thief settles into the snow, then is lifted onto the lowered bed (30px down = 5.78cqh) and
@@ -140,10 +150,10 @@
   48% { transform: translateY(calc(-13cqh * var(--crew))) rotate(-4deg); }
   52%, 100% { transform: translate(calc(-1.45cqh * var(--crew)), calc(-30.82cqh * var(--crew))); clip-path: inset(0 0 var(--clip, 0%) 0); }
 }
-/* Hockey: an ambulance (unit 3925, turned to face into the rink) drives up to the front left of the
-   ice with its lights going and parks; the crew appears at its back doors, walks out to the player,
-   wheels them back to it and climbs in, and it drives off across the front of the rink. */
-.stage { --ambo-at: 17%; }
+/* Park on the clear side of the rink. The rig can reverse in from the left or pull in from
+   the right, so the unit lettering stays readable in both directions. */
+.stage { --ambo-at: 17%; --entry: -35%; --travel: 1; }
+.stage[data-park="right"] { --ambo-at: 83%; --entry: 135%; --travel: -1; }
 .amboLane {
   position: absolute;
   left: 0;
@@ -159,26 +169,65 @@
   width: calc(150cqh * var(--crew));
   aspect-ratio: 760 / 444;
   translate: -50% 0;
-  scale: -1 1;
+  transform-origin: 50% 96%;
+  animation: suspension var(--run) ease-in-out both;
+}
+.ambo::before {
+  content: "";
+  position: absolute;
+  inset: 89% 0 -8%;
+  background:
+    radial-gradient(ellipse, #1a304e99, transparent 70%),
+    radial-gradient(ellipse at 22% 45%, #dc424766, transparent 32%),
+    radial-gradient(ellipse at 74% 45%, #047aff5e, transparent 33%);
+}
+@keyframes suspension {
+  0%, 8%, 14%, 88%, 96%, 100% { transform: none; }
+  10% { transform: rotate(calc(var(--travel) * 1.8deg)) scaleY(.969); }
+  12% { transform: rotate(calc(var(--travel) * -.6deg)) scaleY(1.01); }
+  91% { transform: rotate(1.1deg); }
 }
 .stage .ambo .amboArt { position: absolute; inset: 0; width: 100%; height: 100%; }
 @keyframes amboVisit {
-  0% { transform: translateX(-35%); animation-timing-function: cubic-bezier(.15, .6, .35, 1); }
+  0% { transform: translateX(var(--entry)); animation-timing-function: cubic-bezier(.2, .49, .58, 1); }
+  10% { transform: translateX(calc(var(--ambo-at) + var(--travel) * .45%)); }
   13%, 88% { transform: translateX(var(--ambo-at)); animation-timing-function: cubic-bezier(.55, 0, .85, .4); }
-  100% { transform: translateX(135%); }
+  100% { transform: translateX(-35%); }
 }
 .stage[data-ambulance] .cotLane { animation-name: collectFromAmbulance; }
-.stage[data-ambulance] .crew { animation: pickupFootfalls var(--run) linear both, backToAmbulance var(--run) step-end both; }
+/* A tiny skid on arrival, then roll the cot back without flipping the passenger over. */
 @keyframes collectFromAmbulance {
   0%, 13% { transform: translateX(var(--ambo-at)); opacity: 0; }
-  15% { transform: translateX(calc(var(--ambo-at) + 3%)); opacity: 1; }
-  31% { transform: translateX(calc(var(--pickup-x) - 3%)); }
-  33%, 72% { transform: translateX(var(--pickup-x)); opacity: 1; }
-  85% { transform: translateX(calc(var(--ambo-at) + 3%)); opacity: 1; }
+  15% { transform: translateX(calc(var(--ambo-at) + var(--travel) * 3%)); opacity: 1; animation-timing-function: cubic-bezier(.24, .2, .59, 1); }
+  30.5% { transform: translateX(calc(var(--pickup-x) + var(--travel) * .9%)); animation-timing-function: ease-out; }
+  33%, 72% { transform: translateX(var(--pickup-x)); opacity: 1; animation-timing-function: cubic-bezier(.38, 0, .65, .9); }
+  85% { transform: translateX(calc(var(--ambo-at) + var(--travel) * 3%)); opacity: 1; }
   88%, 100% { transform: translateX(var(--ambo-at)); opacity: 0; }
 }
-/* Heading back to the ambulance, the crew turns around. */
-@keyframes backToAmbulance { 0% { scale: 1 1; } 72% { scale: -1 1; } }
+/* Leave a beat for the lift between the medic's question and the passenger's answer. */
+.question, .reply {
+  position: absolute;
+  top: 7%;
+  left: calc((var(--ambo-at) + var(--pickup-x)) / 2);
+  translate: -50% 0;
+  padding: .38em .72em;
+  border-radius: 1em;
+  box-shadow: 0 2px 4px #12234442;
+  background: #123756;
+  color: white;
+  font: 750 clamp(10px, 7.4cqh, 16px)/1.2 system-ui, sans-serif;
+  white-space: nowrap;
+  animation: firstLine var(--run) ease-out both;
+}
+.reply { background: #fffcf4; color: #82232c; animation-name: secondLine; }
+@keyframes firstLine {
+  0%, 27%, 46%, 100% { opacity: 0; transform: translateY(35%) scale(.85); }
+  29%, 44% { opacity: 1; transform: none; }
+}
+@keyframes secondLine {
+  0%, 52%, 72%, 100% { opacity: 0; transform: translateY(35%) scale(.85); }
+  54%, 70% { opacity: 1; transform: none; }
+}
 /* The gift thief down in the snow, waiting for the crew to finish another call (or for his own
    pickup to load): he lies where he fell until the stretcher reaches him. */
 .waitingLane {
@@ -208,10 +257,9 @@
     transform: translateX(var(--pickup-x));
     animation: stillMedics var(--run) step-end both;
   }
-  .stage :is(.crew, .down) { animation: none; }
+  .stage[data-kind] .down, .stage .crew { animation: none; }
   .stage .crew :is(.rigManBody, .rigBed, .rigScissor, .rigWomanLegs, .rigWomanBody) { animation: none; }
   @keyframes stillMedics { 0% { opacity: 0; } 30%, 100% { opacity: 1; } }
-  .amboLane { display: none; }
+  .amboLane, .question, .reply { display: none; }
   .stage[data-ambulance] .cotLane { animation-name: stillMedics; }
-  .stage[data-ambulance] .crew { animation: none; }
 }

@@ -3,20 +3,9 @@
 // screen: "the edge" is the real visible left edge of the banner (`Stage.left`, in room px), so Gabby
 // walks in from, drags Santa off and runs out past the true edge of a phone or a 1920 px desktop.
 //
-//  1. Santa's head peeks down out of the chimney, looks around, then slides down and wedges his belly in
-//     the arch, upside down over his unfinished milk and cookies, and wriggles.
-//  2. Gabby walks in from the far left (no hat), stops, looks back... double take: "!", then
-//     "OH NO YOU DON'T!" and she charges.
-//  3. She grabs his arm with both fists and hauls: HNNNGH! He's wedged (his arm stretches, his belly
-//     squashes), her grip slips, she re-grips and heaves: POP! He tumbles out onto his back, she lands on
-//     her rear in a puff of dust, the milk and cookies go flying.
-//  4. She gets up, grabs his boot, turns to face left and drags him off the left edge, walking forward,
-//     arm back on the boot every frame: "YOU'RE GONNA FINISH YOUR MILK AND COOKIES!" / "NOOOO!"
-//  5. A beat, then she strolls back in wearing his hat, sits in the green armchair, eyes the fireplace
-//     smugly and dozes off with her head against the chair's wing (Zzz).
-//  6. BEEP BEEP! She startles awake, springs up out of the chair (turning to the room in the air), lands
-//     beside it: "GOTTA RUN!", turns left, winds up and sprints off the far left edge, hat nearly flying
-//     off. The milk and cookies are tidied away as she goes.
+// Santa got stuck on his cookie route. Gabby counts down a lift, but he pops out on two.
+// She finishes the count from the floor while the loose cookie takes a bounce off his belly.
+// Once she has him clear, the pager cuts her nap short.
 
 import { ANKLE, FIREBOX, G, type HeadId, type Pt } from "./art";
 import { handWorld, headTop, legKnee, pagerWorld, shoulderWorld, type Arm, type GabbyPose, type Leg } from "./gabby";
@@ -39,6 +28,7 @@ export type Stage = {
 export type Bubble = {
   id: string;
   text: string;
+  speaker?: "santa" | "gabby";
   kind: "say" | "sfx" | "beep" | "pop" | "noo";
   /** Anchor (room px): the bubble's tail points here; sound effects centre on it. */
   x: number;
@@ -51,7 +41,7 @@ export type Bubble = {
   align?: "left" | "right";
 };
 type Dust = { x: number; y: number; u: number; spread: number; dir: number };
-export type Treats = { o: number; plate: [number, number, number]; cookie: [number, number, number]; glass: [number, number, number]; splash: number; puddle: number };
+export type Treats = { o: number; plate: [number, number, number]; cookie: [number, number, number, number?]; glass: [number, number, number]; splash: number; puddle: number };
 export type SceneState = {
   /** What Gabby is doing (for frame-sheet labels): walking, running and dragging are her travel. */
   act: string;
@@ -234,7 +224,7 @@ export function buildGag(stage: Stage) {
   // ---------------------------------------------------------------- 2. walk in
   const tWalk = 650;
   const SPOT = 436;
-  const vIn = clamp((SPOT - OFF) / 4.7, 92, 200);
+  const vIn = clamp((SPOT - OFF) / 3.65, 100, 207);
   const walkIn = makeLoco({ style: "walk", dir: 1, t0: tWalk, x0: OFF, x1: SPOT, v: vIn, step: clamp(vIn * .36, 30, 50), easeEnd: true, endFeet: [5, -6], hips: HIPS });
   const tSpot = settled(walkIn);
   const tLook = tSpot + 140, tSnap = tLook + 430, tShout = tSnap + 640, tSay1 = tShout + 120, tRun = tSay1 + 1500, tSay1End = tSay1 + 1850;
@@ -243,8 +233,8 @@ export function buildGag(stage: Stage) {
   const RUN_END: readonly [number, number] = [YANK + 8, YANK - 8];
   const run1 = makeLoco({ style: "run", dir: 1, t0: tRun, x0: SPOT, x1: YANK, v: 250, step: 38, easeStart: true, easeEnd: true, startFeet: [SPOT + 5, SPOT - 6], endFeet: [RUN_END[0] - YANK, RUN_END[1] - YANK], hips: HIPS, lead: 1, sigma: .7 });
   const tYank = settled(run1);
-  const tHn1 = tYank + 330, tSlip = tHn1 + 1400, tRegrip = tSlip + 300, tHn2 = tRegrip + 220, tPop = tHn2 + 1050;
-  const tImpact = tPop + 270, tLand = tPop + 480, tGetUp = tImpact + 1000, tStood = tGetUp + 620;
+  const tHn1 = tYank + 330, tSlip = tHn1 + 1020, tRegrip = tSlip + 390, tHn2 = tRegrip + 310, tPop = tHn2 + 970;
+  const tImpact = tPop + 270, tLand = tPop + 480, tGetUp = tImpact + 1740, tStood = tGetUp + 620;
   const tReach = tStood + 140, tGripBoot = tReach + 460, tTurn = tGripBoot + 560, tDrag = tTurn + 240;
   // ---------------------------------------------------------------- 4. the drag
   const SANTA_LAND: Pt = [602, 176];
@@ -253,28 +243,36 @@ export function buildGag(stage: Stage) {
   const BOOT_UP: Pt = [566, 151];
   const DRAG_X = 541;
   const DRAG_END = L - 190;
-  const vDrag = clamp((DRAG_X - DRAG_END) / 5.8, 96, 215);
+  const vDrag = clamp((DRAG_X - DRAG_END) / 5.2, 96, 215);
   const drag = makeLoco({ style: "walk", dir: -1, t0: tDrag, x0: DRAG_X, x1: DRAG_END, v: vDrag, step: clamp(vDrag * .3, 26, 44), sigma: 1.3, easeStart: true, startFeet: [DRAG_X - 6, DRAG_X + 6], hips: HIPS, lead: 0, lift: 3.5 });
   const dragPose = (t: number): GabbyPose => {
     const w = walkPose(drag, t, { head: "grit", lean: 15, amp: 24, keepGoing: true, bob: 3.6 });
     // her far arm stays back on his boot, every frame (it's the arm behind her); the near arm pumps
     w.armF = fk(-30 + Math.sin((t - tDrag) / 300) * 1.5, 0, "fist");
     w.armN = fk(10 + (w.armN as { a: number }).a * .8, 70, "fist");
-    w.head = t < tDrag + 3500 ? "yell" : "grit";
+    // She looks back at his answer without letting go or breaking her stride.
+    const d = t - tDrag;
+    w.headBack = d > 1350 && d < 2820;
+    w.head = d < 1480 ? "yell" : d < 2050 ? "shock" : d < 2750 ? "sly" : "grit";
+    w.nod = (w.nod ?? 0) + keys(d, [[1250, 0], [1440, -9], [1780, 5], [2100, 1], [2710, 3], [2890, 0]]);
     return w;
   };
   const HOLD = handWorld(dragPose(tDrag), false);
+  // Move his hips before the boot reaches its highest point so the shin stays
+  // within the two-bone rig's reach, including the small hop when she turns.
+  const bootOffset = 25;
   const santaDrag = (t: number, g: GabbyPose): SantaPose => {
     const hand = handWorld(g, false);
     const tug = Math.max(0, Math.sin(((t - tDrag) / (drag.T * 2)) * 2 * Math.PI));
-    const px = hand[0] + 31 + tug * 1.5, py = 171 - tug * 1.2;
+    const px = hand[0] + bootOffset + tug * 1.5, py = 171 - tug * 1.2;
+    const protest = smooth(seg(t, tDrag + 940, tDrag + 1360)) * (1 - smooth(seg(t, tDrag + 2600, tDrag + 2900)));
     return {
-      x: px, y: py, rot: 99, turn: -1, look: -1, nod: -12 + wave(t, 520) * 7,
+      x: px, y: py, rot: 99, turn: -1, look: -1, nod: -12 + wave(t, 520) * 4 - 10 * protest,
       bsx: 1 + tug * .03, bsy: 1 - tug * .04, hat: { on: true, tilt: 10 + wave(t, 700) * 6 },
       legB: { to: hand, foot: 20 },
       legA: { a: 28 + wave(t, 610) * 18, e: -50 + wave(t, 610) * 20, foot: 10 },
       armA: { a: 150 + wave(t, 300) * 30, e: 20 + wave(t, 300) * 30 },
-      armB: { a: 170 + wave(t + 150, 340) * 28, e: -10 + wave(t, 340) * 25 },
+      armB: { a: 148 + wave(t + 150, 540) * 22 - 50 * protest, e: -10 + wave(t, 540) * 20 },
     };
   };
   let tGone = tDrag;
@@ -292,11 +290,11 @@ export function buildGag(stage: Stage) {
   const vSt = clamp((CHAIR - OFF) / 3.0, 78, 185);
   const stroll = makeLoco({ style: "walk", dir: 1, t0: tStroll, x0: OFF, x1: CHAIR, v: vSt, step: clamp(vSt * .37, 28, 46), easeEnd: true, endFeet: [FEET_R - CHAIR, FEET_L - CHAIR], hips: HIPS });
   const tAtChair = settled(stroll);
-  const tTurn2 = tAtChair + 90, tSit = tTurn2 + 200, tSat = tSit + 540, tDoze = tSat + 950, tZ = tDoze + 650;
+  const tTurn2 = tAtChair + 90, tSit = tTurn2 + 200, tSat = tSit + 540, tDoze = tSat + 1210, tZ = tDoze + 650;
   // ---------------------------------------------------------------- 6. the pager, run off
   // BEEP BEEP: she jolts awake, springs up out of the chair (turning to face the room in the air), lands
   // beside it: GOTTA RUN! Then she turns LEFT, winds up, and sprints off the far left edge.
-  const tBeep = tDoze + 2150, tStartle = tBeep + 340, tHop = tStartle + 470, tApex = tHop + 200, tLanded = tApex + 210;
+  const tBeep = tDoze + 2150, tStartle = tBeep + 470, tHop = tStartle + 470, tApex = tHop + 200, tLanded = tApex + 210;
   const tSay3 = tLanded + 70, tSay3End = tSay3 + 1900, tTurnL = tSay3 + 1080, tCrouch = tTurnL + 240, tRun2 = tCrouch + 360;
   const RUN_FROM = Math.max(SEAT[0] + 26, stage.left + 36);
   const vRun = clamp((RUN_FROM - OFF) / 1.3, 250, 470);
@@ -325,26 +323,28 @@ export function buildGag(stage: Stage) {
     // hands out in front at chest height, as far as they comfortably reach
     const sN: Pt = shoulderWorld(pose, true), sF: Pt = shoulderWorld(pose, false);
     // two fists in a row on his forearm, like hauling on a rope (the far one in front of her belly)
-    const nearFist: Pt = [sN[0] + 31, sN[1] + 22], farFist: Pt = [sF[0] + 38, sF[1] + 21];
+    const nearFist: Pt = [sN[0] + 32, sN[1] + 21], farFist: Pt = [sF[0] + 35, sF[1] + 18];
     pose.armN = { to: nearFist, hand: "fist", bend: 1 };
     pose.armF = { to: farFist, hand: "fist", bend: 1 };
     return { pose, nearFist, farFist };
   };
-  const pullLean = (t: number) => keys(t, [[tYank, -4], [tYank + 260, -16], [tHn1 + 500, -20], [tSlip, -21], [tSlip + 120, -8], [tRegrip, -10], [tHn2, -18], [tHn2 + 400, -27], [tPop, -29]]);
-  const pullY = (t: number) => keys(t, [[tYank, STAND + 2], [tYank + 260, STAND + 6], [tSlip, STAND + 7], [tSlip + 120, STAND + 3], [tHn2 + 400, STAND + 10], [tPop, STAND + 11]]);
-  const pullDx = (t: number) => keys(t, [[tYank, 0], [tYank + 260, -2], [tSlip, -3], [tSlip + 120, 2], [tRegrip, 1], [tHn2 + 400, -4], [tPop, -5]]);
-  /** How hard she's pulling (0..1): drives Santa's stretch. */
-  const pull = (t: number) => keys(t, [[tYank, 0], [tYank + 260, .25], [tHn1 + 300, .55], [tSlip, .62], [tSlip + 110, .05], [tRegrip, .1], [tHn2, .4], [tHn2 + 500, .85], [tPop, 1]]);
+  // A testing tug, a slip, then a deliberate shift of weight over the back boot.
+  // Every follow-through, including Santa's sleeve and belly, uses that same load.
+  const pull = (t: number) => keys(t, [
+    [tYank, 0], [tHn1, .16], [tHn1 + 365, .58], [tHn1 + 610, .46], [tSlip, .68],
+    [tSlip + 160, .03], [tRegrip, .05], [tHn2, .22], [tHn2 + 510, .88], [tPop - 120, .94], [tPop, 1],
+  ]);
   const yankPose = (t: number) => {
-    const g = grip(t, pullLean(t), pullY(t), pullDx(t));
-    const effort = t > tHn1 && t < tSlip ? .6 : t > tHn2 && t < tPop ? 1 : 0;
-    g.pose.shake = effort * Math.sin(t / 19) * .55;
-    g.pose.sy = 1 - effort * .02;
+    const load = pull(t);
+    const slip = Math.sin(seg(t, tSlip, tRegrip) * Math.PI);
+    const g = grip(t, -4 - load * 25 + slip * 8, STAND + 3 + 8 * load, -5 * load + 4 * slip);
+    g.pose.shake = load ** 2 * wave(t, 153) * .55;
+    g.pose.nod = 8 * load - 12 * slip;
     if (t > tSlip && t < tRegrip) g.pose.head = "shock";
     // the slip: her fists slide off his wrist, she re-grips further up his arm
     if (t > tSlip && t < tRegrip + 60) {
       const u = seg(t, tSlip, tRegrip + 60);
-      const slide = Math.sin(u * Math.PI) * 6;
+      const slide = Math.sin(u * Math.PI) * 7;
       g.pose.armN = { to: [g.nearFist[0] - slide, g.nearFist[1] - slide * .3], hand: u < .5 ? "open" : "fist", bend: 1 };
       g.pose.armF = { to: [g.farFist[0] - slide * .8, g.farFist[1] - slide * .2], hand: u < .55 ? "open" : "fist", bend: 1 };
     }
@@ -426,12 +426,17 @@ export function buildGag(stage: Stage) {
   };
   const santaYank = (t: number, g: ReturnType<typeof yankPose>): SantaPose => {
     const p = pull(t);
-    const y = 88 + p * 10;
+    const recoil = Math.sin(seg(t, tSlip, tRegrip) * Math.PI);
+    const reach = smooth(seg(t, tYank, tYank + 200));
+    const y = 88 + p * 10 - recoil * 4;
     return {
       x: SX - p * 4, y, rot: 180 + p * 4, turn: 0, look: 1, nod: -8 + Math.sin(t / 90) * 2 * p,
-      bsx: 1 - p * .1, bsy: 1 + p * .2, hat: { on: true },
+      bsx: 1 - p * .1 + .05 * recoil, bsy: 1 + p * .2 - recoil * .1, hat: { on: true, tilt: 13 * recoil - p * 6 },
       // his near arm in her fists (his glove just past her back fist), the other flailing
-      armB: { to: [g.farFist[0] - 3, g.farFist[1] + 1] },
+      armB: { to: [
+        lerp(SX - 19, g.farFist[0] - 3, reach),
+        lerp(FIREBOX.floor - 1, g.farFist[1] + 1, reach),
+      ] },
       armA: { a: 160 + Math.sin(t / 110) * 25, e: 30 + Math.sin(t / 90) * 25 },
       legA: { a: 4, e: -6 }, legB: { a: -4, e: 6 },
     };
@@ -448,7 +453,7 @@ export function buildGag(stage: Stage) {
     if (u < 80) {
       const s = easeIn(u / 80);
       x = lerp(SX - 4, SX - 2, s); y = lerp(98, 131, s); rot = 184 - 4 * s;
-      sy = lerp(1, .64, s); sx = lerp(1, 1.16, s); bsy = lerp(1.3, .8, s); bsx = lerp(.86, 1.2, s);
+      sy = lerp(1, .64, s); sx = lerp(1, 1.16, s); bsy = lerp(1.2, .8, s); bsx = lerp(.9, 1.2, s);
       [legA, legB] = tuck(s);
     } else if (u < 170) {
       // springing out of the firebox, stretched, toward the room
@@ -468,10 +473,15 @@ export function buildGag(stage: Stage) {
       // landing squash, one bounce, settle
       const s = (u - 480) / 520;
       x = SANTA_LAND[0]; rot = 99; turn = -1;
-      const bounce = s < 1 ? Math.abs(Math.sin(s * Math.PI * 1.6)) * (1 - s) * 6 : 0;
+      const rise = seg(s, .06, .64), settle = seg(s, .64, 1);
+      const bounce = 4 * rise * (1 - rise) * 5 + 4 * settle * (1 - settle) * 1.2;
       y = SANTA_LAND[1] - bounce;
       const sq = s < 1 ? Math.max(0, 1 - s * 3) : 0;
-      bsy = 1 - .18 * sq; bsx = 1 + .14 * sq; sy = 1 - .06 * sq;
+      const wobble = Math.sin(s * 11) * Math.exp(-s * 2.3);
+      const tap = Math.sin(seg(u, 830, 1030) * Math.PI);
+      bsy = 1 - .12 * sq - .05 * wobble;
+      bsx = 1 + .10 * sq + .08 * wobble - .06 * tap;
+      sy = 1 - .06 * sq;
       legA = { a: 26, e: -44, foot: 8 };
       // one leg flops up and stays there, twitching
       const up = smooth(clamp(s * 1.4, 0, 1));
@@ -482,7 +492,11 @@ export function buildGag(stage: Stage) {
     const pose: SantaPose = {
       x, y, rot, turn, sx, sy, bsx, bsy, look: u < 300 ? 1 : -1,
       nod: lying ? wave(u, 400) * 6 * Math.max(0, 1 - (u - 480) / 1500) : 0,
-      hat: { on: true, tilt: lying ? 10 : 0 },
+      hat: {
+        on: true,
+        lift: 7 * Math.sin(seg(u, 110, 520) * Math.PI),
+        tilt: lying ? 10 + 15 * Math.sin((u - 480) / 68) * Math.exp(-(u - 480) / 205) : -16 * Math.sin(seg(u, 90, 480) * Math.PI),
+      },
       armA: lying ? { a: 120 + wave(u, 900) * 6, e: 30 } : { a: 150 + wave(u, 160) * 40 * flail, e: 40 },
       armB: lying ? { a: 160, e: -20 + wave(u, 1100) * 5 } : { a: 170 + wave(u + 80, 170) * 40 * flail, e: -20 },
       legA, legB,
@@ -495,15 +509,19 @@ export function buildGag(stage: Stage) {
     const o = Math.min(seg(t, 0, 380), 1 - seg(t, tTidy, tTidy + 520));
     const j = t - (tPop + 90);
     if (j < 0) return { o, plate: [PLATE[0], PLATE[1], 0], cookie: [PLATE[0] + 1, PLATE[1] - 3.2, 0], glass: [GLASS[0], GLASS[1], 0], splash: 0, puddle: 0 };
-    // the plate hops and rattles; the loose cookie flies off over Gabby; the milk tips and spills
+    // The plate rattles across the rug and the milk spills.
     // (the plate and the glass sail past where his head lands, to the rug in front of the presents)
     const ph = seg(j, 0, 520);
     const plateTo = Math.min(707, stage.fridge - 13), glassTo = Math.min(722, stage.fridge - 5);
     const plate: [number, number, number] = [lerp(PLATE[0], plateTo, easeOut(ph)), lerp(PLATE[1], FIREBOX.hearth, ph) - Math.sin(ph * Math.PI) * 30, ph < 1 ? ph * 340 : 360 + Math.sin((j - 520) / 45) * 14 * Math.max(0, 1 - (j - 520) / 500)];
-    const cj = seg(j, 0, 700);
-    const roll = seg(j, 700, 1150);
-    const cx = lerp(PLATE[0] + 1, 506, easeOut(cj)) - roll * 9, cy = lerp(PLATE[1] - 3.2, FLOOR - 3.3, cj) - Math.sin(cj * Math.PI) * 46 + (cj >= 1 ? -Math.abs(Math.sin(roll * Math.PI * 2)) * 2 * (1 - roll) : 0);
-    const cookie: [number, number, number] = [cx, cy, -cj * 900 - roll * 160];
+    // The loose cookie bounces off his coat, then he catches it in his mouth.
+    const launch = seg(j, 0, 790), rebound = seg(j, 790, 1280);
+    const cookie: Treats["cookie"] = [
+      lerp(614, 625, launch) + 39 * rebound,
+      lerp(190, 134, launch) - 4 * launch * (1 - launch) * 62 + 29 * rebound - 4 * rebound * (1 - rebound) * 29,
+      launch * 540 + rebound * 280,
+      1.35 * (1 - smooth(seg(j, 1260, 1380))),
+    ];
     const gj = seg(j, 0, 420);
     const glass: [number, number, number] = [lerp(GLASS[0], glassTo, easeOut(gj)), lerp(GLASS[1], FLOOR - 1, gj) - Math.sin(gj * Math.PI) * 38, gj * 270];
     return { o, plate, cookie, glass, splash: seg(j, 380, 520) * (1 - seg(j, 700, 1000)), puddle: seg(j, 420, 1100) };
@@ -525,7 +543,11 @@ export function buildGag(stage: Stage) {
       const u = t - tSnap;
       g = u < 90 ? blend(lookBack, shocked, easeOut(u / 90), 0) : u < 330 ? blend(shocked, shockedSettle, smooth((u - 90) / 240)) : t < tShout ? blend(shockedSettle, grit, smooth(seg(t, tSnap + 330, tShout - 120)), .3) : blend(grit, shout, easeOut(seg(t, tShout, tShout + 180)), .1);
       // jabbing her finger at him while she yells
-      if (t > tShout + 180) g.armN = fk(76 + wave(t - tShout, 330) * 6, 8 + Math.max(0, wave(t - tShout, 330)) * 10);
+      if (t > tShout + 180) {
+        const jab = Math.sin(seg(t, tShout + 180, tShout + 640) * Math.PI);
+        g.armN = fk(76 + jab * 8, 8 + jab * 12);
+        g.nod = 5 * jab;
+      }
       if (u < 650) s.bang = { ...offsetPt(headTop(g), 8, -9), s: u < 140 ? easeOut(u / 140) * 1.2 : u < 260 ? lerp(1.2, 1, (u - 140) / 120) : u > 560 ? 1 - (u - 560) / 90 : 1 };
     } else if (t < tYank) {
       s.act = "run";
@@ -549,7 +571,9 @@ export function buildGag(stage: Stage) {
         // dazed: a wobbly head
         const d = t - tImpact - 300;
         g.nod = Math.sin(d / 95) * 9 * Math.max(0, 1 - d / 650);
-        if (d > 380) g.head = "grit";
+        // She watches the rebound, holds a deadpan beat, then gets back to work.
+        g.nod += keys(d, [[60, 0], [295, -13], [470, -3], [670, -10], [860, 1], [1160, 4], [1430, 0]]);
+        if (d > 400) g.head = d < 885 ? "neutral" : d < 1250 ? "shock" : "grit";
       }
     } else if (t < tReach) {
       s.act = "get up";
@@ -562,7 +586,7 @@ export function buildGag(stage: Stage) {
       s.act = "turn";
       // the turn: crisp, with a little hop, her fist never leaving the boot
       const u = seg(t, tTurn, tDrag);
-      g = { ...turned, y: turned.y - Math.sin(u * Math.PI) * 3, sy: 1 + Math.sin(u * Math.PI) * .03 };
+      g = { ...turned, y: turned.y - Math.sin(u * Math.PI) * 1.5, sy: 1 + Math.sin(u * Math.PI) * .01 };
     } else if (t < tStroll) {
       g = t < tGone + 1500 ? dragPose(t) : null;
       s.act = g ? "drag" : "offstage";
@@ -579,7 +603,7 @@ export function buildGag(stage: Stage) {
       else {
         const d = t - tSat;
         const settle = d < 260 ? Math.sin((d / 260) * Math.PI) : 0;
-        const breath = Math.sin(d / 520) * .5;
+        const breath = Math.sin(d / 520) * .9;
         g = seated({ sy: 1 - settle * .035, sx: 1 + settle * .02, y: SEAT[1] - breath });
         // smug, getting comfy... then the eyelids droop and her head lolls back against the chair's wing
         if (t < tDoze) g.nod = Math.sin(d / 210) * 3 * Math.min(1, d / 300);
@@ -588,6 +612,7 @@ export function buildGag(stage: Stage) {
           g.head = "sleep";
           g.nod = -15 * smooth(z) + Math.sin((t - tDoze) / 420) * 1.2 * z;
           g.headDy = 1.5 * z;
+          g.hat = { on: true, lift: .45 * z * wave(t, 1800), tilt: z * 9 };
           g.lean = -8 - 3 * z;
           g.armN = fk(14 - 4 * z, 98 - z * 12);
         }
@@ -595,10 +620,10 @@ export function buildGag(stage: Stage) {
       if (t >= tSit) s.chair = true;
     } else if (t < tRun2) {
       s.act = t < tStartle ? "doze" : t < tHop ? "startle" : t < tLanded ? "spring up" : t < tTurnL ? "shout" : t < tCrouch ? "turn" : "wind-up";
-      const pagerOn = Math.floor((t - tBeep) / 85) % 2 ? 1 : 0;
-      const base = seated({ head: "sleep", nod: -15, headDy: 1.5, lean: -11, armN: fk(10, 86) });
+      const pagerOn = .5 + .5 * Math.sin((t - tBeep) / 85);
+      const base = seated({ head: "sleep", nod: -15, headDy: 1.5, lean: -11, armN: fk(10, 86), hat: { on: true, tilt: 9 } });
       if (t < tStartle) {
-        g = { ...base, pager: pagerOn };
+        g = { ...base, pager: pagerOn, nod: -15 + 5 * Math.sin(seg(t, tBeep, tStartle) * Math.PI) };
       } else if (t < tHop) {
         const u = t - tStartle;
         const jolt = u < 100 ? easeOut(u / 100) : 1 - smooth(clamp((u - 100) / 250, 0, 1));
@@ -626,11 +651,17 @@ export function buildGag(stage: Stage) {
         s.chair = rise;
         if (t < tStartle + 650) s.bang = { ...offsetPt(headTop(g), 6, -10), s: 1 - seg(t, tStartle + 560, tStartle + 650) };
       } else if (t < tTurnL) {
-        // GOTTA RUN!: landing squash, then frantic flapping
+        // Catch her balance, then bring one hand to the pager.
         const d = t - tLanded;
         const settle = d < 160 ? 1 - smooth(d / 160) : 0;
-        const flap = wave(d, 230);
+        const flap = wave(d, 290) * Math.exp(-d / 310);
         g = landed({ y: STAND + 5 * settle, sy: 1 - .06 * settle, sx: 1 + .05 * settle, armN: fk(108 + flap * 16, 40 - flap * 14), armF: fk(160 - flap * 16, 22 + flap * 12), nod: wave(d, 460) * 3 });
+        const reach = smooth(seg(d, 120, 525));
+        const pg = pagerWorld(g);
+        const near = handWorld(g, true);
+        if (reach) g.armN = { to: [lerp(near[0], pg[0], reach), lerp(near[1], pg[1], reach)], hand: "open" };
+        g.nod = keys(d, [[50, 0], [350, 17], [650, -3], [910, 1]]);
+        g.head = d < 480 ? "shock" : "yell";
       } else if (t < tCrouch) {
         // the turn: crisp, a little hop on the spot, her boots landing back on the same two spots
         const u = seg(t, tTurnL, tCrouch);
@@ -665,8 +696,8 @@ export function buildGag(stage: Stage) {
         const hand = handWorld(g, t < tTurn);
         const lift = seg(t, tGripBoot, tTurn);
         base.legB = { to: hand, foot: lerp(16, 20, lift) };
-        base.x = lerp(SANTA_LAND[0], HOLD[0] + 31, smooth(seg(t, tGripBoot + 100, tDrag)));
-        base.y = lerp(SANTA_LAND[1], 171, smooth(seg(t, tGripBoot + 100, tDrag)));
+        base.x = lerp(SANTA_LAND[0], HOLD[0] + bootOffset, smooth(seg(t, tGripBoot + 100, tTurn - 40)));
+        base.y = lerp(SANTA_LAND[1], 171, smooth(seg(t, tGripBoot + 100, tTurn - 40)));
         base.look = -1;
         base.nod = -12 * lift;
       }
@@ -706,16 +737,26 @@ export function buildGag(stage: Stage) {
 
     // ---- speech bubbles and sound effects
     const life = (from: number, to: number) => ({ age: t - from, rest: to - t });
-    if (g && t >= tSay1 && t < tSay1End) s.bubbles.push({ id: "nope", text: "OH NO YOU DON'T!", kind: "say", ...xy(headTop(g)), ...life(tSay1, tSay1End) });
-    // the grunts come out behind her head (the text ends just behind it), clear of her face
-    if (g && t >= tHn1 && t < tSlip) s.bubbles.push({ id: "hn1", text: "HNNNGH!", kind: "sfx", ...xy(offsetPt(headTop(g), -4, 4)), ...life(tHn1, tSlip), tilt: -7, align: "right" });
-    if (g && t >= tHn2 && t < tPop + 60) s.bubbles.push({ id: "hn2", text: "HNNNNGH!!", kind: "sfx", ...xy(offsetPt(headTop(g), -5, 3)), ...life(tHn2, tPop + 60), tilt: -9, align: "right" });
+    const say = (id: string, text: string, from: number, to: number, speaker: "gabby" | "santa") => {
+      if (t < from || t >= to) return;
+      const anchor = speaker === "gabby" ? g && headTop(g) : s.santa && santaHeadWorld(s.santa);
+      if (!anchor) return;
+      const [x, y] = anchor;
+      s.bubbles.push({ id, text, speaker, kind: "say", x, y: speaker === "gabby" ? y - (g?.hat?.on ? 16 : 0) : y - (s.santaInside ? 57 : 32), ...life(from, to) });
+    };
+    say("jam", "I fit last year.", 3330, Math.min(5400, tShout), "santa");
+    say("lift", "On three, Santa!", tSay1, tSay1End, "gabby");
+    // Keep the numbers just behind her head and clear of her face.
+    if (g && t >= tHn1 && t < tSlip) s.bubbles.push({ id: "hn1", text: "ONE…", kind: "sfx", ...xy(offsetPt(headTop(g), -4, 4)), ...life(tHn1, tSlip), tilt: -7, align: "right" });
+    if (g && t >= tHn2 && t < tPop + 60) s.bubbles.push({ id: "hn2", text: "TWO…", kind: "sfx", ...xy(offsetPt(headTop(g), -5, 3)), ...life(tHn2, tPop + 60), tilt: -9, align: "right" });
     if (t >= tPop && t < tPop + 650) s.bubbles.push({ id: "pop", text: "POP!", kind: "pop", x: SX + 2, y: 104, ...life(tPop, tPop + 650), tilt: 8 });
-    if (g && t >= tDrag + 300 && t < tDrag + 3700) s.bubbles.push({ id: "milk", text: "YOU'RE GONNA FINISH YOUR MILK AND COOKIES!", kind: "say", ...xy(headTop(g)), ...life(tDrag + 300, tDrag + 3700) });
-    if (s.santa && t >= tTurn && t < tGone) {
-      const h = santaHeadWorld(s.santa);
-      s.bubbles.push({ id: "noo", text: "NOOOO!", kind: "noo", x: h[0] + 16, y: h[1] - 34, ...life(tTurn, tGone), tilt: 5 });
+    say("three", "…three.", tPop + 640, tPop + 1560, "gabby");
+    if (t >= tPop + 1560 && t < tPop + 2230) {
+      s.bubbles.push({ id: "crunch", text: "CRUNCH!", kind: "sfx", x: 627, y: 92, ...life(tPop + 1560, tPop + 2230), tilt: 6 });
     }
+    say("milk", "I said ONE cookie.", tDrag + 90, tDrag + 1540, "gabby");
+    say("house", "Per house!", tDrag + 1600, Math.min(tDrag + 3350, tGone), "santa");
+    say("nap", "Just five minutes…", tSat + 80, tDoze + 510, "gabby");
     if (g && t >= tBeep && t < tBeep + 1100) {
       // the beeps go off in front of her lap if there's room on screen, otherwise out past the chair's back
       const pg = pagerWorld(g);
@@ -724,7 +765,7 @@ export function buildGag(stage: Stage) {
     }
     if (t >= tSay3 && t < tSay3End) {
       // (held steady over the spot where she landed and turns; she sprints out from under it)
-      s.bubbles.push({ id: "run", text: "GOTTA RUN!", kind: "say", ...xy(runAnchor), ...life(tSay3, tSay3End) });
+      s.bubbles.push({ id: "run", text: "Millstadt EMS, en route!", kind: "say", ...xy(runAnchor), ...life(tSay3, tSay3End) });
     }
     return s;
   };

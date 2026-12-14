@@ -9,3 +9,8 @@ const Village = dynamic(() => import("./WinterVillage"));
 export default function SeasonalVillage() {
   return useWinterTheme() ? <Village /> : null;
 }
+
+const Shorts = dynamic(() => import("./WinterShorts"));
+export function SeasonalShorts() {
+  return useWinterTheme() ? <Shorts /> : null;
+}

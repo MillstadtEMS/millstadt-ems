@@ -8,6 +8,7 @@ import { claimPeople, isPersonOut } from "@/lib/seasonal/cast";
 import { gabbyDone } from "@/lib/seasonal/fireplaceScenes";
 import { laneClaimed, trackLaneOccupants, type LaneRect } from "@/lib/seasonal/driveLane";
 import { throwSnowball, visitorThrow, type Point } from "@/lib/seasonal/snowballFlight";
+import { MedicPouch } from "./MedicPouch";
 import styles from "./WinterSnowballAmbush.module.css";
 
 // Holiday pop-ups. Every 5-9 s someone who is free pops up from the bottom of the screen (or out
@@ -61,6 +62,42 @@ export type Rig = {
 
 const art = (file: string) => `/images/winter/kit/${file}.webp`;
 const frame = (file: string, w: number, h: number, x = 0, y = 0, s = 1): Frame => ({ src: art(file), w, h, x, y, s });
+
+// Belt anchors are in each cutout's own pixels, before its stage scale or rotation. Keeping the
+// pouch inside the frame means even Dylan's upside-down poses follow his hips through the flip.
+const bags: Record<string, readonly [x: number, y: number, width: number, angle: number]> = {
+  [art("crew/braeden-snow")]: [233, 421, 70, 10],
+  [art("crew/braeden-snow-mad")]: [211, 424, 67, 9],
+  [art("pop/braeden-throw-windup")]: [126, 318, 65, 12],
+  [art("crew/braeden-throw-release")]: [141, 332, 68, 15],
+  [art("pop/braeden-wave")]: [111, 309, 64, 9],
+  [art("crew/kalista-throw-windup")]: [236, 293, 60, -15],
+  [art("crew/kalista-throw-release")]: [221, 290, 60, -10],
+  [art("pop/kalista-wave")]: [82, 290, 48, 5],
+  [art("crew/dylan-throw-windup")]: [125, 297, 61, 9],
+  [art("crew/dylan-throw-release")]: [115, 305, 68, 14],
+  [art("pop/dylan-wave")]: [102, 296, 62, 6],
+  [art("crew/medical-director-throw-windup")]: [206, 310, 61, -10],
+  [art("crew/medical-director-throw-release")]: [92, 324, 66, 12],
+  [art("pop/medical-director-wave")]: [96, 321, 63, 6],
+  [art("pop/braeden-serenade-1")]: [78, 314, 65, 5],
+  [art("pop/braeden-serenade-2")]: [91, 326, 53, 7],
+  [art("pop/braeden-serenade-3")]: [76, 344, 51, 5],
+  [art("pop/braeden-serenade-4")]: [94, 343, 49, -8],
+  [art("pop/dylan-flip-wave")]: [94, 295, 68, 6],
+  [art("pop/dylan-flip-1")]: [94, 235, 62, 18],
+  [art("pop/dylan-flip-2")]: [130, 323, 65, 8],
+  [art("pop/dylan-flip-3")]: [26, 180, 53, 167],
+  [art("pop/dylan-flip-4")]: [132, 272, 62, 163],
+  [art("pop/dylan-flip-5")]: [135, 330, 66, 8],
+};
+
+export function FieldBag({ pose }: { pose: Frame }) {
+  const bag = bags[pose.src];
+  if (!bag) return null;
+  const [x, y, width, angle] = bag;
+  return <MedicPouch x={x} y={y} width={width} angle={angle} />;
+}
 
 // The crew's kit poses. Snow poses are 560 px tall, standing poses 620 px; the standing throw poses
 // are drawn 172% of the box tall so the head matches the snow pose (the drift hides the legs). The
@@ -306,7 +343,7 @@ export function paintedAt(src: string, u: number, v: number) {
 
 function guarded() {
   if (isSnowballTimeout() || reducedMotion() || document.hidden || document.activeElement?.matches('input:not([type="button"]):not([type="submit"]),textarea,select,[contenteditable="true"]')) return true;
-  return [...document.querySelectorAll('dialog[open],[aria-modal="true"],[aria-controls="site-navigation-panel"][aria-expanded="true"]')]
+  return [...document.querySelectorAll('[data-ladder-stage],dialog[open],[aria-modal="true"],[aria-controls="site-navigation-panel"][aria-expanded="true"]')]
     .some(el => el.getClientRects().length && getComputedStyle(el).visibility !== "hidden");
 }
 
@@ -772,7 +809,7 @@ function runCast(env: Env) {
     launch({ x: c.x, y: c.y }, 2 * held.r.baseVal.value * Math.hypot(m.a, m.b), true);
     return true;
   }
-  /** Small and quick: a hit puff is gone in about a quarter of a second. */
+  /** A short burst at contact. The loose flakes lose speed and settle after the cloud clears. */
   function splash(at: Point, kind: "puff" | "smack", size?: number) {
     const layer = env.fx();
     if (!layer || disposed) return;
@@ -784,11 +821,11 @@ function runCast(env: Env) {
     for (let i = 0; i < flecks; i++) {
       const fleck = document.createElement("i"), angle = i / flecks * Math.PI * 2 + Math.random() * .6, reach = d * between(.5, .85);
       fleck.className = styles.fleck;
-      fleck.style.cssText = `left:${at.x}px;top:${at.y}px;--fx:${(Math.cos(angle) * reach).toFixed(1)}px;--fy:${(Math.sin(angle) * reach).toFixed(1)}px`;
+      fleck.style.cssText = `left:${at.x}px;top:${at.y}px;--d:${d}px;--fx:${(Math.cos(angle) * reach).toFixed(1)}px;--fy:${(Math.sin(angle) * reach).toFixed(1)}px`;
       bits.push(fleck);
     }
     bits.forEach(bit => layer.appendChild(bit));
-    window.setTimeout(() => bits.forEach(bit => bit.remove()), 280);
+    window.setTimeout(() => bits.forEach(bit => bit.remove()), 390);
   }
   /** Ragdoll: knocked away from the hit, wobbling loosely back. */
   function ragdoll(actor: Actor, power: number, from?: Point) {
@@ -826,9 +863,17 @@ function runCast(env: Env) {
     await wait(260);
     return true;
   }
-  function ready(actor: Actor, pose: string) {
+  async function ready(actor: Actor, pose: string, wait: Wait, duration: number) {
     set(actor, { phase: "idle", frame: pose, hittable: true });
     env.say(`${actor.name} threw a snowball at you. Use the throw-back button or press Alt Shift S to return it.`);
+    if (!actor.hits && !actor.lead && !actor.companion) {
+      await wait(320);
+      set(actor, { bubble: actor.kind === "classic" ? "Scene’s safe!" : "All clear!" });
+      await wait(1650);
+      set(actor, { bubble: "" });
+      duration -= 1970;
+    }
+    await wait(duration);
   }
   /**
    * A peek's throw: duck down out of sight to scoop up snow, pop back up with the snowball held high
@@ -942,16 +987,14 @@ function runCast(env: Env) {
         case "classic":
           await wait(720);
           await volley(actor, wait);
-          ready(actor, Math.random() < .35 ? "wave" : "boo");
-          await wait(8500);
+          await ready(actor, Math.random() < .35 ? "wave" : "boo", wait, 8500);
           break;
         case "wave":
           await wait(720);
           set(actor, { phase: "wave", hittable: true });
           await wait(1720);
           await volley(actor, wait, await scoop(actor, wait) ? "rewind" : "windup");
-          ready(actor, "wave");
-          await wait(8000);
+          await ready(actor, "wave", wait, 8000);
           break;
         case "serenade":
           await wait(700);
@@ -967,9 +1010,17 @@ function runCast(env: Env) {
           await wait(1550);
           set(actor, { phase: "crouch", frame: "f1", bubble: "" });
           await wait(420);
-          if (!reducedMotion()) { set(actor, { phase: "flip", frame: "", hittable: false }); await wait(1120); }
-          set(actor, { phase: "land", frame: "f5", hittable: true, bubble: "Ta-da!" });
-          await wait(1900);
+          if (!reducedMotion()) {
+            set(actor, { phase: "flip", frame: "", hittable: false });
+            // The boots contact the drift 84% of the way through the flip, before he straightens.
+            await wait(940);
+            splash(anchor(actor, [actor.rig.W * .5, actor.rig.H * .96]), "puff", Math.min(45, actor.box.w * .42));
+            await wait(180);
+          }
+          set(actor, { phase: "land", frame: "f5", hittable: true });
+          await wait(560);
+          set(actor, { bubble: "Totally planned." });
+          await wait(1650);
           set(actor, { bubble: "" });
           await wait(1500);
           break;
@@ -998,7 +1049,7 @@ function runCast(env: Env) {
   function counter(actor: Actor, at?: Point) {
     if (!actors.has(actor.id) || !actor.hittable || actor.incoming || guarded()) return;
     actor.incoming = true;
-    set(actor, actor.rig.frames.scared ? { hittable: false, frame: "scared", phase: "idle" } : { hittable: false });
+    set(actor, { hittable: false, bubble: "", ...(actor.rig.frames.scared && { frame: "scared", phase: "idle" }) });
     const target = at ?? anchor(actor, actor.rig.faces[Math.min(actor.girl, actor.rig.faces.length - 1)]);
     // A ball that never lands counts as a miss, and they leave.
     play(actor, async wait => { await wait(2600); actor.incoming = false; await retreat(actor, wait); });
@@ -1023,14 +1074,17 @@ function runCast(env: Env) {
       switch (actor.kind) {
         case "classic":
         case "wave":
-          set(actor, { phase: "hit", frame: "mad" });
+          set(actor, { phase: "hit", frame: "boo" });
           env.say(done ? `Direct hit! ${actor.name} dives back into the snow.` : `Direct hit! ${actor.name} brushes off the snow and reloads.`);
-          if (done) { await wait(950); break; }
-          await wait(900);
+          // Let the double take register before they radio back.
+          await wait(220);
+          set(actor, { frame: "mad", bubble: done ? "Send backup!" : "Scratch that.", mood: "cross" });
+          await wait(1500);
+          if (done) break;
+          set(actor, { bubble: "", mood: "" });
           // Reload: a quick scoop of snow, then the wind-up with it held high.
           await volley(actor, wait, await scoop(actor, wait) ? "rewind" : "windup");
-          ready(actor, Math.random() < .5 ? "wave" : "boo");
-          await wait(6500);
+          await ready(actor, Math.random() < .5 ? "wave" : "boo", wait, 6500);
           break;
         case "peek":
           if (snowedIn(actor.people[0])) { await snowedUnder(actor, wait, done); if (done) return; break; }
@@ -1286,6 +1340,7 @@ function Figure({ view, onShoot }: { view: View; onShoot: (id: number) => void }
               preserveAspectRatio="none" focusable="false"
               style={{ left: pct(pose.x / rig.W), top: pct(pose.y / rig.H), width: pct(pose.w * pose.s / rig.W), height: pct(pose.h * pose.s / rig.H) }}>
               <image href={pose.src} width={pose.w} height={pose.h} preserveAspectRatio="none" />
+              <FieldBag pose={pose} />
             </svg>
           ))}
           {/* The classic thrower bursts out of the drift with the snowball already on the palm of the throwing hand. */}

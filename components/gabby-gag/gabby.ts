@@ -101,7 +101,8 @@ export class GabbyRig {
   readonly root: SVGGElement;
   private legs: { near: LegEls; far: LegEls };
   private arms: { near: ArmEls; far: ArmEls };
-  private torso: SVGImageElement;
+  private torso: SVGGElement;
+  private label: SVGTextElement;
   private headG: SVGGElement;
   private heads = new Map<HeadId, SVGImageElement>();
   private hatG: SVGGElement;
@@ -136,7 +137,18 @@ export class GabbyRig {
     const farArm = arm("far", r);
     const farLeg = leg("far", r);
     const nearLeg = leg("near", r);
-    this.torso = img(`${GAG_ART}/${T.src}`, T.w, T.h, r);
+    this.torso = el("g", {}, r);
+    img(`${GAG_ART}/${T.src}`, T.w, T.h, this.torso);
+    // Keep the lettering upright whichever way the rig turns. The pouch rides the belt.
+    const patch = el("g", { transform: "translate(22.4 14.7) rotate(13)" }, this.torso);
+    el("rect", { x: -7, y: -3.2, width: 14, height: 6.4, rx: 1, fill: "#102642", stroke: "#98c3eb", "stroke-width": .5 }, patch);
+    this.label = el("text", { "font-family": "Arial, sans-serif", "font-size": 5.3, "font-weight": 900, "text-anchor": "middle", y: 1.9, fill: "white" }, patch);
+    this.label.textContent = "EMS";
+    const pouch = el("g", { transform: "translate(10.6 34.1) rotate(5)", "data-medical-pouch": "" }, this.torso);
+    el("rect", { x: -7.5, y: -6.3, width: 15, height: 12.6, rx: 2.3, fill: "#123cba", stroke: "#071937", "stroke-width": 1.1 }, pouch);
+    el("rect", { x: -6.8, y: -5.6, width: 13.6, height: 9.8, rx: 1.7, fill: "#1459e3" }, pouch);
+    el("path", { d: "M-7 -3.9H7", stroke: "#d4e5ef", "stroke-width": 1.6 }, pouch);
+    el("path", { d: "M-3.8 1H3.8M0 -2.8V4.8", stroke: "#fff", "stroke-width": 2.7 }, pouch);
     // the pager clipped on her belt (it flashes when the call comes in)
     this.pagerG = el("g", {}, r);
     el("rect", { x: -2.6, y: -3.2, width: 5.2, height: 6.4, rx: 1.1, fill: "#15171c", stroke: "#000", "stroke-width": .5 }, this.pagerG);
@@ -163,6 +175,7 @@ export class GabbyRig {
     const local = (w: Pt): Pt => [(w[0] - p.x) * p.dir / sx, (w[1] - floor) / sy - (p.y - floor)];
     const lean = p.lean;
     this.torso.setAttribute("transform", pin(0, 0, lean, T.pelvis[0], T.pelvis[1]));
+    this.label.setAttribute("transform", `scale(${p.dir} 1)`);
     // pager on the belt's front
     const pg = rot([8.6, -5.6], lean);
     this.pagerG.setAttribute("transform", `translate(${f(pg[0])} ${f(pg[1])}) rotate(${f(lean)})`);

@@ -53,7 +53,7 @@ const POSES: Record<string, readonly [number, number]> = {
 const AT_FRAMES: ReadonlyArray<readonly [string, number]> = [
   ["47-1", 5000], ["47-3", 5850], ["47-5", 6700], ["51-1", 7600], ["51-4", 8700], ["50-3", 9900], ["50-5", 11000], ["50-6", 11750],
 ];
-const AT_START = 5000, AT_END = 12_350, CLIP_MS = 15_000, HOP = 140;
+const AT_START = 5000, AT_END = 12_350, CLIP_MS = 15_000;
 const CREEP: ReadonlyArray<readonly [string, number]> = [
   ["46-1", 2350], ["46-2", 2650], ["46-3", 2950], ["46-4", 3250], ["46-5", 3700], ["52-4", 4100], ["52-5", 4400], ["52-6", 4700],
 ];
@@ -77,8 +77,15 @@ const segment = (t: number, a: number, b: number) => Math.min(1, Math.max(0, (t 
  *  edge); bob lifts him a little with each step. */
 function officerAt(t: number, edge: number): { pose: string; x: number; bob?: number } | null {
   const w = (id: string) => POSES[id][0];
-  if (t >= 450 && t < 1250) return { pose: "52-1", x: edge + w("52-1") * .24 };          // fingers and one eye
-  if (t >= 1650 && t < 2350) return { pose: "52-3", x: edge + w("52-3") * .2 };           // another look
+  if (t >= 300 && t < 1400) {
+    // A slow peek, then a very quick retreat.
+    const peek = ease(segment(t, 300, 730)) * (1 - ease(segment(t, 1160, 1400)));
+    return { pose: "52-1", x: edge + w("52-1") * (.55 - .42 * peek) };
+  }
+  if (t >= 1590 && t < 2350) {
+    const peek = ease(segment(t, 1590, 1810));
+    return { pose: "52-3", x: edge + lerp(w("52-3") * .52, 40, peek), bob: 5 * Math.sin(peek * Math.PI) };
+  }
   if (t >= 2350 && t < AT_START) {
     const pose = [...CREEP].reverse().find(([, at]) => t >= at)![0];
     // He ends up right where the at-the-fridge poses pick him up (about x 340, back to us).
@@ -91,8 +98,10 @@ function officerAt(t: number, edge: number): { pose: string; x: number; bob?: nu
   }
   if (t >= AT_END && t < CLIP_MS) {
     const u = segment(t, AT_END, BIRD.end);
-    const step = (t - AT_END) / 110;
-    return { pose: RUN[Math.floor(step) % RUN.length], x: lerp(500, edge + 420, Math.pow(u, 1.3)), bob: Math.abs(Math.sin(step * Math.PI / 3)) * 10 };
+    // The first stride is a startled hop. Shorter steps accelerate into the escape.
+    const step = (t - AT_END) / 145 * (1 + .33 * u);
+    const hop = Math.sin(segment(t, AT_END, AT_END + 345) * Math.PI) * 41;
+    return { pose: RUN[Math.floor(step) % RUN.length], x: lerp(500, edge + 420, Math.pow(u, 1.3)), bob: hop + Math.abs(Math.sin(step * Math.PI / 3)) * 12 };
   }
   return null;
 }
@@ -104,25 +113,25 @@ export default function WinterFireplaceScenes({ expanded, timeout }: { expanded:
   const officer = useRef<HTMLSpanElement>(null);
   const bird = useRef<HTMLSpanElement>(null);
   const run = useRef<Run | null>(null);
-  const played = useRef(false);
   const [layout, setLayout] = useState<Layout | null>(null);
   const layoutRef = useRef<Layout | null>(null);
   useEffect(() => { layoutRef.current = layout; }, [layout]);
   const [playing, setPlaying] = useState(false);
   const [cycle, setCycle] = useState(0);
   const [visible, setVisible] = useState(true);
-  const [onScreen, setOnScreen] = useState(true);
+  const [onScreen, setOnScreen] = useState(false);
   const [reduced, setReduced] = useState(false);
   const [gagOn, setGagOn] = useState(false);
   const [aside, setAside] = useState<HTMLElement | null>(null);
   const [roomEl, setRoomEl] = useState<HTMLElement | null>(null);
   const gagParts = useRef<Promise<void> | null>(null);
+  const retryGag = useRef(false);
   const gagRun = useRef<{ release: () => void; frame: number; onEnd: () => void } | null>(null);
   const [preview] = useState(gagPreview);
   const crewDown = useSyncExternalStore(subscribeCrewDown, allCrewDown, () => false);
   // The poses load once most of the crew are down, so they're ready when the last one falls.
   const almost = useSyncExternalStore(subscribeCrewDown, () => crewDownCount() >= 4, () => false);
-  const armed = almost || crewDown;
+  const armed = (almost || crewDown) && !reduced;
 
   // The lane: from just past the presents to the banner's visible right edge.
   useEffect(() => {
@@ -161,9 +170,25 @@ export default function WinterFireplaceScenes({ expanded, timeout }: { expanded:
     const sizes = new ResizeObserver(queue);
     sizes.observe(stage);
     window.addEventListener("resize", queue, { passive: true });
-    const sight = new IntersectionObserver(([entry]) => setOnScreen(entry.isIntersecting), { threshold: .35 });
-    sight.observe(stage);
-    return () => { cancelAnimationFrame(frame); sizes.disconnect(); sight.disconnect(); window.removeEventListener("resize", queue); };
+    // Account for the fixed weather/navigation bars, including changes in their height.
+    const header = document.querySelector<HTMLElement>(".mems-site-nav");
+    let sight: IntersectionObserver;
+    const watch = () => {
+      sight?.disconnect();
+      const top = header ? Math.max(0, header.getBoundingClientRect().bottom) : 0;
+      sight = new IntersectionObserver(([entry]) => {
+        setOnScreen(entry.isIntersecting && entry.intersectionRatio >= .45);
+      }, { threshold: .45, rootMargin: `-${Math.round(top)}px 0px 0px` });
+      sight.observe(stage);
+    };
+    watch();
+    const bar = new ResizeObserver(watch);
+    if (header) bar.observe(header);
+    return () => {
+      cancelAnimationFrame(frame);
+      sizes.disconnect(); bar.disconnect(); sight.disconnect();
+      window.removeEventListener("resize", queue);
+    };
   }, [expanded]);
 
   useEffect(() => {
@@ -175,13 +200,22 @@ export default function WinterFireplaceScenes({ expanded, timeout }: { expanded:
     return () => { motion.removeEventListener("change", sync); document.removeEventListener("visibilitychange", sync); };
   }, []);
 
-  /** Every pose decoded (they're on the page once armed). */
+  // decode() handles both cached failures and requests still in flight. A stalled
+  // image must never reserve the fireplace or block the next scene indefinitely.
   const ready = useCallback(async () => {
     const images = [...(host.current?.querySelectorAll("img") ?? []), ...(bird.current?.querySelectorAll("img") ?? [])];
-    await Promise.all(images.map(img => img.complete && img.naturalWidth ? img.decode().catch(() => {}) : new Promise<void>(done => {
-      img.addEventListener("load", () => void img.decode().catch(() => {}).finally(done), { once: true });
-      img.addEventListener("error", () => done(), { once: true });
-    })));
+    if (!images.length) return false;
+    let timer = 0;
+    try {
+      return await Promise.race([
+        Promise.all(images.map(img => img.decode())).then(() => images.every(img => img.naturalWidth > 0)),
+        new Promise<boolean>(resolve => { timer = window.setTimeout(() => resolve(false), 6000); }),
+      ]);
+    } catch {
+      return false;
+    } finally {
+      window.clearTimeout(timer);
+    }
   }, []);
 
   const paint = useCallback((t: number | null) => {
@@ -189,22 +223,26 @@ export default function WinterFireplaceScenes({ expanded, timeout }: { expanded:
     if (!el || !L) return;
     const left = L.width - L.right - STAGE.w * L.scale, top = L.height - L.bottom - STAGE.h * L.scale;
     const edge = (L.width - left) / L.scale;
-    // At the fridge: crisp key poses, swapped instantly (no blending), each landing with a tiny hop.
+    // The fridge stays planted. Only change the visible cell on a pose boundary.
     let index = -1;
     if (t !== null && t >= AT_START && t < AT_END) for (let i = 0; i < AT_FRAMES.length; i++) if (t >= AT_FRAMES[i][1]) index = i;
     const current = index >= 0 ? AT_FRAMES[index][0] : null;
-    const since = index >= 0 && t !== null ? t - AT_FRAMES[index][1] : HOP;
-    const hop = index > 0 && since < HOP ? Math.sin(Math.PI * since / HOP) * 5 : 0;
-    el.querySelectorAll<HTMLImageElement>("[data-at]").forEach(img => {
-      const on = img.dataset.at === current;
-      img.style.opacity = on ? "1" : "0";
-      img.style.transform = on && hop ? `translateY(${(-hop).toFixed(1)}px)` : "";
-    });
-    if (fridge.current) fridge.current.style.opacity = current ? "0" : "1";
+    if (el.dataset.cell !== (current ?? "")) {
+      el.dataset.cell = current ?? "";
+      el.querySelectorAll<HTMLImageElement>("[data-at]").forEach(img => {
+        img.style.opacity = img.dataset.at === current ? "1" : "0";
+      });
+      if (fridge.current) fridge.current.style.opacity = current ? "0" : "1";
+    }
     const who = t === null ? null : officerAt(t, edge);
     if (officer.current) {
       officer.current.style.transform = who ? `translate(${who.x.toFixed(1)}px, ${(STAGE.boots - (who.bob ?? 0)).toFixed(1)}px)` : "";
-      officer.current.querySelectorAll<HTMLImageElement>("[data-pose]").forEach(img => { img.style.visibility = img.dataset.pose === who?.pose ? "visible" : "hidden"; });
+      if (officer.current.dataset.step !== (who?.pose ?? "")) {
+        officer.current.dataset.step = who?.pose ?? "";
+        officer.current.querySelectorAll<HTMLImageElement>("[data-pose]").forEach(img => {
+          img.style.visibility = img.dataset.pose === who?.pose ? "visible" : "hidden";
+        });
+      }
     }
     const b = bird.current;
     if (!b) return;
@@ -221,13 +259,15 @@ export default function WinterFireplaceScenes({ expanded, timeout }: { expanded:
       // In from beyond the far left edge, high over the room, swooping down onto his trail.
       const j = chase(BIRD.join), u = segment(t, BIRD.enter, BIRD.join), e = ease(u) * .35 + u * .65;
       bx = lerp(-w * .4, j.x, e);
-      by = lerp(L.height * .28, j.y, e) + flap;
+      by = lerp(L.height * .34, j.y, e) - Math.sin(e * Math.PI) * L.height * .11 + flap;
     } else {
       const c = chase(t);
-      bx = c.x; by = c.y + flap;
+      const lunge = Math.sin(segment(t, BIRD.join, BIRD.end - 380) * Math.PI) ** 2;
+      bx = c.x + 44 * L.scale * lunge; by = c.y + flap + 28 * L.scale * lunge;
     }
+    const bank = 4 * Math.sin(t / 130) + (t < BIRD.join ? 9 * Math.sin(segment(t, BIRD.enter, BIRD.join) * Math.PI) : 0);
     b.style.width = `${w.toFixed(1)}px`;
-    b.style.transform = `translate(${(bx - BIRD.beak[0] * k).toFixed(1)}px, ${(by - BIRD.beak[1] * k).toFixed(1)}px)`;
+    b.style.transform = `translate(${(bx - BIRD.beak[0] * k).toFixed(1)}px, ${(by - BIRD.beak[1] * k).toFixed(1)}px) rotate(${bank.toFixed(1)}deg)`;
     b.style.visibility = "visible";
   }, []);
 
@@ -247,8 +287,8 @@ export default function WinterFireplaceScenes({ expanded, timeout }: { expanded:
   const loadGag = useCallback(() => (gagParts.current ??= preloadGag()), []);
   const gagAllowed = useCallback(() => {
     const r = room();
-    return (preview || !gabbyDone()) && !reduced && !timeout && !expanded && visible && Boolean(r) && getComputedStyle(r!).display !== "none";
-  }, [room, reduced, timeout, expanded, visible, preview]);
+    return (preview || !gabbyDone()) && !reduced && !timeout && !expanded && visible && onScreen && Boolean(r) && getComputedStyle(r!).display !== "none";
+  }, [room, reduced, timeout, expanded, visible, onScreen, preview]);
   // The puppets (small cut-outs, about 0.2 MB) load once most of the crew are down.
   useEffect(() => { if ((almost || preview) && !reduced) void loadGag(); }, [almost, preview, reduced, loadGag]);
 
@@ -262,16 +302,17 @@ export default function WinterFireplaceScenes({ expanded, timeout }: { expanded:
     setGagOn(false);
     current.release();
     // She doesn't climb back on the lights (a refresh does that); she pops up from the sides now.
+    retryGag.current = !finished;
     if (finished) markGabbyDone();
     current.onEnd();
   }, []);
   const finishGag = useCallback(() => endGag(true), [endGag]);
 
   /** Play the gag once on the fireplace stage; onEnd hands the stage to the next show. */
-  const startGag = useCallback(async (onEnd: () => void) => {
+  const startGag = useCallback(async (onEnd: () => void, cancelled: () => boolean) => {
     if (gagRun.current || !gagAllowed()) return false;
     await loadGag();
-    if (gagRun.current || !gagAllowed()) return false;
+    if (cancelled() || gagRun.current || !gagAllowed()) return false;
     const release = reserveFireplace("gabby");
     if (!release) return false;
     const run = { release, frame: 0, onEnd };
@@ -290,33 +331,48 @@ export default function WinterFireplaceScenes({ expanded, timeout }: { expanded:
 
   // ?preview=ve&gag-preview=now plays the gag shortly after the page loads, crew or no crew.
   useEffect(() => {
-    if (!preview || reduced || timeout || expanded || !visible || !aside) return;
-    const timer = window.setTimeout(() => void startGag(() => {}), GAG.previewDelay);
-    return () => window.clearTimeout(timer);
-  }, [preview, reduced, timeout, expanded, visible, aside, startGag]);
+    if (!preview || reduced || timeout || expanded || !visible || !onScreen || !aside) return;
+    let cancelled = false;
+    const timer = window.setTimeout(() => void startGag(() => {}, () => cancelled), GAG.previewDelay);
+    return () => { cancelled = true; window.clearTimeout(timer); };
+  }, [preview, reduced, timeout, expanded, visible, onScreen, aside, startGag]);
 
   // The shared clock. Both shows are easter eggs: nothing happens until every crew member has been
   // knocked off the lights. Then Gabby's gag goes first (once a visit), the heist follows, and the
   // heist comes back every so often. One scene at a time, never overlapping.
   const clockOn = crewDown && !timeout && !expanded && !reduced && visible && onScreen;
+  const hasLane = layout !== null;
   const nextDelay = useRef<number>(FIRST_TURN);
   useEffect(() => {
     if (!clockOn) return;
     let cancelled = false;
     const timer = window.setTimeout(async () => {
-      const canHeist = Boolean(layoutRef.current) && armed;
-      const scene = nextFireplaceTurn(s => s === "gabby" ? gagAllowed() : canHeist);
+      const canHeist = hasLane && armed;
+      // The arbiter advanced when the first attempt began. An interrupted rescue gets
+      // its own turn back before we proceed to the chase.
+      const scene = retryGag.current && gagAllowed() ? "gabby"
+        : nextFireplaceTurn(s => s === "gabby" ? gagAllowed() : canHeist);
       if (scene === "gabby") {
-        const started = await startGag(() => { nextDelay.current = FIRST_TURN; setCycle(c => c + 1); });
+        const started = await startGag(() => { nextDelay.current = FIRST_TURN; setCycle(c => c + 1); }, () => cancelled);
         if (!started && !cancelled) { nextDelay.current = FIRST_TURN; setCycle(c => c + 1); }
         return;
       }
-      if (scene !== "heist") return;
-      await ready();
+      if (scene !== "heist") {
+        if (!canHeist && !gagAllowed()) return;
+        // The station's ladder or a preview can temporarily own the stage.
+        nextDelay.current = FIRST_TURN;
+        setCycle(c => c + 1);
+        return;
+      }
+      const loaded = await ready();
       if (cancelled) return;
+      if (!loaded) {
+        nextDelay.current = fireplaceGap(BETWEEN_TURNS);
+        setCycle(c => c + 1);
+        return;
+      }
       const release = reserveFireplace("heist");
       if (!release) { nextDelay.current = FIRST_TURN; setCycle(c => c + 1); return; }
-      played.current = true;
       const current: Run = { release, timers: [], frame: 0, start: performance.now() };
       run.current = current;
       setPlaying(true);
@@ -337,14 +393,14 @@ export default function WinterFireplaceScenes({ expanded, timeout }: { expanded:
     // Losing the turn (Time Out, enlarging, scrolling away, a background tab, a new page) ends any
     // heist in progress and frees the stage; the clock starts a fresh cycle when it comes back.
     return () => { cancelled = true; window.clearTimeout(timer); stop(); };
-  }, [clockOn, cycle, pathname, armed, ready, paint, stop, gagAllowed, startGag]);
+  }, [clockOn, cycle, pathname, armed, hasLane, ready, paint, stop, gagAllowed, startGag]);
 
   useEffect(() => stop, [stop]);
 
   // Time Out, enlarging, a background tab or a new page ends the gag.
   useEffect(() => {
-    if (gagRun.current && (timeout || expanded || !visible || reduced)) endGag();
-  }, [timeout, expanded, visible, reduced, endGag]);
+    if (gagRun.current && (timeout || expanded || !visible || !onScreen || reduced)) endGag();
+  }, [timeout, expanded, visible, onScreen, reduced, endGag]);
   useEffect(() => () => endGag(), [pathname, endGag]);
 
   // The gag draws in the TV's own layer (so its speech bubbles can sit in front of the TV), over the room.

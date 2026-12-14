@@ -1,23 +1,16 @@
 "use client";
 
-import dynamic from "next/dynamic";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import { useSnowballTimeout } from "@/lib/seasonal/snowballTimeout";
-import { allCrewHanging, subscribeCrewDown } from "./WinterRoofline";
+import { allCrewHanging, restoreCrew, subscribeCrewDown } from "./WinterRoofline";
 import styles from "./WinterPullStation.module.css";
 
-// The living room's easter egg: a red fire-alarm pull station on the wall between the little TV and
-// the fireplace, under a horn/strobe and a sign. The sign lights up PULL FOR EMERGENCY only while the
-// whole crew is still hanging from the Christmas lights; otherwise it's a dim, ordinary pull station
-// (and it stays out of the way during a Time Out). Pull it and the handle snaps down, the strobe
-// flashes and Ladder 3919 comes: Santa rescues everyone from the lights, one by one
-// (WinterLadderRescue, loaded only when it's needed).
-// Preview: ?preview=ve&pull-preview=now pulls it as soon as everyone is up (pull-preview=still plays
-// the reduced-motion version).
-
-const WinterLadderRescue = dynamic(() => import("./WinterLadderRescue"), { ssr: false });
+// The wall switch and the home-page play control start the same fictional
+// rescue. Only the play action loads its code and restores any missing crew.
 const loadRescue = () => import("./WinterLadderRescue");
+type Rescue = Awaited<ReturnType<typeof loadRescue>>["default"];
+const playEvent = "mems:play-ladder-rescue";
 
 type Stage = "idle" | "armed" | "alarm" | "rescue";
 const noBody = () => null;
@@ -111,6 +104,10 @@ export default function WinterPullStation() {
   const [reduced, setReduced] = useState(false);
   const [strobe, setStrobe] = useState(false);
   const [status, setStatus] = useState("");
+  const [RescueScene, setScene] = useState<Rescue | null>(null);
+  const [played, setPlayed] = useState(false);
+  const previewed = useRef(false);
+  const busy = useRef(false);
   // pull-preview=still rehearses the reduced-motion rescue.
   const [forceStill, setForceStill] = useState(false);
 
@@ -133,39 +130,106 @@ export default function WinterPullStation() {
     return () => motion.removeEventListener("change", sync);
   }, []);
 
-  // Lit only while everyone is up (and the fight is on); a rescue in progress keeps its own state.
-  const stage: Stage = run ?? (hanging && !timeout ? "armed" : "idle");
-
-  const pull = useCallback(() => {
-    if (stage !== "armed") return;
-    void loadRescue();
-    setRun("alarm");
-    setStrobe(true);
-    setStatus("Fire alarm pulled. Ladder 3919 is on the way to rescue the crew from the Christmas lights.");
-  }, [stage]);
-
-  // The preview pulls it once everyone has climbed up.
-  useEffect(() => {
-    const mode = previewMode();
-    if (!mode || stage !== "armed") return;
-    const timer = window.setTimeout(() => { setForceStill(mode === "still"); pull(); }, 900);
-    return () => window.clearTimeout(timer);
-  }, [stage, pull]);
-
-  const phase = useCallback((next: "start" | "parked" | "done") => {
-    if (next === "start") setRun("rescue");
-    else if (next === "parked") setStrobe(false);
-    else {
-      setStrobe(false);
-      setRun(null);
-      setStatus("Santa rescued everyone from the Christmas lights.");
-    }
+  const stage: Stage = run ?? (timeout ? "idle" : "armed");
+  const pulled = Boolean(run);
+  const lit = stage === "armed";
+  const finish = useCallback((message: string) => {
+    busy.current = false;
+    setStrobe(false);
+    setRun(null);
+    setForceStill(false);
+    setStatus(message);
   }, []);
 
-  const lit = stage === "armed";
-  const pulled = stage === "alarm" || stage === "rescue";
+  useEffect(() => {
+    if (!pulled) return;
+    window.dispatchEvent(new CustomEvent("mems:ladder-screen", { detail: true }));
+    const main = document.getElementById("main-content");
+    const prior = main?.inert;
+    if (main) main.inert = true;
+    const leave = () => {
+      if (window.scrollY > 45) finish("Ladder rescue stopped. Play again anytime.");
+    };
+    window.addEventListener("scroll", leave, { passive: true });
+    return () => {
+      if (main) main.inert = Boolean(prior);
+      window.removeEventListener("scroll", leave);
+      window.dispatchEvent(new CustomEvent("mems:ladder-screen", { detail: false }));
+    };
+  }, [pulled, finish]);
+
+  const pull = useCallback(() => {
+    if (busy.current) return;
+    if (timeout) {
+      setStatus("Resume winter animations to play the ladder rescue.");
+      return;
+    }
+    window.scrollTo({ top: 0, behavior: "instant" });
+    busy.current = true;
+    if (!allCrewHanging()) restoreCrew({ preserveUnlock: true });
+    setRun("alarm");
+    setStrobe(true);
+    setStatus("Santa is bringing Ladder 3919 to rescue the Millstadt EMS crew from the Christmas lights.");
+  }, [timeout]);
+
+  useEffect(() => {
+    const stop = () => { if (busy.current) finish("Ladder rescue stopped. Play again anytime."); };
+    const key = (event: KeyboardEvent) => {
+      if (busy.current && event.key === "Escape" && !event.defaultPrevented &&
+          !document.querySelector('dialog[open],[aria-modal="true"],[aria-controls="site-navigation-panel"][aria-expanded="true"]')) stop();
+    };
+    window.addEventListener(playEvent, pull);
+    window.addEventListener("mems:stop-ladder-rescue", stop);
+    window.addEventListener("keydown", key);
+    return () => {
+      window.removeEventListener(playEvent, pull);
+      window.removeEventListener("mems:stop-ladder-rescue", stop);
+      window.removeEventListener("keydown", key);
+    };
+  }, [pull, finish]);
+
+  useEffect(() => {
+    if (run !== "alarm" || RescueScene) return;
+    let live = true;
+    void loadRescue().then(module => {
+      if (live) setScene(() => module.default);
+    }, () => {
+      if (live) finish("Ladder 3919 couldn’t load. Select Ladder rescue to try again.");
+    });
+    return () => { live = false; };
+  }, [run, RescueScene, finish]);
+
+  // Restore handlers mount after a fresh route or when a player asks to
+  // replay. Once the scene starts, its own crew changes must not unmount it.
+  useEffect(() => {
+    if (run !== "alarm" || timeout || (RescueScene && hanging)) return;
+    const timer = window.setTimeout(() => finish("The crew isn’t ready. Try Ladder rescue again."), 12000);
+    return () => window.clearTimeout(timer);
+  }, [run, timeout, RescueScene, hanging, finish]);
+
+  useEffect(() => {
+    const mode = previewMode();
+    if (!mode || previewed.current || !lit || !hanging) return;
+    const timer = window.setTimeout(() => {
+      previewed.current = true;
+      setForceStill(mode === "still");
+      pull();
+    }, 900);
+    return () => window.clearTimeout(timer);
+  }, [lit, hanging, pull]);
+
+  const phase = useCallback((next: "start" | "parked" | "done" | "unavailable", count?: number) => {
+    if (next === "start") setRun("rescue");
+    else if (next === "parked") setStrobe(false);
+    else if (next === "unavailable") finish("Ladder 3919 couldn’t get into position. Try Ladder rescue again.");
+    else {
+      setPlayed(true);
+      finish(`Santa brought ${count ?? 0} crew members down from the lights. Replay the ladder rescue anytime.`);
+    }
+  }, [finish]);
+
   const station = (
-    <span className={styles.station} data-state={stage} data-strobe={strobe || undefined} data-still={reduced || undefined}>
+    <span className={styles.station} data-state={stage} data-strobe={strobe || undefined} data-still={reduced || forceStill || undefined}>
       {/* The strobe's flash on the wallpaper. */}
       <i className={styles.flash} aria-hidden="true" />
       <i className={styles.halo} aria-hidden="true" />
@@ -183,8 +247,8 @@ export default function WinterPullStation() {
         <rect x="1" y="16" width="54" height="21" rx="1.6" fill="url(#mems-ps-frame-w)" stroke="#3a2f27" strokeWidth=".8" />
         <rect x="2.9" y="17.9" width="50.2" height="17.2" rx=".8" fill="url(#mems-ps-glass-w)" />
         <g className={styles.words} filter={lit || pulled ? "url(#mems-ps-glow-w)" : undefined}>
-          <text x="28" y="25.5" textAnchor="middle" className={styles.word}>{pulled ? "HELP IS" : "PULL FOR"}</text>
-          <text x="28" y="33.4" textAnchor="middle" className={styles.word}>{pulled ? "ON THE WAY" : "EMERGENCY"}</text>
+          <text x="28" y="25.5" textAnchor="middle" className={styles.word}>{pulled ? "LADDER" : played ? "REPLAY" : "LADDER"}</text>
+          <text x="28" y="33.4" textAnchor="middle" className={styles.word}>{pulled ? "3919" : "RESCUE"}</text>
         </g>
         <path d="M4 19.2c15-.9 32-.9 48 0" stroke="#fff" strokeWidth=".5" opacity=".18" fill="none" />
         <PullBox id="w" x={15} y={41} />
@@ -204,31 +268,31 @@ export default function WinterPullStation() {
         <g className={styles.words} filter={lit || pulled ? "url(#mems-ps-glow-t)" : undefined}>
           {/* Read top to bottom: the first line stands on the right. */}
           <g transform="translate(18 54) rotate(90)">
-            <text x="0" y="-2" textAnchor="middle" className={styles.wordTall} textLength={pulled ? 52 : 60} lengthAdjust="spacingAndGlyphs">{pulled ? "HELP IS" : "PULL FOR"}</text>
-            <text x="0" y="11.4" textAnchor="middle" className={styles.wordTall} textLength={pulled ? 70 : 68} lengthAdjust="spacingAndGlyphs">{pulled ? "ON THE WAY" : "EMERGENCY"}</text>
+            <text x="0" y="-2" textAnchor="middle" className={styles.wordTall} textLength={pulled ? 52 : 60} lengthAdjust="spacingAndGlyphs">{pulled ? "LADDER" : played ? "REPLAY" : "LADDER"}</text>
+            <text x="0" y="11.4" textAnchor="middle" className={styles.wordTall} textLength={pulled ? 70 : 68} lengthAdjust="spacingAndGlyphs">{pulled ? "3919" : "RESCUE"}</text>
           </g>
         </g>
         <path d="M4.2 18.4c8.8-.7 18.8-.7 27.6 0" stroke="#fff" strokeWidth=".5" opacity=".18" fill="none" />
         <PullBox id="t" x={3.7} y={96} scale={1.1} />
       </svg>
       {/* The pointer's target (the room picture is decorative and hidden from assistive tech; the
-          keyboard and screen readers use the button beside the banner below). A tap that also lands
-          on someone hanging in front of it is theirs (WinterRoofline checks data-pull-station). */}
-      {lit && <button type="button" className={styles.pull} onClick={pull} tabIndex={-1} aria-hidden="true" data-pull-station=""
-        onPointerEnter={() => void loadRescue()} />}
+          keyboard and screen readers use the button beside the banner below). */}
+      {lit && <button type="button" className={styles.pull} onClick={pull} tabIndex={-1} aria-hidden="true" data-pull-station="" data-snow-own-click=""
+        title={played ? "Replay Santa’s ladder rescue" : "Play Santa’s ladder rescue"} />}
     </span>
   );
 
   return (<>
     <span ref={marker} hidden />
-    {/* data-snow-own-click: the snowball fight lets this one button work (it holds page buttons
-        until a Time Out, and the alarm is only live while the fight is on). */}
-    {lit && room && <button type="button" className={styles.keyboardPull} onClick={pull} onFocus={() => void loadRescue()} data-snow-own-click=""
-      aria-label="Pull for emergency: the fire alarm calls Ladder 3919, and Santa rescues the crew from the Christmas lights">
-      Pull the fire alarm
+    {pulled && body && createPortal(<div aria-hidden="true" data-ladder-stage="" className={styles.night} />, body)}
+    {room && !pulled && <button type="button" className={styles.keyboardPull}
+      disabled={timeout} data-snow-own-click="" onClick={pull}>
+      {played ? "Replay ladder rescue" : "Play Santa’s ladder rescue"}
     </button>}
     {room && createPortal(station, room)}
     {body && createPortal(<span role="status" className={styles.announcement}>{status}</span>, body)}
-    {pulled && <WinterLadderRescue still={reduced || forceStill} onPhase={phase} />}
+    {pulled && RescueScene && (run === "rescue" || hanging) && (
+      <RescueScene still={reduced || forceStill} onPhase={phase} />
+    )}
   </>);
 }

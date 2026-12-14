@@ -1,5 +1,7 @@
 "use client";
 
+import CrewKit from "./CrewKit";
+
 import Image from "next/image";
 import { createContext, useContext, useEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from "react";
 import { isTesla, tapSlop } from "@/lib/device/profile";
@@ -444,6 +446,7 @@ function SkaterLane({ art, timeout, onShoot }: { art: SkaterArt; timeout: boolea
       <div className={styles.figure} data-part="figure">
         {art.frames.map((frame, i) => <Image key={frame.src} data-frame={i} src={frame.src} alt={i ? "" : art.alt}
           width={art.width} height={art.height} sizes="(max-width: 720px) 90px, 14vw" unoptimized draggable={false} />)}
+        {art.id === "dylan" && <CrewKit name="dylan" pose="skating" />}
       </div>
       {/* Knocked down: they settle onto their side, propped on an elbow, until the medics come. */}
       <span className={styles.lie} data-part="lie" aria-hidden="true">

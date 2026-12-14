@@ -127,3 +127,14 @@
   from { rotate: -13deg; }
   to { rotate: 9deg; }
 }
+
+/* A pool of reflected light travels with 3919, beneath the wheel line. */
+.truck::before {
+  content: "";
+  position: absolute;
+  inset: 87% 15% -6% -13%;
+  border-radius: 50%;
+  background: radial-gradient(ellipse, #ffde9273, transparent 70%);
+  pointer-events: none;
+}
+.scene[data-still] :is(.glow, .forearm) { animation: none; }

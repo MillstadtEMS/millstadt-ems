@@ -1,5 +1,7 @@
 "use client";
 
+import CrewKit from "./CrewKit";
+
 import Image from "next/image";
 import { useEffect, useLayoutEffect, useRef, useState, useCallback, useSyncExternalStore, type CSSProperties, type RefObject } from "react";
 import { createPortal } from "react-dom";
@@ -114,7 +116,7 @@ const hangingFigures = new Map<Chief, Hanging>();
 const rescuing = new Set<Chief>();
 const announce = () => crewListeners.forEach(listener => listener());
 export type CrewChief = Chief;
-/** Everyone is still on the lights (the living room's pull station lights up only then). */
+/** All six figures are measured and ready for the ladder. */
 export const allCrewHanging = () => lineup.every(chief => !offLights(chief) && hangingFigures.has(chief));
 export type HangingCrewMember = { chief: Chief; name: string; x: number; y: number; width: number; height: number };
 /** The crew still on the lights, left to right: each grip on the wire and the figure's box size (viewport px). */
@@ -174,9 +176,10 @@ export function restoreChief(chief: Chief, enter?: (cradle: HTMLElement) => void
   crewListeners.forEach(listener => listener());
 }
 /** Station: everyone back on the lights at once (reduced motion, or leaving the station). */
-export function restoreCrew() {
+export function restoreCrew({ preserveUnlock = false } = {}) {
+  const unlocked = preserveUnlock && allCrewDown();
   for (const chief of lineup) restoreChief(chief);
-  everyoneDown = memory.__memsEveryoneDown = false;
+  everyoneDown = memory.__memsEveryoneDown = unlocked;
   crewListeners.forEach(listener => listener());
 }
 // Mad faces for the station's falls, painted onto each hanging pose (Gabby's own mad face is in her rig).
@@ -453,8 +456,8 @@ function HangingCrew({ chief, anchor, menuOpen, station = false }: { chief: Chie
 
   // Station TV: drop off on cue (the same fall, no volley, a mad face) and come back when restored.
   useEffect(() => {
-    if (!station) return;
-    droppers.set(chief, () => {
+    // Public replay restores the same painted crew without enabling TV drops.
+    if (station) droppers.set(chief, () => {
       if (offLights(chief)) return false;
       fallenChiefs.add(chief);
       if (lineup.every(c => fallenChiefs.has(c))) latchEveryoneDown();
@@ -505,20 +508,15 @@ function HangingCrew({ chief, anchor, menuOpen, station = false }: { chief: Chie
     }
     function hit(event: MouseEvent) {
       const mask = alpha.current;
-      if (!figure || event.defaultPrevented || !event.detail || event.button !== 0 || isSnowballTimeout() ||
+      if (!figure || figure.hasAttribute("data-away") || event.defaultPrevented || !event.detail || event.button !== 0 || isSnowballTimeout() ||
           offLights(chief) || Math.hypot(event.clientX - startX, event.clientY - startY) > tapSlop(startType)) return;
-      // Page controls under a hanging figure keep priority, except the living-room pull station: a
-      // crew member hanging in front of it is the one being tapped (on phones it stands in the narrow
-      // gap between Braeden and Dylan, so there only their costume right under the finger counts, not
-      // the finger's reach, or the station could never be pulled).
-      if (!(event.target instanceof Element)) return;
-      const station = Boolean(event.target.closest("[data-pull-station]"));
-      if (event.target.closest(controls) && !station) return;
+      // Keep the complete tap area of controls, including the wall switch, usable on phones.
+      if (!(event.target instanceof Element) || event.target.closest(controls)) return;
       // Ask the browser which rotated/clipped costume pieces are at this point (and, for a finger,
       // a small ring around it). The overlay only participates in hit-testing during this
       // synchronous lookup, so page links, form fields, text selection and touch scrolling retain priority.
       // Skip the expensive SVG pixel probe entirely for taps elsewhere.
-      const reach = station ? 0 : touchReach(startType);
+      const reach = touchReach(startType);
       const box = figure.querySelector("[data-snow-fighter]")?.getBoundingClientRect();
       const margin = reach + (box?.width ?? 0) * .12;
       if (!box || event.clientX < box.left - margin || event.clientX > box.right + margin ||
@@ -547,7 +545,7 @@ function HangingCrew({ chief, anchor, menuOpen, station = false }: { chief: Chie
       hoverFrame = 0;
       const event = hoverAt;
       let on = false;
-      if (event && figure && !isSnowballTimeout() && !offLights(chief)) {
+      if (event && figure && !figure.hasAttribute("data-away") && !isSnowballTimeout() && !offLights(chief)) {
         const box = figure.querySelector("[data-snow-fighter]")?.getBoundingClientRect();
         if (box && event.clientX >= box.left && event.clientX <= box.right && event.clientY >= box.top && event.clientY <= box.bottom
             && !document.elementFromPoint(event.clientX, event.clientY)?.closest(controls)) {
@@ -723,6 +721,7 @@ function HangingCrew({ chief, anchor, menuOpen, station = false }: { chief: Chie
       figure.style.setProperty("--tie-opacity", hidden ? "1" : "0");
       boxW = artBox?.offsetWidth ?? 0; boxH = artBox?.offsetHeight ?? 0;
       pageY = window.scrollY;
+      figure.toggleAttribute("data-away", !station && pageY > 88);
       paint();
       figure.dataset.ready = "";
       const known = hangingFigures.has(chief);
@@ -798,7 +797,10 @@ function HangingCrew({ chief, anchor, menuOpen, station = false }: { chief: Chie
       const y = scroller ? scroller.scrollTop : window.scrollY;
       const dy = y - (scroller ? scrollPositions.get(scroller) ?? 0 : pageY);
       if (scroller) scrollPositions.set(scroller, y);
-      else pageY = y;
+      else {
+        pageY = y;
+        figure?.toggleAttribute("data-away", !station && y > 88);
+      }
       if (Math.abs(dy) <= .1 || reduced.matches || document.hidden || isSnowballTimeout() || rescuing.has(chief)) return;
       const now = performance.now();
       scrolledAt = now;
@@ -859,7 +861,7 @@ function HangingCrew({ chief, anchor, menuOpen, station = false }: { chief: Chie
       document.removeEventListener("visibilitychange", rest);
       reduced.removeEventListener("change", rest);
     };
-  }, [anchor, anim, body, chief, gone, officer.drive, officer.fallback, officer.folder, officer.grip, officer.phase, officer.ratio, officer.tempo]);
+  }, [anchor, anim, body, chief, gone, officer.drive, officer.fallback, officer.folder, officer.grip, officer.phase, officer.ratio, officer.tempo, station]);
 
   if (!body) return null;
   if (gone) return shot ? createPortal(<span role="status" className={styles.announcement}>{officer.name} fell from the Christmas lights!</span>, body) : null;
@@ -898,6 +900,7 @@ function HangingCrew({ chief, anchor, menuOpen, station = false }: { chief: Chie
             <HitMap />
           </div>
         </>}
+        <CrewKit name={chief} />
         {motion && <Sweat head={officer.head} />}
         <button type="button" ref={target} className={styles.aim} aria-label={`Throw a snowball at ${officer.name}`}
           disabled={timeout || menuOpen || Boolean(shot)} onClick={() => {

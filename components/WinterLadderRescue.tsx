@@ -1,10 +1,12 @@
 "use client";
 
+import CrewKit from "./CrewKit";
+
 import Image from "next/image";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import { isSnowballTimeout, snowballTimeoutEvent } from "@/lib/seasonal/snowballTimeout";
-import { holdLane, laneClaimed, subscribeLane, type LaneSpan } from "@/lib/seasonal/driveLane";
+import { reserveLane, whenLaneClear, type LaneSpan } from "@/lib/seasonal/driveLane";
 import { finishRescue, hangingCrew, rescueChief, type CrewChief, type HangingCrewMember } from "./WinterRoofline";
 import styles from "./WinterLadderRescue.module.css";
 
@@ -57,11 +59,11 @@ const CHEERS: Partial<Record<CrewChief, string>> = {
   jen: "/images/winter/jen-tree/hanging.webp",
 };
 const THANKS: Record<CrewChief, string> = {
-  jen: "Thank you, Santa!", gabby: "My hero!", dylan: "Thanks, big guy!", braeden: "¡Gracias, Santa!",
-  kalista: "Best rescue ever!", kenny: "Thanks, Santa! Want some coal?", "medical-director": "Thank you, Santa!",
+  jen: "I said hang the lights!", gabby: "I’m switching to wreaths.", dylan: "Both boots accounted for!", braeden: "¡Gracias, Santa!",
+  kalista: "I’ll check the crew!", kenny: "Who’s taking the lights down?", "medical-director": "Thank you, Santa!",
 };
 const SANTA_LINES = ["Ho ho ho! Grab the rope!", "Hold on tight!", "Easy does it…", "I've got you!", "Down you go!"];
-const LAST_LINE = "Ho ho ho! Last one!";
+const LAST_LINE = "Last one! Ready, Kenny?";
 const TRUCK_ART = ["truck-body", "ladder-base", "ladder-base-mirror", "ladder-fly", "truck-twinkle-0", "truck-twinkle-1", "truck-left", "truck-right", "truck-bar-a", "truck-bar-b"];
 
 type Pt = { x: number; y: number };
@@ -91,7 +93,10 @@ function measureLayout(): Layout {
   const edge = tabs && tabs.height > 0 && tabs.top < vh ? tabs.top : vh;
   const crewH = crew.length ? Math.max(...crew.map(m => m.height)) : vh * .3;
   const small = vw < 701;
-  const truckH = Math.max(40, Math.min(vh * .33, (small ? .92 : .62) * vw * BODY.h / BODY.w, crewH * 1.15));
+  // On tall phones allow the cab to extend off-screen slightly. All six
+  // grips still need to be reachable with the actual length of the fly.
+  const reachHeight = (edge - Math.min(top, ...grips) + 12) * BODY.h / (LAD_A + LAD.extend + BODY.ground - BODY.pivot[1]);
+  const truckH = Math.max(40, reachHeight, Math.min(vh * .33, (small ? .92 : .62) * vw * BODY.h / BODY.w, crewH * 1.15));
   const S = truckH / BODY.h;
   const ground = edge - (small ? 4 : 8);
   const santaH = truckH * .72;
@@ -220,7 +225,7 @@ const noSubscription = () => () => {};
 /** The street along the bottom of the screen where the truck parks (the drive-by's lane), in viewport px. */
 const streetBand = (): LaneSpan => ({ top: Math.round(window.innerHeight * .4), bottom: window.innerHeight });
 
-export default function WinterLadderRescue({ still, onPhase }: { still: boolean; onPhase: (phase: "start" | "parked" | "done") => void }) {
+export default function WinterLadderRescue({ still, onPhase }: { still: boolean; onPhase: (phase: "start" | "parked" | "done" | "unavailable", count?: number) => void }) {
   const body = useSyncExternalStore<HTMLElement | null>(noSubscription, bodyOnClient, noBody);
   const scene = useRef<HTMLDivElement>(null);
   const talk = useRef<HTMLDivElement>(null);
@@ -234,41 +239,47 @@ export default function WinterLadderRescue({ still, onPhase }: { still: boolean;
   useEffect(() => { phaseRef.current = onPhase; }, [onPhase]);
   const [ready, setReady] = useState(false);
 
-  // Everything the rescue shows, decoded before the truck appears (the alarm covers the wait).
+  // Reserve before decoding. Earlier convoys get to finish, later ones wait
+  // behind us. A renewable hold could deadlock with a waiting convoy.
   useEffect(() => {
-    let alive = true;
+    const abort = new AbortController();
+    const band = streetBand();
+    const lane = reserveLane("ladder-rescue", { ...band, movers: [], pending: true });
+    const announce = () => lane.update({
+      ...streetBand(), pending: false,
+      movers: [{ left: 0, right: window.innerWidth, speed: 0, at: performance.now() }],
+    });
     const urls = [
       ...TRUCK_ART.map(name => `${ART}/${name}.webp`), ...Object.values(POSES).map(p => p.src),
       ...Object.values(WAVES).flatMap(w => [waveArt(w!.name, "body"), waveArt(w!.name, "arm")]), ...Object.values(CHEERS),
     ];
-    const one = (src: string) => new Promise<void>(done => {
+    const one = (src: string) => new Promise<void>((done, fail) => {
       const img = new window.Image();
       img.decoding = "async";
-      img.onload = () => { img.decode().then(() => done(), () => done()); };
-      img.onerror = () => done();
+      img.onload = () => { if (img.decode) void img.decode().then(done, done); else done(); };
+      img.onerror = () => {
+        if (src.includes("/truck-twinkle-") || src.includes("/truck-bar-")) done();
+        else fail(new Error("Rescue artwork unavailable"));
+      };
       img.src = src;
     });
-    const minimum = new Promise(done => window.setTimeout(done, still ? 400 : 1500));
-    const cap = new Promise(done => window.setTimeout(done, 9000));
-    // A drive-by already announced on the street (lib/seasonal/driveLane) goes by before the truck
-    // pulls in, so the two never drive through each other (give up waiting after 25 s).
-    const roadClear = () => new Promise<void>(done => {
-      const street = streetBand();
-      if (!laneClaimed(street)) { done(); return; }
-      const finish = () => { window.clearTimeout(giveUp); stop(); done(); };
-      const stop = subscribeLane(() => { if (!laneClaimed(street)) finish(); });
-      const giveUp = window.setTimeout(finish, 25_000);
-    });
-    void Promise.race([Promise.all([Promise.all(urls.map(one)), minimum]), cap]).then(roadClear).then(() => { if (alive) setReady(true); });
-    return () => { alive = false; };
-  }, [still]);
-
-  // While Ladder 3919 is on the street, new drive-by passes wait for it (a hold lasts at most 20 s,
-  // so it's renewed until the truck has gone).
-  useEffect(() => {
-    let release = holdLane("ladder-rescue", streetBand(), 20_000);
-    const renew = window.setInterval(() => { release(); release = holdLane("ladder-rescue", streetBand(), 20_000); }, 15_000);
-    return () => { window.clearInterval(renew); release(); };
+    const unavailable = () => { if (!abort.signal.aborted) phaseRef.current("unavailable"); };
+    const giveUp = window.setTimeout(unavailable, 36000);
+    const loaded = Promise.all(urls.map(one));
+    const clear = whenLaneClear(band, { except: lane, signal: abort.signal, after: performance.now() + 650 });
+    void Promise.all([clear, loaded]).then(() => {
+      if (abort.signal.aborted) return;
+      window.clearTimeout(giveUp);
+      announce();
+      window.addEventListener("resize", announce);
+      setReady(true);
+    }, unavailable);
+    return () => {
+      abort.abort();
+      window.clearTimeout(giveUp);
+      window.removeEventListener("resize", announce);
+      lane.release();
+    };
   }, []);
 
   useEffect(() => {
@@ -396,7 +407,7 @@ export default function WinterLadderRescue({ still, onPhase }: { still: boolean;
       // Santa: upright, facing up the ladder (left, or right once the turntable has swung round).
       const foot = santaFoot();
       const facingRight = santaMirrored();
-      santaEl!.dataset.pose = santaPose;
+      if (santaEl!.dataset.pose !== santaPose) santaEl!.dataset.pose = santaPose;
       santaEl!.style.transform = `translate3d(${foot.x.toFixed(2)}px, ${foot.y.toFixed(2)}px, 0) scaleX(${facingRight ? -1 : 1})`;
       // The rope: from Santa's raised hand up to the tip, and from the tip down to whoever's on it.
       if (rope) {
@@ -462,7 +473,8 @@ export default function WinterLadderRescue({ still, onPhase }: { still: boolean;
         }
         // A landing squash, then a happy bounce (Kenny and Jen hop for joy, fists up).
         const squash = since < 180 ? Math.sin(since / 180 * Math.PI) * .06 : 0;
-        const hop = CHEERS[actor.chief] && since > 200 ? Math.max(0, Math.sin((since - 200) / 430 * Math.PI)) * actor.height * .045 : 0;
+        const jump = clamp((since - 170) / 490, 0, 1);
+        const hop = 4 * jump * (1 - jump) * actor.height * (CHEERS[actor.chief] ? .07 : .025);
         placeActor(actor, hop, squash);
       }
     }
@@ -502,7 +514,7 @@ export default function WinterLadderRescue({ still, onPhase }: { still: boolean;
       const swing = Math.abs(deg(to.a - from.a)), reach = Math.abs(to.d - from.d) * layout.S, drive = Math.abs(toX - fromX);
       const dur = Math.max(minDur, swing / 55 * 1000, reach / (layout.vh * .9) * 1000, drive / (layout.vw * .3) * 1000, from.c !== to.c ? 1500 : 0);
       const steps = santaTo === null || santaMode !== "ladder" ? 0 : Math.round(Math.abs(santaTo - santaSx) / 48);
-      const total = Math.max(dur, steps * 210);
+      const total = Math.max(dur, steps * 155);
       const sFrom = santaSx;
       return begin(name, t => {
         const u = Math.min(1, t / total), e = smooth(u);
@@ -513,8 +525,8 @@ export default function WinterLadderRescue({ still, onPhase }: { still: boolean;
         // The turntable swings round: the ladder's side-on length shrinks through zero and grows again.
         lad.c = from.c === to.c ? to.c : Math.cos(lerp(from.c > 0 ? 0 : Math.PI, to.c > 0 ? 0 : Math.PI, e));
         if (steps && santaTo !== null) {
-          const k = Math.min(steps, Math.floor(t / 210));
-          const within = clamp((t - k * 210) / 130, 0, 1);
+          const k = Math.min(steps, Math.floor(t / 155));
+          const within = clamp((t - k * 155) / 125, 0, 1);
           const at = Math.min(steps, k + (k < steps ? smooth(within) : 0));
           santaSx = lerp(sFrom, santaTo, at / steps);
           santaDir = k < steps ? Math.sign(santaTo - sFrom) : 0;
@@ -526,7 +538,7 @@ export default function WinterLadderRescue({ still, onPhase }: { still: boolean;
     }
     function climbOn(sxTo: number): Phase {
       const steps = Math.max(1, Math.round(Math.abs(925 - sxTo) / 48));
-      const beat = steps > 6 ? 180 : 220;
+      const beat = steps > 6 ? 140 : 190;
       santaSx = 925;
       return begin("climb", t => {
         if (t < 340) {
@@ -555,7 +567,7 @@ export default function WinterLadderRescue({ still, onPhase }: { still: boolean;
           santaDir = 1;
           if (slide) {
             const u = Math.min(1, t / down);
-            santaSx = lerp(from, 925, u * u);
+            santaSx = lerp(from, 925, smooth(u * u));
             santaPose = deg(lad.a) > 34 ? "climb1" : "stand";
             if (u >= 1) { santaMode = "deck"; santaHop = 1; santaDir = 0; hopFacing = Math.sign(deckX() - heelX()) || 1; }
             return false;
@@ -581,7 +593,7 @@ export default function WinterLadderRescue({ still, onPhase }: { still: boolean;
     function dropRope(plan: Plan): Phase {
       const m = plan.member;
       ropeHeld = true;
-      const line = rescued > 0 && hangingCrew().length === 1 ? LAST_LINE : SANTA_LINES[rescued % SANTA_LINES.length];
+      const line = m.chief === "kenny" && hangingCrew().length === 1 ? LAST_LINE : SANTA_LINES[rescued % SANTA_LINES.length];
       say(line, santaHead, keepClear(m), 2100);
       const waist = m.y + m.height * .48;
       const figure = () => document.querySelector<HTMLElement>(`[data-hanging-chief="${m.chief}"]`);
@@ -621,10 +633,16 @@ export default function WinterLadderRescue({ still, onPhase }: { still: boolean;
       return begin("lower", t => {
         const u = Math.min(1, t / dur), e = smooth(u);
         const y = lerp(from, to, e);
-        const angle = sign * (Math.sin(t / 1000 * Math.PI * 2 / 1.35) * 3.4 * (1 - u * .55) + Math.sin(u * Math.PI) * 1.2);
-        hold(actor, m.x, y, angle);
         const tip = tipOf(layout, pivotX(), lad);
-        rope = { top: tip, end: { x: m.x, y }, tail: m.height * .18, swing: t / 240, hand: true };
+        // A short rope swings quickly. As Santa pays it out, the pendulum
+        // slows and the remaining sway settles before the boots touch down.
+        const length = Math.max(1, y - tip.y);
+        const phase = t * .0068 / (1 + .5 * u);
+        const arc = -sign * .12 * Math.sin(phase) * (1 - u) ** 1.4;
+        const x = m.x + Math.sin(arc) * Math.min(length, layout.vw * .43);
+        const gripY = y - length * (1 - Math.cos(arc));
+        hold(actor, x, gripY, -deg(arc));
+        rope = { top: tip, end: { x, y: gripY }, tail: m.height * .18, swing: phase + .5, hand: true };
         if (u >= 1) {
           hold(actor, m.x, to, 0);
           land(actor, clock);
@@ -647,6 +665,10 @@ export default function WinterLadderRescue({ still, onPhase }: { still: boolean;
     function stow(): Phase {
       return moveLadder("stow", { a: 0, d: 0, c: 1 }, pivotX(), 1400, null);
     }
+    function curtainCall(): Phase {
+      say(rescued === 6 ? "Next year, we’re getting a projector." : "That’s a wrap, Millstadt!", santaHead, [], 2300);
+      return begin("curtain-call", t => t >= 1600);
+    }
     function depart(): Phase {
       const fromX = truckX, toX = -(layout.truckW + 60);
       const dur = clamp((fromX - toX) / (layout.vw * .5) * 1000, 2000, 3600);
@@ -661,10 +683,11 @@ export default function WinterLadderRescue({ still, onPhase }: { still: boolean;
     // The next rescue (or the wrap-up once nobody's left on the lights).
     function nextRescue(first: boolean) {
       const crew = hangingCrew();
-      const plan = first && current ? current : planNext(layout, crew, pivotX(), lad.c < 0 ? -1 : 1);
+      const plan = first && current && crew.some(m => m.chief === current!.member.chief)
+        ? current : planNext(layout, crew, pivotX(), lad.c < 0 ? -1 : 1) ?? planNext(layout, crew, Infinity, 1);
       current = plan;
-      if (!plan || !crew.some(m => m.chief === plan.member.chief)) {
-        queue.push(() => santaMode === "ladder" ? climbOff() : null, stow, depart);
+      if (!plan) {
+        queue.push(() => santaMode === "ladder" ? climbOff() : null, stow, curtainCall, depart);
         return;
       }
       const sxTo = plan.sx ?? 925;
@@ -703,7 +726,7 @@ export default function WinterLadderRescue({ still, onPhase }: { still: boolean;
         timers.push(window.setTimeout(go, ms));
       };
       const plan0 = planNext(layout, hangingCrew(), Infinity, 1);
-      if (!plan0) { finishRescue(); phaseRef.current("done"); return () => {}; }
+      if (!plan0) { finishRescue(); phaseRef.current("unavailable"); return () => {}; }
       truckX = plan0.px - BODY.pivot[0] * layout.S;
       phaseRef.current("parked");
       const show = (plan: Plan) => {
@@ -715,10 +738,12 @@ export default function WinterLadderRescue({ still, onPhase }: { still: boolean;
         draw();
       };
       const step = () => {
-        const plan = planNext(layout, hangingCrew(), pivotX(), lad.c < 0 ? -1 : 1);
+        const crew = hangingCrew();
+        const plan = planNext(layout, crew, pivotX(), lad.c < 0 ? -1 : 1) ?? planNext(layout, crew, Infinity, 1);
         if (!plan) {
           rope = null; lad = { a: 0, d: 0, c: 1 }; santaMode = "deck"; draw();
-          later(1400, () => { finishRescue(); phaseRef.current("done"); });
+          say("Next year, we’re getting a projector.", santaHead, [], 2200);
+          later(2200, () => { finishRescue(); phaseRef.current(crew.length || !rescued ? "unavailable" : "done", rescued); });
           return;
         }
         truckX = plan.px - BODY.pivot[0] * layout.S;
@@ -741,11 +766,10 @@ export default function WinterLadderRescue({ still, onPhase }: { still: boolean;
 
     // ---- The clock ----
     function tick(now: number) {
-      frame = requestAnimationFrame(tick);
-      const paused = isSnowballTimeout();
-      const dt = Math.min(50, now - last);
+      frame = 0;
+      if (finished || isSnowballTimeout() || document.hidden) return;
+      const dt = clamp(now - last, 0, 65);
       last = now;
-      if (paused || document.hidden) return;
       clock += dt;
       lastStep = dt;
       // The living room's own Santa stays out of the chimney while this Santa is out.
@@ -762,11 +786,16 @@ export default function WinterLadderRescue({ still, onPhase }: { still: boolean;
         finished = true;
         actors.forEach(a => { a.handle?.release(); a.handle = null; });
         finishRescue();
-        phaseRef.current("done");
-      }
+        phaseRef.current(hangingCrew().length || !rescued ? "unavailable" : "done", rescued);
+      } else if (!finished) frame = requestAnimationFrame(tick);
     }
     function syncPause() {
-      const paused = isSnowballTimeout();
+      const paused = isSnowballTimeout() || document.hidden;
+      cancelAnimationFrame(frame);
+      if (!paused && !still && !finished) {
+        last = performance.now();
+        frame = requestAnimationFrame(tick);
+      }
       sceneEl!.dataset.paused = paused ? "true" : "false";
       bubbles.forEach(b => { if (paused) b.anim.pause(); else b.anim.play(); });
     }
@@ -783,21 +812,22 @@ export default function WinterLadderRescue({ still, onPhase }: { still: boolean;
     if (still) stopStill = runStill();
     else {
       queue.push(arrive, () => { nextRescue(true); return null; });
-      frame = requestAnimationFrame(tick);
       draw();
     }
     // The scene shows only once every layer is placed; until then they'd sit at the page's top-left
     // at their natural size (a flash of a giant Santa leg and ladder base when the alarm is pulled).
     sceneEl.dataset.placed = "";
+    document.addEventListener("visibilitychange", syncPause);
     window.addEventListener(snowballTimeoutEvent, syncPause);
     window.addEventListener("resize", resize, { passive: true });
     syncPause();
     return () => {
       cancelAnimationFrame(frame);
       stopStill?.();
+      document.removeEventListener("visibilitychange", syncPause);
       window.removeEventListener(snowballTimeoutEvent, syncPause);
       window.removeEventListener("resize", resize);
-      bubbles.forEach(b => b.el.remove());
+      bubbles.forEach(b => { b.anim.cancel(); b.el.remove(); });
       // Leaving early (a staff page, say): nobody is left dangling on a rope.
       actors.forEach(a => { a.handle?.release(); a.handle = null; });
       finishRescue();
@@ -808,7 +838,7 @@ export default function WinterLadderRescue({ still, onPhase }: { still: boolean;
   const px = (v: number) => `calc(${v}px * var(--s))`;
   const sx = (v: number) => `calc(${v}px * var(--sigma))`;
   return createPortal(<>
-    <div ref={scene} className={styles.scene} data-ready={ready || undefined} data-ladder-rescue="" aria-hidden="true">
+    <div ref={scene} className={styles.scene} data-ready={ready || undefined} data-ladder-rescue="" data-still={still || undefined} aria-hidden="true">
       <div ref={truck} className={styles.truck} style={{ width: px(BODY.w), height: px(BODY.h) }}>
         <i className={styles.shadow} />
         <div ref={ladder} className={styles.ladder} style={{ left: px(BODY.pivot[0]), top: px(BODY.pivot[1]) }}>
@@ -846,6 +876,7 @@ export default function WinterLadderRescue({ still, onPhase }: { still: boolean;
         {(Object.entries(WAVES) as Array<[CrewChief, NonNullable<(typeof WAVES)[CrewChief]>]>).map(([chief, w]) => (
           <span key={chief} data-crew={chief} className={styles.waver}>
             <Image src={waveArt(w.name, "body")} alt="" width={w.w} height={w.h} unoptimized draggable={false} loading="eager" />
+            <CrewKit name={chief} pose="waving" />
             <Image className={styles.forearm} src={waveArt(w.name, "arm")} alt="" width={w.w} height={w.h} unoptimized draggable={false} loading="eager"
               style={{ transformOrigin: `${w.elbow[0]}% ${w.elbow[1]}%` }} />
           </span>
@@ -853,6 +884,7 @@ export default function WinterLadderRescue({ still, onPhase }: { still: boolean;
         {(Object.entries(CHEERS) as Array<[CrewChief, string]>).map(([chief, src]) => (
           <span key={chief} data-crew={chief} data-cheer={chief} className={styles.waver}>
             <Image src={src} alt="" width={477} height={716} unoptimized draggable={false} loading="eager" />
+            <CrewKit name={chief} />
           </span>
         ))}
       </div>

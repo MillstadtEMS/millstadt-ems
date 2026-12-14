@@ -2,7 +2,9 @@
 
 import Image from "next/image";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { isSnowballTimeout, snowballTimeoutEvent } from "@/lib/seasonal/snowballTimeout";
 import EmergencyLights from "./EmergencyLights";
+import { MedicPouch } from "./MedicPouch";
 import styles from "./WinterRinkRescue.module.css";
 
 // The Millstadt medics answer every fall on the Christmas rink: they wheel the stretcher in, lower
@@ -100,13 +102,23 @@ export default function WinterRinkRescue() {
 
     function schedule() {
       pauseClock();
-      const canRun = visible && !document.hidden;
+      // Time Out pauses the automatic skater scenes. The visitor's village hunt can still finish.
+      const held = current?.skater && isSnowballTimeout();
+      if (held && queuedGuest) {
+        // A time out can also arrive after the gift thief joined the queue, even from another tab.
+        const guest = queuedGuest;
+        queuedGuest = null;
+        setGuestWaiting(null);
+        guest.onComplete?.();
+      }
+      const canRun = visible && !document.hidden && !held;
       setPaused(!canRun);
       if (disposed || !canRun || !current || !ready) return;
       if (!playing) {
         playing = true;
         setScene({ request: current, playing: true, duration });
-        setStatus(`Two Millstadt medics are bringing the stretcher onto the ice for ${current.label}.`);
+        const crew = current.unit ? `Millstadt EMS unit ${current.unit.unit}` : "Millstadt EMS";
+        setStatus(`${crew} arrives with a stretcher for ${current.label}.`);
         current.onStart?.();
       }
       startedAt = performance.now();
@@ -170,7 +182,6 @@ export default function WinterRinkRescue() {
       };
       // The crew is busy: this skater stays down on the ice until they come back for them.
       if (current || queuedGuest) { waiting.push(request); return; }
-      if (!visible) rink!.scrollIntoView({ block: "nearest", behavior: motion.matches ? "instant" : "smooth" });
       void begin(request);
     }
 
@@ -178,6 +189,8 @@ export default function WinterRinkRescue() {
       if (!(event instanceof CustomEvent) || !event.cancelable || queuedGuest || current?.subject === "guest") return;
       const guest = event.detail as Guest;
       if (guest?.person !== "guest" || typeof guest.onComplete !== "function") return;
+      // Let the hunt finish immediately if a paused skater or another dialog has the stage.
+      if ((current?.skater && isSnowballTimeout()) || document.querySelector('dialog[open],[aria-modal="true"]')) return;
       event.preventDefault();
       const request: Request = {
         subject: "guest", label: "the gift thief", x: bounded(Number.isFinite(guest.x) ? guest.x! : .5, .19, .81), floor: .12,
@@ -196,12 +209,14 @@ export default function WinterRinkRescue() {
     }, { threshold: [0, .42], rootMargin: "-50px 0px -35px" });
     observer.observe(rink);
     document.addEventListener("visibilitychange", schedule);
+    window.addEventListener(snowballTimeoutEvent, schedule);
     motion.addEventListener("change", schedule);
     window.addEventListener(rinkKnockdownEvent, onKnockdown);
     window.addEventListener("winter-rink-pickup", onGuest);
     return () => {
       disposed = true; pauseClock(); observer.disconnect();
       document.removeEventListener("visibilitychange", schedule);
+      window.removeEventListener(snowballTimeoutEvent, schedule);
       motion.removeEventListener("change", schedule);
       window.removeEventListener(rinkKnockdownEvent, onKnockdown);
       window.removeEventListener("winter-rink-pickup", onGuest);
@@ -217,6 +232,7 @@ export default function WinterRinkRescue() {
   const thiefDown = guestWaiting ?? (request && !request.skater && !scene?.playing ? { x: request.x, floor: request.floor } : null);
   return <>
     <div className={styles.stage} ref={stage} aria-hidden="true" data-paused={paused}
+      data-park={request && request.x < .5 ? "right" : "left"}
       data-kind={request ? request.skater ? "skater" : "guest" : undefined} data-ambulance={request?.ambulance || undefined}
       data-rink-rescue={scene ? scene.playing ? "playing" : "loading" : "idle"} style={request ? {
         "--run": (scene?.duration ?? 10_500) + "ms", "--pickup-x": request.x * 100 + "%", "--ground": request.floor * 100 + "%",
@@ -247,12 +263,23 @@ export default function WinterRinkRescue() {
                   {/* Everyone rides out in their own posed fall, lying on their side like the gift thief. */}
                   <Sprite src={request.src} width={400} height={Math.round(400 * request.ratio)} className={styles.onBed} />
                 </div>
-              : <Sprite key={part} src={rigDirectory + part + ".webp"} width={768} height={384} className={`${styles.rigPart} ${styles[rigClass[part]]}`} />)}
+              : part === "man-body" || part === "woman-body"
+                ? <div key={part} className={`${styles.rigPart} ${styles[rigClass[part]]}`}>
+                    <Sprite src={rigDirectory + part + ".webp"} width={768} height={384} className={styles.rigPart} />
+                    <svg viewBox="0 0 768 384" className={styles.rigPart} focusable="false">
+                      {part === "man-body"
+                        ? <MedicPouch x={68} y={181} width={40} angle={14} />
+                        : <MedicPouch x={648} y={190} width={38} angle={8} />}
+                    </svg>
+                  </div>
+                : <Sprite key={part} src={rigDirectory + part + ".webp"} width={768} height={384} className={`${styles.rigPart} ${styles[rigClass[part]]}`} />)}
           </div>
         </div>
         <div className={styles.downLane}>
           <Sprite src={request.src} width={400} height={Math.round(400 * request.ratio)} className={styles.down} />
         </div>
+        <span className={styles.question}>{request.skater ? "Need an ice pack?" : "First name?"}</span>
+        <span className={styles.reply}>{request.skater ? "I’m on one!" : "Nice try, Santa."}</span>
       </>}
       {thiefDown && (
         <div className={styles.waitingLane} style={{ "--pickup-x": thiefDown.x * 100 + "%", "--ground": thiefDown.floor * 100 + "%" } as CSSProperties}>

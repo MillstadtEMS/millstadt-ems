@@ -94,3 +94,17 @@
   background: radial-gradient(closest-side, #fff3b8 0 30%, #ffb52e88 58%, transparent 72%);
 }
 @media print { .scene, .words { display: none; } }
+
+/* The medic speaks in station blue. Santa keeps the red and cream lettering. */
+.word[data-speaker="gabby"] {
+  color: #08305a;
+  border-color: #104c86;
+  background: #f4fbff;
+}
+.word[data-speaker="gabby"] i { background: #f4fbff; }
+.word[data-speaker="gabby"] i::before { background: #104c86; }
+.scene[data-paused] .flicker { animation-play-state: paused; }
+@media (prefers-reduced-motion: reduce) {
+  .flicker { animation: none; }
+  .glow, .dim { transition: none; }
+}

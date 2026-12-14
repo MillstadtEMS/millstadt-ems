@@ -1,3 +1,8 @@
+import { buildGag } from "../components/gabby-gag/script";
+import { chimneyCamera } from "../lib/seasonal/chimneyCamera";
+import { ALL_FILES, GAG_ART } from "../components/gabby-gag/art";
+import { existsSync } from "node:fs";
+
 import assert from "node:assert/strict";
 import test from "node:test";
 import { advanceSnow, resizeFlakes, rinkToScreen, screenToRink, snowField } from "../lib/seasonal/winterMotion";
@@ -50,4 +55,37 @@ test("snow globe throws and impact powder agree on desktop and portrait phones",
   assert.deepEqual(rinkToScreen(desktop, point), { x: 290, y: 290 });
   assert.deepEqual(rinkToScreen(phone, point), { x: 110, y: 380 });
   for (const box of [desktop, phone]) assert.deepEqual(screenToRink(box, rinkToScreen(box, point)), point);
+});
+
+test("the chimney rescue keeps both performers in frame at the lift on narrow and wide screens", () => {
+  for (const name of ALL_FILES) assert.ok(existsSync(`public${GAG_ART}/${name}`), name);
+  const { marks, sample } = buildGag({ left: 0, right: 760, k: 1, top: 0, fridge: Infinity });
+  for (const width of [275, 345, 490, 620, 760]) {
+    let last = 0;
+    for (let t = 0; t < marks.END; t += 33) {
+      const scene = sample(t);
+      const x = chimneyCamera(t, marks, width, scene.gabby?.x);
+      assert.ok(x >= 0 && x + width <= 760.001);
+      assert.ok(Math.abs(x - last) < 13, `camera jumped at ${t} ms`);
+      last = x;
+      if (t > marks.tYank && t < marks.tDrag) {
+        for (const person of [scene.gabby, scene.santa]) {
+          assert.ok(person && person.x > x && person.x < x + width, scene.act);
+        }
+      }
+    }
+  }
+});
+
+test("Santa pops out early, Gabby finishes counting on the floor and the pager wakes her", () => {
+  const { marks, sample } = buildGag({ left: 0, right: 760, k: 1, top: 0, fridge: Infinity });
+  const heard = new Set<string>();
+  for (let t = 0; t < marks.END; t += 40) {
+    for (const line of sample(t).bubbles) heard.add(line.id);
+  }
+  assert.deepEqual([...heard], ["jam","lift","hn1","hn2","pop","three","crunch","milk","house","nap","beep","run"]);
+  assert.equal(sample(marks.tYank).santaInside, true);
+  assert.equal(sample(marks.tPop + 600).santaInside, false);
+  const exit = sample(marks.END).gabby;
+  assert.ok(!exit || exit.x < -36, "Gabby leaves the stage");
 });

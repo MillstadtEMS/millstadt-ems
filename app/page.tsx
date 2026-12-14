@@ -3,7 +3,7 @@ import Link from "next/link";
 import { ArrowRight, ArrowUpRight, Ambulance, CalendarDays, GraduationCap, Heart, FileText, CreditCard, MapPin, UsersRound } from "lucide-react";
 import styles from "./home.module.css";
 import HolidayOverlay from "@/components/HolidayOverlay";
-import SeasonalVillage from "@/components/SeasonalVillage";
+import SeasonalVillage, { SeasonalShorts } from "@/components/SeasonalVillage";
 import HeroCarousel from "@/components/HeroCarousel";
 import CallVolumeCounter from "@/components/CallVolumeCounter";
 import TopCallCategories from "@/components/TopCallCategories";
@@ -87,6 +87,8 @@ export default async function Home({
           ))}
         </div>
       </nav>
+
+      <SeasonalShorts />
 
       <section aria-label="Millstadt EMS at a glance" className={styles.numbers}>
         <div className={`wrap hero-bottom ${styles.facts}`}>

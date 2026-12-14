@@ -101,10 +101,16 @@ export default function StationDirector() {
     // Preview: ?preview=ve&station-fast=1&station-scene=ladder starts with everyone already down.
     const scene = fast ? new URLSearchParams(window.location.search).get("station-scene") : null;
 
+    // Unmounting cancels the retry timer, so cleanup needs access to partial claims too.
+    const releases = new Map<string, () => void>();
+    function releaseCast() {
+      releases.forEach(release => release());
+      releases.clear();
+    }
+
     /** Claim everyone in the reset, waiting for anyone still out in another act (a pop-up leaves
      *  within seconds). Dr. Hsu above all: he carries the ladder, so he must not be popping up too. */
-    async function claimCast(): Promise<() => void> {
-      const releases = new Map<string, () => void>();
+    async function claimCast() {
       const start = Date.now();
       const everyone = start + (fast ? 8_000 : 15_000), carrier = start + (fast ? 15_000 : 30_000);
       while (!cancelled) {
@@ -113,7 +119,6 @@ export default function StationDirector() {
         if (releases.size === CAST.length || now >= carrier || (releases.has("medical-director") && now >= everyone)) break;
         await sleep(250);
       }
-      return () => releases.forEach(release => release());
     }
 
     async function loop() {
@@ -153,10 +158,12 @@ export default function StationDirector() {
 
         // 4. Hold the stage (no more heists) while Dr. Hsu brings the ladder and everyone climbs back.
         await until(() => Boolean(held ??= reserveFireplace("ladder")), 30_000);
+        if (cancelled) return;
         announce({ phase: "ladder" });
         resetGabbyDone();
-        const releaseCast = await claimCast();
         try {
+          await claimCast();
+          if (cancelled) return;
           await ladder.current?.run(climbingOrder(crewLineup()), fast, isCancelled);
         } finally {
           releaseCast();
@@ -175,6 +182,7 @@ export default function StationDirector() {
       state = { ...state, loop: 0, order: [] };
       delete document.documentElement.dataset.stationPhase;
       timers.forEach(id => window.clearTimeout(id));
+      releaseCast();
       held?.();
       setFireplaceProgram();
       restoreCrew();

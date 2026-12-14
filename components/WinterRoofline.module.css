@@ -544,3 +544,22 @@
 .cradle[data-mad][data-phase="hit"] .torso img.madFace { opacity: 1; }
 .cradle[data-kit][data-mad][data-phase="hit"] .scaredFace,
 .cradle[data-mad][data-phase="hit"] .alarmed { opacity: 0; }
+
+/* The 36-frame painted loop rocks the belt by 4.5% either side of centre.
+   Its still, startled and rescue poses are centred. */
+@media (prefers-reduced-motion: no-preference) {
+  :global(html:not([data-snowball-timeout])) .cradle[data-anim][data-phase="hanging"]:not([data-shaken], [data-face]) [data-medic-kit="gabby"] {
+    animation: beltSway 1.8s ease-in-out -.45s infinite;
+  }
+}
+@keyframes beltSway {
+  0%, 100% { translate: -4.3% 0; }
+  50% { translate: 4.3% 0; }
+}
+
+/* Leave the reading area free once the visitor scrolls away from the mantel. */
+:global(body:has(.mems-main-pad):not(:has([data-ladder-stage]))) .cradle[data-away] {
+  visibility:hidden;
+  opacity:0;
+  pointer-events:none;
+}

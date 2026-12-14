@@ -1,0 +1,71 @@
+.shorts { color:#fff8e2; background:#12372f; border-bottom:1px solid #ffdb872f; }
+.shorts > div { display:grid; grid-template-columns:1.15fr 1fr 1fr; gap:1.2rem; padding-block:1.7rem; align-items:center; }
+.shorts h2 { font-family: Georgia, serif; text-wrap: balance; font-size:clamp(1.6rem,2.8vw,2.45rem); font-weight:700; line-height:1.05; }
+.shorts button { position:relative; overflow:hidden; isolation:isolate; border-radius:8px; min-height:106px; display:flex; gap:12px; align-items:center; justify-content:space-between; text-align:left; padding:10px 5% 10px 34%; background:linear-gradient(120deg,#43182b,#952839); border:1px solid #ffd6837a; cursor:pointer; font-weight:800; line-height:1.15; font-size:clamp(1rem,1.5vw,1.3rem); letter-spacing:-.03em; }
+.shorts button:last-child { background:linear-gradient(135deg,#0f1b35,#194065); }
+.shorts button:hover { border-color:#ffde8b; }
+.shorts small { display:block; margin-bottom:.42rem; font-size:.68rem; color:#ffdb8a; text-transform:uppercase; letter-spacing:.085em; }
+.shorts svg { flex:none; color:#ffd883; }
+.shorts button:disabled { opacity:.72; }
+.gabby,.ladder { position:absolute; left:-4%; top:6%; width:40%; height:115%; background:center top / auto 100% no-repeat url('/images/winter/kit/ladder-rescue/wave-gabby-body.webp'); z-index:-1; }
+.ladder { background-image:url('/images/winter/kit/ladder-rescue/santa-climb-1.webp'); transform:rotate(24deg); }
+.dialog {
+  position:fixed; inset:0; margin:auto; padding:0; width:min(97vw,1360px,226dvh); max-width:none;
+  border:1px solid #ffda9870; border-radius:14px; color:#fff8e2; background:#09182b;
+  box-shadow:0 28px 85px #000b; max-height:97dvh; overflow:auto; overscroll-behavior:contain;
+}
+.dialog::backdrop { background:#020b17ed; }
+.toolbar,.bottom { display:flex; align-items:center; padding:10px clamp(10px,2vw,25px); gap:8px; }
+.toolbar h2 { flex:1; color:#ffdb91; font-size:clamp(1.25rem,2.5vw,2rem); font-weight:850; letter-spacing:-.035em; }
+.dialog button { display:inline-flex; align-items:center; justify-content:center; gap:8px; min-width:44px; min-height:44px; cursor:pointer; border-radius:50%; border:1px solid #ffffff52; }
+.dialog button:hover { background:#ffffff1c; }
+.dialog button:focus-visible { outline:3px solid #ffdf7a; }
+.screen { position:relative; isolation:isolate; overflow:clip; background:#241a1b; height:min(64dvh,clamp(230px,38vw,522px)); }
+.screen::after { position:absolute; inset:auto 0 0; height:4px; content:""; background:#ffcb65; transform-origin:left; transform:scaleX(var(--played,0)); }
+.set,.room { position:absolute; left:0; top:0; width:760px; height:200px; max-width:none; transform-origin:left top; }
+.set { will-change:transform; }
+.room { background: center / 100% 100% url('/images/winter/kit/living-room/tv-corner.webp'),
+    center / cover url('/images/winter/kit/living-room/living-room-still.webp'); }
+.intertitle { position:absolute; inset:0; display:flex; flex-direction:column; justify-content:center; align-items:center; background:#09182be6; font-weight:750; gap:6px; }
+.intertitle strong { font: bold clamp(2rem,5vw,4.5rem)/1.1 Georgia,serif; color:#ffda85; }
+.intertitle button { margin-top:12px; border-radius:22px; padding:0 20px; }
+.bottom { font-size:clamp(.8rem,1.4vw,1rem); line-height:1.35; color:#cedae4; }
+.bottom span { flex:1; max-width:55ch; margin-right:auto; }
+.bottom button { flex:none; color:#fff8e2; }
+@media(max-width:820px) {
+  .shorts > div { grid-template-columns:1fr 1fr; gap:12px; }
+  .shorts h2 { grid-column:1 / -1; }
+}
+@media(max-width:580px) {
+  .shorts > div { grid-template-columns:1fr; }
+  .shorts button { min-height:84px; padding-left:29%; font-size:1.15rem; }
+}
+@media(max-height:500px) {
+  .bottom,.toolbar { padding-block:3px; }
+  .bottom span { position:absolute; clip-path:inset(100%); width:1px; height:1px; overflow:hidden; }
+  .bottom { justify-content:center; }
+}
+
+/* The still has a peek from Santa painted into it. Give the puppet an empty
+   fireplace and leave landing space below the boards for his hat. */
+.hearth {
+  position:absolute; left:575px; top:107px; width:84px; height:76px;
+  background:center / contain no-repeat url('/images/winter/kit/living-room/hearth-out.webp');
+}
+.hearth::after {
+  content:""; position:absolute; inset:0;
+  background:center / contain no-repeat url('/images/winter/kit/living-room/hearth-embers.webp');
+  mix-blend-mode:screen; opacity:.55;
+}
+.tv {
+  position:absolute; left:341px; top:77px; width:72px; height:54px;
+  border-radius:6px; background:linear-gradient(145deg,#d6f6ff40,transparent 50%),
+    #112439 center / auto 95% no-repeat url('/images/winter/logos/christmas-crest.webp');
+  box-shadow: inset 0 1px 6px #03080d,0 0 12px #9fcffa38;
+}
+.room::after {
+  content:""; position:absolute; left:0; right:0; top:99%; height:15px;
+  background:linear-gradient(#3d211400,#392018 25%,#1a1210);
+}
+.set > svg, .set > div:not(.room) { position:absolute; overflow:visible; pointer-events:none; }
+.shorts .gabby { background-size:auto 132%; }

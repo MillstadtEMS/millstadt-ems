@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useId, useRef } from "react";
+import { chimneyCamera } from "@/lib/seasonal/chimneyCamera";
 import { createPortal } from "react-dom";
 import { ALL_FILES, GAG_ART, ROOM_CUTS } from "./gabby-gag/art";
 import { GabbyRig, handWorld, headTop, legKnee } from "./gabby-gag/gabby";
@@ -17,17 +18,17 @@ import styles from "./WinterGabbyGag.module.css";
 // Decorative only: nothing here takes clicks.
 
 /** Every part of the show decoded and ready (so nothing pops in mid-scene). */
-export function preloadGag(): Promise<void> {
-  return Promise.all(ALL_FILES.map(src => new Promise<void>(done => {
+export function preloadGag(required = false): Promise<void> {
+  return Promise.all(ALL_FILES.map(src => new Promise<void>((done, fail) => {
     const image = new Image();
     image.decoding = "async";
     image.onload = () => void image.decode().catch(() => {}).finally(() => done());
-    image.onerror = () => done();
+    image.onerror = () => required ? fail(new Error("Missing costume")) : done();
     image.src = `${GAG_ART}/${src}`;
   }))).then(() => {});
 }
 
-type Props = { aside: HTMLElement; room: HTMLElement; onDone: () => void; preview?: boolean };
+type Props = { aside: HTMLElement; room: HTMLElement; onDone: () => void; preview?: boolean; paused?: boolean; cinema?: boolean; onCue?: (id: string, caption?: string) => void };
 
 // Text sizes (CSS px on screen): speech, sound effects, and the floors they never go below (a phone draws
 // the room at about half size, so its text is set larger in room px). A speech bubble that can't fit over
@@ -35,9 +36,11 @@ type Props = { aside: HTMLElement; room: HTMLElement; onDone: () => void; previe
 // down to MIN_SAY_TIGHT, instead of stacking over her face.
 const SAY_PX = 12.5, SFX_PX = 15, MIN_SAY = 11.5, MIN_SAY_TIGHT = 10, MIN_SFX = 12.5;
 
-export default function WinterGabbyGag({ aside, room, onDone, preview = false }: Props) {
+export default function WinterGabbyGag({ aside, room, onDone, preview = false, paused: playbackPaused = false, cinema = false, onCue }: Props) {
   const svgRef = useRef<SVGSVGElement>(null);
   const wordsRef = useRef<HTMLDivElement>(null);
+  const instance = useId().replace(/[^a-zA-Z0-9_-]/g, "");
+  const pauseRef = useRef<((value: boolean) => void) | null>(null);
   const doneRef = useRef(onDone);
   useEffect(() => { doneRef.current = onDone; }, [onDone]);
 
@@ -45,25 +48,28 @@ export default function WinterGabbyGag({ aside, room, onDone, preview = false }:
     const svg = svgRef.current, words = wordsRef.current;
     if (!svg || !words) return;
     // sit exactly over the room picture, wherever the room is placed in the TV's layer
-    const cs = getComputedStyle(room);
-    for (const node of [svg, words] as (HTMLElement | SVGSVGElement)[]) {
-      node.style.left = cs.left; node.style.top = cs.top; node.style.width = cs.width; node.style.height = cs.height;
+    function align() {
+      const cs = getComputedStyle(room);
+      for (const node of [svg, words] as (HTMLElement | SVGSVGElement)[]) {
+        node.style.left = cs.left; node.style.top = cs.top; node.style.width = cs.width; node.style.height = cs.height;
+      }
     }
+    align();
     // ---- build the stage
     const defs = el("defs", {}, svg);
-    const clip = el("clipPath", { id: "gag-chimney", clipPathUnits: "userSpaceOnUse" }, defs);
+    const clip = el("clipPath", { id: `${instance}-gag-chimney`, clipPathUnits: "userSpaceOnUse" }, defs);
     // below the firebox arch (everything up the chimney stays hidden behind the bricks)
     el("path", { d: "M-4000 125 L579 125 C581 114 600 111 617.5 111 C635 111 654 114 656 125 L4000 125 L4000 4000 L-4000 4000 Z" }, clip);
-    const shadowGrad = el("radialGradient", { id: "gag-shadow" }, defs);
+    const shadowGrad = el("radialGradient", { id: `${instance}-gag-shadow` }, defs);
     el("stop", { offset: 0, "stop-color": "#1b0d07", "stop-opacity": .9 }, shadowGrad);
     el("stop", { offset: .6, "stop-color": "#1b0d07", "stop-opacity": .45 }, shadowGrad);
     el("stop", { offset: 1, "stop-color": "#1b0d07", "stop-opacity": 0 }, shadowGrad);
     // the room's own fire glow and fire-out dimming, repeated on the cut-outs so they match the room
-    const glowGrad = el("radialGradient", { id: "gag-glow", gradientUnits: "userSpaceOnUse", cx: 617, cy: 147, r: 240, gradientTransform: "translate(617 147) scale(1 .6667) translate(-617 -147)" }, defs);
+    const glowGrad = el("radialGradient", { id: `${instance}-gag-glow`, gradientUnits: "userSpaceOnUse", cx: 617, cy: 147, r: 240, gradientTransform: "translate(617 147) scale(1 .6667) translate(-617 -147)" }, defs);
     el("stop", { offset: 0, "stop-color": "rgb(255,165,80)", "stop-opacity": .5 }, glowGrad);
     el("stop", { offset: .55, "stop-color": "rgb(255,130,50)", "stop-opacity": .2 }, glowGrad);
     el("stop", { offset: 1, "stop-color": "rgb(255,130,50)", "stop-opacity": 0 }, glowGrad);
-    const dimGrad = el("radialGradient", { id: "gag-dim", gradientUnits: "userSpaceOnUse", cx: 617, cy: 147, r: 560, gradientTransform: "translate(617 147) scale(1 .5714) translate(-617 -147)" }, defs);
+    const dimGrad = el("radialGradient", { id: `${instance}-gag-dim`, gradientUnits: "userSpaceOnUse", cx: 617, cy: 147, r: 560, gradientTransform: "translate(617 147) scale(1 .5714) translate(-617 -147)" }, defs);
     el("stop", { offset: 0, "stop-color": "rgb(16,9,26)", "stop-opacity": .4 }, dimGrad);
     el("stop", { offset: .55, "stop-color": "rgb(16,9,26)", "stop-opacity": .26 }, dimGrad);
     el("stop", { offset: 1, "stop-color": "rgb(16,9,26)", "stop-opacity": .2 }, dimGrad);
@@ -76,22 +82,24 @@ export default function WinterGabbyGag({ aside, room, onDone, preview = false }:
       pic.setAttribute("x", f(c.x)); pic.setAttribute("y", f(c.y));
       if (glow) {
         const wrap = el("g", { class: styles.glow, mask: `url(#${id})` }, g);
-        el("rect", { class: styles.flicker, x: 377, y: -13, width: 480, height: 320, fill: "url(#gag-glow)" }, wrap);
+        el("rect", { class: styles.flicker, x: 377, y: -13, width: 480, height: 320, fill: `url(#${instance}-gag-glow)` }, wrap);
       }
       const dim = el("g", { class: styles.dim, mask: `url(#${id})` }, g);
-      el("rect", { x: c.x, y: c.y, width: c.w, height: c.h, fill: "url(#gag-dim)" }, dim);
+      el("rect", { x: c.x, y: c.y, width: c.w, height: c.h, fill: `url(#${instance}-gag-dim)` }, dim);
       return g;
     };
-    const santaIn = el("g", { "clip-path": "url(#gag-chimney)" }, svg);
-    const stockings = cut(ROOM_CUTS.stockings, "gag-stockings", true);
+    const santaIn = el("g", { "clip-path": `url(#${instance}-gag-chimney)` }, svg);
+    const stockings = cut(ROOM_CUTS.stockings, `${instance}-gag-stockings`, true);
     const treatsLayer = el("g", {}, svg);
     const treats = new MilkAndCookies(treatsLayer);
     const shadows = el("g", {}, svg);
-    const shadowEls = [0, 1].map(() => el("ellipse", { rx: 0, ry: 0, fill: "url(#gag-shadow)" }, shadows));
+    const shadowEls = [0, 1].map(() => el("ellipse", { rx: 0, ry: 0, fill: `url(#${instance}-gag-shadow)` }, shadows));
     const santaOut = el("g", {}, svg);
-    const santa = new SantaRig(santaIn, defs, "gag-santa");
+    const santa = new SantaRig(santaIn, defs, `${instance}-gag-santa`);
     const gabby = new GabbyRig(svg);
-    const chair = cut(ROOM_CUTS.chair, "gag-chair", false);
+    // The airborne cookie crosses in front of Santa's coat and lands at his mouth.
+    svg.appendChild(treats.cookie);
+    const chair = cut(ROOM_CUTS.chair, `${instance}-gag-chair`, false);
     const fx = el("g", {}, svg);
     const dusts = [0, 1, 2].map(() => new Dust(fx));
     const streaks = new Streaks(fx);
@@ -114,7 +122,15 @@ export default function WinterGabbyGag({ aside, room, onDone, preview = false }:
     };
     // ---- geometry: the banner's visible edges in room px
     let stage: Stage = { left: 0, right: 760, top: 0, k: 1, fridge: Infinity };
+    let windowWidth = 760;
     const measure = () => {
+      if (cinema && aside.parentElement) {
+        const frame = aside.parentElement;
+        const zoom = Math.max(frame.clientHeight / 211, frame.clientWidth / 760, .1);
+        windowWidth = Math.min(760, frame.clientWidth / zoom);
+        stage = { left: 0, right: 760, top: 0, k: zoom, fridge: Infinity };
+        return;
+      }
       const r = room.getBoundingClientRect(), banner = aside.parentElement?.getBoundingClientRect();
       const k = r.width / 760 || 1;
       const left = Math.max(banner?.left ?? 0, 0), right = Math.min(banner?.right ?? innerWidth, innerWidth);
@@ -145,7 +161,8 @@ export default function WinterGabbyGag({ aside, room, onDone, preview = false }:
       show(treats.root, tr.o > 0);
       treats.root.setAttribute("opacity", f(tr.o));
       treats.plate.setAttribute("transform", `translate(${f(tr.plate[0])} ${f(tr.plate[1])}) rotate(${f(tr.plate[2])})`);
-      treats.cookie.setAttribute("transform", `translate(${f(tr.cookie[0])} ${f(tr.cookie[1])}) rotate(${f(tr.cookie[2])})`);
+      treats.cookie.setAttribute("transform", `translate(${f(tr.cookie[0])} ${f(tr.cookie[1])}) rotate(${f(tr.cookie[2])}) scale(${f(tr.cookie[3] ?? 1)})`);
+      treats.cookie.setAttribute("opacity", f(tr.o));
       treats.glass.setAttribute("transform", `translate(${f(tr.glass[0])} ${f(tr.glass[1])}) rotate(${f(tr.glass[2])})`);
       treats.splash.setAttribute("opacity", f(tr.splash));
       treats.splash.setAttribute("transform", `translate(${f(tr.glass[0] + 8)} ${f(FLOOR - 2)}) scale(${f(.6 + tr.splash * .7)})`);
@@ -176,7 +193,10 @@ export default function WinterGabbyGag({ aside, room, onDone, preview = false }:
       paintWords(s.bubbles);
     };
 
+    let cameraLeft = 0;
     const paintWords = (list: Bubble[]) => {
+      const boundLeft = cinema ? cameraLeft : stage.left;
+      const boundRight = cinema ? cameraLeft + windowWidth : Math.min(stage.right, stage.fridge);
       const live = new Set(list.map(b => b.id));
       for (const [id, node] of pool) if (!live.has(id)) { node.remove(); pool.delete(id); }
       for (const b of list) {
@@ -188,6 +208,7 @@ export default function WinterGabbyGag({ aside, room, onDone, preview = false }:
           node = document.createElement("div");
           node.className = styles.word;
           node.dataset.kind = b.kind;
+          if (say) node.dataset.speaker = b.speaker ?? "gabby";
           node.innerHTML = `<span></span>${say ? `<i></i>` : ""}`;
           node.firstElementChild!.textContent = b.text;
           node.style.fontSize = `${f(px)}px`;
@@ -198,7 +219,7 @@ export default function WinterGabbyGag({ aside, room, onDone, preview = false }:
             // no room over her head: one wide line along the top of the banner
             node.style.whiteSpace = "nowrap";
             node.style.maxWidth = "none";
-            const avail = Math.min(stage.right, stage.fridge) - stage.left - 2 * margin, one = node.offsetWidth;
+            const avail = boundRight - boundLeft - 2 * margin, one = node.offsetWidth;
             if (one > avail) {
               const fit = px * avail / one, least = MIN_SAY_TIGHT / stage.k;
               if (fit >= least) node.style.fontSize = `${f(fit)}px`;
@@ -215,7 +236,7 @@ export default function WinterGabbyGag({ aside, room, onDone, preview = false }:
         if (say) {
           // above the speaker's head, kept wholly on screen; the tail still points at her
           let left = b.x - w / 2;
-          left = Math.min(Math.max(left, stage.left + margin), Math.min(stage.right, stage.fridge) - margin - w);
+          left = Math.min(Math.max(left, boundLeft + margin), boundRight - margin - w);
           let top = b.y - 9 / stage.k - h;
           top = Math.max(top, stage.top + margin);
           const tail = Math.min(Math.max(b.x - left, 12), w - 12);
@@ -225,7 +246,7 @@ export default function WinterGabbyGag({ aside, room, onDone, preview = false }:
         } else {
           // a sound effect centres on its anchor, or starts from it (align left) or ends at it (align right)
           let left = b.align === "left" ? b.x : b.align === "right" ? b.x - w : b.x - w / 2, top = b.y - h / 2;
-          left = Math.min(Math.max(left, stage.left + margin), Math.min(stage.right, stage.fridge) - margin - w);
+          left = Math.min(Math.max(left, boundLeft + margin), boundRight - margin - w);
           top = Math.max(top, stage.top + margin);
           node.style.transform = `translate(${f(left)}px, ${f(top)}px) rotate(${f(b.tilt ?? 0)}deg) scale(${f(scale)})`;
           node.style.transformOrigin = "50% 50%";
@@ -235,25 +256,72 @@ export default function WinterGabbyGag({ aside, room, onDone, preview = false }:
     };
 
     // ---- the clock (preview builds can pause and seek it)
+    const heard = new Set<string>();
     let start = performance.now(), paused: number | null = null, frame = 0, finished = false;
     const tick = () => {
       frame = 0;
       const t = paused ?? performance.now() - start;
-      paint(gag.sample(Math.min(t, gag.duration)));
+      const scene = gag.sample(Math.min(t, gag.duration));
+      if (cinema) {
+        const cue = (id: string, caption?: string) => {
+          if (heard.has(id)) return;
+          heard.add(id);
+          onCue?.(id, caption);
+        };
+        for (const line of scene.bubbles) {
+          const speaker = line.speaker === "santa" ? "Santa" : "Gabby";
+          cue(line.id, line.kind === "say" ? speaker + " says “" + line.text + "”" : line.text);
+        }
+        if (t >= gag.marks.tPop + 470) cue("landing");
+        if (t >= gag.marks.tPop + 930) cue("cookie");
+        if (t >= gag.duration - 30) cue("end", "Happy holidays from Millstadt EMS!");
+        cameraLeft = chimneyCamera(t, gag.marks, windowWidth, scene.gabby?.x);
+        aside.style.transform = `scale(${stage.k}) translateX(${-cameraLeft}px)`;
+        aside.parentElement?.style.setProperty("--played", String(Math.min(1, t / gag.duration)));
+      }
+      paint(scene);
       if (t >= gag.duration && paused === null) {
         if (!finished) { finished = true; doneRef.current(); }
         return;
       }
-      frame = requestAnimationFrame(tick);
+      if (paused === null) frame = requestAnimationFrame(tick);
+    };
+    pauseRef.current = (hold) => {
+      if (hold && paused === null) {
+        paused = performance.now() - start;
+        if (!frame) frame = requestAnimationFrame(tick);
+      } else if (!hold && paused !== null) {
+        start = performance.now() - paused;
+        paused = null;
+        if (!frame && !finished) frame = requestAnimationFrame(tick);
+      }
     };
     syncFlicker();
     frame = requestAnimationFrame(tick);
     const onResize = () => {
+      const lastWidth = windowWidth;
       const was = stage;
+      align();
       measure();
-      if (Math.abs(was.left - stage.left) < .5 && Math.abs(was.right - stage.right) < .5 && Math.abs(was.k - stage.k) < .001 && Math.abs(was.top - stage.top) < .5) return;
+      if (Math.abs(lastWidth - windowWidth) < .5 && Math.abs(was.left - stage.left) < .5 && Math.abs(was.right - stage.right) < .5 && Math.abs(was.k - stage.k) < .001 && Math.abs(was.top - stage.top) < .5 && was.fridge === stage.fridge) return;
+      // Preserve the current action when a rotation changes the length of her walk.
+      const old = gag;
+      const time = paused ?? performance.now() - start;
       sizeZ(); gag = buildGag(stage); sizes.clear(); pool.forEach(n => n.remove()); pool.clear();
+      const before = [0, ...Object.values(old.marks)], after = [0, ...Object.values(gag.marks)];
+      const end = before.findIndex((v, i) => i > 0 && time <= v);
+      if (end > 0) {
+        const phase = (time - before[end - 1]) / Math.max(1, before[end] - before[end - 1]);
+        const mapped = after[end - 1] + (after[end] - after[end - 1]) * phase;
+        if (paused !== null) paused = mapped;
+        else start = performance.now() - mapped;
+      }
+      if (!frame && !finished) frame = requestAnimationFrame(tick);
     };
+    const observer = new ResizeObserver(onResize);
+    observer.observe(room);
+    observer.observe(aside);
+    if (cinema && aside.parentElement) observer.observe(aside.parentElement);
     window.addEventListener("resize", onResize, { passive: true });
     const hooks = preview ? {
       duration: () => gag.duration,
@@ -276,15 +344,19 @@ export default function WinterGabbyGag({ aside, room, onDone, preview = false }:
     if (hooks) (window as unknown as { __gabbyGag?: typeof hooks }).__gabbyGag = hooks;
     return () => {
       cancelAnimationFrame(frame);
+      observer.disconnect();
+      pauseRef.current = null;
       window.removeEventListener("resize", onResize);
       if (hooks) delete (window as unknown as { __gabbyGag?: typeof hooks }).__gabbyGag;
       pool.forEach(n => n.remove());
       while (svg.firstChild) svg.firstChild.remove();
     };
-  }, [aside, room, preview]);
+  }, [aside, room, preview, instance, cinema, onCue]);
+
+  useEffect(() => { pauseRef.current?.(playbackPaused); }, [playbackPaused, aside, room, preview]);
 
   return createPortal(<>
-    <svg ref={svgRef} className={styles.scene} viewBox="0 0 760 200" aria-hidden="true" focusable="false" />
+    <svg ref={svgRef} className={styles.scene} data-paused={playbackPaused || undefined} viewBox="0 0 760 200" aria-hidden="true" focusable="false" />
     <div ref={wordsRef} className={styles.words} aria-hidden="true" />
   </>, aside);
 }

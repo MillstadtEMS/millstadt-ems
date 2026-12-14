@@ -35,14 +35,14 @@ function armReady(arm: Arm) {
 
 const rand = (min: number, max: number) => min + Math.random() * (max - min);
 const pick = <T,>(list: T[]) => list[Math.floor(Math.random() * list.length)];
-const controls = 'a,button,input,textarea,select,label,summary,iframe,video,audio,canvas,form,nav,dialog,[role="button"],[role="link"],[role="dialog"],[tabindex],[contenteditable="true"],[data-snow-own-click],[data-drive-target],[data-winter-trinkets]';
+const controls = 'a,button,input,textarea,select,label,summary,iframe,video,audio,canvas,form,nav,dialog,[role="button"],[role="link"],[role="dialog"],[tabindex]:not([tabindex="-1"]),[contenteditable="true"],[data-snow-own-click],[data-drive-target],[data-winter-trinkets]';
 const targetSelector = '[data-snow-fighter]:not([data-snow-own-click]),[data-snow-santa]';
 const sceneSelector = targetSelector + ',[data-hunt-scene],[data-winter-parade],[data-living-room]';
 
 function guarded() {
   if (isSnowballTimeout() || document.hidden) return true;
   if (document.activeElement?.matches('input:not([type="button"]):not([type="submit"]),textarea,select,[contenteditable="true"]')) return true;
-  return [...document.querySelectorAll('dialog[open],[aria-modal="true"],[aria-controls="site-navigation-panel"][aria-expanded="true"]')]
+  return [...document.querySelectorAll('[data-ladder-stage],dialog[open],[aria-modal="true"],[aria-controls="site-navigation-panel"][aria-expanded="true"]')]
     .some(el => el.getClientRects().length && getComputedStyle(el).visibility !== "hidden");
 }
 

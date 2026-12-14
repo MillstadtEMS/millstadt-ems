@@ -33,7 +33,8 @@
 }
 .wordTall { font-size: 12.6px; letter-spacing: 0; }
 .station[data-state="armed"] :is(.word, .wordTall) { fill: #ff4434; }
-.station[data-state="armed"] .words { animation: signBlink 1.35s steps(1, end) infinite; }
+.station[data-state="armed"] :is(.words, .halo) { animation: breathe 2.4s ease-in-out infinite; }
+@keyframes breathe { 0%, 100% { opacity: .76; } 50% { opacity: 1; } }
 .station:is([data-state="alarm"], [data-state="rescue"]) :is(.word, .wordTall) { fill: #ffd25e; }
 .station[data-state="alarm"] .words { animation: signBlink .62s steps(1, end) infinite; }
 @keyframes signBlink {
@@ -53,7 +54,7 @@
   opacity: 0;
   transition: opacity .3s ease;
 }
-.station[data-state="armed"] .halo { opacity: 1; animation: signBlink 1.35s steps(1, end) infinite; }
+.station[data-state="armed"] .halo { opacity: 1; }
 @media (max-width: 700px) {
   .halo { left: -18px; top: 8px; width: 72px; height: 96px; }
   .flash { left: -41px; top: -40px; width: 118px; height: 94px; }
@@ -111,7 +112,7 @@
 .pull::before { content: ""; position: absolute; inset: -7px -9px; }
 @media (max-width: 700px) {
   .pull { top: 12px; width: 36px; height: 126px; }
-  .pull::before { inset: -6px -10px; }
+  .pull::before { inset: -6px -22px; }
 }
 /* The keyboard's way in: hidden until focused, then a little red tag just under the pull station
    (stage px: the station sits 98.75px right of the banner's centre, 34-112px down the room). */
@@ -153,7 +154,7 @@
 .station[data-still] :is(.words, .halo, .lens, .flash) { animation: none; }
 .station[data-still][data-strobe] .lens { opacity: 1; }
 @media (prefers-reduced-motion: reduce) {
-  .station :is(.words, .halo, .lens, .flash) { animation: none; }
+  .station[data-state] :is(.words, .halo, .lens, .flash) { animation: none; }
   .station[data-strobe] .lens { opacity: 1; }
   .handle { transition: none; }
 }
@@ -165,3 +166,10 @@
 @media print { .station { display: none; } }
 /* Time Out: the strobe and the sign hold still too. */
 :global(html[data-snowball-timeout]) .station :is(.words, .halo, .lens, .flash) { animation-play-state: paused; }
+
+.night {
+  position:fixed; inset:var(--public-header-height,132px) 0 0; z-index:34;
+  background:linear-gradient(180deg, #061735d9 0%, #10295266 48%, #05172a33 80%, #1a3355b0),
+    #0a203d url('/images/winter/millstadt-village.webp') center bottom / cover;
+  touch-action:pan-y;
+}
