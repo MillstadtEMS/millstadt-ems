@@ -643,11 +643,11 @@ html:not([data-mems-season="normal"]) .mems-nav-bar {
     linear-gradient(180deg, rgba(7, 20, 40, 0.78), rgba(4, 13, 26, 0.88)) !important;
 }
 
-.mems-main-pad > section:first-child:not(.kc-hero):not(.kids-activities-page) {
+.mems-main-pad > section:first-child:not(.kc-hero):not(.kids-activities-page):not([data-agency-cover]) {
   overflow: hidden;
 }
 
-.mems-main-pad > section:first-child:not(.kc-hero):not(.kids-activities-page)::before {
+.mems-main-pad > section:first-child:not(.kc-hero):not(.kids-activities-page):not([data-agency-cover])::before {
   content: "";
   position: absolute;
   inset: 0;
@@ -660,7 +660,7 @@ html:not([data-mems-season="normal"]) .mems-nav-bar {
   mask-image: linear-gradient(180deg, black 0%, transparent 86%);
 }
 
-.mems-main-pad > section:first-child:not(.kc-hero):not(.kids-activities-page) > * {
+.mems-main-pad > section:first-child:not(.kc-hero):not(.kids-activities-page):not([data-agency-cover]) > * {
   position: relative;
   z-index: 1;
 }

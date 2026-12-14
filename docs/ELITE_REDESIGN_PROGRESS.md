@@ -42,3 +42,7 @@ The first built-site resource inspection found winter CSS bundled with the norma
 ## Production asset boundary
 
 The TV mounted the normal drive-by through the same dependency as the winter scenes. Passing the holiday slots into the station renderer fixed the CSS grouping without adding another stylesheet. Six ordinary production routes, including offline, and 22 linked startup assets passed the isolated check. The winter interaction commit passed all nine checks.
+
+## Homepage follow-up
+
+Phone and desktop review caught an older first-section rule forcing every child to position relative. This pushed the controls below the fold on phones and collapsed the photograph on desktop. Excluded the agency cover from that rule. Confirmed the photo and links at both sizes, and keyboard opening, Escape and focus return in the mobile menu. The production boundary commit passed all nine checks.
