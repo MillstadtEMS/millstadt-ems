@@ -1,6 +1,4 @@
-/* Board of Directors.
-   Normal season: the site's navy and gold. Winter (Nov 18 – Jan 1): brass, cranberry and evergreen,
-   a twinkling light garland and holly on every frame. Motion is decorative and opt-in. */
+/* Board of Directors */
 
 .section {
   position: relative;
@@ -159,14 +157,6 @@
   text-transform: uppercase;
 }
 
-.holly {
-  display: none;
-}
-
-.lights {
-  display: none;
-}
-
 @media (hover: hover) {
   .card:hover .figure {
     transform: translateY(-6px);
@@ -240,173 +230,11 @@
   }
 }
 
-/* ── Winter: Nov 18 – Jan 1 ─────────────────────────────────────────── */
-@media screen and (forced-colors: none) {
-  :global(html[data-mems-season="winter"]) .section::before {
-    background:
-      radial-gradient(55% 45% at 50% 0%, rgb(255 234 153 / 0.12), transparent 70%),
-      radial-gradient(45% 40% at 8% 100%, rgb(173 22 52 / 0.35), transparent 70%);
-  }
-
-  :global(html[data-mems-season="winter"]) .eyebrow {
-    color: #ffea99;
-  }
-  :global(html[data-mems-season="winter"]) .eyebrow span {
-    background: #ffea99;
-  }
-  :global(html[data-mems-season="winter"]) .title {
-    color: #fff8e7;
-    text-shadow: 0 2px 0 rgb(6 54 34 / 0.45);
-  }
-  :global(html[data-mems-season="winter"]) .lede {
-    color: #e3f1e6;
-  }
-
-  /* twinkling garland of lights draped over the portraits */
-  :global(html[data-mems-season="winter"]) .lights {
-    display: block;
-    position: absolute;
-    top: -2.4rem;
-    left: -1.5rem;
-    right: -1.5rem;
-    height: 44px;
-    pointer-events: none;
-    z-index: 3;
-  }
-  :global(html[data-mems-season="winter"]) .lights::before {
-    content: "";
-    position: absolute;
-    inset: 0;
-    background: radial-gradient(70px 26px at 60px -6px, transparent 95%, #163626 96%, #2d5a3f 98%, transparent 99.6%) repeat-x;
-    background-size: 120px 44px;
-  }
-  :global(html[data-mems-season="winter"]) .lights span {
-    position: absolute;
-    inset: 0;
-    background-repeat: repeat-x;
-    background-size: 120px 44px;
-    animation: twinkle 2.8s ease-in-out infinite alternate;
-  }
-  :global(html[data-mems-season="winter"]) .lights span:nth-child(1) {
-    background-image: radial-gradient(4.5px 6.5px at 15px 21px, #fff6f3 0 18%, #ff4d5e 34% 70%, transparent 78%);
-    --glow: #ff4d5e;
-  }
-  :global(html[data-mems-season="winter"]) .lights span:nth-child(2) {
-    background-image: radial-gradient(4.5px 6.5px at 45px 26px, #fffbe8 0 18%, #ffcf4a 34% 70%, transparent 78%);
-    --glow: #ffcf4a;
-    animation-delay: -0.7s;
-  }
-  :global(html[data-mems-season="winter"]) .lights span:nth-child(3) {
-    background-image: radial-gradient(4.5px 6.5px at 75px 26px, #effff6 0 18%, #36d483 34% 70%, transparent 78%);
-    --glow: #36d483;
-    animation-delay: -1.4s;
-  }
-  :global(html[data-mems-season="winter"]) .lights span:nth-child(4) {
-    background-image: radial-gradient(4.5px 6.5px at 105px 21px, #f1f9ff 0 18%, #63c3ff 34% 70%, transparent 78%);
-    --glow: #63c3ff;
-    animation-delay: -2.1s;
-  }
-
-  /* frames: brass hairline, cranberry mat, holly tucked into the corner */
-  :global(html[data-mems-season="winter"]) .photo {
-    border-radius: 16px;
-    box-shadow:
-      0 0 0 2px #ffe6a3,
-      0 0 0 6px #a4253d,
-      0 0 0 7px rgb(255 209 111 / 0.55),
-      0 26px 46px -22px rgb(2 30 18 / 0.9);
-  }
-  :global(html[data-mems-season="winter"]) .photo::after {
-    box-shadow:
-      inset 0 0 0 1px rgb(255 255 255 / 0.28),
-      inset 0 -70px 60px -40px rgb(40 6 16 / 0.35);
-  }
-  :global(html[data-mems-season="winter"]) .holly {
-    display: block;
-    position: absolute;
-    z-index: 3;
-    top: -16px;
-    left: -18px;
-    width: 64px;
-    height: 40px;
-    transform: rotate(-24deg);
-    transform-origin: 70% 60%;
-    filter: drop-shadow(0 3px 3px rgb(0 0 0 / 0.35));
-  }
-  /* holly on the outer corners: left on the first two columns, right on the last (2-up: right on even) */
-  :global(html[data-mems-season="winter"]) .card:nth-child(3n) .holly {
-    left: auto;
-    right: -18px;
-    transform: rotate(24deg) scaleX(-1);
-  }
-  :global(html[data-mems-season="winter"]) .caption .name {
-    color: #fff8e7;
-  }
-  :global(html[data-mems-season="winter"]) .office {
-    color: #ffea99;
-  }
-
-  @media (prefers-reduced-motion: no-preference) {
-    :global(html[data-mems-season="winter"]) .holly {
-      animation: holly 5.5s ease-in-out infinite;
-    }
-    :global(html[data-mems-season="winter"]) .card:nth-child(3n) .holly {
-      animation-name: hollyFlip;
-    }
-    :global(html[data-mems-season="winter"]) .card:nth-child(3n + 2) .holly { animation-delay: -1.8s; }
-    :global(html[data-mems-season="winter"]) .card:nth-child(3n) .holly { animation-delay: -3.6s; }
-  }
-}
-
-@media screen and (forced-colors: none) and (max-width: 639px) {
-  :global(html[data-mems-season="winter"]) .card:nth-child(n) .holly {
-    left: -14px;
-    right: auto;
-    width: 52px;
-    height: 32px;
-    transform: rotate(-24deg);
-    animation-name: holly;
-  }
-  :global(html[data-mems-season="winter"]) .card:nth-child(even) .holly {
-    left: auto;
-    right: -14px;
-    transform: rotate(24deg) scaleX(-1);
-    animation-name: hollyFlip;
-  }
-  :global(html[data-mems-season="winter"]) .lights {
-    left: -0.75rem;
-    right: -0.75rem;
-    top: -2.1rem;
-  }
-}
-
-@keyframes twinkle {
-  0%, 18% {
-    opacity: 1;
-    filter: drop-shadow(0 0 5px var(--glow)) brightness(1.15);
-  }
-  100% {
-    opacity: 0.38;
-    filter: drop-shadow(0 0 1px var(--glow)) brightness(0.85);
-  }
-}
-
-@keyframes holly {
-  0%, 100% { transform: rotate(-24deg); }
-  50% { transform: rotate(-19deg); }
-}
-
-@keyframes hollyFlip {
-  0%, 100% { transform: rotate(24deg) scaleX(-1); }
-  50% { transform: rotate(19deg) scaleX(-1); }
-}
-
 @media (prefers-reduced-motion: reduce) {
   .figure,
   .photoImg {
     transition: none;
   }
-  .lights span,
   .sheen {
     animation: none !important;
   }

@@ -65,7 +65,7 @@
 .cert h2 { margin: 0; font-size: 17px; font-weight: 780; letter-spacing: -.025em; }
 .cert p { color: #484739; margin: 4px 0 0; font-size: 14px; line-height: 1.55; }
 .cert > a { margin-left: auto; flex-shrink: 0; }
-.link { display: inline-flex; align-items: center; gap: 3px; color: #203d4e; font-size: 13px; font-weight: 700; text-decoration: underline; text-underline-offset: 4px; line-height: 1.5; padding-block: 5px; }
+.link { display: inline-flex; min-height: 44px; align-items: center; gap: 4px; color: #203d4e; font-size: 14px; font-weight: 700; text-decoration: underline; text-underline-offset: 4px; line-height: 1.5; padding-block: 5px; }
 .link:hover { color: #000; text-decoration-thickness: 2px; }
 .page :is(a, summary):focus-visible { outline: 3px solid #096ba2; outline-offset: 3px; }
 .breakdowns { display: grid; grid-template-columns: minmax(0, .7fr) minmax(0, 1.3fr); gap: clamp(24px, 5vw, 72px); margin-top: clamp(36px, 5vw, 66px); }

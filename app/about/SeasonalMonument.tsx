@@ -1,20 +1,22 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { lazy, Suspense, type ReactNode } from "react";
 import { useWinterTheme } from "@/lib/seasonal/useWinterTheme";
+import type { MissionVisionValuesContent } from "./pillars";
 
-/**
- * Picks one of two server-rendered looks. The server snapshot is `initialWinter`,
- * so hydration matches the HTML; later season changes swap the look on the client.
- */
+const GingerbreadHouse = lazy(() => import("./GingerbreadHouse"));
+
+// Keep the published mission readable while the seasonal illustration loads.
+// Its SVG, images and stylesheet are absent from an ordinary About visit.
 export default function SeasonalMonument({
   initialWinter,
-  winter,
+  content,
   normal,
 }: {
   initialWinter: boolean;
-  winter: ReactNode;
+  content: MissionVisionValuesContent;
   normal: ReactNode;
 }) {
-  return useWinterTheme(initialWinter) ? winter : normal;
+  if (!useWinterTheme(initialWinter)) return normal;
+  return <Suspense fallback={normal}><GingerbreadHouse {...content} /></Suspense>;
 }

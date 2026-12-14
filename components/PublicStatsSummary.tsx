@@ -9,7 +9,6 @@
  */
 
 import Link from "next/link";
-import "@/components/winter-call-statistics.css";
 import { useState, useEffect } from "react";
 
 interface GroupCat { name: string; count: number; pct: number }

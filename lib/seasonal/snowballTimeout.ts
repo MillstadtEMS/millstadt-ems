@@ -60,7 +60,14 @@ function subscribe(listener: () => void) {
   listeners.add(listener);
   return () => {
     listeners.delete(listener);
-    if (listeners.size === 0) window.removeEventListener("storage", onStorage);
+    if (listeners.size === 0) {
+      window.removeEventListener("storage", onStorage);
+      if (document.documentElement.dataset.memsSeason !== "winter") {
+        // Keep the saved preference, but release the presentation state.
+        cached = null;
+        mark(false);
+      }
+    }
   };
 }
 

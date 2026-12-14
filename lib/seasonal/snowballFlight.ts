@@ -30,6 +30,15 @@ export type ThrowOptions = {
 
 let sky: HTMLDivElement | null = null;
 
+// Retire the shared overlay on a seasonal transition. Cancelling the pending
+// animations also prevents a late impact callback from drawing a fresh splat.
+export function clearSnowballEffects() {
+  sky?.getAnimations({ subtree: true }).forEach(animation => animation.cancel());
+  sky?.remove();
+  sky = null;
+  mitt = null;
+}
+
 function layer() {
   // A native fullscreen element sits above the document, including fixed overlays.
   // Attach to the unrotated postcard, never the CSS-rotated rink inside it.
@@ -44,7 +53,9 @@ function layer() {
   Object.assign(sky.style, {
     display: "block", position: "fixed", inset: "0", zIndex: "44", pointerEvents: "none", overflow: "hidden", contain: "strict",
   });
-  parent.appendChild(sky);
+  // A winding character may finish dropping its snowball during unmount.
+  // Keep those last frames detached after the season has ended.
+  if (document.documentElement.dataset.memsSeason !== "normal") parent.appendChild(sky);
   return sky;
 }
 
@@ -608,6 +619,11 @@ export function visitorThrow(to: Point, options: Omit<ThrowOptions, "from" | "to
   const size = Math.min(30, Math.max(14, window.innerWidth * .018));
   if (reducedMotion()) return throwSnowball({ from: start, to, toward: "away", size, ...options });
   showMitten(start, to);
+  const launchLayer = sky;
   return new Promise<void>(resolve => window.setTimeout(resolve, MITTEN_RELEASE * 1000))
-    .then(() => throwSnowball({ from: start, to, toward: "away", size, ...options }));
+    .then(() => {
+      if (launchLayer === sky && launchLayer?.isConnected) {
+        return throwSnowball({ from: start, to, toward: "away", size, ...options });
+      }
+    });
 }

@@ -12,7 +12,7 @@ import PwaRegistration from "@/components/PwaRegistration";
 import AnalyticsTracker from "@/components/analytics/AnalyticsTracker";
 import PrivacyPreferences from "@/components/analytics/PrivacyPreferences";
 import SeasonalThemeController from "@/components/SeasonalThemeController";
-import WinterAtmosphere from "@/components/WinterAtmosphere";
+import { Suspense } from "react";
 import { getSeasonalThemePublicConfig } from "@/lib/seasonal/themes";
 
 const normalMetadata: Metadata = {
@@ -37,11 +37,13 @@ export async function generateMetadata(): Promise<Metadata> {
   return withWinterShareCard(normalMetadata);
 }
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  // The server and the first client snapshot must agree even across a deployment season.
+  await connection();
   const seasonalTheme = getSeasonalThemePublicConfig();
 
   return (
@@ -59,8 +61,9 @@ export default function RootLayout({
         <PwaRegistration />
         <AnalyticsTracker />
         <PrivacyPreferences />
-        <SeasonalThemeController config={seasonalTheme} />
-        <WinterAtmosphere />
+        <Suspense fallback={null}>
+          <SeasonalThemeController config={seasonalTheme} />
+        </Suspense>
         <SiteShell
           header={
             <>

@@ -1,4 +1,3 @@
-import GingerbreadHouse from "./GingerbreadHouse";
 import PillarsTemple from "./PillarsTemple";
 import SeasonalMonument from "./SeasonalMonument";
 import { PILLARS, type CoreValue } from "./pillars";
@@ -19,7 +18,7 @@ export default function MissionVisionValues({
   return (
     <SeasonalMonument
       initialWinter={initialWinter}
-      winter={<GingerbreadHouse {...content} />}
+      content={content}
       normal={<PillarsTemple {...content} />}
     />
   );

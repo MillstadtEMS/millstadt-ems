@@ -66,7 +66,7 @@
   border-radius: 50%;
   background: #fff;
   box-shadow: 0 0 0 calc(.45 * var(--cu)) rgba(255, 255, 255, .25), 0 0 calc(1.4 * var(--cu)) #fff;
-  animation: blink 1.4s ease-in-out infinite;
+  animation: blink 2.4s ease-in-out infinite;
 }
 .root[data-clear] .liveDot { animation: none; background: #bbf7d0; }
 .barMeta {
@@ -499,7 +499,7 @@
 :global(html):has(.root[data-live]) :global(.winter-snowfall) { visibility: hidden; }
 
 @keyframes panelIn { from { opacity: 0; } to { opacity: 1; } }
-@keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: .25; } }
+@keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: .62; } }
 @keyframes pulse { 0% { transform: scale(1); opacity: .95; } 100% { transform: scale(3.4); opacity: 0; } }
 @keyframes spin { to { transform: rotate(360deg); } }
 @keyframes flash {
@@ -519,5 +519,5 @@
   .root[data-live], .alertCard { animation: none; }
   .pin i, .spinner { animation: none; }
   .pin i { display: none; }
-  .liveDot { animation: none; }
+  .liveDot, .root [data-flash], .chip[data-state="now"][data-flash] { animation: none; }
 }

@@ -8,7 +8,6 @@
  * bands. Reads /api/cad/stats which mirrors the internal report grouping.
  */
 
-import "@/components/winter-call-statistics.css";
 import { useEffect, useState } from "react";
 import PeakActivity, { type MonthPeak } from "@/components/PeakActivity";
 import { PLATFORM_ORIGIN_DISCLAIMER } from "@/lib/cad/disclaimers";

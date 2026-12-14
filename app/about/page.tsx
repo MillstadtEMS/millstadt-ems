@@ -1,7 +1,7 @@
 import { ArrowDown, ArrowRight } from "lucide-react";
 import { PublicPageHero } from "@/components/site/PublicChrome";
 import styles from "@/components/site/PublicChrome.module.css";
-import WinterCrewPhoto from "@/components/WinterCrewPhoto";
+import SeasonalCrewPhoto from "@/components/SeasonalCrewPhoto";
 import { getSeasonalThemePublicConfig } from "@/lib/seasonal/themes";
 import Image from "next/image";
 import Link from "next/link";
@@ -80,7 +80,7 @@ export default async function AboutPage({
           </>
         }
         photo={
-          <WinterCrewPhoto
+          <SeasonalCrewPhoto
             initialWinter={initialWinter}
             src="/images/millstadt-ems/truck1.jpg"
             alt="Millstadt EMS crew with their paramedic unit"

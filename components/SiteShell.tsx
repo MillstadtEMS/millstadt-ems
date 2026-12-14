@@ -2,29 +2,19 @@
 
 import dynamic from "next/dynamic";
 import { usePathname } from "next/navigation";
-import "./winter-workspace.css";
-import "./winter-site-colors.css";
-import "./winter-snowball-play.css";
-import WinterTimeoutButton from "./WinterTimeoutButton";
-import musicStyles from "./WinterMusicPlayer.module.css";
 import { useWinterTheme } from "@/lib/seasonal/useWinterTheme";
 import { useDeviceMarker } from "@/lib/device/profile";
 
-const WinterTrinketHunt = dynamic(() => import("./WinterTrinketHunt"));
-
-const WinterSnowballAmbush = dynamic(() => import("./WinterSnowballAmbush"));
-
-const WinterSnowballFight = dynamic(() => import("./WinterSnowballFight"));
-
-const WinterPullStation = dynamic(() => import("./WinterPullStation"));
-
-const WinterPageSurprises = dynamic(() => import("./WinterPageSurprises"));
-
-const WinterStreetParade = dynamic(() => import("./WinterStreetParade"));
-
-const WinterRoofline = dynamic(() => import("./WinterRoofline"));
-
-const WinterMusicPlayer = dynamic(() => import("./WinterMusicPlayer"));
+// Keep service content and its state mounted when the Chicago season changes.
+// Each decorative slot loads only when that slot is actually in use.
+const WinterLivingRoom = dynamic(() => import("./WinterLivingRoom"), { ssr: false });
+const WinterTrinketHunt = dynamic(() => import("./WinterTrinketHunt"), { ssr: false });
+const WinterSnowballAmbush = dynamic(() => import("./WinterSnowballAmbush"), { ssr: false });
+const WinterSnowballFight = dynamic(() => import("./WinterSnowballFight"), { ssr: false });
+const WinterPageSurprises = dynamic(() => import("./WinterPageSurprises"), { ssr: false });
+const WinterStreetParade = dynamic(() => import("./WinterStreetParade"), { ssr: false });
+const WinterRoofline = dynamic(() => import("./WinterRoofline"), { ssr: false });
+const WinterTimeoutButton = dynamic(() => import("./WinterTimeoutButton"), { ssr: false });
 
 export default function SiteShell({
   header,
@@ -81,12 +71,7 @@ export default function SiteShell({
         className="flex-1 w-full overflow-x-hidden mems-main-pad"
         style={{ paddingTop: "var(--public-header-height, 132px)" }}
       >
-        {/* The top banner is a cozy living room; the music video plays on its old TV. */}
-        <div className={musicStyles.stage}>
-          {winter && <WinterMusicPlayer />}
-          {/* The pull station easter egg on the living-room wall (Santa's ladder rescue). */}
-          {winter && <WinterPullStation />}
-        </div>
+        {winter && <WinterLivingRoom />}
         {children}
       </main>
       {winter && <WinterPageSurprises pathname={pathname} />}

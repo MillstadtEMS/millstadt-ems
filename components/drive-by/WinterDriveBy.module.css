@@ -1,0 +1,886 @@
+.winterLane {
+  position: fixed;
+  right: 0;
+  left: 0;
+  z-index: 30;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+/* ---- Winter convoy ------------------------------------------------------------------------- */
+
+/* The road sits where it always has; the lane reaches a little below it (--sink) so a crew member
+   dragged behind the sleigh isn't clipped, and is tall enough for the crew riding on the roof (and
+   Gabby's raised fists and hops on roof ride 2's front corner). */
+/* Big enough to read every detail of the trucks: up to 300px on desktops. */
+.winterLane {
+  --truck-width: clamp(165px, 21vw, 300px);
+  --sink: 14px;
+  --road: calc(var(--sink) + 3px);
+  bottom: calc(max(12px, env(safe-area-inset-bottom)) - var(--sink));
+  height: calc(var(--truck-width) * 1.1 + var(--sink));
+}
+
+/* Time Out: everything in the drive-by holds still and carries on from the same moment. */
+.winterLane[data-paused="true"] *,
+.winterLane[data-paused="true"] *::before,
+.winterLane[data-paused="true"] *::after {
+  animation-play-state: paused !important;
+}
+
+/* A convoy is one stage sized from its painting: --w is its width in truck widths, --ar its aspect
+   ratio and --below how far the art reaches under the road (negative: it flies above it). */
+.convoy {
+  position: absolute;
+  bottom: calc(var(--road) - var(--truck-width) * var(--below));
+  isolation: isolate;
+  width: calc(var(--truck-width) * var(--w));
+  aspect-ratio: var(--ar);
+  transform: translateX(calc(100vw + 16px));
+}
+
+/* Slow enough to take aim: about 19 seconds across a desktop screen. */
+.convoy[data-moving] {
+  animation: winterDrive 19.2s linear forwards;
+}
+
+.convoy[data-variant="reindeer"][data-moving] {
+  animation-duration: 16s;
+}
+
+/* Stuck in the drift, or Santa writing you up: the convoy stops where it is. */
+.convoy[data-stuck="true"],
+.convoy[data-reaction="true"] { animation-play-state: paused; }
+
+.convoy > span {
+  position: absolute;
+}
+
+.layerArt {
+  object-fit: fill;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+/* Winter snowball target: the stuck-and-tow shift wraps the moving convoy. */
+.convoyShift { position: absolute; inset: 0; will-change: transform; }
+
+/* While it passes, the hit zones take taps (hold to rapid-fire) under the snowball reticle; the
+   lane itself stays click-through. */
+.hit { position: absolute; z-index: 6; }
+.winterLane[data-armed="true"] [data-drive-target] {
+  pointer-events: auto;
+  cursor: var(--snow-cursor, crosshair);
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+:global(html[data-snowball-timeout]) .winterLane [data-snow-target] { cursor: auto; }
+
+/* Unit 3935: steady on its springs, lights going. */
+.ambulance {
+  z-index: 2;
+  transform-origin: 40% 100%;
+  filter: drop-shadow(0 1.5px 1px rgb(0 18 27 / 50%));
+}
+.convoy[data-moving] .ambulance { animation: suspension .44s ease-in-out infinite alternate; }
+.lights { position: absolute; inset: 0; }
+.convoy[data-stuck="true"] .ambulance { animation: wheelsSpin .14s linear infinite alternate; }
+/* Increase visibility in the snow without changing the shared beacon cadence. */
+.convoy[data-stuck="true"] .lights { filter: brightness(1.2) saturate(1.15); }
+
+/* Snow stages on the ambulance, stacked exactly over its art. When it's pulled free they fall
+   away and fade. */
+.snowStages {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  transform-origin: 50% 100%;
+  transition: opacity var(--motion-slow, .45s) var(--ease-out, ease-out), transform var(--motion-slow, .45s) ease-in;
+}
+.snowStages[data-freed="true"] { opacity: 0; transform: translateY(5%) scaleY(.96); }
+.snowStage { visibility: hidden; }
+/* Engine 3911 and Ladder 3919 run with every light on: their Christmas lights twinkle in two sets out
+   of step, the engine's red light bar pulses and the headlights wig-wag left and right. */
+.truckGlow { pointer-events: none; mix-blend-mode: screen; }
+/* A fire truck following the classic convoy: it bobs on its suspension with the ambulance and
+   holds still with it when the ambulance is stuck. */
+.follower { position: absolute; z-index: 1; }
+.convoy[data-moving] .follower { animation: suspension .5s ease-in-out infinite alternate; }
+.convoy[data-stuck="true"] .follower { animation: none; }
+.truckGlow[data-glow="twinkle"] { animation: truckTwinkle 2.4s ease-in-out infinite; }
+.truckGlow[data-glow="twinkle"][data-set="1"] { animation-delay: -1.2s; }
+.truckGlow:is([data-glow="bar"], [data-glow="left"], [data-glow="right"]) {
+  animation: truckWigWag 1.6s ease-in-out infinite;
+}
+.truckGlow[data-glow="right"] { animation-delay: -.8s; }
+@keyframes truckTwinkle { 0%, 100% { opacity: 1; } 50% { opacity: .5; } }
+@keyframes truckWigWag { 0%, 100% { opacity: .2; } 14%, 23% { opacity: 1; } 48%, 95% { opacity: .2; } }
+.snowStage[data-on="true"] { visibility: visible; }
+
+.groundShadow {
+  z-index: 0;
+  border-radius: 50%;
+  background: radial-gradient(ellipse at 50% 50%, rgb(0 12 22 / 42%) 0%, rgb(0 12 22 / 16%) 52%, transparent 72%);
+}
+
+/* ---- Chaos sleigh: bounces and fishtails on its rope; songbooks and hats fly off. ---- */
+.chaosSleigh {
+  z-index: 1;
+  transform-origin: .5% 86%;
+  filter: drop-shadow(0 1px 1px rgb(1 10 18 / 55%));
+}
+.convoy[data-moving] .chaosSleigh { animation: sleighTow 1.7s ease-in-out infinite; }
+.convoy[data-stuck="true"] .chaosSleigh { animation-play-state: paused; }
+
+.rope {
+  position: absolute;
+  z-index: 0;
+  overflow: visible;
+}
+
+/* The dragged crew member's legs flail from the hip. */
+.chaosLegs {
+  position: absolute;
+  z-index: 2;
+  transform: rotate(-9deg);
+  transform-origin: 7.6% 44.6%;
+}
+.convoy[data-moving] .chaosLegs { animation: legsFlail .5s ease-in-out infinite alternate; }
+
+.prop {
+  position: absolute;
+  z-index: 4;
+  opacity: 0;
+  will-change: transform, opacity;
+}
+.prop i {
+  position: absolute;
+  inset: 0;
+  background: url("/images/winter/driveby/chaos-props.webp") no-repeat;
+  background-size: var(--sheet-size);
+  background-position: var(--sheet-pos);
+}
+.convoy[data-moving] .prop { animation: propDrift var(--dur) linear var(--delay) infinite; }
+.convoy[data-moving] .prop i { animation: propArc var(--dur) linear var(--delay) infinite; }
+
+/* Snow piling up in a sleigh: each hit raises it and lands with a thump. */
+.pile {
+  position: absolute;
+  z-index: 3;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+  transform-origin: 50% 70%;
+  filter: drop-shadow(0 1px 1px rgb(40 70 110 / 35%));
+  animation: pileThump .24s ease-out;
+}
+.pileEdge { fill: none; stroke: #bcd3ea; stroke-width: 1.2; }
+
+/* ---- Jen's sleigh on a tow line strung with lights. ---- */
+.jenSleigh {
+  z-index: 1;
+  transform: scaleX(-1);
+  transform-origin: 50% 100%;
+}
+.convoy[data-moving] .jenSleigh { animation: sleighGlide 1.4s ease-in-out infinite alternate; }
+.convoy[data-stuck="true"] .jenSleigh { animation-play-state: paused; }
+
+.rider {
+  position: absolute;
+  inset: 0;
+  filter: drop-shadow(0 1px 1px rgb(1 10 18 / 65%));
+}
+
+/* The cut follows the black watchband, so the wrist stays attached as it turns. */
+.riderBody {
+  clip-path: polygon(0 0, 54.6% 0, 54.6% 23.8%, 58.7% 26.55%, 63.85% 25.15%, 69% 23.8%, 69% 0, 100% 0, 100% 100%, 0 100%);
+}
+
+.wavingHand {
+  clip-path: polygon(54.6% 0, 69% 0, 69% 23.95%, 63.85% 25.45%, 58.7% 26.85%, 54.6% 24%);
+  transform-origin: 61.5% 25.8%;
+}
+
+.convoy[data-moving] .wavingHand {
+  animation: wristWave 2.45s ease-in-out infinite;
+}
+
+.burial {
+  position: absolute;
+  z-index: 3;
+  left: -4%;
+  bottom: -1%;
+  width: 108%;
+  overflow: visible;
+  pointer-events: none;
+  filter: drop-shadow(0 1px 1px rgb(40 70 110 / 35%));
+  transform-origin: 50% 100%;
+  animation: pileThump .24s ease-out;
+}
+
+.towline {
+  position: absolute;
+  z-index: 1;
+  overflow: visible;
+}
+
+.towLights {
+  filter: drop-shadow(0 0 2px rgb(255 221 138 / 88%));
+}
+
+.powder {
+  z-index: 1;
+  background:
+    radial-gradient(ellipse at 8% 82%, #f3fcffd9, transparent 29%),
+    radial-gradient(ellipse at 39% 60%, #dbf2ff73, transparent 28%),
+    radial-gradient(ellipse at 64% 36%, #d4f2ff66, transparent 17%),
+    radial-gradient(ellipse at 85% 20%, #fff9, transparent 5%);
+  border-radius: 50%;
+  mask-image: radial-gradient(ellipse, black 42%, transparent 73%);
+  transform-origin: left bottom;
+  opacity: 0;
+}
+.convoy[data-moving] .powder { animation: snowWake .86s ease-in-out infinite alternate; }
+.convoy[data-stuck="true"] .powder { visibility: hidden; }
+
+/* Roof ride: Time Out swaps the bouncing animation for its first frame. */
+.roofStill { visibility: hidden; }
+.winterLane[data-paused="true"] .roofStill { visibility: visible; }
+.winterLane[data-paused="true"] .roofMoving { visibility: hidden; }
+
+/* ---- Mylie at the wheel: behind the windshield glass, bobbing on her seat; every few seconds she
+   lifts a hand off the wheel to wave (and winks). The opening clips her, so the pillars and dash
+   stay in front; snow piling up on the truck covers her with it. ---- */
+.cab {
+  position: absolute;
+  pointer-events: none;
+}
+.cabWindow,
+.driver {
+  position: absolute;
+  inset: 0;
+}
+.driver { transform-origin: 50% 100%; }
+.convoy[data-moving] .driver { animation: driverBob .88s ease-in-out -.12s infinite alternate; }
+/* Stuck in the drift she rocks in her seat with the spinning wheels. */
+.convoy[data-stuck="true"] .driver { animation: driverRock .28s ease-in-out infinite alternate; }
+.driverWave,
+.driverHand { visibility: hidden; }
+.convoy[data-moving] .driverSmile { animation: driverSmile 6.4s linear var(--wave-delay, 0s) infinite; }
+.convoy[data-moving] .driverWave { animation: driverWave 6.4s linear var(--wave-delay, 0s) infinite; }
+.convoy[data-moving] .driverHand { animation: driverHand 6.4s ease-in-out var(--wave-delay, 0s) infinite; }
+.cabGlass { pointer-events: none; }
+
+/* ---- Mylie squeezed into the back of the chaos sleigh: she bobs along with the bouncing sleigh and
+   waves (the hand turns on a pivot hidden behind the sombrero). ---- */
+.chaosSeat {
+  position: absolute;
+  pointer-events: none;
+}
+.chaosRider {
+  position: absolute;
+  transform-origin: 38% 100%;
+}
+.convoy[data-moving] .chaosRider { animation: chaosRiderBob .85s ease-in-out infinite alternate; }
+.convoy[data-moving] .chaosWave { animation: chaosWave 1.05s ease-in-out infinite; }
+/* Eyes open, and every third wave a wink: the two bodies swap crisply, never blend. */
+.chaosWink { visibility: hidden; }
+.convoy[data-moving] .chaosEyes { animation: chaosEyes 3.15s linear infinite; }
+.convoy[data-moving] .chaosWink { animation: chaosWink 3.15s linear infinite; }
+
+/* ---- Gabby dancing on the roof: her sprite sheet steps through the 32-frame dance at the roof
+   ride's own 70 ms a frame. Knocked off, one 4.6 s timeline plays the gag: the flail and fall off
+   the roof (the clip hides her behind its edge or the cab), the glare as she peeks back up, the hop
+   on, the fuming, and a huff before she dances again. ---- */
+.gabbyRoof {
+  position: absolute;
+  pointer-events: none;
+}
+.gabbyClip {
+  position: absolute;
+  inset: 0;
+  clip-path: var(--clip);
+}
+/* Knocked off, she shows down past the roof's edge until she's out of sight behind the truck. */
+.gabbyRoof[data-gag] .gabbyClip { animation: gabbyClipFall 4.6s step-end both; }
+.gabbyMover {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  /* Her feet. */
+  transform-origin: 50% 92.59%;
+}
+.gabbyFlip {
+  position: absolute;
+  inset: 0;
+}
+.gabbyRoof[data-mirror] .gabbyFlip { transform: scaleX(-1); }
+/* Mirrored (roof 2), the anger mark goes on the side of her head away from her neighbour. */
+.gabbyRoof[data-mirror] .gabbyAnger { left: 30%; top: calc(28% - max(8.89%, 12px) - 2px); }
+.gabbySheet {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 3600%;
+  max-width: none;
+  height: 100%;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+.convoy[data-moving] .gabbySheet { animation: gabbyDance 2.24s steps(32) infinite; }
+.gabbyRoof[data-gag] .gabbyMover { animation: gabbyKnockBack 4.6s linear both; }
+.gabbyRoof[data-gag][data-fall="off"] .gabbyMover { animation-name: gabbyKnockOff; }
+.gabbyRoof[data-gag] .gabbySheet { animation: gabbyGagFrames 4.6s step-end both; }
+
+/* Her contact shadow on the roof's rim under her boots (left and width per spot). It's lifted over the
+   roof-ride art, so it falls on the rim and the light string even when she stands behind them. */
+.gabbyShadow {
+  position: absolute;
+  z-index: 1;
+  top: 92.6%;
+  height: 4.6%;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgb(4 12 22 / 62%), rgb(4 12 22 / 30%) 55%, transparent);
+  translate: -50% -50%;
+}
+.gabbyRoof[data-gag] .gabbyShadow { animation: gabbyShadowGag 4.6s linear both; }
+
+/* The anger mark throbbing over her head from the moment she peeks back up until she's done fuming;
+   never smaller than 12px, so it reads on a phone. */
+.gabbyAnger {
+  position: absolute;
+  /* Its bottom sits just above her grumble's top (24%); 10% of her box's width is 8.89% of its height. */
+  top: calc(24% - max(8.89%, 12px) - 2px);
+  left: 58%;
+  width: max(10%, 12px);
+  aspect-ratio: 1;
+  overflow: visible;
+  fill: none;
+  stroke: #e3202c;
+  stroke-width: 5.5;
+  stroke-linecap: round;
+  paint-order: stroke;
+  filter: drop-shadow(0 0 1px #5a0a10) drop-shadow(0 1px 1px rgb(0 0 0 / 45%));
+  opacity: 0;
+  animation: gabbyAnger 4.6s linear both;
+}
+
+/* Steam puffs off her head and a grumble while she glares, always over the roof-ride art (she may be
+   under it). The puffs carry a grey-blue rim so they read over white type too. */
+.gabbyFume {
+  position: absolute;
+  z-index: 3;
+  inset: 0;
+  pointer-events: none;
+}
+.gabbyFume i {
+  position: absolute;
+  top: 26%;
+  width: max(9%, 8px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(circle at 38% 34%, #fff 0 34%, #e2ebf4 60%, #b4c5d6);
+  box-shadow: 0 0 0 1.5px rgb(74 98 126 / 80%), 0 1px 2px rgb(10 20 35 / 35%);
+  opacity: 0;
+  animation: gabbyPuff .6s ease-out 2.45s 3 both;
+}
+.gabbyFume i:nth-of-type(1) { left: 36%; --puff-x: -70%; }
+.gabbyFume i:nth-of-type(2) { left: 57%; --puff-x: 70%; animation-delay: 2.65s; }
+.gabbyFume i:nth-of-type(3) { left: 46.5%; top: 19%; --puff-x: 0%; animation-delay: 2.85s; }
+.gabbyGrumble {
+  position: absolute;
+  top: 24%;
+  padding: .22em .5em .26em;
+  border: 1.5px solid #7a1018;
+  border-radius: 1em;
+  background: #fffaf2;
+  color: #b3121f;
+  font: 900 clamp(11px, .95vw, 15px) / 1 system-ui, sans-serif;
+  letter-spacing: .04em;
+  white-space: nowrap;
+  box-shadow: 0 2px 4px rgb(0 0 0 / 25%);
+  opacity: 0;
+  animation: gabbyGrumble 4.6s linear both;
+}
+.gabbyGrumble::after {
+  content: "";
+  position: absolute;
+  top: 100%;
+  border: 5px solid transparent;
+  border-top-color: #7a1018;
+}
+.gabbyFume[data-mute] .gabbyGrumble { display: none; }
+/* Roof 2 (mirrored, near the lane's top): her grumble sits beside her face, under the anger mark. */
+.gabbyRoof[data-mirror] .gabbyGrumble { top: 28%; }
+.gabbyFume[data-side="right"] .gabbyGrumble { left: 60%; transform-origin: 0 100%; }
+.gabbyFume[data-side="right"] .gabbyGrumble::after { left: .5em; }
+.gabbyFume[data-side="left"] .gabbyGrumble { right: 60%; transform-origin: 100% 100%; }
+.gabbyFume[data-side="left"] .gabbyGrumble::after { right: .5em; }
+
+/* ---- Mylie in the back of Jen's sleigh with her coffee: she sways along, steam curls off the cup
+   and now and then she gives a happy little bounce. ---- */
+.seat {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.seated {
+  position: absolute;
+  transform-origin: 50% 88%;
+}
+.convoy[data-moving] .seated { animation: mylieSway 5.2s ease-in-out infinite; }
+.steam {
+  position: absolute;
+  overflow: visible;
+}
+.steam path {
+  fill: none;
+  stroke: #fffaf0;
+  stroke-width: 4.2;
+  stroke-linecap: round;
+  opacity: 0;
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+}
+.convoy[data-moving] .steam path { animation: steamRise 2.6s ease-out infinite; }
+.convoy[data-moving] .steam path + path { animation-delay: -1.3s; }
+
+/* ---- Santa's reindeer: a low swoop over the road with a galloping bounce. ---- */
+.team {
+  inset: 0;
+  transform-origin: 30% 60%;
+  filter: drop-shadow(0 2px 2px rgb(1 10 18 / 45%));
+}
+.gallop,
+.santaArt {
+  position: absolute;
+  inset: 0;
+}
+.santaArt[data-hidden="true"] { visibility: hidden; }
+.santaStage { visibility: hidden; pointer-events: none; }
+.santaStage[data-on="true"] { visibility: visible; }
+.santaSleigh { position: absolute; }
+.convoy[data-moving] .team { animation: reindeerFly 1.15s ease-in-out infinite; }
+.convoy[data-moving] .gallop { animation: gallop .38s ease-in-out infinite alternate; }
+.convoy[data-reaction="true"] .team,
+.convoy[data-reaction="true"] .gallop,
+.convoy[data-reaction="true"] .flightShadow { animation-play-state: paused; }
+
+/* The naughty list: its top 680 x 268 lines up with the sleigh art; the list hangs below. */
+.reaction {
+  position: absolute;
+  z-index: 4;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: auto;
+  pointer-events: none;
+}
+
+/* While he's busy with the list, Santa's sleigh and team can't be targeted. */
+.convoy[data-reaction="true"] [data-hit="santa"] { pointer-events: none !important; cursor: auto; }
+
+/* The naughty list, big enough to read: it sits right over the scroll in Santa's art and covers it,
+   unrolled before his own scroll appears and until it's gone; "Your Name" is written in as he
+   writes (5.3 s, in step with the reaction). */
+.naughtyList {
+  position: absolute;
+  z-index: 7;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  pointer-events: none;
+  filter: drop-shadow(0 3px 5px rgb(0 0 0 / 40%));
+  transform-origin: 50% 0;
+  animation: listShow 5.3s linear forwards;
+}
+.listRoller {
+  height: clamp(9px, .9vw, 13px);
+  margin: 0 -5%;
+  border-radius: 999px;
+  background: linear-gradient(#e9cf8f, #b98a3e 55%, #7c5520);
+  box-shadow: inset 0 -1px 0 rgb(0 0 0 / 30%);
+}
+.listPaper {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: clamp(5px, .55vw, 9px);
+  padding: clamp(6px, .7vw, 11px) clamp(8px, .9vw, 14px) clamp(8px, .9vw, 13px);
+  background: linear-gradient(90deg, #efe0bd, #fbf3df 18%, #fffaf0 50%, #fbf3df 82%, #eadbb6);
+  overflow: hidden;
+  transform-origin: 50% 0;
+  animation: listUnroll 5.3s linear forwards;
+}
+.listTitle {
+  color: #b3121f;
+  font: 700 clamp(15px, 1.6vw, 24px) / 1 "Brush Script MT", "Snell Roundhand", "Segoe Script", "Lucida Handwriting", cursive;
+  letter-spacing: .02em;
+  text-align: center;
+  border-bottom: 2px solid #b3121f;
+  padding-bottom: .15em;
+}
+.listLine {
+  display: block;
+  min-height: clamp(14px, 1.5vw, 22px);
+  border-bottom: 1.5px solid #c7b48b;
+}
+.listName {
+  display: inline-block;
+  color: #7a0f17;
+  font: 700 clamp(14px, 1.45vw, 22px) / 1.05 "Brush Script MT", "Snell Roundhand", "Segoe Script", "Lucida Handwriting", cursive;
+  clip-path: inset(0 100% 0 0);
+  animation: listWrite 5.3s linear forwards;
+}
+@keyframes listShow {
+  0%, 36% { opacity: 0; transform: translateY(6px) scale(.94); }
+  38% { opacity: 1; transform: translateY(0) scale(1); }
+  95% { opacity: 1; transform: translateY(0) scale(1); }
+  100% { opacity: 0; transform: translateY(-4px) scale(.96); }
+}
+@keyframes listUnroll {
+  0%, 37% { transform: scaleY(0); }
+  44% { transform: scaleY(1); }
+  92% { transform: scaleY(1); }
+  99%, 100% { transform: scaleY(0); }
+}
+@keyframes listWrite {
+  0%, 53% { clip-path: inset(0 100% 0 0); }
+  76%, 100% { clip-path: inset(0 0 0 0); }
+}
+
+.hoBubble {
+  position: absolute;
+  z-index: 5;
+  left: 77.5%;
+  bottom: 104%;
+  padding: .25em .6em;
+  border: 1.5px solid #7a1018;
+  border-radius: 1em;
+  background: #fffaf2;
+  color: #a3121d;
+  font: 800 clamp(11px, .9vw, 14px) / 1.1 system-ui, sans-serif;
+  white-space: nowrap;
+  translate: -50% 0;
+  box-shadow: 0 2px 4px rgb(0 0 0 / 25%);
+  pointer-events: none;
+  animation: hoPop 1.3s ease-out forwards;
+}
+.hoBubble::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 100%;
+  border: 6px solid transparent;
+  border-top-color: #7a1018;
+  translate: -50% 0;
+}
+
+.flightShadow {
+  left: 6%;
+  right: 4%;
+  /* On the road, under the flying team (--below is negative here). */
+  bottom: calc(var(--truck-width) * var(--below) - 2%);
+  height: 7%;
+  border-radius: 50%;
+  background: radial-gradient(ellipse, rgb(0 12 22 / 34%) 0%, transparent 70%);
+}
+.convoy[data-moving] .flightShadow { animation: shadowPulse 1.15s ease-in-out infinite; }
+
+/* ---- Keyframes ---------------------------------------------------------------------------- */
+@keyframes winterDrive {
+  from { transform: translateX(calc(100vw + 16px)); }
+  to { transform: translateX(calc(-100% - 90px)); }
+}
+
+@keyframes suspension {
+  from { transform: translateY(0) rotate(0deg); }
+  to { transform: translateY(-.8%) rotate(-.18deg); }
+}
+
+/* Hop a bump, land with the rope slack, get yanked and swing out, and again. */
+@keyframes sleighTow {
+  0% { transform: translate(0, 0) rotate(0deg) scaleX(1); }
+  12% { transform: translate(.6%, -3.4%) rotate(-2.4deg) scaleX(.985); }
+  24% { transform: translate(1.3%, .4%) rotate(.9deg) scaleX(1); }
+  38% { transform: translate(-.4%, -.8%) rotate(-.7deg) scaleX(.965) skewY(-.7deg); }
+  52% { transform: translate(1.6%, -2%) rotate(1.8deg) scaleX(.985); }
+  66% { transform: translate(.2%, .3%) rotate(-.5deg) scaleX(1) skewY(.6deg); }
+  80% { transform: translate(1%, -2.6%) rotate(-1.6deg) scaleX(.98); }
+  100% { transform: translate(0, 0) rotate(0deg) scaleX(1); }
+}
+
+@keyframes legsFlail {
+  from { transform: rotate(-3deg); }
+  to { transform: rotate(-17deg); }
+}
+
+@keyframes propDrift {
+  0% { opacity: 0; transform: translateX(var(--x0)); }
+  9% { opacity: 1; }
+  78% { opacity: 1; }
+  100% { opacity: 0; transform: translateX(var(--x1)); }
+}
+
+@keyframes propArc {
+  0% { transform: translateY(var(--y0)) rotate(var(--r0)); animation-timing-function: cubic-bezier(.25, .6, .45, 1); }
+  42% { transform: translateY(var(--yt)) rotate(var(--rm)); animation-timing-function: cubic-bezier(.5, 0, .8, .45); }
+  100% { transform: translateY(var(--y1)) rotate(var(--r1)); }
+}
+
+@keyframes pileThump {
+  0% { transform: scale(1.02, .9); }
+  55% { transform: scale(.99, 1.04); }
+  100% { transform: scale(1); }
+}
+
+@keyframes wristWave {
+  0%, 58%, 100% { transform: rotate(0deg); }
+  15%, 43% { transform: rotate(10deg); }
+  30% { transform: rotate(-8deg); }
+}
+
+@keyframes wheelsSpin { from { transform: translate(0, 0) rotate(-.35deg); } to { transform: translate(1px, -1px) rotate(.35deg); } }
+
+@keyframes sleighGlide {
+  from { transform: scaleX(-1) rotate(-.6deg); }
+  to { transform: scaleX(-1) rotate(.6deg); }
+}
+
+@keyframes snowWake {
+  from { opacity: .32; transform: scale(.78, .8); }
+  to { opacity: .75; transform: scale(1.07); }
+}
+
+@keyframes reindeerFly {
+  0%, 100% { transform: translateY(0) rotate(0deg); }
+  50% { transform: translateY(-6%) rotate(-1.2deg); }
+}
+
+@keyframes gallop {
+  from { transform: translateY(0); }
+  to { transform: translateY(-1.6%); }
+}
+
+@keyframes shadowPulse {
+  0%, 100% { transform: scale(1); opacity: 1; }
+  50% { transform: scale(.86); opacity: .7; }
+}
+
+@keyframes driverBob {
+  from { transform: translateY(0) rotate(0deg); }
+  to { transform: translateY(3.5%) rotate(.6deg); }
+}
+
+@keyframes driverRock {
+  from { transform: translate(-1.2%, 1%) rotate(-1.4deg); }
+  to { transform: translate(1.2%, 0) rotate(1.4deg); }
+}
+
+/* Smiling at the wheel, then a wave (and a wink) from 62% to 92% of the cycle. The poses swap
+   while the hand is down behind the dash, so it rises into view and sinks back out of it. */
+@keyframes driverSmile {
+  0%, 61.9% { visibility: visible; }
+  62%, 91.9% { visibility: hidden; }
+  92%, 100% { visibility: visible; }
+}
+
+@keyframes driverWave {
+  0%, 61.9% { visibility: hidden; }
+  62%, 91.9% { visibility: visible; }
+  92%, 100% { visibility: hidden; }
+}
+
+@keyframes driverHand {
+  0%, 61.9% { visibility: hidden; transform: translateY(44%) rotate(-6deg); }
+  62% { visibility: visible; transform: translateY(44%) rotate(-6deg); }
+  67% { transform: translateY(0) rotate(-10deg); }
+  71% { transform: translateY(0) rotate(12deg); }
+  75% { transform: translateY(0) rotate(-10deg); }
+  79% { transform: translateY(0) rotate(12deg); }
+  83% { transform: translateY(0) rotate(-8deg); }
+  87% { transform: translateY(0) rotate(5deg); }
+  91.9% { visibility: visible; transform: translateY(44%) rotate(0deg); }
+  92%, 100% { visibility: hidden; transform: translateY(44%) rotate(0deg); }
+}
+
+/* Swaying along, then a happy bounce: a dip, up on the toes and a settle. */
+@keyframes mylieSway {
+  0%, 100% { transform: translateY(0) rotate(-1.4deg) scale(1); }
+  22% { transform: translateY(0) rotate(1.4deg) scale(1); }
+  44% { transform: translateY(0) rotate(-1.2deg) scale(1); }
+  56% { transform: translateY(1%) rotate(.4deg) scale(1.02, .975); }
+  62% { transform: translateY(-4.5%) rotate(-1.8deg) scale(.985, 1.025); }
+  68% { transform: translateY(.6%) rotate(.8deg) scale(1.015, .985); }
+  74% { transform: translateY(0) rotate(1.2deg) scale(1); }
+}
+
+@keyframes steamRise {
+  0% { opacity: 0; transform: translateY(14%) scaleX(.7); }
+  22% { opacity: .78; }
+  70% { opacity: .35; }
+  100% { opacity: 0; transform: translateY(-26%) scaleX(1.25); }
+}
+
+@keyframes chaosRiderBob {
+  from { transform: translateY(0) rotate(-1.2deg); }
+  to { transform: translateY(-2.5%) rotate(1.4deg); }
+}
+
+@keyframes chaosEyes {
+  0%, 69.9% { visibility: visible; }
+  70%, 82.9% { visibility: hidden; }
+  83%, 100% { visibility: visible; }
+}
+
+@keyframes chaosWink {
+  0%, 69.9% { visibility: hidden; }
+  70%, 82.9% { visibility: visible; }
+  83%, 100% { visibility: hidden; }
+}
+
+@keyframes chaosWave {
+  0%, 100% { transform: rotate(-10deg); }
+  50% { transform: rotate(9deg); }
+}
+
+/* Frames 0-31 of the sheet (36 frames wide). */
+@keyframes gabbyDance {
+  from { transform: translateX(0); }
+  to { transform: translateX(-88.8889%); }
+}
+
+/* The gag's poses (held, never blended): hit (32), flailing (33/34) while she tumbles out of sight,
+   her mad pose (35) swapped in behind the roof, and back to the dance (0) on the huff. */
+@keyframes gabbyGagFrames {
+  0% { transform: translateX(-88.8889%); }
+  2% { transform: translateX(-91.6667%); }
+  4% { transform: translateX(-94.4444%); }
+  6% { transform: translateX(-91.6667%); }
+  8% { transform: translateX(-94.4444%); }
+  10% { transform: translateX(-91.6667%); }
+  12% { transform: translateX(-94.4444%); }
+  14% { transform: translateX(-91.6667%); }
+  30% { transform: translateX(-97.2222%); }
+  95%, 100% { transform: translateX(0); }
+}
+
+/* Roof 1: knocked up and back off the far side of the roof (leaning toward the open roof beside her),
+   stretching as she drops behind its edge; out of sight she's set back under her spot, rises until
+   her glare clears the edge, holds it, hops on, squashes, fumes, huffs. */
+@keyframes gabbyKnockBack {
+  0% { transform: translate(0, 0) rotate(0deg) scale(1.04, .93); animation-timing-function: ease-out; }
+  2% { transform: translate(-1.5%, -5%) rotate(-4deg) scale(.99, 1.03); animation-timing-function: ease-out; }
+  7.5% { transform: translate(-4%, -13%) rotate(-9deg) scale(.98, 1.01); animation-timing-function: cubic-bezier(.45, 0, .9, .55); }
+  16% { transform: translate(-8%, 84%) rotate(-16deg) scale(.95, 1.07); }
+  16.3%, 33% { transform: translate(var(--peek-x), 106%) rotate(0deg) scale(1); animation-timing-function: cubic-bezier(.2, .6, .35, 1); }
+  40%, 46% { transform: translate(var(--peek-x), 52%) rotate(0deg) scale(1); animation-timing-function: cubic-bezier(.2, .7, .4, 1); }
+  49% { transform: translate(calc(var(--peek-x) * .35), -10%) rotate(0deg) scale(.97, 1.04); animation-timing-function: cubic-bezier(.55, 0, .9, .5); }
+  51% { transform: translate(0, 0) rotate(0deg) scale(1.08, .9); animation-timing-function: ease-out; }
+  53.5%, 90% { transform: translate(0, 0) rotate(0deg) scale(1); animation-timing-function: ease-out; }
+  91.5% { transform: translate(0, -5%) rotate(3deg) scale(.97, 1.04); animation-timing-function: ease-in; }
+  93% { transform: translate(0, 0) rotate(0deg) scale(1.05, .95); animation-timing-function: ease-out; }
+  95%, 100% { transform: translate(0, 0) rotate(0deg) scale(1); }
+}
+
+/* Roof 2: rocked by the hit she teeters on the far front corner, arms and legs going, then topples over
+   it and drops (stretching) out of sight behind the cab; she peeks back up beside her corner (--peek-x),
+   hops across onto it, squashes, fumes, huffs. */
+@keyframes gabbyKnockOff {
+  0% { transform: translate(0, 0) rotate(0deg) scale(1.04, .93); animation-timing-function: ease-out; }
+  2% { transform: translate(-1%, -3%) rotate(-6deg) scale(.99, 1.03); animation-timing-function: ease-in-out; }
+  5% { transform: translate(-2.5%, -4%) rotate(-11deg) scale(.99, 1.02); animation-timing-function: ease-in-out; }
+  7.5% { transform: translate(-3.5%, -3%) rotate(-16deg) scale(.98, 1.02); animation-timing-function: cubic-bezier(.42, 0, .85, .5); }
+  16% { transform: translate(-12%, 122%) rotate(-38deg) scale(.95, 1.07); }
+  16.3%, 33% { transform: translate(var(--peek-x), 106%) rotate(0deg) scale(1); animation-timing-function: cubic-bezier(.2, .6, .35, 1); }
+  40%, 46% { transform: translate(var(--peek-x), 52%) rotate(0deg) scale(1); animation-timing-function: cubic-bezier(.2, .7, .4, 1); }
+  49% { transform: translate(calc(var(--peek-x) * .35), -7%) rotate(3deg) scale(.97, 1.04); animation-timing-function: cubic-bezier(.55, 0, .9, .5); }
+  51% { transform: translate(0, 0) rotate(0deg) scale(1.08, .9); animation-timing-function: ease-out; }
+  53.5%, 90% { transform: translate(0, 0) rotate(0deg) scale(1); animation-timing-function: ease-out; }
+  91.5% { transform: translate(0, -4%) rotate(-3deg) scale(.97, 1.04); animation-timing-function: ease-in; }
+  93% { transform: translate(0, 0) rotate(0deg) scale(1.05, .95); animation-timing-function: ease-out; }
+  95%, 100% { transform: translate(0, 0) rotate(0deg) scale(1); }
+}
+
+/* While she falls the clip lets her show down past the roof's edge (the truck itself hides her); once
+   she's out of sight it's the roof's edge again for the climb back. */
+@keyframes gabbyClipFall {
+  0% { clip-path: var(--fall-clip); }
+  16.3%, 100% { clip-path: var(--clip); }
+}
+
+/* The shadow under her boots: it shrinks and fades as she's knocked up and off, comes back small as
+   she hops on, spreads on the landing and the huff. */
+@keyframes gabbyShadowGag {
+  0% { opacity: 1; transform: scale(1.08, 1); }
+  2% { opacity: .85; transform: scale(.92, .9); }
+  7.5% { opacity: .45; transform: scale(.72, .8); }
+  10%, 46% { opacity: 0; transform: scale(.6, .7); }
+  49% { opacity: .35; transform: scale(.62, .7); }
+  51% { opacity: 1; transform: scale(1.18, 1.05); }
+  53.5%, 90% { opacity: 1; transform: scale(1); }
+  91.5% { opacity: .8; transform: scale(.88, .9); }
+  93% { opacity: 1; transform: scale(1.1, 1); }
+  95%, 100% { opacity: 1; transform: scale(1); }
+}
+
+/* The anger mark: up with her glare (she peeks at 40%), throbbing until she's done fuming. It
+   vanishes for the hop up onto the roof and pops again as she lands. */
+@keyframes gabbyAnger {
+  0%, 33% { opacity: 0; transform: scale(.4); }
+  36% { opacity: 1; transform: scale(1.25); }
+  39%, 43%, 47%, 55%, 63%, 71%, 79%, 87% { opacity: 1; transform: scale(.9); }
+  41%, 45%, 59%, 67%, 75%, 83% { opacity: 1; transform: scale(1.15); }
+  47.5%, 50.9% { opacity: 0; transform: scale(.4); }
+  51% { opacity: 1; transform: scale(.6); }
+  53% { opacity: 1; transform: scale(1.25); }
+  89% { opacity: 1; transform: scale(1); }
+  91%, 100% { opacity: 0; transform: scale(.6); }
+}
+
+@keyframes gabbyPuff {
+  0% { opacity: 0; transform: translate(0, 0) scale(.45); }
+  20% { opacity: .95; }
+  100% { opacity: 0; transform: translate(var(--puff-x), -190%) scale(1.25); }
+}
+
+@keyframes gabbyGrumble {
+  0%, 51.9% { opacity: 0; transform: scale(.35); }
+  52% { opacity: 1; transform: scale(.6); }
+  54% { transform: scale(1.12); }
+  56%, 88% { opacity: 1; transform: scale(1); }
+  90%, 100% { opacity: 0; transform: scale(.85); }
+}
+
+@keyframes hoPop {
+  0% { opacity: 0; transform: scale(.4); }
+  14% { opacity: 1; transform: scale(1.08); }
+  24% { transform: scale(1); }
+  80% { opacity: 1; }
+  100% { opacity: 0; transform: translateY(-8px); }
+}
+
+@media (max-width: 767px) {
+  .winterLane {
+    bottom: calc(69px + env(safe-area-inset-bottom) - var(--sink));
+  }
+
+  .convoy[data-moving] {
+    animation-duration: 14.4s;
+  }
+
+  .convoy[data-variant="reindeer"][data-moving] {
+    animation-duration: 12s;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .winterLane {
+    display: none;
+  }
+}

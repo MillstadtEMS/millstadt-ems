@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import type { StationDisplay } from "@/lib/station/display";
-import { useStationLoop } from "./StationDirector";
+import { useStationLoop } from "./stationLoop";
 import { useStationVideo } from "./useStationVideo";
 import styles from "./StationTV.module.css";
 

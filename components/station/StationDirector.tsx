@@ -1,10 +1,11 @@
 "use client";
 
-import { useEffect, useRef, useSyncExternalStore } from "react";
+import { useEffect, useRef } from "react";
 import { allCrewDown, chiefIsDown, crewLineup, dropChief, restoreCrew, type HangingChief } from "@/components/WinterRoofline";
 import { claimPerson } from "@/lib/seasonal/cast";
 import { fireplaceOwner, reserveFireplace, resetGabbyDone, setFireplaceProgram } from "@/lib/seasonal/fireplaceScenes";
 import { stationFast } from "@/lib/station/flags";
+import { announce, startLoop, clearLoop } from "./stationLoop";
 import StationLadder, { type LadderHandle } from "./StationLadder";
 
 // The station TV's attract loop, on the site's own pieces:
@@ -16,7 +17,7 @@ import StationLadder, { type LadderHandle } from "./StationLadder";
 //   4. Dr. Hsu brings the ladder and they all climb back up, one by one (StationLadder);
 //   ...and round again, forever. Reduced motion keeps everyone calmly on the lights.
 
-export type StationPhase = "starting" | "hanging" | "falling" | "heist" | "gag" | "ladder" | "calm";
+export { useStationLoop, type StationPhase } from "./stationLoop";
 
 const pacing = {
   normal: { hang: [32_000, 55_000], fallGap: [3_500, 9_500], together: [120, 420], showGap: 4_000, heistWait: 9_000, gagWait: 14_000, rest: 2_500 },
@@ -24,22 +25,6 @@ const pacing = {
 } as const;
 // Everyone in the reset, so nobody pops up somewhere else while they're climbing (or carrying) the ladder.
 const CAST = ["kenny", "kalista", "braeden", "dylan", "gabby", "jen", "medical-director"] as const;
-
-// A little store for the debug panel (and html[data-station-phase] for tests).
-let state = { phase: "starting" as StationPhase, loop: 0, since: 0, order: [] as HangingChief[] };
-const listeners = new Set<() => void>();
-function announce(next: Partial<typeof state>) {
-  state = { ...state, ...next, since: next.phase ? Date.now() : state.since };
-  document.documentElement.dataset.stationPhase = state.phase;
-  listeners.forEach(listener => listener());
-}
-export function useStationLoop() {
-  return useSyncExternalStore(
-    listener => { listeners.add(listener); return () => { listeners.delete(listener); }; },
-    () => state,
-    () => state,
-  );
-}
 
 const rand = (min: number, max: number) => min + Math.random() * (max - min);
 function shuffle<T>(list: readonly T[]): T[] {
@@ -93,7 +78,7 @@ export default function StationDirector() {
       announce({ phase: "calm" });
       const onChange = () => { if (!reduced.matches) window.location.reload(); };
       reduced.addEventListener("change", onChange);
-      return () => { reduced.removeEventListener("change", onChange); delete document.documentElement.dataset.stationPhase; };
+      return () => { reduced.removeEventListener("change", onChange); clearLoop(); };
     }
 
     // The living room's shows in the station's order: the heist first, then Gabby's gag.
@@ -124,7 +109,7 @@ export default function StationDirector() {
     async function loop() {
       let first = true;
       while (!cancelled) {
-        announce({ phase: "hanging", loop: state.loop + 1 });
+        startLoop();
         const skipToLadder = first && scene === "ladder";
         if (!skipToLadder) await sleep(first ? Math.min(rand(T.hang[0], T.hang[1]), fast ? 4_000 : 20_000) : rand(T.hang[0], T.hang[1]));
         first = false;
@@ -179,8 +164,7 @@ export default function StationDirector() {
 
     return () => {
       cancelled = true;
-      state = { ...state, loop: 0, order: [] };
-      delete document.documentElement.dataset.stationPhase;
+      clearLoop();
       timers.forEach(id => window.clearTimeout(id));
       releaseCast();
       held?.();

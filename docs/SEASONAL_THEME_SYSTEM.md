@@ -1,46 +1,57 @@
-# Seasonal Theme System
+# Seasonal themes on Millstadt EMS
 
-The public site keeps normal Millstadt EMS branding unless an owner-approved
-window or manual override is configured. There are no hard-coded activation
-dates and no holiday-specific page copies.
+The public site enters **winter at midnight on November 18** and returns to the regular design **at midnight on January 2**. Both boundaries use Millstadt time (`America/Chicago`). January 1 is a full winter day. The same calendar works every year without a redeploy.
 
-## Configuration
+## What determines the appearance
 
-- `DISABLE_PUBLIC_SEASONAL_THEMES=true` forces normal branding immediately.
-- `PUBLIC_SEASONAL_THEME_OVERRIDE=<id>` manually selects a theme. Use `normal`
-  to manually deactivate seasonal treatment.
-- `PUBLIC_SEASONAL_THEMES_JSON` contains up to 24 local-time windows. Times are
-  interpreted in `America/Chicago` and use `YYYY-MM-DDTHH:mm`.
+The server uses `lib/seasonal/themes.ts` for the initial HTML and social image. It uses the first matching rule below.
 
-Example development value:
+| Priority | Setting | Result |
+| --- | --- | --- |
+| 1 | `DISABLE_PUBLIC_SEASONAL_THEMES=true` | Regular appearance, even if an override is set |
+| 2 | `PUBLIC_SEASONAL_THEME_OVERRIDE` | A recognized theme ID, including `normal` |
+| 3 | `PUBLIC_SEASONAL_THEMES_JSON` | The first enabled window that contains the current Chicago minute, including its end minute |
+| 4 | Annual calendar | Winter from November 18 through January 1, regular appearance otherwise |
+
+Supported IDs are `normal`, `winter`, `thanksgiving`, `halloween`, `veterans-day`, `memorial-day` and `independence-day`. Scheduled windows accept the six seasonal IDs. To hold the regular design during winter, set the override to `normal`. Clear the override to resume the calendar.
+
+Use Chicago wall-clock values in `YYYY-MM-DDTHH:mm` format. The first 24 entries are considered. Unrecognized IDs, malformed date strings and reversed ranges are skipped. This example selects the Halloween accent for one day.
 
 ```json
 [
   {
     "id": "halloween",
-    "startsAt": "2026-10-24T07:00",
-    "endsAt": "2026-11-01T02:00",
+    "startsAt": "2027-10-31T00:00",
+    "endsAt": "2027-10-31T23:59",
     "enabled": true
   }
 ]
 ```
 
-Supported IDs are `halloween`, `thanksgiving`, `winter`, `veterans-day`,
-`memorial-day`, and `independence-day`. Veterans Day and Memorial Day use
-restrained, non-playful accents. Invalid entries fail closed and normal branding
-continues.
+The Visual Editor can temporarily show another theme after hydration. Use `/?preview=ve&season-preview=winter` or `/?preview=ve&season-preview=normal` locally. This cosmetic preview takes priority in the current tab, never grants permissions and does not change what a crawler receives. Remove the query to return to the configured appearance.
 
-## Presentation
+## How the switch works
 
-Themes change only a narrow navigation accent. They do not replace the logo,
-change public-safety status colors, add sound, add motion, or alter page content.
-The Visual Editor preview can show each treatment without saving or publishing
-content. The preview query is cosmetic and has no authorization effect.
+The root layout reads the season at request time. In an open tab, `SeasonalThemeController` checks at the next whole minute, after navigation, when visibility changes and when the browser restores the page. A suspended tab catches up when it wakes. An appearance change updates `html[data-mems-season]` and notifies the subscribed components. The page stays mounted, so the switch does not reload a partially completed form.
 
-## Operations
+The usual site keeps its own branding, service links and ambulance drive-by. Winter-only entry points load the snow, living room, rescue controls, street, village, films, snowball activities and seasonal styles on demand. The game starts from the ribbon. Time out pauses ambient snowball play and the saved choice persists. The calendar greeting and Thanksgiving flyby retain their separate date checks. The station TV has its own layout and does not mount the public menu or gameplay controls.
 
-1. Review the exact activation window with the owner.
-2. Add the JSON in Preview first and inspect desktop/mobile contrast.
-3. Copy the approved value to Production only through a separate production
-   configuration change.
-4. Set `DISABLE_PUBLIC_SEASONAL_THEMES=true` for the emergency fallback.
+At the end of winter, the seasonal components unmount. The snowfall request, canvas animation and visitor controls stop. The shared projectile layer is retired, and winter styles that the browser has already cached no longer apply. Social previews return to the regular agency mark and the existing financial transparency artwork. Pages that opt out of social previews stay opted out.
+
+## Verification
+
+Run the date, metadata, import and public experience checks from the project root.
+
+```sh
+node --import tsx --test scripts/test-season-boundaries.ts
+npm run test:public-experience
+node --import tsx --test scripts/test-holiday-calendar.ts scripts/test-snowball-round.ts scripts/test-winter-motion.ts
+```
+
+For browser verification, use a local production build with `PUBLIC_SEASONAL_THEME_OVERRIDE=normal`, a disconnected content database and Playwright available to the reviewer. Supply the local preview URL to the check.
+
+```sh
+node scripts/check-season-load.mjs http://127.0.0.1:3000
+```
+
+The browser check covers the homepage, About, Statistics, Leadership and Election Information at phone and desktop widths. It blocks third-party requests and substitutes local API responses. It checks for unexpected seasonal requests and mounted controls, then switches an open homepage into the winter preview and back without replacing the main content.

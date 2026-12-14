@@ -5,7 +5,13 @@ import { useWinterTheme } from "@/lib/seasonal/useWinterTheme";
 import { advanceSnow, resizeFlakes, snowField } from "@/lib/seasonal/winterMotion";
 import { useSnowballTimeout } from "@/lib/seasonal/snowballTimeout";
 import { isTesla } from "@/lib/device/profile";
-import TurkeyFlyby from "./TurkeyFlyby";
+import { clearSnowballEffects } from "@/lib/seasonal/snowballFlight";
+// This client entry is mounted only during winter. None of these styles are
+// dependencies of the ordinary public layout or statistics pages.
+import "./winter-workspace.css";
+import "./winter-site-colors.css";
+import "./winter-snowball-play.css";
+import "./winter-call-statistics.css";
 import "./winter-atmosphere.css";
 import "./winter-public-logos.css";
 
@@ -188,11 +194,12 @@ function Snowfall() {
 export default function WinterAtmosphere() {
   const winter = useWinterTheme();
   const timeout = useSnowballTimeout();
-  return (
-    <>
-      {winter && !timeout && <Snowfall />}
-      {/* Thanksgiving week has its own Chicago date window (and skips staff routes), so it isn't tied to the snow. */}
-      <TurkeyFlyby />
-    </>
-  );
+  useEffect(() => () => {
+    // The game draws in a separate, click-through layer outside React.
+    if (document.documentElement.dataset.memsSeason !== "winter") {
+      clearSnowballEffects();
+      document.documentElement.removeAttribute("data-snow-aim");
+    }
+  }, []);
+  return winter && !timeout ? <Snowfall /> : null;
 }

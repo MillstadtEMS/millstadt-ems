@@ -1,0 +1,9 @@
+.home, .lounge, .menu, .footer {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  line-height: 0;
+}
+
+.brandGroup { min-width: 0; }

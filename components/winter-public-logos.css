@@ -1,3 +1,18 @@
+@media screen {
+  html[data-mems-season="winter"] :is([data-mems-brand="home"], [data-mems-brand="footer"]) img {
+    content: url("/images/winter/logos/christmas-wordmark.webp");
+  }
+  html[data-mems-season="winter"] [data-mems-brand="lounge"] img {
+    content: url("/images/winter/logos/christmas-lounge.webp");
+  }
+  html[data-mems-season="winter"] [data-mems-brand="menu"] img {
+    content: url("/images/winter/logos/christmas-menu.webp");
+  }
+}
+@media (max-width: 767px) {
+  html[data-mems-season="winter"] [data-mems-brand="group"] { overflow: visible; }
+}
+
 /* The public marks keep their existing image boxes. Match ordinary image URLs
    and the encoded source in next/image's optimizer URL. */
 @media screen {

@@ -9,7 +9,6 @@
  * Time windows match the dispatch shifts: 0500–1300, 1301–2100, 2101–0459.
  */
 
-import "@/components/winter-call-statistics.css";
 import { useState } from "react";
 
 const DOW = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];

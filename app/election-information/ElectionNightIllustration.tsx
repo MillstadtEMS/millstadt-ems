@@ -5,7 +5,6 @@ import { useWinterTheme } from "@/lib/seasonal/useWinterTheme";
 import pendingArt from "@/public/images/election-results/referee-cutout.webp";
 import passArt from "@/public/images/election-results/referee-pass.webp";
 import failArt from "@/public/images/election-results/referee-fail.webp";
-import holidayPassArt from "@/public/images/winter/election-pass.webp";
 import styles from "./Results.module.css";
 
 const illustrations = {
@@ -38,7 +37,7 @@ export default function ElectionNightIllustration({ outcome, certified }: { outc
   const holidayPass = winter && outcome === "yes";
   return <figure className={styles.illustration}>
     <Image
-      src={holidayPass ? holidayPassArt : image}
+      src={holidayPass ? { src: "/images/winter/election-pass.webp", width: 990, height: 990 } : image}
       alt={holidayPass ? "A referee in a turkey hat holds up a holiday platter beside the Christmas Millstadt EMS emblem and the word PASS." : alt}
       sizes={outcome === "no"
         ? "(max-width: 599px) 90vw, (max-width: 979px) 40vw, 500px"

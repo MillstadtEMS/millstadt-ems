@@ -1,0 +1,303 @@
+.bar [data-mems-brand="home"],
+.bar :global(.mems-quick-nav) a,
+.bar :global(.community-team-alerts) button,
+.bar :global(.mems-nav-actions) > :is(a, button) {
+  min-width: 44px;
+  min-height: 44px;
+}
+
+.bar [data-mems-brand="menu"] img,
+.bar [data-mems-brand="lounge"] img {
+  display: block;
+  height: clamp(30px, 4vw, 44px);
+  width: auto;
+}
+
+.bar [data-mems-brand="lounge"] img { height: clamp(36px, 4.6vw, 52px); }
+
+.label {
+  font-size: .6875rem;
+  font-weight: 850;
+  line-height: 1.25;
+  letter-spacing: .09em;
+  margin-top: 3px;
+  text-transform: uppercase;
+}
+
+/* Keep the CAD strip, weather, and bottom tabs in view while a category grows. */
+.shade {
+  position: fixed;
+  inset: var(--mems-nav-end, 8rem) 0 var(--mems-tabs-height, 0px);
+  touch-action: none;
+  background: #02091299;
+}
+
+.panel {
+  --menu-room: calc(100dvh - var(--mems-nav-end, 8rem) - max(var(--menu-keyboard, 0px), var(--mems-tabs-height, 0px)));
+  position: absolute;
+  top: 100%;
+  right: 0;
+  width: min(28rem, 100%);
+  z-index: 2;
+  max-height: var(--menu-room);
+  overflow: hidden;
+  background: #030c1a;
+  border: 1px solid #ffffff26;
+  border-radius: 0 0 .75rem .75rem;
+}
+
+.panel:not([hidden]) { display: flex; flex-direction: column; }
+.panel[hidden], .region[hidden] { display: none; }
+
+.panelHeading {
+  display: flex;
+  align-items: center;
+  gap: .75rem;
+  flex: none;
+  border-bottom: 1px solid #ffffff21;
+  padding: .5rem .75rem;
+  background: #020912;
+}
+
+.panelHeading :is(button, a) {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  min-width: 48px;
+  min-height: 48px;
+  gap: .375rem;
+  padding-inline: .75rem;
+  border: 1px solid #ffffff36;
+  border-radius: .5rem;
+  color: #cbd5e1;
+  font-weight: 700;
+}
+
+.scroller {
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  overflow-anchor: none;
+  scrollbar-color: #697e98 #061424;
+  scroll-padding-block: .4rem;
+}
+
+.category, .panel .pageLink {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: .75rem;
+  min-height: 48px;
+  padding: .65rem 1rem;
+  color: #e2e8f0;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+.category { padding-block: .875rem; }
+.category[aria-expanded="true"] { background: #ffffff0d; color: white; }
+.category svg, .pageLink svg { color: #9daec5; flex: none; }
+.category[aria-expanded="true"] svg { transform: rotate(180deg); color: #f0b429; }
+
+.region {
+  border-top: 1px solid #ffffff17;
+  background: #02091288;
+  padding: .625rem;
+}
+
+.panel .pageLink {
+  justify-content: space-between;
+  font-weight: 650;
+  font-size: 1.025rem;
+  line-height: 1.45;
+  border-radius: .5rem;
+  border: 1px solid transparent;
+}
+
+.panel a[aria-current] {
+  color: #ffcd56;
+  background: #f0b4291c;
+  border-color: #f0b42955;
+}
+
+.panel .pageLink[aria-current] { box-shadow: inset 4px 0 #f0b429; }
+.panel a[aria-current] svg { color: currentColor; }
+.panel.panel :is(a, button):focus-visible,
+.tabs.tabs :is(a, button):focus-visible {
+  outline: 3px solid #ffcf5d;
+  outline-offset: -3px;
+  box-shadow: none;
+}
+
+@media (min-width: 1024px) {
+  .shade { display: none; }
+  .panel {
+    top: calc(100% + .5rem);
+    right: var(--mems-menu-right, 3.5rem);
+    width: min(26.25rem, 100%);
+    max-height: min(70dvh, calc(var(--menu-room) - 1.5rem));
+    border-radius: .75rem;
+  }
+  .panelHeading button { padding-inline: 0; }
+}
+
+@media (max-width: 767px) {
+  .panel { width: 100%; }
+}
+
+/* On short landscape screens and when a keyboard leaves little space, allow
+   the whole panel to scroll instead of fixing a heading over its last links. */
+@media (max-height: 32rem) {
+  .panel:not([hidden]) { display: block; overflow: auto; overscroll-behavior: contain; }
+  .scroller { overflow: visible; }
+}
+
+[data-menu-keyboard] .panel:not([hidden]) {
+  display: block;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+[data-menu-keyboard] .scroller { overflow: visible; }
+
+.tabs > div > div {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1.3fr 1fr 1fr;
+  padding-inline: env(safe-area-inset-left) env(safe-area-inset-right);
+}
+
+.tabs :is(a, button) {
+  min-width: 44px;
+  min-height: 56px;
+  font-size: clamp(.6875rem, 2.95vw, .8125rem);
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.tabs :is([aria-current], [aria-expanded="true"]) {
+  background: #ffcd5612;
+  box-shadow: inset 0 3px currentColor;
+}
+
+/* Weather details are a sibling of the trigger so long alerts can be scrolled
+   and dismissed with either a pointer or a keyboard. */
+.weather, .weatherClear, .weatherTrigger {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.weather { position: relative; flex: 1; }
+.weatherTrigger {
+  min-width: 44px;
+  min-height: 44px;
+  width: 100%;
+  cursor: pointer;
+}
+
+.clearText, .event, .compactAlert {
+  font-size: .8125rem;
+  font-weight: 800;
+  letter-spacing: .055em;
+  line-height: 1.35;
+  text-transform: uppercase;
+  text-align: center;
+}
+
+.clearText { text-wrap: balance; }
+.event, .compactAlert {
+  min-width: 0;
+  align-items: center;
+  gap: .4rem;
+  padding: .3rem .7rem;
+  border: 1px solid;
+  border-radius: 1.5rem;
+}
+
+.event { display: inline-flex; }
+.bar .event { animation-fill-mode: none; }
+.event span:last-child { text-wrap: balance; }
+.compactAlert { display: none; }
+
+@media (max-width: 767px) {
+  .event, .weatherClear:has(.clearText) { display: none; }
+  .compactAlert { display: inline-flex; padding: .4rem .3rem; border-radius: .45rem; }
+}
+
+.details {
+  position: absolute;
+  top: 100%;
+  z-index: 80;
+  width: min(620px, calc(100vw - 20px));
+  max-height: min(60dvh, calc(100dvh - var(--details-top, 8rem) - var(--mems-tabs-height, 0px) - 8px));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  text-align: left;
+  background: linear-gradient(165deg, #0a1628, #020912);
+  color: #cbd5e1;
+  border: 1px solid #ffffff29;
+  border-top-width: 3px;
+  border-radius: .875rem;
+  box-shadow: 0 20px 55px #0009;
+  padding-bottom: .75rem;
+}
+
+.details:focus-visible { outline: 3px solid #ffcf5d; outline-offset: -3px; }
+.detailsHeading {
+  display: flex;
+  gap: .5rem;
+  align-items: center;
+  border-bottom: 1px solid #ffffff21;
+  padding: .25rem .75rem .25rem 1rem;
+}
+
+.detailsHeading button { margin-left: auto; display: grid; place-items: center; min-width: 44px; min-height: 44px; }
+.detailsHeading, .alert strong, .alert b {
+  font-size: .8125rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: .06em;
+}
+
+.alerts { padding-inline: 1rem; }
+.alert {
+  display: grid;
+  grid-template-columns: .625rem minmax(0, 1fr);
+  gap: .625rem;
+  padding-block: .875rem;
+  font-size: .9375rem;
+  line-height: 1.5;
+  border-bottom: 1px solid #ffffff21;
+  overflow-wrap: anywhere;
+}
+
+.alert > span { width: 8px; height: 8px; border-radius: 50%; margin-top: .4rem; }
+.alert > div > :not(:first-child) { margin-top: .4rem; }
+.alert b { color: #e2e8f0; }
+.source { color: #afc1d5; font-size: .8125rem; line-height: 1.45; margin: .75rem 1rem 0; }
+
+@media (hover: hover) and (pointer: fine) {
+  .panel :is(a, button):hover, .tabs :is(a, button):hover { background-color: #ffffff10; color: white; }
+  .pageLink:hover svg { color: #ffcd56; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .panel:not([hidden]), .region:not([hidden]), .shade {
+    transition: opacity var(--motion-base, 180ms) var(--ease-out, ease-out), translate var(--motion-base, 180ms) var(--ease-out, ease-out);
+  }
+  @starting-style {
+    .panel:not([hidden]), .region:not([hidden]) { opacity: 0; translate: 0 -.35rem; }
+    .shade { opacity: 0; }
+  }
+  .category svg { transition: transform var(--motion-base, 180ms) var(--ease-spring, ease-out); }
+  .tabs :is(a, button), .panel :is(a, button) {
+    transition: background-color var(--motion-fast, 140ms) var(--ease-out, ease-out), color var(--motion-fast, 140ms) var(--ease-out, ease-out);
+  }
+  .bar :global(.ambo-img-active) { animation-duration: var(--motion-slow, 260ms); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bar :global(.ambo-menu-btn) :global(.ambo-menu-img),
+  .bar :global(.weather-status-chip) { animation: none; transform: none; }
+}

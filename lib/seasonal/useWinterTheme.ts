@@ -9,7 +9,13 @@ function subscribe(onChange: () => void) {
   return () => window.removeEventListener(themeChangeEvent, onChange);
 }
 
-const isWinter = () => document.documentElement.dataset.memsSeason === "winter";
+const currentTheme = () => document.documentElement.dataset.memsSeason ?? "normal";
+
+export function useSeasonName() {
+  return useSyncExternalStore(subscribe, currentTheme, () => "normal");
+}
+
+const isWinter = () => currentTheme() === "winter";
 
 export function useWinterTheme(initialWinter = false) {
   return useSyncExternalStore(subscribe, isWinter, () => initialWinter);

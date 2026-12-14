@@ -1,0 +1,13 @@
+/* Reduced motion: a still picture in the page instead of the drive-by. */
+.parked {
+  display: flex;
+  justify-content: center;
+  padding: 8px 16px 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.parkedArt {
+  display: block;
+  width: min(100%, 560px);
+  height: auto;
+}

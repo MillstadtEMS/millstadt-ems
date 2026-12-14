@@ -9,25 +9,3 @@
 }
 :root[data-station] body { cursor: none; }
 :root[data-station] :focus-visible { cursor: auto; }
-
-/* The crew on the lights: sized to the TV (a third of the screen tall) instead of the page, and the
-   gap in the lights over the TV scales with the living room. */
-:root[data-station] :is([data-winter-roof], [data-hanging-chief]) {
-  --crew-width: calc(20.6 * var(--station-u, 1vh));
-  --preferred-crew-width: calc(20.6 * var(--station-u, 1vh));
-  --video-gap: calc(311px * var(--station-room-k, 1));
-}
-
-@media (orientation: portrait) and (max-width: 700px) {
-  :root[data-station] :is([data-winter-roof], [data-hanging-chief]) { --crew-width: 15vw; --preferred-crew-width: 15vw; }
-}
-@media (orientation: portrait) and (min-width: 701px) {
-  :root[data-station] :is([data-winter-roof], [data-hanging-chief]) {
-    --crew-width: calc((100vw - 311px * var(--station-room-k, 1)) / 6 * 1.05);
-    --preferred-crew-width: calc((100vw - 311px * var(--station-room-k, 1)) / 6 * 1.05);
-  }
-}
-
-/* A climber's painted bit of light string (Kenny's and Jen's art has one) stays on the lights: while
-   they climb and work along the string, only their hands show where it was. */
-:root[data-station] [data-hanging-chief][data-station-climb] [data-snow-fighter] { clip-path: var(--release-mask, none); }

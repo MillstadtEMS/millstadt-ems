@@ -1,4 +1,4 @@
-import WinterCrewPhoto from "@/components/WinterCrewPhoto";
+import SeasonalCrewPhoto from "@/components/SeasonalCrewPhoto";
 import { getSeasonalThemePublicConfig } from "@/lib/seasonal/themes";
 import Image from "next/image";
 import Link from "next/link";
@@ -170,7 +170,7 @@ export default function KidsClubHubPage() {
                 className="group flex min-h-[520px] flex-col overflow-hidden rounded-lg border border-white/12 bg-[#071428] shadow-xl shadow-black/20 transition hover:-translate-y-1 hover:border-[#f0b429]/55 focus:outline-none focus:ring-2 focus:ring-[#f0b429] focus:ring-offset-2 focus:ring-offset-[#030914]"
               >
                 <div className="relative aspect-[16/10] overflow-hidden bg-[#0b1728]">
-                  <WinterCrewPhoto
+                  <SeasonalCrewPhoto
                     initialWinter={initialWinter}
                     src={card.image}
                     alt=""

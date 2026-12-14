@@ -14,3 +14,9 @@ Read the project instructions, form protection guide, public audit, board guide,
 - Shared pause, reduced motion, visibility, elapsed frames, input and in-view logic now live under lib/motion.
 
 Next up are seasonal isolation and navigation, public pages, winter scenes and safe signed-out staff styling. Check the complete branch against its own starting point before owner review.
+
+## Seasonal shell and navigation
+
+The 312 baseline views covered 52 public route templates at three sizes and both settings. The offline fallback alone retained a winter render when normal was explicitly selected. Removed its forced static render. Public asset caching and protected-route exclusions are unchanged.
+
+The new seasonal clock aligns to the minute and rechecks when a page returns. Keep the form or game mounted while unmounting the weather layer, seasonal header, footer convoy, music and station scenes. The navigation panel now restores focus to the opener. The holiday lights, portraits and reactions are seasonal. The drive-by has separate motion, cast and artwork modules. The full calendar assertions and protected script are unchanged.

@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import brandStyles from "@/components/WinterBrandPlacement.module.css";
+import brandStyles from "@/components/BrandPlacement.module.css";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -44,7 +44,7 @@ export default function Footer() {
         <div className="grid items-center gap-3 py-3 md:grid-cols-[minmax(0,1fr)_auto]">
           <div className="flex min-w-0 flex-wrap items-center gap-x-5 gap-y-2">
             <div className="flex min-w-0 items-center gap-3">
-              <span className={brandStyles.footer}>
+              <span className={brandStyles.footer} data-mems-brand="footer">
                 <Image
                   src="/images/millstadt-ems-footer-logo.png"
                   alt=""
