@@ -1,0 +1,16 @@
+# Millstadt EMS redesign
+
+This local branch began at 8eb6017 on December 14, 2026, after the earlier approved release. Keep this work local until the owner checks preview protection. No changes to the protected forms, fingerprints, CAD ticker, route handlers, seasonal dates, existing test assertions, dependencies, workflow or deployment configuration.
+
+## Baseline
+
+Read the project instructions, form protection guide, public audit, board guide, seasonal guide and installed Next guides. TypeScript passed. ESLint recorded 42 warnings and no errors. All 36 form cases, 97 contract checks, mutation and fingerprint checks, recurring seasonal checks and public UX checks passed. The financial link already passed the protected-area check at this starting point. Preserve the exact block and nav entry.
+
+## Foundation
+
+- Saved the baseline production build for phone, tablet and desktop comparisons in both seasons. No application database is configured locally.
+- In the production CSS at 390 and 1280 px, removing 223 unlayered duplicate utility rules kept p-4 at 16 px, mt-3 at 12 px, mb-2 at 8 px, gap-4 at 16 px and w-10 at 40 px. The old zero-value failure is no longer reproducible. Native space-y adds an end margin. The duplicate added a start margin to the following sibling, doubling a flex gap. Use Tailwind 4's layers directly.
+- Folded the dormant config's palette into a CSS theme shared by modules. Added explicit control, spacing, type, focus, surface and motion values. No source loaded the old config.
+- Shared pause, reduced motion, visibility, elapsed frames, input and in-view logic now live under lib/motion.
+
+Next up are seasonal isolation and navigation, public pages, winter scenes and safe signed-out staff styling. Check the complete branch against its own starting point before owner review.

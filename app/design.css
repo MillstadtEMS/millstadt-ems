@@ -1,0 +1,95 @@
+/* Shared across public pages, the dashboard shells and CSS modules. Use
+   static so Next can compile independently loaded stylesheets in any order. */
+@theme static {
+  --color-navy-950: #040d1a;
+  --color-navy-900: #071428;
+  --color-navy-800: #0a1e3d;
+  --color-navy-700: #0d2a52;
+  --color-navy-600: #113566;
+  --color-ems-gold: #f0b429;
+  --color-ems-red: #c8102e;
+  --color-ems-red-dark: #a00c24;
+  --color-ems-red-light: #e8203f;
+  --color-paper: #f5f8ff;
+  --color-secondary-ink: #bed0e1;
+  --color-rule: #9cc6ed35;
+  --color-focus: #ffcf5d;
+  --font-sans: var(--font-inter, system-ui), system-ui, sans-serif;
+  --font-display: var(--font-sans);
+  --text-eyebrow: .75rem;
+  --text-copy: clamp(1rem, 1.3vw, 1.15rem);
+  --text-title: clamp(2rem, 3.6vw, 3.8rem);
+  --text-hero: clamp(3rem, 6.55vw, 6.45rem);
+  --spacing: .25rem;
+  --spacing-touch: 44px;
+  --spacing-section: clamp(44px, 6vw, 90px);
+  --spacing-gutter: clamp(1rem, 5vw, 4.5rem);
+  --radius-control: .5rem;
+  --radius-panel: .625rem;
+  --shadow-panel: 0 10px 28px rgb(0 6 16 / .26);
+  --shadow-focus: 0 0 0 3px var(--color-navy-950);
+  --z-index-controls: 8;
+  --z-index-skip: 2000;
+  --motion-fast: 140ms;
+  --motion-base: 200ms;
+  --motion-slow: 480ms;
+  --motion-enter: 740ms;
+  --ease-out: cubic-bezier(.2, .72, .23, 1);
+  --ease-spring: cubic-bezier(.2, .88, .3, 1.18);
+}
+
+@layer base {
+  :where(.mems-main-pad, .mems-site-nav, .mems-footer) {
+    :where(a, button, summary, select, input, textarea) {
+      touch-action: manipulation;
+      &:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 3px; box-shadow: var(--shadow-focus); }
+    }
+    :where(button, select, input:not([type=checkbox],[type=radio],[type=range],[type=hidden]), summary) {
+      min-block-size: var(--spacing-touch);
+    }
+    :where(button, summary) { min-inline-size: var(--spacing-touch); }
+    :where(button, input, select, textarea):disabled { cursor: not-allowed; }
+    :where(input, textarea, select)[aria-invalid=true] { outline: 2px solid #ff918f; }
+    :where([aria-busy=true]) { cursor: progress; }
+    @media (max-width: 48rem) {
+      :where(input, select, textarea) { font-size: 1rem; }
+    }
+  }
+}
+
+/* An arrival never obscures the live ticker or delays keyboard focus. Legacy
+   browsers show the complete page immediately without the transitions. */
+@media screen and (prefers-reduced-motion: no-preference) {
+  :where(.mems-main-pad, .mems-site-nav, .mems-footer) :where(button, a, summary):not(:disabled) {
+    transition: color var(--motion-fast) var(--ease-out),
+      background-color var(--motion-fast) var(--ease-out), border-color var(--motion-fast),
+      scale var(--motion-base) var(--ease-spring);
+    &:active { scale: .98; }
+  }
+  @starting-style {
+    #main-content > :where(header, section, article):not([aria-hidden]) { opacity: .88; }
+  }
+  #main-content > :where(header, section, article):not([aria-hidden]) {
+    transition: opacity var(--motion-base) var(--ease-out);
+  }
+  @supports (animation-timeline: view()) {
+    .mems-main-pad :where(.mems-section-heading, .mems-section-title, .mems-page-title) {
+      animation: section-in linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 90%;
+    }
+  }
+}
+@keyframes section-in {
+  from { translate: 0 8px; opacity: .82; }
+  to { translate: 0 0; opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  :where(.mems-main-pad, .mems-site-nav, .mems-footer, .mems-standalone, .mems-station) :where(*, *::before, *::after) {
+    scroll-behavior: auto !important;
+    transition-duration: 0s !important;
+    animation-iteration-count: 1 !important;
+    animation-duration: .01ms !important;
+    animation-delay: 0s !important;
+  }
+}
