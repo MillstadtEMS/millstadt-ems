@@ -1,3 +1,5 @@
+import interior from "@/components/site/Interior.module.css";
+import { PublicPageHero } from "@/components/site/PublicChrome";
 import type { Metadata } from "next";
 import { getApproved } from "@/lib/testimonials";
 import SubmitForm from "./SubmitForm";
@@ -25,33 +27,24 @@ export default async function TestimonialsPage() {
   return (
     <>
       {/* Page Header */}
-      <section className="relative bg-[#040d1a] overflow-hidden" style={{ paddingTop: 32, paddingBottom: 0 }}>
-        <div className="absolute inset-0 bg-gradient-to-b from-[#071428] to-[#040d1a]" />
-        <div className="absolute top-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-[#f0b429]/30 to-transparent" />
-        <div className="relative wrap">
-          <div className="flex items-center gap-3 mb-6">
-            <span className="h-px w-8 bg-[#f0b429]" />
-            <span className="text-[#f0b429] text-sm font-black tracking-[0.25em] uppercase">From Our Community</span>
-          </div>
-          <h1 className="text-5xl md:text-6xl lg:text-7xl font-black text-white leading-tight mb-6">
-            Testimonials
-          </h1>
-          <p className="text-slate-400 text-xl">Real stories from the people we serve in Millstadt.</p>
-        </div>
-      </section>
+      <PublicPageHero
+        eyebrow="From Our Community"
+        title="Testimonials"
+        description="Real stories from the people we serve in Millstadt."
+      />
 
       <SectionDivider />
 
       {/* Testimonials area */}
-      <section className="bg-[#040d1a]" style={{ paddingTop: 24, paddingBottom: 24 }}>
+      <section className={`${interior.band} bg-[#040d1a]`}>
         <div className="wrap">
           <div className="flex items-center gap-3 mb-6">
             <span className="h-px w-8 bg-[#f0b429]" />
-            <span className="text-[#f0b429] text-sm font-black tracking-[0.25em] uppercase">Community Reviews</span>
+            <h2 className={interior.kicker}>Community Reviews</h2>
           </div>
 
           {/* Defined container */}
-          <div className="rounded-2xl border border-white/8 bg-[#071428] min-h-[420px] p-10 flex items-center justify-center">
+          <div className="flex items-center justify-center">
             {testimonials.length === 0 ? (
               <EmptyState />
             ) : (
@@ -59,7 +52,7 @@ export default async function TestimonialsPage() {
                 {testimonials.map((t) => (
                   <div
                     key={t.id}
-                    className="rounded-2xl bg-[#040d1a] border border-white/8 p-8 flex flex-col gap-5"
+                    className={`${interior.panel} bg-[#071428] flex flex-col gap-4`}
                   >
                     <QuoteIcon />
                     <p className="text-slate-300 text-base leading-relaxed flex-1 italic">
@@ -75,7 +68,7 @@ export default async function TestimonialsPage() {
                         <div className="text-white font-bold text-sm">
                           {t.anonymous || !t.name ? "Anonymous" : t.name}
                         </div>
-                        <div className="text-slate-600 text-xs">
+                        <div className="text-slate-400 text-xs">
                           {new Date(t.submittedAt).toLocaleDateString("en-US", {
                             month: "long",
                             year: "numeric",
@@ -94,14 +87,14 @@ export default async function TestimonialsPage() {
       <SectionDivider variant="fadeDown" />
 
       {/* Submit form */}
-      <section className="bg-[#071428] border-t border-white/5" style={{ paddingTop: 24, paddingBottom: 24 }}>
+      <section className={`${interior.band} bg-[#071428] border-t border-white/5`}>
         <div className="wrap">
           <div className="max-w-2xl mx-auto">
             <div className="flex items-center gap-3 mb-4">
               <span className="h-px w-8 bg-[#f0b429]" />
               <span className="text-[#f0b429] text-sm font-black tracking-[0.25em] uppercase">Share Your Story</span>
             </div>
-            <h2 className="text-4xl font-black text-white mb-3">Write a Testimonial</h2>
+            <h2 className={interior.heading}>Write a Testimonial</h2>
             <p className="text-slate-400 text-base leading-relaxed mb-10">
               Did Millstadt EMS respond to your call? Were you at an event we attended? We&apos;d love to hear about your experience.
             </p>

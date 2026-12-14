@@ -35,7 +35,7 @@ export const dynamic = "force-dynamic";
 export default function KidsClubHubPage() {
   const initialWinter = getSeasonalThemePublicConfig().initialTheme === "winter";
   return (
-    <main className="bg-[#030914] text-white">
+    <div className="kc-hub bg-[#030914] text-white">
       <section className="relative isolate overflow-hidden bg-[#030914]">
         <Image
           src="/images/millstadt-ems/pr.jpg"
@@ -48,13 +48,10 @@ export default function KidsClubHubPage() {
         <div className="absolute inset-0 bg-[linear-gradient(90deg,#030914_0%,rgba(3,9,20,0.96)_38%,rgba(3,9,20,0.66)_70%,rgba(3,9,20,0.84)_100%)]" />
         <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(3,9,20,0.05),#030914_96%)]" />
 
-        <div className="wrap box-border relative z-10 grid min-h-[760px] w-full min-w-0 max-w-full gap-14 overflow-hidden py-16 md:py-24 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] lg:items-center lg:overflow-visible">
-          <div
-            className="box-border max-w-full min-w-0 lg:w-full lg:max-w-4xl"
-            style={{ width: "min(100%, calc(100vw - 3rem))" }}
-          >
+        <div className="wrap box-border relative z-10 grid w-full min-w-0 gap-9 py-10 md:py-16 lg:gap-14 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] lg:items-center lg:overflow-visible">
+          <div className="w-full min-w-0">
             <div
-              className="inline-flex max-w-full items-center gap-3 rounded-full border-2 border-[#22d3ee]/45 bg-[#030914]/85 px-5 py-3 shadow-2xl shadow-black/40 backdrop-blur sm:gap-4 sm:px-6"
+              className="inline-flex max-w-full items-center gap-3"
               style={{
                 fontFamily: "'Chalkboard SE', 'Comic Sans MS', 'Marker Felt', system-ui, sans-serif",
                 letterSpacing: 0,
@@ -71,7 +68,7 @@ export default function KidsClubHubPage() {
             </div>
 
             <h2
-              className="mt-7 text-2xl text-[#d7ff22] sm:text-3xl md:text-4xl"
+              className="mt-4 text-2xl text-white sm:text-3xl md:text-4xl"
               style={{
                 fontFamily: "'Chalkboard SE', 'Comic Sans MS', 'Marker Felt', system-ui, sans-serif",
                 fontWeight: 700,
@@ -81,21 +78,21 @@ export default function KidsClubHubPage() {
               Safety Missions for Local Kids
             </h2>
 
-            <p className="mt-6 max-w-full text-xl font-semibold leading-9 text-slate-100 md:max-w-2xl md:text-2xl">
+            <p className="mt-4 max-w-xl text-lg font-medium leading-relaxed text-slate-200 md:text-xl">
               Fun monthly safety missions, coloring pages, and easy emergency
               tips your family can practice together at home.
             </p>
 
-            <div className="mt-10 flex max-w-full flex-col gap-4 sm:flex-row">
+            <div className="mt-7 flex max-w-full flex-col gap-3 sm:flex-row sm:flex-wrap">
               <Link
                 href="/kids-club/activities"
-                className="box-border inline-flex min-h-14 w-full max-w-full items-center justify-center rounded-lg bg-[#f0b429] px-7 py-4 text-center text-sm font-black uppercase tracking-[0.16em] text-[#030914] shadow-[0_16px_36px_rgba(240,180,41,0.22)] transition hover:-translate-y-0.5 hover:bg-[#ffd45c] focus:outline-none focus:ring-2 focus:ring-[#f0b429] focus:ring-offset-2 focus:ring-offset-[#030914] sm:w-auto"
+                className="box-border inline-flex min-h-14 w-full max-w-full items-center justify-center rounded-lg bg-[#f0b429] px-5 py-3 text-center text-base font-extrabold text-[#030914] shadow-[0_16px_36px_rgba(240,180,41,0.22)] transition hover:-translate-y-0.5 hover:bg-[#ffd45c] focus:outline-none focus:ring-2 focus:ring-[#f0b429] focus:ring-offset-2 focus:ring-offset-[#030914] sm:w-auto"
               >
                 Start This Month
               </Link>
               <Link
                 href="/kids-club/printables"
-                className="box-border inline-flex min-h-14 w-full max-w-full items-center justify-center gap-3 rounded-lg border border-white/25 bg-white/10 px-7 py-4 text-center text-sm font-black uppercase tracking-[0.16em] text-white backdrop-blur transition hover:-translate-y-0.5 hover:border-[#f0b429] hover:bg-[#f0b429]/10 focus:outline-none focus:ring-2 focus:ring-white focus:ring-offset-2 focus:ring-offset-[#030914] sm:w-auto"
+                className="box-border inline-flex min-h-14 w-full max-w-full items-center justify-center gap-3 rounded-lg border border-white/25 bg-white/10 px-5 py-3 text-center text-base font-extrabold text-white backdrop-blur transition hover:-translate-y-0.5 hover:border-[#f0b429] hover:bg-[#f0b429]/10 focus:outline-none focus:ring-2 focus:ring-white focus:ring-offset-2 focus:ring-offset-[#030914] sm:w-auto"
               >
                 Print Coloring Pages
                 <PrintIcon className="h-5 w-5" />
@@ -103,12 +100,9 @@ export default function KidsClubHubPage() {
             </div>
           </div>
 
-          <div
-            className="box-border relative mx-auto max-w-full min-w-0 lg:mr-0 lg:w-full lg:max-w-[560px]"
-            style={{ width: "min(100%, calc(100vw - 3rem))" }}
-          >
-            <div className="rounded-lg border border-white/16 bg-[#071428]/82 p-5 shadow-2xl shadow-black/45 backdrop-blur-xl">
-              <div className="relative aspect-[4/3] overflow-hidden rounded-lg border border-white/15">
+          <div className="kc-photo relative mx-auto w-full min-w-0 max-w-[560px] lg:mr-0">
+            <div className="kc-frame bg-[#071428] p-3 sm:p-4">
+              <div className="relative aspect-[16/10] overflow-hidden rounded-lg lg:aspect-[4/3]">
                 <Image
                   src="/images/millstadt-ems/IMG_8516.jpeg"
                   alt="Millstadt EMS ambulance at the community pool"
@@ -118,7 +112,7 @@ export default function KidsClubHubPage() {
                   className="object-cover object-center"
                 />
               </div>
-              <div className="mt-5 flex items-center gap-4">
+              <div className="mt-3 flex items-center gap-2 sm:gap-4">
                 <div className="relative h-16 w-16 shrink-0 overflow-hidden rounded-lg bg-[#030914] p-2">
                   <Image
                     src="/images/millstadt-ems/logo.png"
@@ -129,7 +123,7 @@ export default function KidsClubHubPage() {
                   />
                 </div>
                 <div>
-                  <div className="text-xs font-black uppercase tracking-[0.2em] text-[#d7ff22]">
+                  <div className="text-sm font-black text-[#f0b429]">
                     Made For Millstadt Families
                   </div>
                   <p className="mt-1 text-sm font-semibold leading-6 text-slate-300">
@@ -143,12 +137,9 @@ export default function KidsClubHubPage() {
         </div>
       </section>
 
-      <section className="bg-[#030914]" style={{ paddingTop: 24, paddingBottom: 24 }}>
+      <section className="bg-[#030914] py-10 md:py-14">
         <div className="wrap box-border">
-          <div
-            className="mx-auto max-w-full text-center md:max-w-3xl"
-            style={{ width: "min(100%, calc(100vw - 3rem))" }}
-          >
+          <div className="mx-auto text-center md:max-w-3xl">
             <div className="text-xs font-black uppercase tracking-[0.24em] text-[#f0b429]">
               Made For Millstadt Families
             </div>
@@ -162,12 +153,12 @@ export default function KidsClubHubPage() {
             </p>
           </div>
 
-          <div className="mt-16 grid gap-8 lg:grid-cols-3">
+          <div className="mt-9 grid gap-6 lg:grid-cols-3">
             {featureCards.map((card) => (
               <Link
                 key={card.href}
                 href={card.href}
-                className="group flex min-h-[520px] flex-col overflow-hidden rounded-lg border border-white/12 bg-[#071428] shadow-xl shadow-black/20 transition hover:-translate-y-1 hover:border-[#f0b429]/55 focus:outline-none focus:ring-2 focus:ring-[#f0b429] focus:ring-offset-2 focus:ring-offset-[#030914]"
+                className="kc-feature group flex min-w-0 flex-col overflow-hidden rounded-xl border border-white/12 bg-[#071428] shadow-xl shadow-black/20 transition hover:-translate-y-1 hover:border-[#f0b429]/55 focus:outline-none focus:ring-2 focus:ring-[#f0b429] focus:ring-offset-2 focus:ring-offset-[#030914]"
               >
                 <div className="relative aspect-[16/10] overflow-hidden bg-[#0b1728]">
                   <SeasonalCrewPhoto
@@ -180,17 +171,17 @@ export default function KidsClubHubPage() {
                   />
                   <div className="absolute inset-0 bg-gradient-to-t from-[#071428] via-[#071428]/25 to-transparent" />
                 </div>
-                <div className="flex flex-1 flex-col p-8 md:p-9">
+                <div className="flex flex-1 flex-col p-5 md:p-7">
                   <div className="text-[11px] font-black uppercase tracking-[0.22em] text-[#f0b429]">
                     {card.eyebrow}
                   </div>
-                  <h3 className="mt-5 text-3xl font-black leading-tight text-white sm:text-4xl">
+                  <h3 className="mt-3 text-2xl font-black leading-tight text-white xl:text-3xl">
                     {card.title}
                   </h3>
-                  <p className="mt-5 text-lg font-medium leading-8 text-slate-300">
+                  <p className="mt-3 text-base font-medium leading-7 text-slate-300">
                     {card.text}
                   </p>
-                  <div className="mt-auto pt-10">
+                  <div className="mt-auto pt-6">
                     <span className="inline-flex min-h-13 items-center rounded-lg border border-[#f0b429]/35 px-5 text-sm font-black uppercase tracking-[0.14em] text-[#f0b429] transition group-hover:bg-[#f0b429] group-hover:text-[#030914]">
                       {card.cta}
                     </span>
@@ -202,11 +193,11 @@ export default function KidsClubHubPage() {
         </div>
       </section>
 
-      <section className="bg-[#030914]" style={{ paddingTop: 24, paddingBottom: 24 }}>
+      <section className="bg-[#030914] py-10 md:py-14">
         <div className="wrap box-border">
           <div className="overflow-hidden rounded-lg border border-[#f0b429]/25 bg-[#071428]">
             <div className="grid lg:grid-cols-[1.05fr_0.95fr]">
-              <div className="p-8 md:p-12">
+              <div className="p-5 md:p-10">
                 <div className="text-xs font-black uppercase tracking-[0.24em] text-[#f0b429]">
                   Bring It In
                 </div>
@@ -219,12 +210,12 @@ export default function KidsClubHubPage() {
                 </p>
                 <Link
                   href="/contact"
-                  className="mt-8 inline-flex min-h-14 items-center rounded-lg bg-[#f0b429] px-7 py-4 text-sm font-black uppercase tracking-[0.16em] text-[#030914] transition hover:bg-[#ffd45c] focus:outline-none focus:ring-2 focus:ring-[#f0b429] focus:ring-offset-2 focus:ring-offset-[#071428]"
+                  className="mt-7 inline-flex min-h-14 items-center rounded-lg bg-[#f0b429] px-5 py-3 text-base font-extrabold text-[#030914] transition hover:bg-[#ffd45c] focus:outline-none focus:ring-2 focus:ring-[#f0b429] focus:ring-offset-2 focus:ring-offset-[#071428]"
                 >
                   Find Our Station
                 </Link>
               </div>
-              <div className="relative min-h-[340px]">
+              <div className="relative min-h-[220px] sm:min-h-[340px]">
                 <Image
                   src="/images/millstadt-ems/IMG_8392.jpeg"
                   alt="Millstadt EMS ambulance at night with fireworks overhead"
@@ -237,7 +228,7 @@ export default function KidsClubHubPage() {
           </div>
         </div>
       </section>
-    </main>
+    </div>
   );
 }
 
@@ -255,9 +246,9 @@ function KidsClubWordmark() {
     { ch: "B", color: "#60a5fa" },
   ];
   return (
-    <div
+    <h1
       aria-label="Millstadt EMS Kids Club"
-      className="kids-club-winter-wordmark text-4xl sm:text-5xl md:text-6xl"
+      className="kids-club-winter-wordmark"
       style={{
         fontFamily: "'Chalkboard SE', 'Comic Sans MS', 'Marker Felt', system-ui, sans-serif",
         fontWeight: 900,
@@ -274,6 +265,7 @@ function KidsClubWordmark() {
           aria-hidden
           style={{
             color: l.color || "transparent",
+            animationDelay: `${i * 36}ms`,
             WebkitTextStroke: l.color ? "2px rgba(3,9,20,0.55)" : "none",
             textShadow: l.color ? "0 4px 0 rgba(0,0,0,0.32), 0 8px 14px rgba(0,0,0,0.28)" : "none",
           }}
@@ -281,7 +273,7 @@ function KidsClubWordmark() {
           {l.ch === " " ? " " : l.ch}
         </span>
       ))}
-    </div>
+    </h1>
   );
 }
 

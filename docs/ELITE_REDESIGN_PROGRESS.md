@@ -20,3 +20,9 @@ Next up are seasonal isolation and navigation, public pages, winter scenes and s
 The 312 baseline views covered 52 public route templates at three sizes and both settings. The offline fallback alone retained a winter render when normal was explicitly selected. Removed its forced static render. Public asset caching and protected-route exclusions are unchanged.
 
 The new seasonal clock aligns to the minute and rechecks when a page returns. Keep the form or game mounted while unmounting the weather layer, seasonal header, footer convoy, music and station scenes. The navigation panel now restores focus to the opener. The holiday lights, portraits and reactions are seasonal. The drive-by has separate motion, cast and artwork modules. The full calendar assertions and protected script are unchanged.
+
+## Public interiors
+
+The foundation and seasonal shell passed all seven pre-commit checks plus the build and security suite. Standardized interior headings, contact rows, directory links, statistics and tables. Kept news, weather, documents, board minutes, financial and election data sources intact. Kids Club uses the native spacing scale and separate print rules. The ECG trace now observes visibility and reduced motion. No login, live form submission or notification testing was performed.
+
+The new seasonal tests cover midnight, previews, social cards, import paths and normal-mode server markup. The browser check is optional and uses an existing developer installation. No app dependencies changed.

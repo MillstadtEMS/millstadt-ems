@@ -19,8 +19,8 @@ import {
 const RadarMap = dynamic(() => import("./RadarMap"), {
   ssr: false,
   loading: () => (
-    <div className="w-full rounded-2xl bg-[#071428] border border-white/8 flex items-center justify-center" style={{ height: "520px" }}>
-      <span className="text-slate-500 text-sm uppercase tracking-widest">Loading radar…</span>
+    <div className="w-full rounded-lg bg-[#071428] border border-white/8 flex items-center justify-center h-[520px]">
+      <span className="text-slate-300 text-sm uppercase tracking-widest">Loading radar…</span>
     </div>
   ),
 });
@@ -129,29 +129,29 @@ function AviationCeilingCard({ metar }: { metar: MetarData | null }) {
     : null;
 
   return (
-    <section className="wrap mb-20">
-      <div className="flex items-center gap-3 mb-6">
+    <section className="wrap mb-12 md:mb-16">
+      <div className="flex flex-wrap items-center gap-3 mb-6">
         <span className="h-px w-8 bg-[#f0b429]" />
-        <span className="text-[#f0b429] text-sm font-black tracking-[0.2em] uppercase">Aviation Ceiling & Flight Category</span>
-        <span className="text-slate-600 text-xs ml-auto">{metar.icaoId} METAR{reportedAt ? ` · ${reportedAt}` : ""}</span>
+        <h2 className="text-[#f0b429] text-sm font-bold tracking-widest uppercase">Aviation Ceiling & Flight Category</h2>
+        <span className="text-slate-300 text-xs ml-auto">{metar.icaoId} METAR{reportedAt ? ` · ${reportedAt}` : ""}</span>
       </div>
 
-      <div className="rounded-2xl bg-[#071428] border border-white/8 overflow-hidden">
+      <div className="rounded-lg bg-[#071428] border border-white/8 overflow-hidden">
 
         {/* Flight category banner */}
         {cat && (
-          <div className={`${cat.bg} border-b ${cat.border} px-8 py-5 flex items-center gap-5`}>
+          <div className={`${cat.bg} border-b ${cat.border} px-4 sm:px-8 py-5 flex flex-wrap sm:flex-nowrap items-center gap-3`}>
             <span className={`${cat.color} font-black text-3xl tracking-widest`}>{cat.label}</span>
-            <div className="h-6 w-px bg-white/10" />
+            <div className="hidden sm:block h-6 w-px bg-white/10" />
             <span className="text-slate-300 text-sm leading-snug">{cat.desc}</span>
           </div>
         )}
 
-        <div className="p-8 grid sm:grid-cols-3 gap-6">
+        <div className="p-4 md:p-8 grid sm:grid-cols-3 gap-3 md:gap-6">
 
           {/* Ceiling */}
           <div className="bg-[#040d1a] rounded-xl p-5 border border-white/5">
-            <div className="text-slate-500 text-xs uppercase tracking-wider mb-2">Ceiling</div>
+            <div className="text-slate-300 text-xs uppercase tracking-wider mb-2">Ceiling</div>
             <div className={`font-black text-2xl ${
               ceilingFt == null ? "text-slate-500" :
               ceilingFt < 500  ? "text-fuchsia-400" :
@@ -160,18 +160,18 @@ function AviationCeilingCard({ metar }: { metar: MetarData | null }) {
             }`}>
               {ceilingFt != null ? `${ceilingFt.toLocaleString()} ft` : "Unlimited"}
             </div>
-            <div className="text-slate-500 text-xs mt-1">AGL</div>
+            <div className="text-slate-300 text-xs mt-1">AGL</div>
           </div>
 
           {/* Cloud layers */}
           <div className="bg-[#040d1a] rounded-xl p-5 border border-white/5">
-            <div className="text-slate-500 text-xs uppercase tracking-wider mb-2">Cloud Layers</div>
+            <div className="text-slate-300 text-xs uppercase tracking-wider mb-2">Cloud Layers</div>
             <div className="text-white font-bold text-sm leading-relaxed">{layerStr}</div>
           </div>
 
           {/* Visibility from METAR */}
           <div className="bg-[#040d1a] rounded-xl p-5 border border-white/5">
-            <div className="text-slate-500 text-xs uppercase tracking-wider mb-2">Visibility (METAR)</div>
+            <div className="text-slate-300 text-xs uppercase tracking-wider mb-2">Visibility (METAR)</div>
             <div className={`font-black text-2xl ${
               metar.visib == null ? "text-slate-500" :
               metar.visib < 1   ? "text-fuchsia-400" :
@@ -186,12 +186,12 @@ function AviationCeilingCard({ metar }: { metar: MetarData | null }) {
 
         {/* Raw METAR */}
         <div className="px-8 pb-6">
-          <div className="text-slate-500 text-xs uppercase tracking-wider mb-2">Raw METAR</div>
+          <div className="text-slate-300 text-xs uppercase tracking-wider mb-2">Raw METAR</div>
           <code className="text-slate-400 text-xs font-mono break-all">{metar.rawOb || "—"}</code>
         </div>
 
         <div className="px-8 pb-6">
-          <p className="text-slate-700 text-[10px]">
+          <p className="text-slate-300 text-xs">
             Source: KALN (Southwestern Illinois Airport, Cahokia) — ~5 miles from Millstadt. BKN/OVC layers establish the ceiling. CLR/SKC indicates no ceiling. Ceiling and visibility determine flight category.
           </p>
         </div>
@@ -204,14 +204,14 @@ function HelicopterFlyabilityCard({ result }: { result: FlyabilityResult }) {
   const flying = result.status === "flying";
 
   return (
-    <section className="wrap mb-20">
-      <div className="flex items-center gap-3 mb-6">
+    <section className="wrap mb-12 md:mb-16">
+      <div className="flex flex-wrap items-center gap-3 mb-6">
         <span className="h-px w-8 bg-[#f0b429]" />
-        <span className="text-[#f0b429] text-sm font-black tracking-[0.2em] uppercase">Medical Helicopter Flyability</span>
+        <h2 className="text-[#f0b429] text-sm font-bold tracking-widest uppercase">Medical Helicopter Flyability</h2>
       </div>
 
-      <div className="rounded-2xl bg-[#071428] border border-white/8 p-8 md:p-10">
-        <p className="text-slate-500 text-xs mb-8 leading-relaxed max-w-2xl">
+      <div className="rounded-lg bg-[#071428] border border-white/8 p-4 sm:p-6 md:p-8">
+        <p className="text-slate-300 text-xs mb-8 leading-relaxed max-w-2xl">
           Weather-based estimate for likely helicopter operations in the Millstadt area.
         </p>
 
@@ -241,7 +241,7 @@ function HelicopterFlyabilityCard({ result }: { result: FlyabilityResult }) {
         {/* Minimums (shown only when not flying) */}
         {!flying && result.minimums.length > 0 && (
           <div className="mb-8">
-            <div className="text-slate-500 text-xs font-black tracking-[0.15em] uppercase mb-3">Flight Minimums</div>
+            <div className="text-slate-300 text-xs font-black tracking-[0.15em] uppercase mb-3">Flight Minimums</div>
             <div className="flex flex-wrap gap-2">
               {result.minimums.map((m, i) => (
                 <span key={i} className="px-3 py-1.5 rounded-lg bg-red-500/8 border border-red-500/20 text-red-300 text-xs font-medium">
@@ -262,7 +262,7 @@ function HelicopterFlyabilityCard({ result }: { result: FlyabilityResult }) {
         </div>
 
         {/* Disclaimer */}
-        <p className="text-slate-600 text-xs leading-relaxed border-t border-white/5 pt-6">
+        <p className="text-slate-300 text-xs leading-relaxed border-t border-white/5 pt-6">
           {FLYABILITY_DISCLAIMER}
         </p>
       </div>
@@ -293,14 +293,14 @@ export default function WeatherClient() {
   if (status === "loading") return (
     <div className="flex flex-col items-center justify-center gap-4 py-40">
       <div className="w-10 h-10 rounded-full border-2 border-[#f0b429] border-t-transparent animate-spin" />
-      <span className="text-slate-500 text-sm uppercase tracking-widest">Fetching weather data…</span>
+      <span className="text-slate-300 text-sm uppercase tracking-widest">Fetching weather data…</span>
     </div>
   );
 
   if (status === "error") return (
     <div className="wrap py-20 text-center">
       <p className="text-slate-400 text-lg">Weather services are temporarily unavailable.</p>
-      <button onClick={fetchAll} className="mt-6 px-8 py-4 bg-[#071428] border border-white/8 hover:border-[#f0b429]/40 text-white rounded-2xl font-bold transition-colors">
+      <button onClick={fetchAll} className="mt-6 px-8 py-4 bg-[#071428] border border-white/8 hover:border-[#f0b429]/40 text-white rounded-lg font-bold transition-colors">
         Try Again
       </button>
     </div>
@@ -333,7 +333,7 @@ export default function WeatherClient() {
             {alerts.map((a, i) => {
               const c = alertColor(a.properties.severity, a.properties.event);
               return (
-                <div key={i} className={`${c.bar} border rounded-2xl px-8 py-5 flex items-start gap-4`}>
+                <div key={i} className={`${c.bar} border rounded-lg px-8 py-5 flex items-start gap-4`}>
                   <span className={`${c.badge} text-white text-[10px] font-black tracking-widest uppercase px-3 py-1 rounded-lg shrink-0 mt-0.5`}>
                     {a.properties.event}
                   </span>
@@ -346,36 +346,36 @@ export default function WeatherClient() {
       )}
 
       {/* ── Current Conditions ── */}
-      <section className="wrap mb-20">
-        <div className="flex items-center gap-3 mb-6">
+      <section className="wrap mb-12 md:mb-16">
+        <div className="flex flex-wrap items-center gap-3 mb-6">
           <span className="h-px w-8 bg-[#f0b429]" />
-          <span className="text-[#f0b429] text-sm font-black tracking-[0.2em] uppercase">Current Conditions</span>
+          <h2 className="text-[#f0b429] text-sm font-bold tracking-widest uppercase">Current Conditions</h2>
           {data.fetchedAt && (
-            <span className="text-slate-600 text-xs ml-auto">
+            <span className="text-slate-300 text-xs ml-auto">
               Updated {data.fetchedAt.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}
             </span>
           )}
         </div>
 
-        <div className="rounded-2xl bg-[#071428] border border-white/8 p-8 md:p-12">
-          <div className="flex flex-col md:flex-row md:items-center gap-8 md:gap-16">
+        <div className="rounded-lg bg-[#071428] border border-white/8 p-4 sm:p-6 md:p-10">
+          <div className="flex flex-col lg:flex-row lg:items-center gap-6 lg:gap-12">
 
             {/* Big temp + condition */}
-            <div className="flex items-center gap-6 md:gap-8">
+            <div className="flex flex-wrap items-center gap-3 md:gap-6">
               <div className={`${color} shrink-0`}>
                 <ConditionIcon desc={condition} size={64} />
               </div>
               <div>
-                <div className="text-white font-black leading-none" style={{ fontSize: "clamp(3.5rem,8vw,6rem)" }}>
+                <div className="text-white font-black leading-none text-[clamp(3.5rem,8vw,6rem)]">
                   {tempF != null ? `${tempF}°F` : "—"}
                 </div>
                 <div className="text-slate-300 text-xl font-semibold mt-2">{condition}</div>
-                <div className="text-slate-500 text-sm mt-1">Millstadt, Illinois</div>
+                <div className="text-slate-300 text-sm mt-1">Millstadt, Illinois</div>
               </div>
             </div>
 
             {/* Stats grid */}
-            <div className="flex-1 grid grid-cols-2 md:grid-cols-3 gap-4">
+            <div className="flex-1 grid grid-cols-2 md:grid-cols-3 gap-3">
               {[
                 { label: "Feels Like", value: feelsLikeF != null ? `${feelsLikeF}°F` : "—" },
                 { label: "Humidity",   value: humidity != null ? `${humidity}%` : "—" },
@@ -384,8 +384,8 @@ export default function WeatherClient() {
                 { label: "Pressure",   value: pressInHg != null ? `${pressInHg} inHg` : "—" },
                 { label: "Dewpoint",   value: dewF != null ? `${dewF}°F` : "—" },
               ].map((s) => (
-                <div key={s.label} className="bg-[#040d1a] rounded-xl p-4 border border-white/5">
-                  <div className="text-slate-500 text-xs uppercase tracking-wider mb-1">{s.label}</div>
+                <div key={s.label} className="bg-[#040d1a] rounded-md p-3 md:p-4 border border-white/5 [overflow-wrap:anywhere]">
+                  <div className="text-slate-300 text-xs uppercase tracking-wider mb-1">{s.label}</div>
                   <div className="text-white font-bold text-sm">{s.value}</div>
                 </div>
               ))}
@@ -395,24 +395,26 @@ export default function WeatherClient() {
       </section>
 
       {/* ── 7-Day Forecast ── */}
-      <section className="wrap mb-20">
-        <div className="flex items-center gap-3 mb-6">
+      <section className="wrap mb-12 md:mb-16">
+        <div className="flex flex-wrap items-center gap-3 mb-6">
           <span className="h-px w-8 bg-[#f0b429]" />
-          <span className="text-[#f0b429] text-sm font-black tracking-[0.2em] uppercase">7-Day Forecast</span>
+          <h2 className="text-[#f0b429] text-sm font-bold tracking-widest uppercase">7-Day Forecast</h2>
         </div>
 
         <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-3">
           {today.filter((p) => p.isDaytime).map((period, i) => (
             <button
               key={i}
+              type="button"
+              aria-expanded={expanded === i}
               onClick={() => setExpanded(expanded === i ? null : i)}
-              className={`flex flex-col items-center gap-3 p-5 rounded-2xl border text-center transition-all ${
+              className={`flex flex-col items-center gap-3 px-2 py-4 rounded-lg border text-center transition-colors [overflow-wrap:anywhere] ${
                 expanded === i
                   ? "bg-[#0c1e3d] border-[#f0b429]/50"
                   : "bg-[#071428] border-white/8 hover:border-[#f0b429]/25"
               }`}
             >
-              <div className="text-slate-400 text-xs font-bold uppercase tracking-wider">{period.name}</div>
+              <span className="text-slate-400 text-xs font-bold uppercase tracking-wider">{period.name}</span>
               <Image
                 src={period.icon}
                 alt={period.shortForecast}
@@ -421,15 +423,15 @@ export default function WeatherClient() {
                 className="rounded-lg"
                 unoptimized
               />
-              <div className="text-white font-black text-2xl">{period.temperature}°</div>
-              <div className="text-slate-400 text-xs leading-snug">{period.shortForecast}</div>
+              <span className="text-white font-black text-2xl">{period.temperature}°</span>
+              <span className="text-slate-300 text-sm leading-snug">{period.shortForecast}</span>
             </button>
           ))}
         </div>
 
         {/* Expanded detail */}
         {expanded !== null && today.filter((p) => p.isDaytime)[expanded] && (
-          <div className="mt-4 p-8 rounded-2xl bg-[#071428] border border-[#f0b429]/20">
+          <div className="mt-4 p-4 md:p-8 rounded-lg bg-[#071428] border border-[#f0b429]/20">
             <div className="flex items-start gap-4">
               <Image
                 src={today.filter((p) => p.isDaytime)[expanded].icon}
@@ -463,17 +465,17 @@ export default function WeatherClient() {
 
       {/* ── Radar Map ── */}
       <section className="wrap">
-        <div className="flex items-center gap-3 mb-6">
+        <div className="flex flex-wrap items-center gap-3 mb-6">
           <span className="h-px w-8 bg-[#f0b429]" />
-          <span className="text-[#f0b429] text-sm font-black tracking-[0.2em] uppercase">Live Radar</span>
-          <span className="text-slate-600 text-xs ml-2">NEXRAD via NWS / Iowa State</span>
+          <h2 className="text-[#f0b429] text-sm font-bold tracking-widest uppercase">Live Radar</h2>
+          <span className="text-slate-300 text-xs ml-2">NEXRAD via NWS / Iowa State</span>
         </div>
 
-        <div className="rounded-2xl overflow-hidden border border-white/8 shadow-2xl shadow-black/40">
+        <div className="rounded-lg overflow-hidden border border-white/8">
           <RadarMap />
         </div>
 
-        <p className="text-slate-600 text-xs mt-4 text-center">
+        <p className="text-slate-300 text-xs mt-4 text-center">
           Radar refreshes automatically. Centered on Millstadt, Illinois (St. Clair County).
         </p>
       </section>

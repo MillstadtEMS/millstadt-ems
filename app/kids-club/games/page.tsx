@@ -26,14 +26,14 @@ export default function KidsClubGamesPage() {
         <div className="absolute inset-0 bg-[linear-gradient(90deg,rgba(3,9,20,0.92)_0%,rgba(3,9,20,0.7)_50%,rgba(3,9,20,0.35)_100%)]" />
         <div className="absolute inset-0 bg-gradient-to-t from-[#030914]/85 via-transparent to-transparent" />
 
-        <div className="wrap box-border relative z-10 py-16 md:py-24">
+        <div className="wrap box-border relative z-10 py-9 md:py-14">
           <Link
             href="/kids-club"
             className="inline-flex items-center gap-2 text-sm font-black uppercase tracking-[0.16em] text-[#f0b429] transition hover:text-[#ffd45c] focus:outline-none focus:ring-2 focus:ring-[#f0b429] focus:ring-offset-2 focus:ring-offset-[#030914]"
           >
             ← Kids Club
           </Link>
-          <div className="mt-10 max-w-3xl">
+          <div className="mt-5 max-w-3xl">
             <div className="text-xs font-black uppercase tracking-[0.24em] text-[#f0b429]">
               Safety Games
             </div>

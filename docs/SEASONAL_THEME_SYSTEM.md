@@ -34,13 +34,15 @@ The Visual Editor can temporarily show another theme after hydration. Use `/?pre
 
 The root layout reads the season at request time. In an open tab, `SeasonalThemeController` checks at the next whole minute, after navigation, when visibility changes and when the browser restores the page. A suspended tab catches up when it wakes. An appearance change updates `html[data-mems-season]` and notifies the subscribed components. The page stays mounted, so the switch does not reload a partially completed form.
 
-The usual site keeps its own branding, service links and ambulance drive-by. Winter-only entry points load the snow, living room, rescue controls, street, village, films, snowball activities and seasonal styles on demand. The game starts from the ribbon. Time out pauses ambient snowball play and the saved choice persists. The calendar greeting and Thanksgiving flyby retain their separate date checks. The station TV has its own layout and does not mount the public menu or gameplay controls.
+The usual site keeps its own branding, service links and ambulance drive-by. Winter-only entry points load the snow, living room, rescue controls, street, village, films, board decorations, snowball activities and seasonal styles on demand. The game starts from the ribbon. Time out pauses ambient snowball play and the saved choice persists. The calendar greeting and Thanksgiving flyby retain their separate date checks.
 
-At the end of winter, the seasonal components unmount. The snowfall request, canvas animation and visitor controls stop. The shared projectile layer is retired, and winter styles that the browser has already cached no longer apply. Social previews return to the regular agency mark and the existing financial transparency artwork. Pages that opt out of social previews stay opted out.
+The station TV loads its winter village separately and never displays the public menu or gameplay controls. Its clock and weather screen remains available while the scene loads or if the seasonal bundle fails. The same session keeper runs through the transition.
+
+At the end of winter, the seasonal components unmount. The snowfall request, canvas animation and visitor controls stop. The shared projectile layer is retired, and winter styles that the browser has already cached no longer apply. The tab loads the social image helper during winter so the switch back to the regular agency mark and the existing financial transparency artwork can happen offline. Pages that opt out of social previews stay opted out.
 
 ## Verification
 
-Run the date, metadata, import and public experience checks from the project root.
+Run the date, metadata and public experience checks from the project root. The boundary tests also trace static imports from public pages and render the regular shell, leadership board and station TV in Node.
 
 ```sh
 node --import tsx --test scripts/test-season-boundaries.ts
@@ -54,4 +56,4 @@ For browser verification, use a local production build with `PUBLIC_SEASONAL_THE
 node scripts/check-season-load.mjs http://127.0.0.1:3000
 ```
 
-The browser check covers the homepage, About, Statistics, Leadership and Election Information at phone and desktop widths. It blocks third-party requests and substitutes local API responses. It checks for unexpected seasonal requests and mounted controls, then switches an open homepage into the winter preview and back without replacing the main content.
+The browser check covers the homepage, About, Statistics, Leadership and Election Information at phone, tablet and desktop widths. It blocks third-party and API requests. It checks the initial HTML, seasonal asset requests and mounted controls, then switches an open homepage into the winter preview and back without replacing the main content.

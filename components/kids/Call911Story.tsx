@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useState, type CSSProperties } from "react";
 import { ArrowLeft, ArrowRight, PhoneCall, Printer, ShieldCheck } from "lucide-react";
 import { CALL_911_STEPS } from "@/lib/kids/call-911";
 
@@ -29,7 +29,7 @@ export default function Call911Story() {
             </Link>
           </div>
 
-          <div className="border border-slate-200 bg-[#f4f8fb] p-5 md:p-7">
+          <div className="min-w-0 rounded-xl border border-slate-200 bg-[#f4f8fb] p-3 sm:p-5 xl:p-7">
             <ol className="grid grid-cols-4 gap-2 sm:grid-cols-8" aria-label="911 call steps">
               {CALL_911_STEPS.map((step, index) => (
                 <li key={step.title}>
@@ -37,7 +37,7 @@ export default function Call911Story() {
                     type="button"
                     aria-current={index === activeIndex ? "step" : undefined}
                     onClick={() => setActiveIndex(index)}
-                    className={`flex min-h-14 w-full flex-col items-center justify-center border px-1 text-center text-[10px] font-black uppercase focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1b58c9] ${index === activeIndex ? "border-[#1b58c9] bg-[#1b58c9] text-white" : "border-slate-300 bg-white text-slate-700 hover:border-[#1b58c9]"}`}
+                    className={`kc-story-step flex min-h-14 w-full flex-col items-center justify-center border px-1 text-center text-[10px] font-black uppercase focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1b58c9] ${index === activeIndex ? "border-[#1b58c9] bg-[#1b58c9] text-white" : "border-slate-300 bg-white text-slate-700 hover:border-[#1b58c9]"}`}
                   >
                     <span className="font-mono text-xs" aria-hidden>{index + 1}</span>
                     <span className="mt-1">{step.shortTitle}</span>
@@ -46,8 +46,9 @@ export default function Call911Story() {
               ))}
             </ol>
 
-            <div className="mt-6 min-h-[250px] border-l-4 border-[#f0b429] bg-white p-6" aria-live="polite">
-              <div className="flex items-start gap-4">
+            <div className="kc-progress mt-4" aria-hidden style={{ "--kc-progress": (activeIndex + 1) / CALL_911_STEPS.length } as CSSProperties} />
+            <div className="kc-story-panel mt-4 min-h-[250px] border-l-4 border-[#f0b429] bg-white p-4 sm:p-6" aria-live="polite" aria-atomic="true">
+              <div key={activeIndex} className="kc-step-copy flex flex-col items-start gap-3 sm:flex-row sm:gap-4">
                 <span className="grid h-12 w-12 shrink-0 place-items-center bg-[#061121] text-white">
                   {activeIndex === 2 ? <PhoneCall className="h-6 w-6" aria-hidden /> : <ShieldCheck className="h-6 w-6" aria-hidden />}
                 </span>
@@ -62,12 +63,12 @@ export default function Call911Story() {
               </div>
             </div>
 
-            <div className="mt-5 flex items-center justify-between gap-3">
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
               <button
                 type="button"
                 onClick={() => setActiveIndex((current) => Math.max(0, current - 1))}
                 disabled={activeIndex === 0}
-                className="inline-flex min-h-12 items-center gap-2 border border-slate-300 bg-white px-5 font-black text-[#061121] disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1b58c9]"
+                className="inline-flex min-h-12 items-center gap-2 rounded-lg border border-slate-300 bg-white px-3 sm:px-5 font-black text-[#061121] disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1b58c9]"
               >
                 <ArrowLeft className="h-4 w-4" aria-hidden /> Previous
               </button>
@@ -75,7 +76,7 @@ export default function Call911Story() {
                 type="button"
                 onClick={() => setActiveIndex((current) => Math.min(CALL_911_STEPS.length - 1, current + 1))}
                 disabled={activeIndex === CALL_911_STEPS.length - 1}
-                className="inline-flex min-h-12 items-center gap-2 bg-[#f0b429] px-5 font-black text-[#061121] disabled:cursor-not-allowed disabled:bg-slate-300 disabled:text-slate-500 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1b58c9]"
+                className="inline-flex min-h-12 items-center gap-2 rounded-lg bg-[#f0b429] px-3 sm:px-5 font-black text-[#061121] disabled:cursor-not-allowed disabled:bg-slate-300 disabled:text-slate-500 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1b58c9]"
               >
                 Next <ArrowRight className="h-4 w-4" aria-hidden />
               </button>

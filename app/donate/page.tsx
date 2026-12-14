@@ -1,3 +1,5 @@
+import interior from "@/components/site/Interior.module.css";
+import { PublicPageHero } from "@/components/site/PublicChrome";
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
@@ -27,52 +29,32 @@ export default async function DonatePage({
   return (
     <>
       {/* Page Header */}
-      <section className="relative bg-[#040d1a] overflow-hidden" style={{ paddingTop: 32, paddingBottom: 0 }}>
-        <div className="absolute inset-0 bg-gradient-to-b from-[#071428] to-[#040d1a]" />
-        <div className="absolute top-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-[#f0b429]/30 to-transparent" />
-        <div className="relative wrap">
-          <div className="flex items-center gap-3 mb-6">
-            <span className="h-px w-8 bg-[#f0b429]" />
-            <span className="text-[#f0b429] text-sm font-black tracking-[0.25em] uppercase">Community Support</span>
-          </div>
-          <h1 className="text-5xl md:text-6xl lg:text-7xl font-black text-white leading-tight mb-10">
-            {pageTitle}
-          </h1>
-          <ul className="space-y-5 max-w-2xl">
-            {[
-              "Millstadt Ambulance Service is a community-based organization. Your donation directly funds the equipment, training, and readiness that protects Millstadt.",
-              "Every dollar stays local — there is no administrative overhead. Your contribution goes to work immediately.",
-            ].map((text) => (
-              <li key={text} className="flex items-start gap-4">
-                <Image src="/images/millstadt-ems/crest.png" alt="" width={20} height={20} className="shrink-0 mt-1" style={{ filter: "hue-rotate(180deg) saturate(2) brightness(1.1) drop-shadow(0 0 3px #f0b429)" }} />
-                <span className="text-slate-300 text-xl leading-relaxed">{text}</span>
-              </li>
-            ))}
-          </ul>
-        </div>
-      </section>
+      <PublicPageHero
+        eyebrow="Community Support"
+        title={pageTitle}
+        description="Millstadt Ambulance Service is a community-based organization. Your donation directly funds the equipment, training, and readiness that protects Millstadt. Every dollar stays local — there is no administrative overhead. Your contribution goes to work immediately."
+      />
 
       <SectionDivider />
 
       {/* Venmo Donation */}
-      <section className="bg-[#040d1a]" style={{ paddingBottom: 24 }}>
-        <div className="wrap grid md:grid-cols-2 gap-20 items-center">
+      <section className={`${interior.band} bg-[#040d1a]`}>
+        <div className="wrap grid md:grid-cols-2 gap-8 lg:gap-16 items-center">
           {/* QR Code */}
           <div className="flex flex-col items-center">
-            <div className="rounded-3xl overflow-hidden shadow-2xl shadow-black/50" style={{ background: "#fff" }}>
+            <div className="rounded-lg overflow-hidden bg-white">
               <Image
                 src="/images/millstadt-ems/venmo-qr.png"
                 alt="Millstadt EMS Venmo QR Code — @Millstadt-Ambulance"
                 width={320}
                 height={340}
                 className="block"
-                style={{ borderRadius: "1.5rem" }}
               />
             </div>
-            <div className="mt-8 text-center space-y-2">
-              <div className="text-white font-black text-2xl">{venmoHandle.replace(/^@/, "")}</div>
+            <div className="mt-5 text-center space-y-2 [overflow-wrap:anywhere]">
+              <div className="text-white font-bold text-xl sm:text-2xl">{venmoHandle.replace(/^@/, "")}</div>
               <div className="text-[#f0b429] font-bold text-lg">{venmoHandle.startsWith("@") ? venmoHandle : `@${venmoHandle}`}</div>
-              <div className="text-slate-500 text-sm">Venmo · Scan or search to donate</div>
+              <div className="text-slate-300 text-base">Venmo · Scan or search to donate</div>
             </div>
           </div>
 
@@ -80,28 +62,28 @@ export default async function DonatePage({
           <div>
             <div className="flex items-center gap-3 mb-8">
               <span className="h-px w-8 bg-[#f0b429]" />
-              <span className="text-[#f0b429] text-sm font-black tracking-[0.25em] uppercase">How to Donate</span>
+              <span className="text-[#f0b429] text-xs font-bold tracking-[0.13em] uppercase">How to Donate</span>
             </div>
-            <h2 className="text-4xl font-black text-white mb-10 leading-tight">
+            <h2 className={interior.heading}>
               Every Dollar<br />Stays Local
             </h2>
-            <p className="text-slate-400 text-lg leading-relaxed mb-12">
+            <p className="text-slate-400 text-lg leading-relaxed mb-5">
               Every dollar goes directly toward equipment, supplies, training, and resources that keep Millstadt safe.
             </p>
 
-            <div className="space-y-5">
+            <div className="space-y-1">
               {[
                 { method: "Venmo", detail: "@Millstadt-Ambulance", icon: "V" },
                 { method: "Check", detail: "Make payable to Millstadt Ambulance Service", icon: "✓" },
                 { method: "Cash", detail: "Drop off at 100 E Laurel St, Millstadt, IL 62260", icon: "$" },
               ].map((m) => (
-                <div key={m.method} className="flex items-center gap-6 p-8 bg-[#071428] border border-white/8 rounded-2xl">
+                <div key={m.method} className="flex items-center gap-4 py-4 border-t border-white/15">
                   <div className="w-12 h-12 rounded-xl bg-[#1a3a6e]/60 border border-[#2563eb]/20 flex items-center justify-center shrink-0">
                     <span className="text-[#f0b429] font-black text-lg">{m.icon}</span>
                   </div>
                   <div>
                     <div className="text-white font-bold text-base mb-1">{m.method}</div>
-                    <div className="text-slate-500 text-sm">{m.detail}</div>
+                    <div className="text-slate-300 text-base">{m.detail}</div>
                   </div>
                 </div>
               ))}
@@ -113,13 +95,13 @@ export default async function DonatePage({
       <SectionDivider variant="fadeDown" />
 
       {/* What Donations Fund */}
-      <section className="bg-[#071428]" style={{ paddingTop: 24, paddingBottom: 24 }}>
+      <section className={`${interior.band} bg-[#071428]`}>
         <div className="wrap">
           <div className="flex items-center gap-3 mb-8">
             <span className="h-px w-8 bg-[#f0b429]" />
-            <span className="text-[#f0b429] text-sm font-black tracking-[0.25em] uppercase">Impact</span>
+            <span className="text-[#f0b429] text-xs font-bold tracking-[0.13em] uppercase">Impact</span>
           </div>
-          <h2 className="text-5xl font-black text-white mb-16">Where Your Donation Goes</h2>
+          <h2 className={interior.heading}>Where Your Donation Goes</h2>
           <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-6">
             {[
               {
@@ -159,9 +141,9 @@ export default async function DonatePage({
                 ),
               },
             ].map((item) => (
-              <div key={item.title} className="p-10 rounded-2xl bg-[#040d1a] border border-white/8 hover:border-[#f0b429]/20 transition-colors">
+              <div key={item.title} className={`${interior.panel} bg-[#040d1a]`}>
                 <div className="text-[#f0b429] mb-6">{item.icon}</div>
-                <div className="text-white font-bold text-lg mb-4">{item.title}</div>
+                <h3 className="text-white font-bold text-lg mb-2">{item.title}</h3>
                 <p className="text-slate-400 text-base leading-relaxed">{item.desc}</p>
               </div>
             ))}
@@ -172,20 +154,18 @@ export default async function DonatePage({
       <SectionDivider variant="fadeUp" />
 
       {/* CTA */}
-      <section className="bg-[#040d1a]" style={{ paddingBottom: 24 }}>
+      <section className={`${interior.band} bg-[#040d1a]`}>
         <div className="wrap">
-          <h2 className="text-4xl font-black text-white mb-4">Questions About Donating?</h2>
+          <h2 className={interior.heading}>Questions About Donating?</h2>
           <p className="text-slate-400 text-lg mb-10">Reach out to us directly — we appreciate every contribution.</p>
           <Link
             href="/contact"
-            className="inline-flex items-center justify-center px-10 py-5 border border-white/15 hover:border-white/35 text-white font-semibold text-base rounded-2xl transition-colors hover:bg-white/5"
+            className="inline-flex items-center justify-center px-10 py-5 border border-white/15 hover:border-white/35 text-white font-semibold text-base rounded-lg transition-colors hover:bg-white/5"
           >
             Contact Us
           </Link>
         </div>
       </section>
-
-      {/* ── VOID ── */}
-      </>
+    </>
   );
 }

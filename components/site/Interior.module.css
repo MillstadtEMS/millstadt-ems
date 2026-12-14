@@ -1,0 +1,132 @@
+/* Interior page sections share the site's type scale and vertical rhythm.
+   No descendant rules here apply to forms, maps, or clinical status colors. */
+.band {
+  padding-block: clamp(1.75rem, 3.5vw, 3.75rem);
+}
+
+.heading {
+  color: white;
+  font-size: clamp(1.75rem, 3.3vw, 2.75rem);
+  letter-spacing: -.035em;
+  font-weight: 800;
+  line-height: 1.14;
+  text-wrap: balance;
+  margin-bottom: 1rem;
+}
+
+.kicker {
+  color: var(--winter-brass, var(--color-ems-gold, #f0b429));
+  font-size: .8125rem;
+  font-weight: 750;
+  line-height: 1.5;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+}
+
+.panel {
+  padding: clamp(1rem, 2.6vw, 2rem);
+  border: 1px solid rgb(255 255 255 / .15);
+  border-radius: .5rem;
+  overflow-wrap: anywhere;
+}
+
+.action, .navigation a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  font-size: 1rem;
+  font-weight: 700;
+  line-height: 1.45;
+  text-decoration: none;
+  gap: .6rem;
+}
+
+.action {
+  padding: .9rem 1.4rem;
+  background: var(--winter-brass, var(--color-ems-gold, #f0b429));
+  color: var(--color-navy-950, #040d1a);
+  border-radius: .45rem;
+}
+
+.action:hover { background: #ffdc84; }
+
+.navigation {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .25rem 1.75rem;
+  padding-block: 1.25rem;
+}
+
+.navigation a {
+  color: var(--winter-brass, var(--color-ems-gold, #f0b429));
+  text-underline-offset: .3em;
+}
+
+.navigation a:hover { text-decoration: underline; }
+
+.selection {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .625rem;
+}
+
+.selection select {
+  min-width: 0;
+  max-width: 100%;
+  min-height: 46px;
+  border: 1px solid rgb(255 255 255 / .35);
+  border-radius: .4rem;
+  background: rgb(255 255 255 / .07);
+  padding: .6rem .75rem;
+  font-size: 1rem;
+  font-weight: 600;
+  color: white;
+  cursor: pointer;
+}
+
+.selection select:focus-visible, .navigation a:focus-visible, .action:focus-visible,
+.calendar:focus-visible, .map:focus-visible {
+  outline: 3px solid var(--winter-brass, var(--color-ems-gold, #f0b429));
+  outline-offset: 3px;
+}
+
+.calendar, .map {
+  display: block;
+  width: 100%;
+  border: 0;
+}
+
+.calendar { height: clamp(30rem, 76svh, 46rem); }
+.map { height: clamp(18rem, 44vw, 32rem); }
+
+.subsection + .subsection {
+  padding-top: clamp(1.75rem, 4vw, 3rem);
+  margin-top: clamp(1.75rem, 4vw, 3rem);
+  border-top: 1px solid rgb(255 255 255 / .16);
+}
+
+.directory {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .4rem 1.25rem;
+  padding-block: 1.125rem;
+  border-block-start: 1px solid rgb(255 255 255 / .16);
+  color: white;
+  line-height: 1.45;
+  min-height: 56px;
+  text-decoration: none;
+}
+
+.directory > div { min-width: 0; overflow-wrap: anywhere; }
+.directory svg { flex: none; color: var(--winter-brass, var(--color-ems-gold, #f0b429)); }
+.directory:hover, .directory:focus-visible { color: var(--winter-brass, var(--color-ems-gold, #f0b429)); }
+.directory:focus-visible { outline-offset: 4px; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .directory, .navigation a, .action {
+    transition: color var(--motion-fast) var(--ease-out), background-color var(--motion-fast) var(--ease-out);
+  }
+}

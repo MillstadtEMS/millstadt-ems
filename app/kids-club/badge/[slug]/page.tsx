@@ -35,11 +35,12 @@ export default async function PrintableBadgePage({ params }: { params: Promise<{
       </div>
 
       <article
+        className="kc-certificate"
         style={{
-          width: "8.5in",
-          minHeight: "11in",
+          width: "min(100%, 8.5in)",
+          minHeight: "min(129.42vw, 11in)",
           margin: "0 auto",
-          padding: "0.75in",
+          padding: "clamp(32px, 8vw, 0.75in)",
           background: "white",
           boxShadow: "0 18px 60px rgba(2,9,18,0.18)",
           border: "16px solid #061121",
@@ -67,7 +68,7 @@ export default async function PrintableBadgePage({ params }: { params: Promise<{
           <div style={{ color: "#1b58c9", fontSize: 13, fontWeight: 900, letterSpacing: 0, textTransform: "uppercase" }}>
             Millstadt EMS Kids Club
           </div>
-          <h1 style={{ margin: "12px 0 4px", fontSize: 36, fontWeight: 900, letterSpacing: 0 }}>
+          <h1 style={{ margin: "12px 0 4px", fontSize: "clamp(1.4rem, 5vw, 36px)", fontWeight: 900, letterSpacing: 0 }}>
             Certificate of Achievement
           </h1>
           <p style={{ color: "#475569", fontSize: 14, margin: 0 }}>This certifies that</p>
@@ -94,7 +95,7 @@ export default async function PrintableBadgePage({ params }: { params: Promise<{
           <BadgeArt name={badge} />
         </div>
 
-        <h2 style={{ margin: 0, fontSize: 36, fontWeight: 900, color: "#061121", textAlign: "center" }}>
+        <h2 style={{ margin: 0, fontSize: "clamp(1.4rem, 5vw, 36px)", fontWeight: 900, color: "#061121", textAlign: "center" }}>
           {badge}
         </h2>
 
@@ -121,7 +122,16 @@ export default async function PrintableBadgePage({ params }: { params: Promise<{
       </article>
 
       <style>{`
+        @media screen and (max-width: 480px) {
+          .kc-certificate svg { width: 140px; height: auto; }
+        }
         @media print {
+          .kc-certificate {
+            width: 8.5in !important;
+            min-height: 11in !important;
+            padding: 0.75in !important;
+          }
+          .kc-certificate :is(h1, h2) { font-size: 36px !important; }
           .badge-screen-only { display: none !important; }
           body { background: white !important; }
           article { box-shadow: none !important; }

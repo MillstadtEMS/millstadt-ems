@@ -1,3 +1,4 @@
+import interior from "@/components/site/Interior.module.css";
 import type { Metadata } from "next";
 import Link from "next/link";
 import EmsTaxCalculator from "@/components/EmsTaxCalculator";
@@ -24,12 +25,12 @@ export default async function EmsTaxCalculatorPage() {
         accent="Calculator"
         description={<>Estimate the change to the planned <strong>0.30%</strong> ESD rate using your fire tax district and property value.</>}
       />
-      <nav className="wrap" aria-label="Calculator page sections" style={{ paddingTop: 24, display: "flex", flexWrap: "wrap", gap: "16px 28px" }}>
-        <Link href="/" className="text-sm font-bold text-[#f0b429] underline-offset-4 hover:underline">← Back to homepage</Link>
-        <Link href="/election-information" className="text-sm font-bold text-[#f0b429] underline-offset-4 hover:underline">Election Results</Link>
-        <a href="#referendum-facts" className="text-sm font-bold text-[#f0b429] underline-offset-4 hover:underline">Referendum facts</a>
-        <a href="#service-continuity" className="text-sm font-bold text-[#f0b429] underline-offset-4 hover:underline">Funding &amp; service</a>
-        <a href="#flyer-review" className="text-sm font-bold text-[#f0b429] underline-offset-4 hover:underline">Flyer comparison</a>
+      <nav className={`wrap ${interior.navigation}`} aria-label="Calculator page sections">
+        <Link href="/">← Back to homepage</Link>
+        <Link href="/election-information">Election Results</Link>
+        <a href="#referendum-facts">Referendum facts</a>
+        <a href="#service-continuity">Funding &amp; service</a>
+        <a href="#flyer-review">Flyer comparison</a>
       </nav>
       <EmsTaxCalculator />
       <EmsReferendumFacts />

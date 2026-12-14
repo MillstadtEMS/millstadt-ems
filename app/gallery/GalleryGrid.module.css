@@ -45,7 +45,7 @@
   justify-content: center;
   min-height: 3rem;
   cursor: pointer;
-  background: #13243b;
+  background: var(--color-navy-900, #071428);
   border: 1px solid #ffffff52;
   color: white;
 }
@@ -108,8 +108,8 @@
 .controls strong { display: block; color: var(--mems-gold); font-variant-numeric: tabular-nums; }
 
 @media (prefers-reduced-motion: no-preference) {
-  .tile img { transition: transform .4s ease; }
-  .tile > svg { transition: opacity .22s; }
+  .tile img { transition: transform var(--motion-slow) var(--ease-out); }
+  .tile > svg { transition: opacity var(--motion-fast) var(--ease-out); }
   .tile:is(:hover, :focus-visible) img { transform: scale(1.035); }
   .frame img { animation: reveal .18s ease-out; }
 }

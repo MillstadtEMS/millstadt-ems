@@ -1,6 +1,6 @@
 .page {
   min-height: 100vh;
-  background: #040d1a;
+  background: var(--color-navy-950, #040d1a);
   color: #dbe7f5;
 }
 
@@ -8,14 +8,14 @@
   position: relative;
   overflow: hidden;
   border-bottom: 1px solid rgba(148, 163, 184, 0.16);
-  background: linear-gradient(180deg, #07172d 0%, #040d1a 100%);
+  background: var(--color-navy-900, #071428);
 }
 
 .hero::before {
   position: absolute;
   inset: 0 0 auto;
   height: 3px;
-  background: linear-gradient(90deg, #1a3a6e, #f0b429 50%, #1a3a6e);
+  background: linear-gradient(90deg, #1a3a6e, var(--color-ems-gold, #f0b429) 50%, #1a3a6e);
   content: "";
 }
 
@@ -34,7 +34,7 @@
   align-items: center;
   gap: 10px;
   margin: 0 0 14px;
-  color: #f0b429;
+  color: var(--color-ems-gold, #f0b429);
   font-size: 13px;
   font-weight: 850;
   text-transform: uppercase;
@@ -43,7 +43,7 @@
 .kicker::before {
   width: 28px;
   height: 1px;
-  background: #f0b429;
+  background: var(--color-ems-gold, #f0b429);
   content: "";
 }
 
@@ -51,7 +51,9 @@
   max-width: 760px;
   margin: 0 0 18px;
   color: #fff;
-  font-size: 56px;
+  font-size: clamp(2.25rem, 5vw, 3.5rem);
+  letter-spacing: -.035em;
+  text-wrap: balance;
   line-height: 1.05;
 }
 
@@ -144,7 +146,11 @@
 .manage:focus-visible {
   border-color: #60a5fa;
   background: #1d4f91;
-  outline: none;
+}
+
+.page :is(select, button, a):focus-visible {
+  outline: 3px solid var(--color-ems-gold, #f0b429);
+  outline-offset: 4px;
 }
 
 .survey {
@@ -170,7 +176,7 @@
   padding: 9px 12px;
   border: 1px solid #51657f;
   border-radius: 5px;
-  background: #040d1a;
+  background: var(--color-navy-950, #040d1a);
   color: #fff;
   font-size: 16px;
 }

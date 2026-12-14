@@ -113,9 +113,10 @@ export default function AmbulanceExplorer() {
             id="ambulance-explorer-detail"
             role="status"
             aria-live="polite"
+            aria-atomic="true"
             className="rounded-lg border border-[#061121]/10 bg-white p-5 shadow-xl shadow-slate-200/70"
           >
-            <div className="flex items-start gap-4">
+            <div key={activeId} className="kc-explorer-detail flex flex-col items-start gap-3 sm:flex-row sm:gap-4">
               <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg bg-[#1b58c9] text-white">
                 <ActiveIcon className="h-6 w-6" aria-hidden />
               </span>
@@ -134,7 +135,7 @@ export default function AmbulanceExplorer() {
         </div>
 
         <div className="mt-8 grid gap-6 lg:grid-cols-[minmax(0,1.2fr)_minmax(320px,0.8fr)]">
-          <div className="relative min-h-[360px] overflow-hidden rounded-lg border border-[#061121]/10 bg-[#061121] shadow-2xl shadow-slate-300/70 sm:min-h-[460px]">
+          <div className="relative aspect-[4/3] overflow-hidden rounded-xl border border-[#061121]/10 bg-[#061121] shadow-lg shadow-slate-300/50 md:aspect-[16/10] lg:aspect-auto lg:min-h-[460px]">
             <Image
               src="/images/millstadt-ems/ambulance-explorer.jpg"
               alt="Millstadt EMS ambulance ready for a community visit"
@@ -153,7 +154,7 @@ export default function AmbulanceExplorer() {
                   aria-pressed={isActive}
                   aria-controls="ambulance-explorer-detail"
                   onClick={() => setActiveId(spot.id)}
-                  className={`absolute hidden -translate-x-1/2 -translate-y-1/2 items-center gap-2 rounded-full border px-3 py-2 text-xs font-black uppercase tracking-[0.12em] shadow-xl transition hover:scale-105 focus:outline-none focus:ring-2 focus:ring-[#f0b429] focus:ring-offset-2 focus:ring-offset-[#061121] md:inline-flex ${
+                  className={`absolute hidden min-h-11 min-w-11 -translate-x-1/2 -translate-y-1/2 items-center justify-center gap-2 rounded-full border px-2 py-2 text-xs font-black uppercase shadow-xl transition hover:scale-105 focus:outline-none focus:ring-2 focus:ring-[#f0b429] focus:ring-offset-2 focus:ring-offset-[#061121] md:inline-flex ${
                     isActive
                       ? "border-[#f0b429] bg-[#f0b429] text-[#061121]"
                       : "border-white/35 bg-[#061121]/78 text-white backdrop-blur hover:border-[#f0b429]"
@@ -167,7 +168,7 @@ export default function AmbulanceExplorer() {
             })}
           </div>
 
-          <div className="grid gap-3">
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-1">
             {spots.map((spot) => {
               const Icon = spot.icon;
               const isActive = spot.id === activeId;
@@ -178,7 +179,7 @@ export default function AmbulanceExplorer() {
                   aria-pressed={isActive}
                   aria-controls="ambulance-explorer-detail"
                   onClick={() => setActiveId(spot.id)}
-                  className={`flex min-h-16 items-center gap-4 rounded-lg border p-4 text-left transition focus:outline-none focus:ring-2 focus:ring-[#1b58c9] focus:ring-offset-2 ${
+                  className={`flex min-h-16 items-center gap-3 rounded-lg border p-3 text-left transition focus:outline-none focus:ring-2 focus:ring-[#1b58c9] focus:ring-offset-2 ${
                     isActive
                       ? "border-[#1b58c9] bg-[#1b58c9] text-white"
                       : "border-slate-200 bg-white text-[#061121] hover:border-[#1b58c9]/45"

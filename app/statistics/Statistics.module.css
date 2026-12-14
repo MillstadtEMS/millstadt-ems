@@ -1,0 +1,149 @@
+.page {
+  max-width: 67rem;
+  margin-inline: auto;
+  padding: clamp(1.75rem, 5vw, 4rem) clamp(1rem, 3vw, 2rem) 4rem;
+  color: var(--stat-ink, #f8fafc);
+  font-variant-numeric: tabular-nums;
+}
+
+.kicker, .noticeTitle, .label {
+  color: var(--stat-accent, var(--family-accent, var(--color-ems-gold, #f0b429)));
+  font-size: .8125rem;
+  font-weight: 750;
+  letter-spacing: .09em;
+  line-height: 1.5;
+  text-transform: uppercase;
+}
+
+.kicker {
+  display: flex;
+  align-items: center;
+  gap: .75rem;
+}
+
+.kicker::before {
+  content: "";
+  width: 1.75rem;
+  height: 3px;
+  background: currentColor;
+  flex: none;
+}
+
+.title {
+  font-size: clamp(2.25rem, 6vw, 4rem);
+  line-height: 1.1;
+  letter-spacing: -.045em;
+  font-weight: 820;
+  margin-block: .65rem 1rem;
+  text-shadow: none;
+}
+
+.description {
+  max-width: 64ch;
+  margin-bottom: 1.75rem;
+  font-size: clamp(1rem, 1.5vw, 1.125rem);
+  line-height: 1.65;
+  color: var(--stat-muted, #cbd5e1);
+}
+
+.totals, .categories {
+  display: grid;
+  gap: clamp(.625rem, 1.4vw, 1rem);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+  align-items: start;
+}
+
+.totals {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: stretch;
+  margin-bottom: 1.5rem;
+}
+
+@media (min-width: 44rem) {
+  .totals { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+
+.card, .notice {
+  min-width: 0;
+  background: var(--stat-surface, var(--color-navy-900, #071428));
+  border: 1px solid var(--stat-line, rgb(255 255 255 / .16));
+  border-radius: .5rem;
+  padding: clamp(.75rem, 1.7vw, 1.125rem);
+  color: var(--stat-ink, #f8fafc);
+  overflow-wrap: anywhere;
+}
+
+.card[data-open="true"] { grid-column: 1 / -1; order: -1; }
+.value { font-size: clamp(1.5rem, 3vw, 2.25rem); font-weight: 800; line-height: 1.25; margin-block: .3rem; }
+.note, .count, .recordDate, .notice { color: var(--stat-muted, #cbd5e1); font-size: .875rem; line-height: 1.6; }
+
+.button {
+  display: block;
+  min-height: 44px;
+  width: 100%;
+  padding-block: .35rem;
+  background: transparent;
+  border: 0;
+  text-align: left;
+  color: inherit;
+  font-size: 1rem;
+  line-height: 1.4;
+  cursor: default;
+}
+
+.button[aria-expanded] { cursor: pointer; }
+.button:focus-visible, .records:focus-visible {
+  outline: 3px solid var(--stat-accent, var(--color-ems-gold, #f0b429));
+  outline-offset: 3px;
+}
+
+.summary, .rowDetail, .record {
+  display: flex;
+  gap: .25rem .625rem;
+  justify-content: space-between;
+  align-items: baseline;
+  flex-wrap: wrap;
+}
+
+.summary { align-items: center; }
+.family { color: var(--stat-accent, var(--family-accent)); font-weight: 750; }
+.family .note { display: block; font-weight: 500; }
+.percentage { margin-left: auto; font-size: 1.25rem; font-weight: 800; }
+.chevron { font-size: .75rem; color: var(--stat-muted, #cbd5e1); }
+.button[aria-expanded="true"] .chevron { transform: rotate(90deg); }
+
+@media (prefers-reduced-motion: no-preference) {
+  .chevron { transition: transform var(--motion-fast) var(--ease-out); }
+}
+
+.rows { padding-top: .75rem; border-top: 1px solid var(--stat-line, rgb(255 255 255 / .16)); margin-top: .75rem; }
+.row + .row { margin-top: .35rem; }
+.rowDetail { font-weight: 600; font-size: .9375rem; }
+.count { margin-left: auto; white-space: nowrap; font-weight: 500; }
+
+.track, .meter {
+  display: block;
+  height: .375rem;
+  border-radius: .25rem;
+}
+
+.track { margin-top: .35rem; background: var(--stat-track, rgb(255 255 255 / .12)); }
+.meter { background: var(--stat-meter, var(--family-accent)); }
+
+.records {
+  margin-block: .5rem .75rem;
+  border: 1px solid var(--stat-line, rgb(255 255 255 / .15));
+  background: var(--stat-records, var(--color-navy-950, #040d1a));
+  border-radius: .375rem;
+  max-height: 14.375rem;
+  overflow-y: auto;
+  padding-inline: .75rem;
+}
+
+.record { padding-block: .5rem; font-size: .9375rem; line-height: 1.5; }
+.record + .record { border-top: 1px solid var(--stat-line, rgb(255 255 255 / .15)); }
+.recordDate { font-family: ui-monospace, monospace; }
+.nature { flex: 1 1 15rem; min-width: 0; }
+.activity { margin-block: 2rem 1.5rem; }
+.activity h2 { font-size: clamp(1.25rem, 3vw, 1.75rem); margin-bottom: 1rem; font-weight: 750; }
+.noticeTitle { margin-bottom: .5rem; }

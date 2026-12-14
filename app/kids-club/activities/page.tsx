@@ -35,7 +35,7 @@ export default function KidsClubActivitiesPage() {
   }, [ageFilter, themeFilter]);
 
   return (
-    <main className="kids-activities-page">
+    <div className="kids-activities-page">
       <style>{KIDS_ACTIVITY_CSS}</style>
 
       <section className="kc-hero">
@@ -156,11 +156,12 @@ export default function KidsClubActivitiesPage() {
           <div className="kc-filter-panel">
             <div>
               <span className="kc-panel-label">Browse by age track</span>
-              <div className="kc-filter-row" role="tablist" aria-label="Age track filter">
+              <div className="kc-filter-row" role="group" aria-label="Age track filter">
                 {(["All", ...AGE_TRACKS] as AgeFilter[]).map((age) => (
                   <button
                     key={age}
                     type="button"
+                    aria-pressed={ageFilter === age}
                     className={ageFilter === age ? "is-active" : ""}
                     onClick={() => setAgeFilter(age)}
                   >
@@ -172,11 +173,12 @@ export default function KidsClubActivitiesPage() {
 
             <div>
               <span className="kc-panel-label">Filter by safety theme</span>
-              <div className="kc-theme-row" aria-label="Safety theme filter">
+              <div className="kc-theme-row" role="group" aria-label="Safety theme filter">
                 {(["All", ...ACTIVITY_TAGS] as ThemeFilter[]).map((tag) => (
                   <button
                     key={tag}
                     type="button"
+                    aria-pressed={themeFilter === tag}
                     className={themeFilter === tag ? "is-active" : ""}
                     onClick={() => setThemeFilter(tag)}
                   >
@@ -187,7 +189,7 @@ export default function KidsClubActivitiesPage() {
             </div>
           </div>
 
-          <div className="kc-filter-summary">
+          <div className="kc-filter-summary" role="status" aria-live="polite">
             Showing <strong>{filteredActivities.length}</strong> safety mission
             {filteredActivities.length === 1 ? "" : "s"}
           </div>
@@ -299,7 +301,7 @@ export default function KidsClubActivitiesPage() {
                   <Link key={badge} href={`/kids-club/badge/${slug}`} title={`Print ${badge} certificate`}>
                     <StarIcon />
                     <strong>{badge}</strong>
-                    <span style={{ display: "block", color: "#1b58c9", fontSize: 11, fontWeight: 900, letterSpacing: 0, textTransform: "uppercase", marginTop: 6 }}>
+                    <span style={{ display: "block", color: "var(--kc-gold)", fontSize: 11, fontWeight: 900, letterSpacing: 0, textTransform: "uppercase", marginTop: 6 }}>
                       Print certificate ↗
                     </span>
                   </Link>
@@ -333,7 +335,7 @@ export default function KidsClubActivitiesPage() {
           </div>
         </div>
       </section>
-    </main>
+    </div>
   );
 }
 
@@ -434,7 +436,7 @@ const KIDS_ACTIVITY_CSS = `
 }
 .kc-hero {
   position: relative;
-  min-height: 680px;
+  min-height: clamp(460px, 45vw, 620px);
   background: #030914;
   color: white;
   isolation: isolate;
@@ -468,7 +470,7 @@ const KIDS_ACTIVITY_CSS = `
   grid-template-columns: minmax(0, 1fr) 390px;
   align-items: center;
   gap: 48px;
-  min-height: 680px;
+  min-height: clamp(460px, 45vw, 620px);
   padding: 56px 0 72px;
 }
 .kc-back-link {
@@ -498,15 +500,22 @@ const KIDS_ACTIVITY_CSS = `
 .kc-badge-tracker > span,
 .kc-mission-type {
   display: inline-flex;
-  color: #f0b429;
+  color: var(--kc-gold);
   text-transform: uppercase;
-  letter-spacing: 0;
-  font-size: 0.72rem;
+  letter-spacing: .09em;
+  font-size: 0.75rem;
   font-weight: 950;
+}
+.kc-section-heading span,
+.kc-track-heading span,
+.kc-filter-panel .kc-panel-label,
+.kc-mission-type {
+  color: var(--kc-blue);
 }
 .kc-hero h1 {
   margin: 18px 0 0;
-  font-size: 7rem;
+  font-size: clamp(3.25rem, 7.2vw, 6.75rem);
+  font-weight: 950;
   line-height: 0.9;
   letter-spacing: 0;
   text-transform: uppercase;
@@ -515,7 +524,7 @@ const KIDS_ACTIVITY_CSS = `
   max-width: 720px;
   margin: 28px 0 0;
   color: #dbeafe;
-  font-size: 1.4rem;
+  font-size: clamp(1.05rem, 1.65vw, 1.3rem);
   line-height: 1.55;
   font-weight: 720;
 }
@@ -528,6 +537,9 @@ const KIDS_ACTIVITY_CSS = `
 }
 .kc-primary-action,
 .kc-secondary-action {
+  max-width: 100%;
+  text-align: center;
+  overflow-wrap: anywhere;
   min-height: 52px;
   display: inline-flex;
   align-items: center;
@@ -550,6 +562,10 @@ const KIDS_ACTIVITY_CSS = `
   color: white;
   border: 1px solid rgba(255,255,255,0.22);
   background: rgba(255,255,255,0.08);
+}
+.kc-spotlight-actions .kc-secondary-action {
+  color: var(--kc-ink);
+  border-color: var(--kc-blue);
 }
 .kc-primary-action:hover,
 .kc-secondary-action:hover,
@@ -635,11 +651,11 @@ const KIDS_ACTIVITY_CSS = `
 .kc-parent-section {
   position: relative;
   padding: 72px 0;
-  scroll-margin-top: 160px;
+  scroll-margin-top: calc(var(--public-header-height, 144px) + 16px);
 }
 .kc-age-track,
 .kc-mission-card {
-  scroll-margin-top: 160px;
+  scroll-margin-top: calc(var(--public-header-height, 144px) + 16px);
 }
 .kc-spotlight-section {
   background: #eef7ff;
@@ -663,7 +679,7 @@ const KIDS_ACTIVITY_CSS = `
 .kc-parent-grid h2 {
   margin: 12px 0 0;
   color: #061121;
-  font-size: 3.5rem;
+  font-size: clamp(1.7rem, 3.5vw, 3rem);
   line-height: 1;
   letter-spacing: 0;
   font-weight: 950;
@@ -738,7 +754,7 @@ const KIDS_ACTIVITY_CSS = `
 .kc-spotlight h3 {
   margin: 24px 0 0;
   color: #061121;
-  font-size: 4rem;
+  font-size: clamp(1.8rem, 4vw, 3.65rem);
   line-height: 1;
   letter-spacing: 0;
   font-weight: 950;
@@ -839,7 +855,7 @@ const KIDS_ACTIVITY_CSS = `
 }
 .kc-filter-row button,
 .kc-theme-row button {
-  min-height: 42px;
+  min-height: 44px;
   border: 1px solid rgba(6,17,33,0.13);
   border-radius: 999px;
   background: white;
@@ -917,11 +933,14 @@ const KIDS_ACTIVITY_CSS = `
   font-size: 1.5rem;
   font-weight: 950;
 }
+.kc-mission-card[data-accent="blue"] .kc-number-badge {
+  color: white;
+}
 .kc-mission-card h3 {
   margin: 6px 0 0;
   color: #061121;
-  font-size: 2rem;
-  line-height: 1.1;
+  font-size: clamp(1.24rem, 2.1vw, 1.75rem);
+  line-height: 1.16;
   letter-spacing: 0;
   font-weight: 950;
 }
@@ -991,7 +1010,7 @@ const KIDS_ACTIVITY_CSS = `
 }
 .kc-complete-badge,
 .kc-card-actions a {
-  min-height: 40px;
+  min-height: 44px;
   display: inline-flex;
   align-items: center;
   border-radius: 999px;
@@ -1033,7 +1052,7 @@ const KIDS_ACTIVITY_CSS = `
   max-width: 760px;
   margin: 12px 0 0;
   color: white;
-  font-size: 3.5rem;
+  font-size: clamp(1.7rem, 3.5vw, 3rem);
   line-height: 1;
   letter-spacing: 0;
   font-weight: 950;
@@ -1106,7 +1125,7 @@ const KIDS_ACTIVITY_CSS = `
   margin-top: 12px;
 }
 .kc-coloring-actions a {
-  min-height: 40px;
+  min-height: 44px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -1143,7 +1162,7 @@ const KIDS_ACTIVITY_CSS = `
 }
 .kc-printable-callout {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 360px;
+  grid-template-columns: minmax(0, 1fr) minmax(0, .9fr);
   gap: 28px;
   overflow: hidden;
   padding: 34px;
@@ -1264,7 +1283,7 @@ const KIDS_ACTIVITY_CSS = `
     min-height: 390px;
   }
   .kc-hero h1 {
-    font-size: 5.5rem;
+    font-size: clamp(3.5rem, 9vw, 5.5rem);
   }
 }
 @media (max-width: 680px) {
@@ -1280,9 +1299,24 @@ const KIDS_ACTIVITY_CSS = `
     gap: 30px;
   }
   .kc-hero h1 {
-    font-size: 4rem;
+    font-size: clamp(2.65rem, 12vw, 4rem);
   }
-  .kc-console-stats,
+  .kc-console-stats {
+    gap: 5px;
+  }
+  .kc-console-stats div {
+    min-width: 0;
+    min-height: 0;
+    padding: 12px 5px;
+    text-align: center;
+  }
+  .kc-console-stats span {
+    font-size: .64rem;
+    overflow-wrap: anywhere;
+  }
+  .kc-hero-copy {
+    padding-top: 16px;
+  }
   .kc-mini-grid,
   .kc-detail-row {
     grid-template-columns: 1fr;
@@ -1301,7 +1335,8 @@ const KIDS_ACTIVITY_CSS = `
     padding: 22px;
   }
   .kc-mission-card header {
-    grid-template-columns: 54px 1fr;
+    grid-template-columns: 54px minmax(0, 1fr);
+    padding: 16px;
   }
   .kc-age-chip {
     grid-column: 1 / -1;

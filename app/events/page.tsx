@@ -1,3 +1,5 @@
+import interior from "@/components/site/Interior.module.css";
+import { PublicPageHero } from "@/components/site/PublicChrome";
 import type { Metadata } from "next";
 import Image from "next/image";
 import SectionDivider from "@/components/SectionDivider";
@@ -22,38 +24,26 @@ export default function EventsPage() {
   return (
     <>
       {/* Page Header */}
-      <section className="relative bg-[#040d1a] overflow-hidden" style={{ paddingTop: 32, paddingBottom: 0 }}>
-        <div className="absolute inset-0 bg-gradient-to-b from-[#071428] to-[#040d1a]" />
-        <div className="absolute top-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-[#f0b429]/30 to-transparent" />
-        <div className="relative wrap">
-          <div className="flex items-center gap-3 mb-6">
-            <span className="h-px w-8 bg-[#f0b429]" />
-            <span className="text-[#f0b429] text-sm font-black tracking-[0.25em] uppercase">Community</span>
-          </div>
-          <h1 className="text-5xl md:text-6xl lg:text-7xl font-black text-white leading-tight mb-10">
-            Community Events
-          </h1>
-          <div className="flex items-start gap-4 max-w-2xl">
-            <Image src="/images/millstadt-ems/crest.png" alt="" width={20} height={20} className="shrink-0 mt-1" style={{ filter: "hue-rotate(180deg) saturate(2) brightness(1.1) drop-shadow(0 0 3px #f0b429)" }} />
-            <span className="text-slate-300 text-xl leading-relaxed">A live look at upcoming community events, public appearances, and local happenings in and around Millstadt.</span>
-          </div>
-        </div>
-      </section>
+      <PublicPageHero
+        eyebrow="Community"
+        title="Community Events"
+        description="A live look at upcoming community events, public appearances, and local happenings in and around Millstadt."
+      />
 
       <SectionDivider />
 
       {/* Calendar */}
-      <section className="bg-[#040d1a]" style={{ paddingBottom: 24 }}>
+      <section className={`${interior.band} bg-[#040d1a]`}>
         <div className="wrap">
-          <div className="flex items-center gap-4 mb-10">
+          <div className="flex items-center gap-3 mb-5">
             <Image src="/images/millstadt-ems/crest.png" alt="" width={32} height={32} />
-            <span className="text-[#f0b429] text-2xl font-black tracking-[0.15em] uppercase">Event Calendar</span>
+            <h2 className="text-2xl font-bold text-white">Event Calendar</h2>
           </div>
 
-          <div className="rounded-2xl overflow-hidden border border-white/8 shadow-2xl shadow-black/40">
+          <div className="rounded-lg border border-white/15">
             <iframe
               src={CALENDAR_EMBED_URL}
-              style={{ border: 0 }}
+              className={interior.calendar}
               width="100%"
               height="700"
               title="Millstadt EMS Community Calendar"
@@ -61,8 +51,6 @@ export default function EventsPage() {
           </div>
         </div>
       </section>
-
-      {/* ── VOID ── */}
-      </>
+    </>
   );
 }

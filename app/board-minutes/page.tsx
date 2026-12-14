@@ -53,14 +53,14 @@ export default async function PublicBoardMinutesPage() {
       </PublicPageHero>
 
       <section className="py-16 bg-[#040d1a]">
-        <div className="wrap" style={{ display: "grid", gap: 18 }}>
+        <div className="wrap grid gap-5">
           {minutes.map((item) => (
-            <article key={item.id} className="rounded-xl border border-white/10 bg-[#071428] p-6 shadow-xl shadow-black/20">
+            <article key={item.id} className="min-w-0 rounded-lg border border-white/10 bg-[#071428] p-4 sm:p-6 [overflow-wrap:anywhere]">
               <div className="text-[#f0b429] text-xs font-black uppercase tracking-[0.2em]">
                 {fmtDate(item.date)}{item.startTime ? ` · ${item.startTime}` : ""}
               </div>
               <h2 className="mt-2 text-2xl font-black text-white">{item.title ?? "Regular EMS Board Meeting"}</h2>
-              <div className="mt-5 whitespace-pre-wrap text-slate-300 leading-7">{item.minutesText}</div>
+              <div className="mt-5 whitespace-pre-wrap text-base max-w-prose text-slate-300 leading-7">{item.minutesText}</div>
             </article>
           ))}
         </div>

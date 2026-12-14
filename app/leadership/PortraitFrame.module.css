@@ -1,4 +1,9 @@
 /* The photographs contain a circular image within a square black surround. */
+.disc { clip-path: circle(50%); }
+.dark { --portrait-edge: var(--color-navy-950, #040d1a); }
+.light { --portrait-edge: var(--color-navy-900, #071428); }
+.rim { box-shadow: inset 0 0 0 22px var(--portrait-edge); }
+
 @media screen {
   :global(html[data-mems-season="winter"]) .disc {
     clip-path: circle(43.75%) !important;

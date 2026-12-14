@@ -44,7 +44,6 @@ export default function PublicDocumentLibrary({documents}:{documents:PublicLibra
   const reset=()=>{setQuery("");setCategory("All documents");};
   return <div className={styles.page}>
     <section className={styles.hero} aria-labelledby="financial-library-title">
-      <div className={styles.heroGlow} aria-hidden="true"/>
       <div className={`${styles.shell} ${styles.heroLayout}`}>
         <div><p className={styles.eyebrow}>Millstadt Ambulance Service</p><h1 id="financial-library-title">Financial Transparency</h1><p className={styles.heroLead}>Direct public access to annual IRS filings and operational records.</p></div>
         <div className={styles.heroBrand}><Image src="/images/financial-transparency/millstadt-ems-financial-transparency.png" alt="" width={384} height={256} className={styles.heroLogo}/></div>

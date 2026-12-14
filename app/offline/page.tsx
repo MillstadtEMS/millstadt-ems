@@ -1,3 +1,4 @@
+import interior from "@/components/site/Interior.module.css";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { WifiOff } from "lucide-react";
@@ -13,7 +14,7 @@ export const metadata: Metadata = {
 
 export default function OfflinePage() {
   return (
-    <main className="min-h-[70vh] bg-[#040d1a] px-5 py-24 text-white">
+    <section className="min-h-[70vh] bg-[#040d1a] px-5 py-24 text-white">
       <div className="mx-auto max-w-xl text-center">
         <WifiOff aria-hidden="true" className="mx-auto h-12 w-12 text-[#f0b429]" strokeWidth={1.75} />
         <h1 className="mt-6 text-3xl font-black">No Internet Connection</h1>
@@ -22,11 +23,11 @@ export default function OfflinePage() {
         </p>
         <Link
           href="/"
-          className="mt-8 inline-flex min-h-11 items-center justify-center bg-[#f0b429] px-6 py-3 text-sm font-black text-[#040d1a]"
+          className={`${interior.action} mt-8`}
         >
           Return Home
         </Link>
       </div>
-    </main>
+    </section>
   );
 }

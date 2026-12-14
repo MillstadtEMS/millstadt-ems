@@ -1,5 +1,6 @@
 "use client";
 
+import interior from "@/components/site/Interior.module.css";
 import Image from "next/image";
 import { useEffect, useState } from "react";
 import SectionDivider from "@/components/SectionDivider";
@@ -66,9 +67,9 @@ export default function SeniorCenterPage() {
     <>
       {/* ── Hero photos ── */}
       <section className="relative overflow-hidden">
-        <div className="grid md:grid-cols-2" style={{ minHeight: 380 }}>
+        <div className="grid min-h-[380px] md:grid-cols-2">
           <div className="relative min-h-[200px]">
-            <Image src="/images/senior-center-1.jpg" alt="Millstadt Senior Center" fill className="object-cover" priority sizes="(max-width: 768px) 100vw, 50vw" />
+            <Image src="/images/senior-center-1.jpg" alt="Millstadt Senior Center" fill className="object-cover" loading="eager" sizes="(max-width: 768px) 100vw, 50vw" />
             <div className="absolute inset-0 bg-[#040d1a]/30" />
           </div>
           <div className="relative min-h-[200px]">
@@ -77,9 +78,9 @@ export default function SeniorCenterPage() {
           </div>
           {/* Title overlay */}
           <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-            <div className="text-center px-4">
-              <div className="inline-block bg-[#040d1a]/80 backdrop-blur-sm rounded-2xl px-8 py-7 border border-white/10">
-<h1 className="text-4xl md:text-5xl font-black leading-tight">
+            <div className="text-center px-3">
+              <div className="inline-block bg-[#040d1a]/80 backdrop-blur-sm rounded-lg px-4 sm:px-8 py-6 border border-white/10">
+                <h1 className="text-3xl sm:text-4xl md:text-5xl font-black leading-tight">
                   <span className="text-[#f0b429]">Millstadt</span>
                   <br />
                   <span className="text-white">Senior Center</span>
@@ -93,20 +94,20 @@ export default function SeniorCenterPage() {
       <SectionDivider />
 
       {/* ── Documents ── */}
-      <section className="py-16 bg-[#040d1a]">
+      <section className={`${interior.band} bg-[#040d1a]`}>
         <div className="wrap">
 
           {/* Month picker */}
           <div className="flex flex-wrap items-center justify-between gap-4 mb-10">
             <div className="flex items-center gap-3">
               <span className="h-px w-8 bg-[#f0b429]" />
-              <span className="text-white font-black text-2xl">{displayMonth} {year}</span>
+              <h2 className="text-white font-black text-2xl">{displayMonth} {year}</h2>
             </div>
-            <div className="flex gap-3">
+            <div className={interior.selection}>
               <select
                 value={month}
                 onChange={e => setMonth(e.target.value)}
-                className="bg-white/5 border border-white/10 rounded-lg px-3 py-2 text-white text-sm focus:outline-none focus:border-[#f0b429]/50 capitalize"
+                aria-label="Month" className="capitalize"
               >
                 {MONTHS.map(m => (
                   <option key={m} value={m} className="bg-[#040d1a]">{m.charAt(0).toUpperCase() + m.slice(1)}</option>
@@ -115,7 +116,7 @@ export default function SeniorCenterPage() {
               <select
                 value={year}
                 onChange={e => setYear(e.target.value)}
-                className="bg-white/5 border border-white/10 rounded-lg px-3 py-2 text-white text-sm focus:outline-none focus:border-[#f0b429]/50"
+                aria-label="Year"
               >
                 {["2026","2027","2028"].map(y => <option key={y} value={y} className="bg-[#040d1a]">{y}</option>)}
               </select>
@@ -125,7 +126,7 @@ export default function SeniorCenterPage() {
           {/* Cards */}
           {loading ? (
             <div className="grid sm:grid-cols-3 gap-6">
-              {[0,1,2].map(i => <div key={i} className="rounded-2xl bg-white/4 border border-white/8 h-48 animate-pulse" />)}
+              {[0,1,2].map(i => <div key={i} className="rounded-lg bg-white/4 border border-white/8 h-48 motion-safe:animate-pulse" />)}
             </div>
           ) : (
             <div className="grid sm:grid-cols-3 gap-6">
@@ -137,9 +138,9 @@ export default function SeniorCenterPage() {
                     href={url}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className={`group bg-gradient-to-br ${doc.color} border ${doc.border} rounded-2xl p-8 flex flex-col items-center text-center gap-5 hover:scale-[1.02] transition-all duration-200`}
+                    className={`group bg-gradient-to-br ${doc.color} border ${doc.border} rounded-lg p-5 md:p-8 flex flex-col items-center text-center gap-5 hover:underline underline-offset-4`}
                   >
-                    <div className={`${doc.iconColor} group-hover:scale-110 transition-transform`}>{doc.icon}</div>
+                    <div className={`${doc.iconColor}`}>{doc.icon}</div>
                     <div>
                       <div className="text-white font-black text-xl mb-1">{doc.title}</div>
                       <div className="text-slate-400 text-sm">{displayMonth} {year}</div>
@@ -150,11 +151,11 @@ export default function SeniorCenterPage() {
                     </div>
                   </a>
                 ) : (
-                  <div key={doc.type} className={`bg-gradient-to-br ${doc.color} border ${doc.border} rounded-2xl p-8 flex flex-col items-center text-center gap-5 opacity-40`}>
+                  <div key={doc.type} className={`bg-gradient-to-br ${doc.color} border ${doc.border} rounded-lg p-5 md:p-8 flex flex-col items-center text-center gap-5 opacity-40`}>
                     <div className={doc.iconColor}>{doc.icon}</div>
                     <div>
                       <div className="text-white font-black text-xl mb-1">{doc.title}</div>
-                      <div className="text-slate-500 text-sm">Not yet posted</div>
+                      <div className="text-slate-300 text-sm">Not yet posted</div>
                     </div>
                   </div>
                 );

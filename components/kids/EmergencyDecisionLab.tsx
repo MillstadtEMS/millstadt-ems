@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { PhoneCall, ShieldCheck } from "lucide-react";
+import { CheckCircle2, PhoneCall, ShieldCheck, XCircle } from "lucide-react";
 
 type Choice = {
   id: string;
@@ -172,14 +172,14 @@ export default function EmergencyDecisionLab() {
               Kids pick what to do in simple, grown-up assisted safety
               scenarios. The goal is calm recognition, not medical training.
             </p>
-            <div className="mt-8 grid grid-cols-2 gap-3">
-              <div className="rounded-lg border border-white/10 bg-white/5 p-5">
+            <div className="mt-7 grid grid-cols-2 gap-3">
+              <div className="min-w-0 rounded-lg border border-white/10 bg-white/5 p-3 sm:p-5">
                 <strong className="block text-3xl font-black text-[#f0b429]">{score}</strong>
                 <span className="mt-1 block text-xs font-black uppercase tracking-[0.16em] text-slate-400">
                   Right choices
                 </span>
               </div>
-              <div className="rounded-lg border border-white/10 bg-white/5 p-5">
+              <div className="min-w-0 rounded-lg border border-white/10 bg-white/5 p-3 sm:p-5">
                 <strong className="block text-3xl font-black text-cyan-200">{completeCount}/{scenarios.length}</strong>
                 <span className="mt-1 block text-xs font-black uppercase tracking-[0.16em] text-slate-400">
                   Completed
@@ -188,7 +188,7 @@ export default function EmergencyDecisionLab() {
             </div>
           </div>
 
-          <div className="rounded-lg border border-white/12 bg-[#0b1728] p-5 shadow-2xl shadow-black/35 md:p-7">
+          <div className="min-w-0 rounded-xl border border-white/12 bg-[#0b1728] p-4 shadow-lg shadow-black/20 md:p-7">
             <div className="flex flex-col gap-4 border-b border-white/10 pb-5 sm:flex-row sm:items-start sm:justify-between">
               <div>
                 <div className="text-xs font-black uppercase tracking-[0.18em] text-cyan-200">
@@ -228,16 +228,18 @@ export default function EmergencyDecisionLab() {
                     aria-pressed={chosen}
                     aria-describedby={showResult ? feedbackId : undefined}
                     onClick={() => choose(choice)}
-                    className={`min-h-14 rounded-lg border px-5 py-4 text-left text-base font-black leading-6 transition focus:outline-none focus:ring-2 focus:ring-[#f0b429] focus:ring-offset-2 focus:ring-offset-[#0b1728] ${showResult ? "cursor-default" : ""} ${stateClass}`}
+                    className={`kc-answer min-h-14 rounded-lg border px-4 py-3 text-left text-base font-black leading-6 transition focus:outline-none focus:ring-2 focus:ring-[#f0b429] focus:ring-offset-2 focus:ring-offset-[#0b1728] ${showResult ? "cursor-default" : ""} ${stateClass}`}
                   >
                     {choice.label}
+                    {showResult && choice.correct && <CheckCircle2 className="h-5 w-5 shrink-0 text-emerald-300" aria-hidden />}
+                    {chosen && !choice.correct && <XCircle className="h-5 w-5 shrink-0 text-rose-300" aria-hidden />}
                   </button>
                 );
               })}
             </div>
 
             {selectedChoice && (
-              <div id={`${scenario.id}-feedback`} role="status" aria-live="polite" className="mt-5 rounded-lg border border-white/12 bg-white/6 p-5">
+              <div id={`${scenario.id}-feedback`} role="status" aria-live="polite" className="kc-response mt-5 rounded-lg border border-white/12 bg-white/6 p-5">
                 <div className="flex items-start gap-3">
                   <ShieldCheck className={`mt-1 h-6 w-6 shrink-0 ${selectedChoice.correct ? "text-emerald-300" : "text-[#f0b429]"}`} aria-hidden />
                   <div>

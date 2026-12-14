@@ -16,7 +16,6 @@ function StorySeparator() {
         width={16}
         height={16}
         className="shrink-0 opacity-30"
-        style={{ filter: "hue-rotate(180deg) saturate(2) brightness(1.2)" }}
       />
       <span className="flex-1 h-px bg-gradient-to-l from-transparent to-white/8" />
     </div>
@@ -103,19 +102,23 @@ export default function NewsPage() {
                     href={item.link}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="group flex gap-5 bg-[#071428] hover:bg-[#0a1c38] border border-white/8 hover:border-white/14 rounded-2xl p-5 transition-all duration-200"
+                    className="group flex flex-col sm:flex-row gap-5 bg-[#071428] hover:bg-[#0a1c38] border border-white/10 hover:border-white/20 rounded-lg p-4 sm:p-5 transition-colors"
                   >
                     {item.image && (
-                      <img
+                      <Image
                         src={item.image}
+                        unoptimized
+                        width={320}
+                        height={180}
                         alt=""
-                        className="w-28 h-20 object-cover rounded-xl shrink-0 bg-white/5"
+                        loading="lazy"
+                        className="h-44 w-full object-cover rounded-md sm:h-24 sm:w-32 shrink-0 bg-white/5"
                         onError={e => { (e.target as HTMLImageElement).style.display = "none"; }}
                       />
                     )}
-                    <div className="flex flex-col justify-between min-w-0">
+                    <div className="flex flex-col justify-between min-w-0 flex-1">
                       <div>
-                        <h2 className="text-white font-black text-base leading-snug mb-1.5 group-hover:text-[#f0b429] transition-colors line-clamp-2">
+                        <h2 className="text-white font-bold text-lg leading-snug mb-1.5 group-hover:text-[#f0b429] transition-colors [overflow-wrap:anywhere]">
                           {item.title}
                         </h2>
                         {item.description && (
@@ -123,10 +126,10 @@ export default function NewsPage() {
                         )}
                       </div>
                       <div className="flex items-center justify-between mt-3">
-                        <span className="text-slate-500 text-xs">{timeAgo(item.pubDate)}</span>
-                        <span className="flex items-center gap-1 text-slate-500 group-hover:text-[#f0b429] text-xs font-bold transition-colors">
+                        <span className="text-slate-300 text-xs">{timeAgo(item.pubDate)}</span>
+                        <span className="flex items-center gap-1 text-slate-300 group-hover:text-[#f0b429] text-xs font-bold transition-colors">
                           Read more
-                          <SiteIcon name="external" className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
+                          <SiteIcon name="external" className="w-3.5 h-3.5 motion-safe:group-hover:translate-x-0.5 transition-transform" />
                         </span>
                       </div>
                     </div>
@@ -141,7 +144,7 @@ export default function NewsPage() {
                 href="https://www.millstadtnews.com"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-2 text-slate-400 hover:text-white text-sm font-bold transition-colors"
+                className="inline-flex min-h-11 items-center gap-2 text-slate-300 hover:text-white text-sm font-bold transition-colors"
               >
                 View all stories on millstadtnews.com
                 <SiteIcon name="external" className="w-4 h-4" />

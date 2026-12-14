@@ -14,7 +14,7 @@ export default function PrivacyPage() {
   const config = getAnalyticsConfig();
   const contact = config.privacyContact;
   return (
-    <main className={styles.page}>
+    <article className={styles.page}>
       <header className={styles.hero}>
         <div className={styles.heroInner}>
           <p className={styles.kicker}>Millstadt Ambulance Service</p>
@@ -116,6 +116,6 @@ export default function PrivacyPage() {
           <ManagePreferencesButton />
         </section>
       </div>
-    </main>
+    </article>
   );
 }

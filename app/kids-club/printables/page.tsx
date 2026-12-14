@@ -14,7 +14,7 @@ export default function KidsClubPrintablesPage() {
   });
 
   return (
-    <main className="bg-[#f4f8fb] text-[#061121]">
+    <div className="bg-[#f4f8fb] text-[#061121]">
       <section className="relative isolate overflow-hidden bg-[#030914] text-white">
         <Image
           src="/images/millstadt-ems/pr.jpg"
@@ -27,14 +27,14 @@ export default function KidsClubPrintablesPage() {
         <div className="absolute inset-0 bg-[linear-gradient(90deg,rgba(3,9,20,0.88)_0%,rgba(3,9,20,0.6)_45%,rgba(3,9,20,0.2)_100%)]" />
         <div className="absolute inset-0 bg-gradient-to-t from-[#030914]/85 via-transparent to-transparent" />
 
-        <div className="wrap box-border relative z-10 py-16 md:py-24">
+        <div className="wrap box-border relative z-10 py-9 md:py-14">
           <Link
             href="/kids-club"
             className="inline-flex items-center gap-2 text-sm font-black uppercase tracking-[0.16em] text-[#f0b429] transition hover:text-[#ffd45c] focus:outline-none focus:ring-2 focus:ring-[#f0b429] focus:ring-offset-2 focus:ring-offset-[#030914]"
           >
             ← Kids Club
           </Link>
-          <div className="mt-10 max-w-3xl">
+          <div className="mt-5 max-w-3xl">
             <div className="text-xs font-black uppercase tracking-[0.24em] text-[#f0b429]">
               Color And Learn
             </div>
@@ -171,9 +171,10 @@ export default function KidsClubPrintablesPage() {
                     <h3 className="text-2xl font-black leading-tight text-[#061121]">
                       {page.title}
                     </h3>
-                    <div className="mt-6" style={{ display: "grid", gridTemplateColumns: "1fr 56px", gap: 12 }}>
+                    <div className="mt-auto grid grid-cols-[minmax(0,1fr)_56px] gap-3 pt-6">
                       <a
                         href={`/kids-club/coloring/${page.slug}.pdf`}
+                        aria-label={`Print ${page.title}`}
                         target="_blank"
                         rel="noopener noreferrer"
                         className="rounded-lg bg-[#061121] text-sm font-black uppercase tracking-[0.14em] text-white transition hover:bg-[#1b58c9] focus:outline-none focus:ring-2 focus:ring-[#061121] focus:ring-offset-2"
@@ -200,7 +201,7 @@ export default function KidsClubPrintablesPage() {
           </div>
         </div>
       </section>
-    </main>
+    </div>
   );
 }
 

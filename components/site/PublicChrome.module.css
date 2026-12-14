@@ -1,5 +1,5 @@
 .hero, .section {
-  --mems-gold: var(--winter-brass, #ffc648);
+  --mems-gold: var(--winter-brass, var(--color-ems-gold, #f0b429));
 }
 
 .hero:global(.mems-page-hero) {
@@ -35,7 +35,9 @@
   margin-top: .8rem;
   font-size: clamp(2.25rem, 6.1vw, 4.75rem);
   letter-spacing: -.055em;
-  font-weight: 865;
+  font-weight: 820;
+  text-wrap: balance;
+  text-shadow: none;
   line-height: 1.02;
   overflow-wrap: anywhere;
 }
@@ -56,7 +58,7 @@
   width: 100%;
   aspect-ratio: 4 / 3;
   overflow: hidden;
-  border-radius: .65rem;
+  border-radius: .5rem;
   background: var(--mems-panel);
 }
 
@@ -87,7 +89,7 @@
 
 .primary {
   background: var(--mems-gold);
-  color: #041022;
+  color: var(--color-navy-950, #040d1a);
 }
 
 .secondary {
@@ -180,15 +182,18 @@
 .rowLink { justify-content: space-between; text-decoration: none; }
 .rowLink svg { flex: none; color: var(--mems-gold); }
 
-.section summary:focus-visible {
+.section summary:focus-visible, .rowLink:focus-visible, .actions a:focus-visible {
   outline: 3px solid var(--mems-gold);
   outline-offset: 4px;
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .primary, .secondary, .row > summary, .rowLink { transition: color .18s, background-color .18s, border-color .18s; }
-  .row > summary::after { transition: transform .2s; }
-  .rowLink svg { transition: transform .2s; }
+  .primary, .secondary, .row > summary, .rowLink {
+    transition-property: color, background-color, border-color;
+    transition-duration: var(--motion-fast);
+    transition-timing-function: var(--ease-out);
+  }
+  .row > summary::after, .rowLink svg { transition: transform var(--motion-base) var(--ease-out); }
   .rowLink:hover svg { transform: translateX(.2rem); }
 }
 

@@ -1,7 +1,9 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
-import { HeartPulse, Pause, Play, RotateCcw, ShieldCheck } from "lucide-react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { CheckCircle2, HeartPulse, Pause, Play, RotateCcw, ShieldCheck, XCircle } from "lucide-react";
+import { useInView, usePageVisible, useReducedMotion } from "@/lib/motion";
+import styles from "./EcgPatternChallenge.module.css";
 import {
   PUBLIC_ECG_CHALLENGE_VERSION,
   casesForSkill,
@@ -98,22 +100,22 @@ export default function EcgPatternChallenge() {
   }, [active, advance, answer, mode, resultVisible, started]);
 
   return (
-    <section className="bg-[#040d1a] py-14 text-white" aria-labelledby="ecg-challenge-heading">
+    <section className={`${styles.challenge} bg-[#040d1a] py-9 text-white md:py-14`} aria-labelledby="ecg-challenge-heading">
       <div className="wrap">
-        <div className="grid gap-8 lg:grid-cols-[0.78fr_1.22fr] lg:items-start">
-          <div>
+        <div className="grid gap-7 lg:grid-cols-[minmax(0,.78fr)_minmax(0,1.22fr)] lg:items-start xl:gap-12">
+          <div className="min-w-0">
             <div className="text-xs font-black uppercase tracking-[0.2em] text-[#f0b429]">
               Public ECG Challenge
             </div>
-            <h2 id="ecg-challenge-heading" className="mt-4 text-4xl font-black leading-tight md:text-5xl">
+            <h2 id="ecg-challenge-heading" className="mt-3 text-balance text-3xl font-black leading-tight md:text-4xl xl:text-5xl">
               Read the pattern. Pick the rhythm.
             </h2>
-            <p className="mt-5 max-w-xl text-lg font-semibold leading-8 text-slate-300">
+            <p className="mt-4 max-w-xl text-base font-medium leading-7 text-slate-300 lg:text-lg">
               Four synthetic teaching strips for EMS students and clinicians.
               No patient data, treatment direction, or employee score history is used here.
             </p>
 
-            <fieldset className="mt-8 border-0 p-0">
+            <fieldset className="mt-6 min-w-0 border-0 p-0">
               <legend className="text-xs font-black uppercase tracking-[0.16em] text-slate-400">Session</legend>
               <div className="mt-3 grid grid-cols-3 overflow-hidden rounded-lg border border-white/15" role="group">
                 <ModeButton active={mode === "daily"} onClick={() => resetSession("daily", skill)}>Daily</ModeButton>
@@ -122,7 +124,7 @@ export default function EcgPatternChallenge() {
               </div>
             </fieldset>
 
-            <fieldset className="mt-6 border-0 p-0">
+            <fieldset className="mt-5 min-w-0 border-0 p-0">
               <legend className="text-xs font-black uppercase tracking-[0.16em] text-slate-400">Level</legend>
               <div className="mt-3 grid grid-cols-2 overflow-hidden rounded-lg border border-white/15" role="group">
                 <ModeButton active={skill === "student"} onClick={() => resetSession(mode, "student")}>Student</ModeButton>
@@ -130,10 +132,15 @@ export default function EcgPatternChallenge() {
               </div>
             </fieldset>
 
-            <dl className="mt-7 grid grid-cols-2 border-y border-white/12 py-5">
+            <dl className="mt-6 grid grid-cols-2 border-t border-white/12 pt-4">
               <ScoreValue label="Correct" value={score.toString()} />
               <ScoreValue label="Completed" value={`${completedCount}/${cases.length}`} />
             </dl>
+            <div className={styles.completion} aria-hidden>
+              {cases.map(item => (
+                <span key={item.id} data-answered={Boolean(answers[item.id])} />
+              ))}
+            </div>
 
             <p className="mt-5 text-sm font-semibold leading-6 text-slate-400">
               Daily selection follows the calendar date in America/Chicago.
@@ -141,7 +148,7 @@ export default function EcgPatternChallenge() {
             </p>
           </div>
 
-          <div className="border border-white/12 bg-[#071428] p-5 shadow-xl shadow-black/30 md:p-7">
+          <div className={`${styles.console} min-w-0 rounded-2xl border border-white/15 bg-[#071428] p-4 shadow-xl shadow-black/25 sm:p-6`}>
             {mode === "timed" && !started ? (
               <TimedStart skill={skill} caseCount={cases.length} onStart={() => setStarted(true)} />
             ) : resultVisible ? (
@@ -154,12 +161,12 @@ export default function EcgPatternChallenge() {
               />
             ) : active ? (
               <>
-                <div className="flex flex-col gap-4 border-b border-white/10 pb-5 sm:flex-row sm:items-start sm:justify-between">
+                <div className="flex flex-wrap items-start justify-between gap-3">
                   <div>
                     <div className="text-xs font-black uppercase tracking-[0.16em] text-cyan-200">
                       {active.level} strip {activeIndex + 1} of {cases.length}
                     </div>
-                    <h3 className="mt-3 text-3xl font-black leading-tight">{active.title}</h3>
+                    <h3 className="mt-2 text-2xl font-black leading-tight md:text-3xl">{active.title}</h3>
                   </div>
                   {mode === "timed" ? (
                     <div className="flex items-center gap-2">
@@ -176,7 +183,7 @@ export default function EcgPatternChallenge() {
                       </button>
                     </div>
                   ) : (
-                    <span className="inline-flex min-h-10 items-center gap-2 border border-cyan-300/30 bg-cyan-300/10 px-4 text-xs font-black uppercase tracking-[0.12em] text-cyan-100">
+                    <span className="inline-flex min-h-8 items-center gap-2 rounded-md border border-cyan-300/30 bg-cyan-300/10 px-3 text-xs font-black uppercase tracking-[0.12em] text-cyan-100">
                       <HeartPulse className="h-4 w-4" aria-hidden />
                       Synthetic Lead II
                     </span>
@@ -220,7 +227,7 @@ export default function EcgPatternChallenge() {
           establish clinical competence, and must not be used for patient-care decisions.
           Advanced content remains unavailable until clinical review is complete.
         </div>
-        <p className="mt-3 text-xs text-slate-500">Challenge version {PUBLIC_ECG_CHALLENGE_VERSION}</p>
+        <p className="mt-3 text-xs text-slate-400">Challenge version {PUBLIC_ECG_CHALLENGE_VERSION}</p>
       </div>
     </section>
   );
@@ -235,12 +242,25 @@ function CaseQuestion({
   selected?: string;
   onAnswer: (choice: string) => void;
 }) {
+  const strip = useRef<HTMLDivElement>(null);
+  const inView = useInView(strip);
+  const pageVisible = usePageVisible();
+  const reducedMotion = useReducedMotion();
   const selectedCorrect = selected === active.answer;
   const feedbackId = `${active.id}-feedback`;
 
   return (
     <>
-      <div className="mt-6 border border-white/10 bg-[#020912] p-4">
+      <div ref={strip} className={styles.strip}>
+        {/* Keep the complete, unmodified strip visible throughout the one-time sweep. */}
+        {!reducedMotion && (
+          <span
+            key={active.id}
+            aria-hidden
+            className={styles.sweep}
+            style={{ animationPlayState: inView && pageVisible ? "running" : "paused" }}
+          />
+        )}
         <svg viewBox="0 0 360 128" role="img" aria-label={`Synthetic ECG training strip: ${active.title}`} className="h-auto w-full">
           <defs>
             <pattern id="ecg-grid-small" width="8" height="8" patternUnits="userSpaceOnUse">
@@ -256,7 +276,7 @@ function CaseQuestion({
         </svg>
       </div>
 
-      <p className="mt-5 border-l-2 border-cyan-300/50 bg-white/5 px-5 py-4 text-base font-bold leading-7 text-slate-100">
+      <p className="mt-5 text-lg font-bold leading-7 text-slate-100">
         {active.prompt}
       </p>
 
@@ -278,20 +298,23 @@ function CaseQuestion({
               key={choice}
               type="button"
               disabled={Boolean(selected)}
+              aria-keyshortcuts={String(index + 1)}
               aria-pressed={chosen}
               aria-describedby={selected ? feedbackId : undefined}
               onClick={() => onAnswer(choice)}
-              className={`min-h-14 border px-5 py-4 text-left text-base font-black leading-6 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#f0b429] ${selected ? "cursor-default" : ""} ${className}`}
+              className={`${styles.answer} min-h-14 border px-3 py-3 text-left text-base font-bold leading-6 sm:px-4 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#f0b429] ${selected ? "cursor-default" : ""} ${className}`}
             >
-              <span className="mr-3 font-mono text-xs text-slate-400" aria-hidden>{index + 1}</span>
-              {choice}
+              <kbd className={styles.shortcut} aria-hidden>{index + 1}</kbd>
+              <span>{choice}</span>
+              {selected && correct && <CheckCircle2 className="h-5 w-5 text-emerald-300" aria-hidden />}
+              {chosen && !correct && <XCircle className="h-5 w-5 text-rose-300" aria-hidden />}
             </button>
           );
         })}
       </div>
 
       {selected ? (
-        <div id={feedbackId} role="status" aria-live="polite" className="mt-5 border border-white/12 bg-white/5 p-5">
+        <div id={feedbackId} role="status" aria-live="polite" className={`${styles.feedback} mt-5 rounded-xl border border-white/12 bg-white/5 p-4`}>
           <div className="flex items-start gap-3">
             <ShieldCheck className={`mt-1 h-6 w-6 shrink-0 ${selectedCorrect ? "text-emerald-300" : "text-[#f0b429]"}`} aria-hidden />
             <div>
@@ -369,7 +392,7 @@ function ModeButton({ active, onClick, children }: { active: boolean; onClick: (
       type="button"
       aria-pressed={active}
       onClick={onClick}
-      className={`min-h-12 border-r border-white/10 px-3 text-sm font-black last:border-r-0 focus-visible:relative focus-visible:z-10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#f0b429] ${active ? "bg-[#f0b429] text-[#061121]" : "bg-[#071428] text-slate-300 hover:bg-white/5 hover:text-white"}`}
+      className={`${styles.mode} min-h-12 border-r border-white/10 px-1 sm:px-3 text-sm font-black last:border-r-0 focus-visible:relative focus-visible:z-10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#f0b429] ${active ? "bg-[#f0b429] text-[#061121]" : "bg-[#071428] text-slate-300 hover:bg-white/5 hover:text-white"}`}
     >
       {children}
     </button>

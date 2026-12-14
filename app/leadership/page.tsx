@@ -1,3 +1,5 @@
+import interior from "@/components/site/Interior.module.css";
+import { PublicPageHero } from "@/components/site/PublicChrome";
 import type { Metadata } from "next";
 import Image from "next/image";
 import LeadershipPortrait from "@/components/LeadershipPortrait";
@@ -83,20 +85,11 @@ export default async function LeadershipPage({
   return (
     <>
       {/* Page Header */}
-      <section className="relative bg-[#040d1a] overflow-hidden" style={{ paddingTop: 32, paddingBottom: 0 }}>
-        <div className="absolute inset-0 bg-gradient-to-b from-[#071428] to-[#040d1a]" />
-        <div className="absolute top-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-[#f0b429]/30 to-transparent" />
-        <div className="relative wrap">
-          <div className="flex items-center gap-3 mb-6">
-            <span className="h-px w-8 bg-[#f0b429]" />
-            <span className="text-[#f0b429] text-sm font-black tracking-[0.25em] uppercase">Millstadt Ambulance Service</span>
-          </div>
-          <h1 className="text-5xl md:text-6xl lg:text-7xl font-black text-white leading-tight mb-6">
-            {leadershipTitle}
-          </h1>
-          <p className="text-slate-400 text-xl max-w-2xl leading-relaxed">{leadershipSubtitle}</p>
-        </div>
-      </section>
+      <PublicPageHero
+        eyebrow="Millstadt Ambulance Service"
+        title={leadershipTitle}
+        description={leadershipSubtitle}
+      />
 
       {/* Board of Directors */}
       <LeadershipBoard initialWinter={initialWinter} />
@@ -115,15 +108,15 @@ export default async function LeadershipPage({
             <SectionDivider variant={index % 2 === 1 ? "fadeDown" : "fadeUp"} />
           )}
 
-          <section className={`${index % 2 === 0 ? "bg-[#040d1a]" : "bg-[#071428]"}`} style={{ paddingTop: 24, paddingBottom: 24 }}>
+          <section className={`${interior.band} ${index % 2 === 0 ? "bg-[#040d1a]" : "bg-[#071428]"}`}>
             <div className="wrap">
-              <div className={`grid md:grid-cols-2 gap-20 items-start ${leader.imgSide === "right" ? "direction-rtl" : ""}`}>
+              <div className={`grid items-start gap-7 md:gap-12 ${leader.imgSide === "right" ? "md:grid-cols-[3fr_2fr]" : "md:grid-cols-[2fr_3fr]"}`}>
 
                 {/* Photo */}
                 <div className={`${leader.imgSide === "right" ? "md:order-2" : ""}`}>
-                  <div className="relative w-full aspect-square">
+                  <div className="relative w-full aspect-square max-w-sm mx-auto">
                     {/* Clip image to circle */}
-                    <div className={`absolute inset-0 ${frame.disc}`} style={{ clipPath: "circle(50%)" }}>
+                    <div className={`absolute inset-0 ${frame.disc}`}>
                       <LeadershipPortrait
                         person={leader.portrait}
                         alt={leader.name}
@@ -132,27 +125,24 @@ export default async function LeadershipPage({
                     </div>
                     {/* Cover the black ring baked into the photo */}
                     <div
-                      className={`absolute inset-0 rounded-full pointer-events-none ${frame.rim}`}
-                      style={{
-                        boxShadow: `inset 0 0 0 22px ${index % 2 === 0 ? "#040d1a" : "#071428"}`,
-                      }}
+                      className={`absolute inset-0 rounded-full pointer-events-none ${frame.rim} ${index % 2 === 0 ? frame.dark : frame.light}`}
                     />
                   </div>
                 </div>
 
                 {/* Bio */}
                 <div className={`${leader.imgSide === "right" ? "md:order-1" : ""}`}>
-                  <div className="text-[#f0b429] text-xs font-black tracking-[0.2em] uppercase mb-3">
+                  <div className={`${interior.kicker} mb-3`}>
                     {leader.since}
                   </div>
-                  <h2 className="text-white font-black text-5xl mb-2 leading-tight">
+                  <h2 className={interior.heading}>
                     {leader.name}
                   </h2>
-                  <p className="text-slate-500 text-lg font-bold mb-10 tracking-wide">
+                  <p className="text-slate-300 text-lg font-semibold mb-6">
                     {leader.title}
                   </p>
 
-                  <ul className="space-y-6">
+                  <ul className="space-y-4">
                     {leader.bio.map((para, i) => (
                       <li key={i} className="flex items-start gap-4">
                         <Image
@@ -161,9 +151,8 @@ export default async function LeadershipPage({
                           width={20}
                           height={20}
                           className="shrink-0 mt-1"
-                          style={{ filter: "drop-shadow(0 0 3px #2563eb)" }}
                         />
-                        <p className="text-slate-400 text-base leading-relaxed">{para}</p>
+                        <p className="text-slate-300 text-base leading-relaxed">{para}</p>
                       </li>
                     ))}
                   </ul>
