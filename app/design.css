@@ -93,3 +93,27 @@
     animation-delay: 0s !important;
   }
 }
+
+/* Keep the year-round status strip at its existing 46px height, with room
+   for the log toggle and a focus ring even when call details are long. */
+.ct-callinfo > .text-slate-600,
+.ct-callinfo .text-slate-500,
+.ct-moon .text-slate-500 {
+  color: var(--color-secondary-ink);
+}
+.ct-callinfo > .text-slate-600 { font-size: var(--text-eyebrow); }
+.ct-moon-sep + button {
+  min-width: var(--spacing-touch);
+  min-height: var(--spacing-touch);
+  justify-content: center;
+  color: var(--color-secondary-ink);
+  border-color: transparent;
+  background-clip: padding-box;
+}
+.ct-moon-sep + button:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: -4px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .wrap:has(> .ct-dt) .animate-ping { animation: none; opacity: 0; }
+}

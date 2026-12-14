@@ -29,7 +29,8 @@ async function localText(path) {
   assert.equal(response.status, 200, path);
   return response.text();
 }
-for (const path of paths) {
+const initialPaths = [...paths, "/station/login"];
+for (const path of initialPaths) {
   const html = await localText(path);
   assert.match(html, /<html[^>]*data-mems-season="normal"/, path);
   assert.doesNotMatch(html.replaceAll(/%2f/gi, "/"), /\/images\/winter\//, path);
@@ -43,7 +44,7 @@ for (const path of paths) {
     assert.ok(!match, `Seasonal code (${match?.[0]}) in ${asset} on ${path}`);
   }
 }
-console.log(`${paths.length} regular pages and ${checked.size} linked startup assets passed.`);
+console.log(`${initialPaths.length} regular pages and ${checked.size} linked startup assets passed.`);
 if (process.argv.includes("--ssr-only")) process.exit(0);
 
 const { chromium } = await import("playwright").catch(error => {

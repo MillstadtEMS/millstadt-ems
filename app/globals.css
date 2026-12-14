@@ -1,5 +1,6 @@
 @import "tailwindcss";
 @import "./design.css";
+@import "./staff-presentation.css";
 
 * {
   box-sizing: border-box;

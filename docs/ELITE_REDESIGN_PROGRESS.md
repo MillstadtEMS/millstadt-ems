@@ -46,3 +46,9 @@ The TV mounted the normal drive-by through the same dependency as the winter sce
 ## Homepage follow-up
 
 Phone and desktop review caught an older first-section rule forcing every child to position relative. This pushed the controls below the fold on phones and collapsed the photograph on desktop. Excluded the agency cover from that rule. Confirmed the photo and links at both sizes, and keyboard opening, Escape and focus return in the mobile menu. The production boundary commit passed all nine checks.
+
+## Control and staff checks
+
+The public status strip has higher contrast for the idle message and a 44px log button inside the existing 46px bar. The pinned ticker and polling route are unchanged. Inspected all six signed-out paths at 390px. Admin, inventory and truck check redirect to the lounge. Board keeps its brass accents. The station has no local password configured. The station's plain Millstadt lettering used a winter URL, so it is now imported as a standalone year-round mark. Added this entry screen to the production startup check.
+
+The cover follow-up passed all nine checks. Confirm signed-in paths, physical device performance and long-running TV behaviour in an authorized review environment. No deployment or preview has been requested from this branch. The owner must confirm access protection before pushing.

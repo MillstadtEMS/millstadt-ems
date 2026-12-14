@@ -2,6 +2,9 @@ import type { Metadata, Viewport } from "next";
 import Image from "next/image";
 import { redirect } from "next/navigation";
 import { isStationAuthed, safeStationPath, stationPasswordStatus } from "@/lib/station/auth";
+// The plain Millstadt lettering is also part of the village artwork. Bundle
+// this year-round mark independently of the public winter asset URLs.
+import wordmark from "@/public/images/winter/kit/millstadt-wordmark.png";
 import styles from "./login.module.css";
 
 export const metadata: Metadata = {
@@ -33,7 +36,7 @@ export default async function StationLoginPage({ searchParams }: { searchParams:
   return (
     <div className={styles.screen}>
       <form className={styles.card} action="/api/station/login" method="post">
-        <Image className={styles.wordmark} src="/images/winter/kit/millstadt-wordmark.png" alt="Millstadt" width={900} height={368} loading="eager" unoptimized />
+        <Image className={styles.wordmark} src={wordmark} alt="Millstadt" width={900} height={368} loading="eager" unoptimized />
         <p className={styles.eyebrow}>Millstadt EMS · Station TV</p>
         <h1 className={styles.title}>Sign in this TV</h1>
         <p className={styles.lead}>Once signed in, this screen stays on the station dashboard and keeps itself signed in.</p>

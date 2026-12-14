@@ -1,0 +1,65 @@
+/* The shared sign-in is also the entry for Admin, Inventory and Truck Check.
+   Limit enhancements to signed-out screens. Keep the portal's own brass palette. */
+@media screen {
+  .mems-standalone .lounge-root,
+  .mems-station form[action="/api/station/login"] {
+    --staff-focus: var(--color-ems-gold, #f0b429);
+    --staff-ink: var(--color-navy-950, #040d1a);
+  }
+
+  .mems-standalone .lounge-root > div:has(input[autocomplete="username"]) :is(input, button),
+  .mems-station form[action="/api/station/login"] :is(input, button),
+  .board-root .board-login :is(input, button) {
+    min-height: 44px;
+    min-width: 44px;
+  }
+
+  /* Inset rings stay visible inside the lounge's clipped phone container. */
+  .mems-standalone .lounge-root > div:has(input[autocomplete="username"]) :is(input, button, a):focus-visible {
+    outline: 3px solid var(--staff-focus) !important;
+    outline-offset: -4px;
+    box-shadow: inset 0 0 0 5px var(--staff-ink);
+  }
+
+  .mems-station form[action="/api/station/login"] :focus-visible {
+    outline: 4px solid var(--staff-focus);
+    outline-offset: 4px;
+  }
+
+  .board-root .board-login .board-login-tools {
+    z-index: 1;
+  }
+
+  .board-root .board-login .board-password-toggle {
+    right: 2px;
+  }
+
+  .board-root .board-login :focus-visible {
+    outline: 2px solid var(--b-accent-2);
+    outline-offset: 2px;
+  }
+
+  @media (max-height: 720px), (max-width: 820px) {
+    .board-root .board-login .panel { padding-top: 88px; }
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .mems-standalone .lounge-root > div:has(input[autocomplete="username"]) :is(input, button),
+    .mems-station form[action="/api/station/login"] :is(input, button),
+    .board-root .board-login :is(input, button) {
+      transition-property: border-color, background-color, color, box-shadow, opacity;
+      transition-duration: var(--motion-fast, 150ms);
+      transition-timing-function: var(--ease-out, ease-out);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .mems-standalone .lounge-root > div:has(input[autocomplete="username"]) :is(input, button),
+    .mems-station form[action="/api/station/login"] :is(input, button),
+    .board-root .board-login :is(input, button) {
+      transition: none;
+    }
+
+    .board-root .board-login .board-submit:hover { transform: none; }
+  }
+}
