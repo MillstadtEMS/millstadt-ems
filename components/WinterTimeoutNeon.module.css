@@ -14,7 +14,7 @@
   align-items: center;
   justify-content: center;
   gap: .38em;
-  min-height: 36px;
+  min-height: var(--spacing-touch);
   padding: .35em clamp(.6rem, 1.45vw, 1.1rem);
   cursor: pointer;
   border-radius: inherit;

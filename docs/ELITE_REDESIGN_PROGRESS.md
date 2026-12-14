@@ -32,3 +32,9 @@ The new seasonal tests cover midnight, previews, social cards, import paths and 
 The first view now leaves the main actions fully visible from first paint. The slideshow respects page visibility, the viewport, user pause and reduced motion. The single original financial graphic moved to the hero with its protected markup unchanged. The running call total has a visual count-up on its first appearance and exposes only the finished value to assistive technology. A native photo transition is limited to the viewer, with normal switching on older browsers. Application form adjustments use outer CSS only.
 
 Updated the public UX test to verify the hero subscribes to shared visibility and intersection hooks, pauses the timer when unseen and cleans up the shared listener. The previous assertion required the listener to be defined in the carousel itself.
+
+## Christmas interactions
+
+Separated snowball travel, rink characters and trinket behaviour from their scene coordinators. Snow uses elapsed active time with a separate reduced budget on Tesla and data saver connections. Share pause and disposal paths, stop lingering snowball effects on exit, respect motion preferences and keep audio activation tied to a user gesture. Slower light patterns apply to the rescue, drive-by, time-out sign and pull station.
+
+The first built-site resource inspection found winter CSS bundled with the normal drive-by despite the dynamic imports. An additional production check is needed before signing off on this boundary. The two preceding public commits passed all nine checks.

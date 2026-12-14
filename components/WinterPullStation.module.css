@@ -29,18 +29,13 @@
   font: 900 7.6px/1 "Arial Black", Arial, Helvetica, sans-serif;
   letter-spacing: .2px;
   fill: #3f0f0d;
-  transition: fill .25s ease;
+  transition: fill var(--motion-fast, .2s) var(--ease-out, ease-out);
 }
 .wordTall { font-size: 12.6px; letter-spacing: 0; }
 .station[data-state="armed"] :is(.word, .wordTall) { fill: #ff4434; }
 .station[data-state="armed"] :is(.words, .halo) { animation: breathe 2.4s ease-in-out infinite; }
 @keyframes breathe { 0%, 100% { opacity: .76; } 50% { opacity: 1; } }
 .station:is([data-state="alarm"], [data-state="rescue"]) :is(.word, .wordTall) { fill: #ffd25e; }
-.station[data-state="alarm"] .words { animation: signBlink .62s steps(1, end) infinite; }
-@keyframes signBlink {
-  0% { opacity: 1; }
-  68% { opacity: .22; }
-}
 /* A soft red glow on the wallpaper around the lit sign. */
 .halo {
   position: absolute;
@@ -52,7 +47,7 @@
   background: radial-gradient(closest-side, rgb(255 70 50 / .55), rgb(255 40 30 / .18) 55%, transparent);
   mix-blend-mode: screen;
   opacity: 0;
-  transition: opacity .3s ease;
+  transition: opacity var(--motion-slow, .3s) var(--ease-out, ease-out);
 }
 .station[data-state="armed"] .halo { opacity: 1; }
 @media (max-width: 700px) {
@@ -74,21 +69,19 @@
   mix-blend-mode: screen;
   opacity: 0;
 }
-/* The alarm: a bright strobe flash about one and a half times a second (well under the three a second
-   that can trouble photosensitive visitors). */
-.station[data-strobe] :is(.lens, .flash) { animation: strobe .7s linear infinite; }
+/* Keep the sign legible while the lens and its reflection brighten together. */
+.station[data-strobe] :is(.lens, .flash) { animation: strobe 1.6s ease-in-out infinite; }
 @keyframes strobe {
   0%, 100% { opacity: 0; }
-  4% { opacity: 1; }
-  16% { opacity: .85; }
-  24% { opacity: 0; }
+  14%, 23% { opacity: .78; }
+  48% { opacity: 0; }
 }
 
 /* ---- The pull station ---- */
 .stationWord { font: 900 6.2px/1 Arial, Helvetica, sans-serif; letter-spacing: .4px; fill: #fff6ea; }
 .stationWordSmall { font: 900 4.7px/1 Arial, Helvetica, sans-serif; letter-spacing: .45px; fill: #fff6ea; }
 .handleWord { font: 900 3.6px/1 Arial, Helvetica, sans-serif; letter-spacing: .3px; fill: #b3140f; }
-.handle { transition: transform .2s cubic-bezier(.3, 1.6, .5, 1); }
+.handle { transition: transform var(--motion-base, .2s) var(--ease-spring, cubic-bezier(.3, 1.6, .5, 1)); }
 /* Pulled: the handle snaps down in its slot (it resets once the rescue is over). */
 .station:is([data-state="alarm"], [data-state="rescue"]) .handle { transform: translateY(4.6px); }
 .station[data-state="idle"] .art { filter: saturate(.85) brightness(.92); }
@@ -156,7 +149,7 @@
 @media (prefers-reduced-motion: reduce) {
   .station[data-state] :is(.words, .halo, .lens, .flash) { animation: none; }
   .station[data-strobe] .lens { opacity: 1; }
-  .handle { transition: none; }
+  .handle, .halo, .word, .wordTall { transition: none; }
 }
 
 .announcement {

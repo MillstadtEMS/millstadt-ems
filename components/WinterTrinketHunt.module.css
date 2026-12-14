@@ -46,7 +46,7 @@
   -webkit-user-drag: none;
   /* A soft contact shadow so they read as little figurines rather than stickers. No glow. */
   filter: drop-shadow(0 1px 1px rgb(2 7 16 / .55));
-  transition: translate .2s ease-out;
+  transition: translate var(--motion-fast, 200ms) var(--ease-out, ease-out);
 }
 .trinket:hover .art, .trinket:focus-visible .art { translate: 0 var(--nudge, -1.5px); }
 .trinket[data-pose="hang"], .trinket[data-pose="under"] { --nudge: 1.5px; }
@@ -122,7 +122,7 @@
   cursor: pointer;
   touch-action: manipulation;
   -webkit-tap-highlight-color: transparent;
-  transition: translate .2s ease-out;
+  transition: translate var(--motion-base, 200ms) var(--ease-out, ease-out);
 }
 .stocking:hover { translate: 0 -2px; }
 /* A drive-by coming through the corner: the stocking ducks below the screen's edge just before it
@@ -222,7 +222,7 @@
   text-align: left;
   cursor: pointer;
   touch-action: manipulation;
-  animation: toastIn .4s cubic-bezier(.2, .9, .3, 1.1) both;
+  animation: toastIn var(--motion-slow, 400ms) var(--ease-spring, cubic-bezier(.2, .9, .3, 1.1)) both;
 }
 .toast::after {
   content: "";
@@ -305,7 +305,7 @@
   background: rgb(2 6 14 / .74);
   backdrop-filter: blur(3px);
 }
-.book[open] { animation: bookIn .3s cubic-bezier(.2, .9, .3, 1) both; }
+.book[open] { animation: bookIn var(--motion-slow, 300ms) var(--ease-out, cubic-bezier(.2, .9, .3, 1)) both; }
 .sheet {
   position: relative;
   max-height: inherit;

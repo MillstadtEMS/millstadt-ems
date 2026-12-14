@@ -27,23 +27,13 @@
   filter: blur(2px) brightness(1.5) saturate(1.2);
 }
 
-/* Red double-flash, then blue double-flash: two flashes per colour each second. */
-.beacons[data-on="true"] .red { animation: redStrobe 1s step-end infinite; }
-.beacons[data-on="true"] .blue { animation: blueStrobe 1s step-end infinite; }
-@keyframes redStrobe {
-  0% { opacity: 1; }
-  10% { opacity: 0; }
-  16% { opacity: 1; }
-  26% { opacity: 0; }
-  100% { opacity: 0; }
-}
-@keyframes blueStrobe {
-  0% { opacity: 0; }
-  50% { opacity: 1; }
-  60% { opacity: 0; }
-  66% { opacity: 1; }
-  76% { opacity: 0; }
-  100% { opacity: 0; }
+/* The lens and bloom share one pulse, with the opposite colour half a cycle behind. */
+.beacons[data-on="true"] :is(.red, .blue) { animation: beacon 1.6s ease-in-out infinite; }
+.beacons[data-on="true"] .blue { animation-delay: -.8s; }
+@keyframes beacon {
+  0%, 100% { opacity: .18; }
+  14%, 23% { opacity: 1; }
+  48%, 95% { opacity: .18; }
 }
 @media (prefers-reduced-motion: reduce) {
   .beacons[data-on="true"] .red, .beacons[data-on="true"] .blue { animation: none; opacity: .9; }

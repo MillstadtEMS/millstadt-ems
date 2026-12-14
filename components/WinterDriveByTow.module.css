@@ -49,8 +49,8 @@
   pointer-events: none;
 }
 .grille { width: 5.5%; }
-.police[data-lights="true"] .beacon { opacity: 1; animation: beacon .5s steps(1) infinite; }
-.police[data-lights="true"] .grille { animation-delay: -.25s; }
+.police[data-lights="true"] .beacon { opacity: 1; animation: beacon 1.6s steps(1) infinite; }
+.police[data-lights="true"] .grille { animation-delay: -.8s; }
 @keyframes beacon {
   0% { background: radial-gradient(circle, #fff 0 16%, #ff3b3b 38%, rgb(255 40 40 / 35%) 56%, transparent 72%); }
   50% { background: radial-gradient(circle, #fff 0 16%, #3b7dff 38%, rgb(50 110 255 / 35%) 56%, transparent 72%); }

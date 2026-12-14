@@ -39,12 +39,12 @@
 }
 /* Lights: the Christmas lights twinkle, the roof light bar flashes red and white, headlights on. */
 .glow { mix-blend-mode: screen; }
-.glow[data-glow="twinkle-1"] { animation: twinkle 1.3s steps(1, end) infinite; }
-.glow[data-glow="twinkle-0"] { animation: twinkle 1.3s steps(1, end) -.65s infinite; }
-.glow[data-glow="bar-a"] { animation: flash .46s steps(1, end) infinite; }
-.glow[data-glow="bar-b"] { animation: flash .46s steps(1, end) -.23s infinite; }
-@keyframes twinkle { 50% { opacity: 0; } }
-@keyframes flash { 50% { opacity: 0; } }
+.glow[data-glow="twinkle-1"] { animation: twinkle 2.4s ease-in-out infinite; }
+.glow[data-glow="twinkle-0"] { animation: twinkle 2.4s ease-in-out -1.2s infinite; }
+.glow[data-glow="bar-a"] { animation: flash 1.6s ease-in-out infinite; }
+.glow[data-glow="bar-b"] { animation: flash 1.6s ease-in-out -.8s infinite; }
+@keyframes twinkle { 50% { opacity: .46; } }
+@keyframes flash { 0%, 100% { opacity: .2; } 14%, 23% { opacity: 1; } 48%, 95% { opacity: .2; } }
 
 /* Santa, anchored at the foot he stands on (sized by --sigma); one pose shows at a time. */
 .santa { position: absolute; left: 0; top: 0; width: 0; height: 0; will-change: transform; }

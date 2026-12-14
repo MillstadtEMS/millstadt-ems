@@ -4,7 +4,7 @@ import { useEffect, useRef } from "react";
 import { useWinterTheme } from "@/lib/seasonal/useWinterTheme";
 import { advanceSnow, resizeFlakes, snowField } from "@/lib/seasonal/winterMotion";
 import { useSnowballTimeout } from "@/lib/seasonal/snowballTimeout";
-import { isTesla } from "@/lib/device/profile";
+import { createMotionLoop, isTesla } from "@/lib/motion";
 import { clearSnowballEffects } from "@/lib/seasonal/snowballFlight";
 // This client entry is mounted only during winter. None of these styles are
 // dependencies of the ordinary public layout or statistics pages.
@@ -95,17 +95,15 @@ function Snowfall() {
     const canvas = ref.current;
     const context = canvas?.getContext("2d");
     if (!canvas || !context) return;
-    const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
     const connection = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection;
     const textures = [0, 1, 2].map(snowTexture);
     const car = isTesla();
     const save = Boolean(connection?.saveData);
     let field = snowField(1, 1, 0, car, save);
     const flakes: ReturnType<typeof resizeFlakes> = [];
-    let frame = 0;
     let lastFrame = 0;
     let elapsed = 0;
-    const fps = car || save ? 20 : 30;
+    const fps = car || save ? 20 : 60;
     const interval = 1000 / fps;
     let nextPaint = 0;
 
@@ -154,37 +152,21 @@ function Snowfall() {
     }
     rebuild.current = resize;
 
-    function animate(now: number) {
-      // Advance the deadline instead of rounding each frame to a refresh
-      // boundary (which makes a 30 fps budget stutter on 60/120 Hz screens).
-      if (now >= nextPaint - 1) {
-        draw(Math.min(Math.max(0, now - lastFrame) / 1000, .1));
-        lastFrame = now;
-        nextPaint = Math.max(nextPaint + interval, now + interval / 2);
-      }
-      frame = requestAnimationFrame(animate);
-    }
-
-    function syncMotion() {
-      cancelAnimationFrame(frame);
-      if (motion.matches || document.hidden) return;
-      lastFrame = performance.now();
-      nextPaint = lastFrame + interval;
-      frame = requestAnimationFrame(animate);
-    }
-
     resize();
-    syncMotion();
+    const clock = createMotionLoop(({ elapsed: activeTime }) => {
+      // Keep a steady paint budget across refresh rates. Hidden time never
+      // advances the field. On reduced motion the initial illustration stays.
+      if (activeTime < nextPaint - 1) return;
+      draw(Math.min((activeTime - lastFrame) / 1000, .1));
+      lastFrame = activeTime;
+      nextPaint = Math.max(nextPaint + interval, activeTime + interval / 2);
+    });
     const sizeObserver = new ResizeObserver(resize);
     sizeObserver.observe(canvas);
-    motion.addEventListener("change", syncMotion);
-    document.addEventListener("visibilitychange", syncMotion);
     return () => {
       rebuild.current = () => {};
-      cancelAnimationFrame(frame);
+      clock.dispose();
       sizeObserver.disconnect();
-      motion.removeEventListener("change", syncMotion);
-      document.removeEventListener("visibilitychange", syncMotion);
     };
   }, []);
 

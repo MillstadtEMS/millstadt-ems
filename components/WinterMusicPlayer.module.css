@@ -39,7 +39,7 @@
 /* Wide enough cells that each label (lower down, where the slanted split sits further left)
    stays entirely on its own colour. */
 .controls[data-docked] .knob { width: 80px; }
-.controls[data-docked] .toggle, .controls[data-docked] .resize { width: 34px; height: 34px; border-radius: 11px; }
+.controls[data-docked] .toggle, .controls[data-docked] .resize { width: 44px; height: 44px; border-radius: var(--radius-control); }
 .knob { display: grid; justify-items: center; gap: 2px; }
 .knob small {
   font: 800 9px/1 system-ui, sans-serif;
@@ -52,8 +52,8 @@
 .toggle, .resize {
   display: grid;
   place-items: center;
-  width: 38px;
-  height: 38px;
+  width: 44px;
+  height: 44px;
   border: 2px solid #f1d38c;
   border-radius: 12px;
   cursor: pointer;

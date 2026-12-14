@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import { usePathname } from "next/navigation";
 import { Bell, BellOff, Maximize2, Minimize2, RotateCw } from "lucide-react";
+import { observeInView, prefersReducedMotion, subscribePageVisibility, subscribeReducedMotion } from "@/lib/motion";
 import { useWinterTheme } from "@/lib/seasonal/useWinterTheme";
 import { useSnowballTimeout } from "@/lib/seasonal/snowballTimeout";
 import styles from "./WinterMusicPlayer.module.css";
@@ -11,7 +12,6 @@ import WinterFireplaceScenes from "./WinterFireplaceScenes";
 
 // /movies plays its own trailer, so the soundtrack stays out of its way there.
 const excluded = new Set(["admin", "api", "board", "inventory", "lounge", "truckcheck", "ten-eight", "offline", "weather-test", "movies"]);
-const preferenceKey = "mems:winter-sound";
 const frameId = "winter-soundtrack";
 const youtube = "https://www.youtube.com";
 const video = "ByK84WFMaJw";
@@ -29,10 +29,6 @@ function ownedRecordingPath() {
 const noSubscription = () => () => {};
 const headerDock = () => document.querySelector<HTMLElement>(".mems-site-nav .mems-nav-bar");
 const noDock = () => null;
-
-function wantsSound() {
-  try { return window.localStorage.getItem(preferenceKey) === "on"; } catch { return false; }
-}
 
 function send(frame: HTMLIFrameElement | null, payload: object) {
   const target = frame?.contentWindow;
@@ -135,7 +131,8 @@ export default function WinterMusicPlayer() {
 }
 
 function Soundtrack() {
-  const [enabled, setEnabled] = useState(wantsSound);
+  // Audible playback requires an explicit choice on this visit.
+  const [enabled, setEnabled] = useState(false);
   const [recordingPath, setRecordingPath] = useState(ownedRecordingPath);
   const [offlineTV, setOfflineTV] = useState(false);
   const [expanded, setExpanded] = useState(false);
@@ -197,15 +194,20 @@ function Soundtrack() {
   useEffect(() => {
     const video = room.current;
     if (!video) return;
-    const still = window.matchMedia("(prefers-reduced-motion: reduce)");
+    let inView = false;
     const sync = () => {
-      if (timeout || expanded || still.matches || document.hidden) video.pause();
+      if (!inView || timeout || expanded || prefersReducedMotion() || document.hidden) video.pause();
       else void video.play().catch(() => {});
     };
-    sync();
-    still.addEventListener("change", sync);
-    document.addEventListener("visibilitychange", sync);
-    return () => { still.removeEventListener("change", sync); document.removeEventListener("visibilitychange", sync); };
+    const stopView = observeInView(video, value => { inView = value; sync(); });
+    const stopMotion = subscribeReducedMotion(sync);
+    const stopPage = subscribePageVisibility(sync);
+    return () => {
+      stopView();
+      stopMotion();
+      stopPage();
+      video.pause();
+    };
   }, [timeout, expanded]);
 
   // The fire as a snowball target (see FIRE above). An invisible target over the firebox catches the
@@ -326,8 +328,8 @@ function Soundtrack() {
   }, [timeout, expanded]);
 
   function tryStart() {
-    if (started.current || document.hidden) return;
-    if (audio.current) {
+    if (started.current || document.hidden || (!desired.current && prefersReducedMotion())) return;
+    if (audio.current && desired.current) {
       void audio.current.play().catch(() => {});
     } else if (ready.current && frame.current && visibleForAutoplay(frame.current)) {
       command(frame.current, "playVideo");
@@ -426,7 +428,7 @@ function Soundtrack() {
       observer?.observe(player);
       player.addEventListener("load", subscribe);
       const params = new URLSearchParams({
-        autoplay: visibleForAutoplay(player) ? "1" : "0", mute: desired.current ? "0" : "1",
+        autoplay: !prefersReducedMotion() && visibleForAutoplay(player) ? "1" : "0", mute: desired.current ? "0" : "1",
         enablejsapi: "1", playsinline: "1", controls: "1", loop: "1", playlist: video, origin: window.location.origin,
       });
       player.src = `${youtube}/embed/${video}?${params}`;
@@ -460,7 +462,6 @@ function Soundtrack() {
     desired.current = on;
     needsGesture.current = false;
     setEnabled(on);
-    try { window.localStorage.setItem(preferenceKey, on ? "on" : "off"); } catch { /* Remember within the current page. */ }
     if (audio.current) audio.current.muted = !on;
     else command(frame.current, on ? "unMute" : "mute");
     tryStart();
@@ -476,7 +477,7 @@ function Soundtrack() {
     return (
       <aside className={styles.audioOnly} aria-label="Christmas soundtrack">
         {control}
-        <audio id={frameId} ref={audio} src={recordingPath} autoPlay loop preload="auto" muted={!enabled}
+        <audio id={frameId} ref={audio} src={recordingPath} loop preload="metadata" muted={!enabled}
           aria-label="Christmas Saves the Year by Twenty One Pilots"
           onPlaying={() => { started.current = true; playing.current = true; heldByUs.current = false; channel.current?.postMessage("playing"); }}
           onPause={() => { playing.current = false; }} onError={() => setRecordingPath(null)} />

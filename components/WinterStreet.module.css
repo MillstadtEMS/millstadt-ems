@@ -225,6 +225,8 @@
 .street[data-active="true"] .lantern,
 .rink[data-active="true"] .rinkLights i,
 .rink[data-active="true"] .steam i { animation-play-state: running; }
+.street[data-active="false"] .fireEngine i,
+.rink[data-active="false"] .delivery * { animation-play-state: paused; }
 
 :global(html[data-snowball-timeout]:not([data-station])) :is(.street, .rink) :is(.lamps i, .voice, .lantern, .rinkLights i, .steam i) {
   animation-play-state: paused !important;
@@ -306,11 +308,11 @@
   opacity: 0;
   pointer-events: none;
   transform-origin: 50% 100%;
-  transition: opacity .2s ease;
+  transition: opacity var(--motion-base, 200ms) var(--ease-out, ease-out);
 }
 .rink .lie img { position: static; display: block; width: 100%; height: auto; filter: brightness(.95) drop-shadow(0 1px 1px #1c243b66); }
 .lane[data-lying="true"] .lie { opacity: 1; }
-.lane[data-lying="true"] .figure { opacity: 0; transition: opacity .2s ease; }
+.lane[data-lying="true"] .figure { opacity: 0; transition: opacity var(--motion-base, 200ms) var(--ease-out, ease-out); }
 .rink .figure img {
   position: absolute;
   inset: 0;
