@@ -114,7 +114,14 @@ async function main() {
   assert.doesNotMatch(hero, /\/api\/admin\/media/);
   assert.match(hero, /images\.length < 2/);
   assert.match(hero, /prefers-reduced-motion: reduce/);
-  assert.match(hero, /visibilitychange/);
+  assert.match(hero, /usePageVisible\(\)/);
+  assert.match(hero, /useInView\(frame\)/);
+  assert.match(hero, /inView && pageVisible|pageVisible && inView/);
+  assert.match(hero, /paused \|\| !visible/);
+  const runtime = await source("lib/motion/runtime.ts");
+  assert.match(runtime, /addEventListener\("visibilitychange"/);
+  assert.match(runtime, /removeEventListener\("visibilitychange"/);
+  assert.match(runtime, /!document\.hidden/);
   assert.match(hero, /window\.clearTimeout\(timer\)/);
   assert.match(hero, /controller\.abort\(\)/);
 

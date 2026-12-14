@@ -64,9 +64,24 @@ export default async function Home({
 
   return (
     <>
-      <section className={styles.cover} aria-labelledby="agency-name">
+      <section className={styles.cover} data-agency-cover="" aria-labelledby="agency-name">
         <HeroCarousel />
         <HolidayOverlay />
+        <div className={styles.transparency}>
+            <Link
+              href="/financials-information-hub"
+              className="group mt-5 flex items-center justify-center rounded-2xl px-2 py-1 transition-transform hover:-translate-y-1 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#f0b429]"
+              aria-label="Open Financial Transparency"
+            >
+              <Image
+                src="/images/financial-transparency/millstadt-ems-financial-transparency.png"
+                alt="Millstadt EMS Financial Transparency"
+                width={255}
+                height={170}
+                className="h-auto w-[230px] drop-shadow-[0_8px_18px_rgba(0,0,0,0.55)] transition group-hover:drop-shadow-[0_8px_22px_rgba(240,180,41,0.3)]"
+              />
+            </Link>
+        </div>
         <div className={`wrap hero-content ${styles.intro}`}>
           <div className={styles.kicker}>{eyebrow}</div>
           <h1 id="agency-name">{titleLine1} <br /><span>{titleLine2}</span>{" "}<span className={styles.lastLine}>{titleLine3}</span></h1>
@@ -168,19 +183,6 @@ export default async function Home({
           </div>
         </div>
         <div className={styles.publicInfo}>
-            <Link
-              href="/financials-information-hub"
-              className="group mt-5 flex items-center justify-center rounded-2xl px-2 py-1 transition-transform hover:-translate-y-1 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#f0b429]"
-              aria-label="Open Financial Transparency"
-            >
-              <Image
-                src="/images/financial-transparency/millstadt-ems-financial-transparency.png"
-                alt="Millstadt EMS Financial Transparency"
-                width={255}
-                height={170}
-                className="h-auto w-[230px] drop-shadow-[0_8px_18px_rgba(0,0,0,0.55)] transition group-hover:drop-shadow-[0_8px_22px_rgba(240,180,41,0.3)]"
-              />
-            </Link>
           <Link href="/election-information">ESD election results <ArrowRight /></Link>
         </div>
       </section>

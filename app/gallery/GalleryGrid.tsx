@@ -2,6 +2,8 @@
 
 import { ArrowLeft, ArrowRight, Expand, X } from "lucide-react";
 import Image from "next/image";
+import { flushSync } from "react-dom";
+import { prefersReducedMotion } from "@/lib/motion";
 import { useEffect, useRef, useState } from "react";
 import { toPublicMediaItems } from "@/lib/public-media";
 import { useWinterTheme } from "@/lib/seasonal/useWinterTheme";
@@ -16,6 +18,7 @@ const batchSize = 24;
 
 export default function GalleryGrid({ initialWinter }: { initialWinter: boolean }) {
   const winter = useWinterTheme(initialWinter);
+  const transition = useRef<ViewTransition | null>(null);
   const modal = useRef<HTMLDialogElement>(null);
   const grid = useRef<HTMLDivElement>(null);
   const touchOrigin = useRef<{ x: number; y: number } | null>(null);
@@ -57,7 +60,16 @@ export default function GalleryGrid({ initialWinter }: { initialWinter: boolean 
   }
 
   function step(direction: number) {
-    setActive((index) => index === null ? null : (index + direction + collection.length) % collection.length);
+    const advance = () => setActive((index) => index === null ? null : (index + direction + collection.length) % collection.length);
+    if (!document.startViewTransition || prefersReducedMotion()) return advance();
+    transition.current?.skipTransition();
+    const next = document.startViewTransition(() => {
+      if (modal.current?.open) flushSync(advance);
+    });
+    transition.current = next;
+    void next.finished.finally(() => {
+      if (transition.current === next) transition.current = null;
+    });
   }
 
   return (
@@ -93,9 +105,10 @@ export default function GalleryGrid({ initialWinter }: { initialWinter: boolean 
       )}
       <dialog
         ref={modal}
+        data-photo-viewer=""
         className={styles.viewer}
         aria-label="Photo viewer"
-        onClose={() => setActive(null)}
+        onClose={() => { transition.current?.skipTransition(); setActive(null); }}
         onKeyDown={(event) => {
           if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
           event.preventDefault();

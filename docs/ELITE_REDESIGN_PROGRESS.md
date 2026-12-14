@@ -26,3 +26,9 @@ The new seasonal clock aligns to the minute and rechecks when a page returns. Ke
 The foundation and seasonal shell passed all seven pre-commit checks plus the build and security suite. Standardized interior headings, contact rows, directory links, statistics and tables. Kept news, weather, documents, board minutes, financial and election data sources intact. Kids Club uses the native spacing scale and separate print rules. The ECG trace now observes visibility and reduced motion. No login, live form submission or notification testing was performed.
 
 The new seasonal tests cover midnight, previews, social cards, import paths and normal-mode server markup. The browser check is optional and uses an existing developer installation. No app dependencies changed.
+
+## Home, gallery and forms
+
+The first view now leaves the main actions fully visible from first paint. The slideshow respects page visibility, the viewport, user pause and reduced motion. The single original financial graphic moved to the hero with its protected markup unchanged. The running call total has a visual count-up on its first appearance and exposes only the finished value to assistive technology. A native photo transition is limited to the viewer, with normal switching on older browsers. Application form adjustments use outer CSS only.
+
+Updated the public UX test to verify the hero subscribes to shared visibility and intersection hooks, pauses the timer when unseen and cleans up the shared listener. The previous assertion required the listener to be defined in the carousel itself.

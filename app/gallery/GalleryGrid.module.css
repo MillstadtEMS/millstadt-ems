@@ -118,3 +118,11 @@
   from { opacity: .4; transform: translateY(4px); }
   to { opacity: 1; transform: translateY(0); }
 }
+
+@media (prefers-reduced-motion: no-preference) {
+  .viewer[open] .frame { view-transition-name: mems-photo; }
+  .viewer[open] {
+    transition: opacity var(--motion-base) var(--ease-out);
+    @starting-style { opacity: .82; }
+  }
+}

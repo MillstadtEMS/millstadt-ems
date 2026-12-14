@@ -220,12 +220,6 @@ body {
 /* Breathing room: the call stats and top categories never sit on the stats bar beneath them. */
 .hero-middle { padding-bottom: 48px; }
 
-/* ── Scoreboard roll animation ── */
-@keyframes roll-in {
-  0%   { transform: translateY(100%); }
-  100% { transform: translateY(0); }
-}
-
 @keyframes fadeUp {
   from { opacity: 0; transform: translateY(28px); }
   to   { opacity: 1; transform: translateY(0); }
@@ -2988,5 +2982,49 @@ html:not([data-mems-season="normal"]) .mems-nav-bar {
 .mems-menu-results a:hover { color:#ffcd56; }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior:auto; }
-  .mems-main-pad [style*="roll-in"] { animation:none !important; }
+}
+
+/* Preserve the protected forms' markup and their inline submission states. */
+@media screen {
+  .mems-main-pad section:has(> .wrap > a[href="/forms"] + p + h1) {
+    padding-block: clamp(1.5rem, 4vw, 3.5rem) !important;
+    background: linear-gradient(105deg, var(--color-navy-900), var(--color-navy-950)) !important;
+    & > .wrap > a {
+      min-height: var(--spacing-touch);
+      color: var(--color-secondary-ink);
+      margin-bottom: 1rem;
+    }
+    & > .wrap > a:hover { color: var(--color-focus); }
+    & h1 {
+      font-size: clamp(2rem, 5vw, 4rem) !important;
+      line-height: 1.05 !important;
+      text-transform: none;
+      text-wrap: balance;
+    }
+  }
+  .mems-main-pad form {
+    & label:has(input:is([type=radio], [type=checkbox])) { min-height: var(--spacing-touch); }
+    & :is(input:not([type=hidden],[type=checkbox],[type=radio]), textarea, select) {
+      min-height: var(--spacing-touch);
+      border-radius: var(--radius-control) !important;
+    }
+    & :is(input,textarea).text-white::placeholder { color: #a3b4ca; opacity: 1; }
+    & :is(input, textarea, select):focus-visible {
+      outline: 3px solid var(--color-focus) !important;
+      outline-offset: 3px;
+    }
+  }
+  .mems-main-pad :where(button, a, summary):not([disabled]):focus-visible { outline-offset: 3px; }
+}
+/* Give a native view transition only the photograph. No snapshots of the
+   emergency strip, weather or controls should obscure live changes. */
+@media (prefers-reduced-motion: no-preference) {
+  :root:has([data-photo-viewer][open]) { view-transition-name: none; }
+  ::view-transition-group(mems-photo) {
+    animation-duration: var(--motion-base);
+    animation-timing-function: var(--ease-out);
+  }
+  ::view-transition-old(mems-photo), ::view-transition-new(mems-photo) {
+    animation-duration: var(--motion-base);
+  }
 }

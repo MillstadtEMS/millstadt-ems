@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { useInView, usePageVisible, useReducedMotion } from "@/lib/motion";
 import Image from "next/image";
 import { ChevronLeft, ChevronRight, Pause, Play } from "lucide-react";
 import { toPublicMediaItems } from "@/lib/public-media";
@@ -31,9 +32,13 @@ export default function HeroCarousel() {
   const [index, setIndex] = useState(0);
   const [shown, setShown] = useState(STATIC_IMAGES[0]);
   const [previous, setPrevious] = useState<HeroImage | null>(null);
-  const [paused, setPaused] = useState(false);
-  const [visible, setVisible] = useState(true);
+  const [preference, setPaused] = useState<boolean | null>(null);
+  const reduced = useReducedMotion();
+  const paused = preference ?? reduced;
   const frame = useRef<HTMLDivElement>(null);
+  const inView = useInView(frame);
+  const pageVisible = usePageVisible();
+  const visible = pageVisible && inView;
   const current = images[index] ?? images[0];
   const multiple = images.length > 1;
 
@@ -52,21 +57,12 @@ export default function HeroCarousel() {
     return () => controller.abort();
   }, []);
 
+  // Explicit Play lasts until the next OS preference change.
   useEffect(() => {
-    const preference = window.matchMedia("(prefers-reduced-motion: reduce)");
-    const sync = () => setPaused(preference.matches);
-    sync();
-    preference.addEventListener("change", sync);
-    let inView = true;
-    const update = () => setVisible(inView && !document.hidden);
-    const observer = new IntersectionObserver(([entry]) => { inView = entry.isIntersecting; update(); });
-    if (frame.current) observer.observe(frame.current);
-    document.addEventListener("visibilitychange", update);
-    return () => {
-      observer.disconnect();
-      preference.removeEventListener("change", sync);
-      document.removeEventListener("visibilitychange", update);
-    };
+    const query = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const reset = () => setPaused(null);
+    query.addEventListener("change", reset);
+    return () => query.removeEventListener("change", reset);
   }, []);
 
   useEffect(() => {
@@ -84,7 +80,7 @@ export default function HeroCarousel() {
   const pending = current && current.src !== shown.src;
   const slides = pending ? [shown, current] : previous && previous.src !== shown.src ? [previous, shown] : [shown];
   return (
-    <div ref={frame} className={styles.frame} role="group" aria-roledescription="carousel" aria-label="Millstadt EMS photographs" data-no-trinkets="">
+    <div ref={frame} className={styles.frame} data-active={visible && !paused} role="group" aria-roledescription="carousel" aria-label="Millstadt EMS photographs" data-no-trinkets="">
       {slides.map((slide, i) => (
         <Image key={slide.src} src={slide.src} alt={slide === shown ? slide.alt : ""} fill
           sizes="(max-width: 760px) 100vw, 73vw" loading="eager"
@@ -101,7 +97,7 @@ export default function HeroCarousel() {
             setIndex(0);
             if (slide === shown) { setPrevious(null); setShown(STATIC_IMAGES[1]); }
           }}
-          style={{ objectFit: "cover", objectPosition: slide.position ?? "center", filter: `brightness(${slide.brightness ?? 1})` }}
+          style={{ objectPosition: slide.position ?? "center", filter: `brightness(${slide.brightness ?? 1})` }}
         />
       ))}
       {multiple && (

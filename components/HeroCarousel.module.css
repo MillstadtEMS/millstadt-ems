@@ -11,14 +11,19 @@
               linear-gradient(0deg,#020e22a8 0%,transparent 35%);
   pointer-events: none;
 }
+.frame img { object-fit: cover; }
 .pending { opacity: 0; }
 .shown { opacity: 1; }
 @media (prefers-reduced-motion:no-preference) {
-  .shown { transition: opacity .75s ease; }
+  .shown {
+    transition: opacity var(--motion-enter) var(--ease-out);
+    animation: approach 9s var(--ease-out) both paused;
+  }
+  .frame[data-active="true"] .shown { animation-play-state: running; }
 }
 .controls {
   position:absolute;
-  z-index:8;
+  z-index:var(--z-index-controls);
   right:max(5vw,calc(50vw - 640px));
   bottom:clamp(25px,3vw,45px);
   display:flex;
@@ -26,7 +31,7 @@
   background:#041225dc;
   color:#fff;
   border:1px solid #ffffff40;
-  border-radius:8px;
+  border-radius:var(--radius-control);
   backdrop-filter:blur(10px);
 }
 .controls button {
@@ -45,4 +50,13 @@
   .frame { inset: 0 0 auto; height: var(--photo-height); }
   .frame::after { background:linear-gradient(0deg,var(--ink),transparent 36%); }
   .controls { right: 16px; bottom: 40px; }
+}
+
+@keyframes approach {
+  from { transform: scale(1.045); }
+  to { transform: scale(1); }
+}
+@media (max-width:350px) {
+  .controls { right: 8px; }
+  .controls span { font-size: .7rem; }
 }

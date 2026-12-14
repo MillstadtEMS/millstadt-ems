@@ -1,9 +1,9 @@
 .cover, .shortcuts, .numbers, .spread, .community, .support {
-  --accent: #ffc648;
-  --paper: #f5f8ff;
-  --muted: #bed0e1;
+  --accent: var(--color-ems-gold);
+  --paper: var(--color-paper);
+  --muted: var(--color-secondary-ink);
   --surface: #0a1c32;
-  --rule: #9cc6ed35;
+  --rule: var(--color-rule);
   color: var(--paper);
   font-family: var(--font-inter), system-ui, sans-serif;
 }
@@ -53,7 +53,7 @@
 }
 .cover .intro h1 {
   margin: 21px 0 22px;
-  font-size: clamp(3rem, 6.55vw, 6.45rem);
+  font-size: var(--text-hero);
   font-weight: 865;
   line-height: .965;
   letter-spacing: -.065em;
@@ -68,7 +68,7 @@
   min-height: 52px;
   padding: 12px clamp(16px,1.8vw,28px);
   border: 1px solid #d7e7fd88;
-  border-radius: 8px;
+  border-radius: var(--radius-control);
   color: var(--paper);
   background: #05182c55;
   font-weight: 720;
@@ -77,21 +77,12 @@
   justify-content: center;
   align-items: center;
   font-size: 1rem;
-  transition: color .18s, background .18s, border-color .18s;
+  transition: color var(--motion-base), background var(--motion-base), border-color var(--motion-base), scale var(--motion-fast);
 }
 .actions a:first-child { background: var(--accent); border-color: var(--accent); color: #041222; }
 .actions a:hover { background:#fff; border-color:#fff; color:#041222; }
 :global(html[data-mems-season="winter"]) .cover .intro { padding-top: max(88px, 7vw); }
-:global(html[data-mems-season="winter"]) .cover::after {
-  content: "";
-  position: absolute;
-  inset: -4px auto auto 0;
-  width: clamp(125px,17vw,280px);
-  height: clamp(70px,6.5vw,105px);
-  background: url('/images/winter/evergreen-swag.webp') left top / 100% auto no-repeat;
-  mask-image: linear-gradient(black 54%, transparent);
-  pointer-events: none;
-}
+
 
 .shortcuts { background-color: var(--surface); border-block: 1px solid var(--rule); }
 .shortcuts > div, .facts { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); }
@@ -103,7 +94,7 @@
   letter-spacing: -.02em;
   font-size: 1rem;
   min-height: 44px;
-  transition: color .2s;
+  transition: color var(--motion-base);
 }
 .shortcuts a { min-height: 88px; padding-inline: clamp(.65rem,1.9vw,2rem); font-size: clamp(.9rem,1.25vw,1.15rem); }
 .shortcuts a:first-child { padding-left: 0; }
@@ -122,11 +113,11 @@
 .reporting > div { min-width: 0; padding: 18px 0; }
 .reporting > section { background: transparent; min-width: 0; }
 .reporting > section > div { padding-inline: 4px; }
-.spread, .support { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: clamp(30px,6vw,90px); align-items: center; padding-block:clamp(44px,6vw,90px); }
-.portrait { position: relative; aspect-ratio: 1.35; overflow: hidden; border-radius: 10px; }
+.spread, .support { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: clamp(30px,6vw,90px); align-items: center; padding-block:var(--spacing-section); }
+.portrait { position: relative; aspect-ratio: 1.35; overflow: hidden; border-radius: var(--radius-panel); }
 .portrait img { object-fit: cover; }
-.copy h2 { font-size: clamp(2rem,3.6vw,3.8rem); letter-spacing: -.05em; line-height: 1.04; font-weight: 800; margin: 16px 0; }
-.copy p, .kids p { color: var(--muted); font-size: clamp(1rem,1.3vw,1.15rem); line-height: 1.65; }
+.copy h2 { font-size: var(--text-title); letter-spacing: -.05em; line-height: 1.04; font-weight: 800; margin: 16px 0; }
+.copy p, .kids p { color: var(--muted); font-size: var(--text-copy); line-height: 1.65; }
 .textLinks { column-gap: 28px; margin-top: 1rem; }
 .textLinks a { border-bottom: 1px solid var(--accent); }
 .textLinks svg, .directory svg, .publicInfo svg { width: 19px; height: 19px; }
@@ -138,13 +129,36 @@
 .kids img { width: clamp(52px,7vw,86px); height:auto; }
 .kids svg { margin-left: auto; }
 .publicInfo { display: flex; flex-direction: column; align-items: center; gap: .8rem; border-left: 1px solid var(--rule); }
-.publicInfo a:first-child { margin: 0; }
+.publicInfo a:first-child { margin: 0; font-size: var(--text-copy); }
+.transparency {
+  position: absolute;
+  z-index: var(--z-index-controls);
+  right: max(5vw, calc(50vw - 640px));
+  bottom: calc(clamp(25px, 3vw, 45px) + 58px);
+}
+.transparency > a {
+  margin: 0;
+  width: 8.25rem;
+  padding: .4rem .65rem;
+  background: linear-gradient(145deg, #071428eb, #040d1ad9);
+  border: 1px solid #ffffff40;
+  border-radius: var(--radius-control);
+  transition: border-color var(--motion-fast), transform var(--motion-base) var(--ease-spring);
+}
+.transparency > a:hover { border-color: var(--accent); }
+.transparency img { width: 100%; height: auto; filter: none; }
+@media (max-width:760px) {
+  .transparency { inset: calc(var(--photo-height) - 110px) auto auto 16px; }
+  .transparency > a { width: 102px; padding: .32rem .48rem; }
+}
+@media (max-width:350px) {
+  .transparency { left: 8px; }
+  .transparency > a { width: 82px; }
+}
 
 @media (prefers-reduced-motion: no-preference) {
-  .intro > * { animation: appear .52s cubic-bezier(.22,.68,.24,1) backwards; }
-  .intro h1 { animation-delay: 65ms; }
-  .intro p { animation-delay: 125ms; }
-  .actions { animation-delay: 180ms; }
+  .intro h1 { animation: appear var(--motion-slow) var(--ease-out); }
+  .kicker::before { animation: rule-in var(--motion-enter) var(--ease-spring); transform-origin: left; }
   .shortcuts svg:last-child, .textLinks svg:last-child, .directory svg:last-child, .kids svg { transition: transform .24s; }
   .shortcuts a:hover svg:last-child, .textLinks a:hover svg:last-child, .directory a:hover svg:last-child, .kids:hover svg { transform: translateX(4px); color:var(--accent); }
   @supports (animation-timeline: view()) {
@@ -152,7 +166,8 @@
   }
 }
 @keyframes settle { from { transform:scale(1.08); } to { transform:scale(1); } }
-@keyframes appear { from { opacity:0; transform:translateY(12px); } to { opacity:1; transform:none; } }
+@keyframes appear { from { opacity: .92; transform:translateY(6px); } }
+@keyframes rule-in { from { scale: .25 1; } }
 @media (max-width: 1000px) {
   .shortcuts > div { grid-template-columns:repeat(2,minmax(0,1fr)); }
   .shortcuts a { min-height: 68px; }
@@ -161,7 +176,7 @@
   .shortcuts a:nth-child(n+3) { border-top: 1px solid var(--rule); }
 }
 @media (max-width: 760px) {
-  .cover { --photo-height: clamp(225px,62vw,372px); }
+  .cover { --photo-height: clamp(220px,62vw,372px); }
   .cover .intro, :global(html[data-mems-season="winter"]) .cover .intro { padding-block: calc(var(--photo-height) - 16px) 30px; min-height: auto; }
   .cover .intro > * { max-width: 100%; }
   .cover .intro h1 { margin: 12px 0 14px; font-size:clamp(1.8rem,9.1vw,4.25rem); line-height:1.02; }
