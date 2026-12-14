@@ -66,8 +66,15 @@ export default function CallStatsExtras({ calls, day }: {
       if (target?.closest("[data-callstats-popout='true']")) return;
       if (!wrapperRef.current.contains(e.target as Node)) setOpenTip(null);
     }
+    function onKey(event: KeyboardEvent) {
+      if (event.key === "Escape") setOpenTip(null);
+    }
     document.addEventListener("pointerdown", onDown);
-    return () => document.removeEventListener("pointerdown", onDown);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("pointerdown", onDown);
+      document.removeEventListener("keydown", onKey);
+    };
   }, [openTip]);
 
   const stats = useMemo(() => {
@@ -235,11 +242,10 @@ export default function CallStatsExtras({ calls, day }: {
   if (stats.thisMonthCount === 0 && stats.projected === 0) return null;
 
   function toggle(which: OpenTip) {
-    setOpenTip((cur) => {
-      const next = cur === which ? null : which;
-      if (next && which) openHeroPopover(channelIdFor(which));
-      return next;
-    });
+    if (closeTimerRef.current) clearTimeout(closeTimerRef.current);
+    const next = openTip === which ? null : which;
+    if (next) openHeroPopover(channelIdFor(next));
+    setOpenTip(next);
   }
   // Hover-open + hover-close-with-grace-period so the cursor can travel
   // from tile to tooltip without flicker.
@@ -260,17 +266,17 @@ export default function CallStatsExtras({ calls, day }: {
         width: "100%",
         maxWidth: 720,
         margin: "26px auto 0",
-        padding: "0 16px",
+        padding: "0 clamp(0px, 5vw - 20px, 16px)",
         display: "grid",
         gridTemplateColumns: "repeat(3, minmax(0, 1fr))",
-        gap: 14,
+        gap: "clamp(6px, 2vw, 14px)",
         textAlign: "center",
         position: "relative",
       }}
     >
       <Stat
         number={stats.thisMonthCount.toLocaleString()}
-        label="Current month"
+        label={stats.monthLabel + " calls"}
         accent="gold"
         clickable
         isOpen={openTip === "monthly"}
@@ -472,7 +478,7 @@ function Stat({
     background: "rgba(7,20,40,0.55)",
     border: `1px solid ${isOpen ? accentColor(accent) : "rgba(255,255,255,0.08)"}`,
     borderRadius: 14,
-    padding: "16px 12px 14px",
+    padding: "16px clamp(3px, 3vw - 8px, 12px) 14px",
     cursor: clickable ? "pointer" : "default",
     position: "relative",
     transition: "border-color 0.15s",
@@ -511,8 +517,8 @@ function Stat({
           marginTop: 6,
           color: "white",
           fontWeight: 700,
-          fontSize: "clamp(0.7rem, 1.4vw, 0.8rem)",
-          letterSpacing: "0.22em",
+          fontSize: "clamp(0.65rem, 2.9vw, 0.8rem)",
+          letterSpacing: "clamp(0.025em, 0.7vw - 2px, 0.16em)",
           textTransform: "uppercase",
           opacity: 0.85,
         }}
@@ -522,8 +528,8 @@ function Stat({
           <span
             aria-hidden
             style={{
-              marginLeft: 6,
-              display: "inline-block",
+              margin: "7px auto 0",
+              display: "block",
               width: 6,
               height: 6,
               borderRadius: 999,
@@ -868,11 +874,11 @@ function FormulaFooter({ accent, note, mode = "actual" }: { accent: Accent; note
         }}>
           {mode === "projection" ? (
             <p style={{ margin: "0 0 8px" }}>
-              Year-end projection is calculated by extrapolating year-to-date call volume to a full 365 days, then compared against {BASELINE_YEAR} actual totals. The projection is an estimate that updates every time a new call lands on the ticker.
+              We multiply the daily average so far by the number of days in the year. The estimate updates as calls come in. The comparison uses the actual total for {BASELINE_YEAR}.
             </p>
           ) : (
             <p style={{ margin: "0 0 8px" }}>
-              Every value in this table is real ticker data. Past months are the completed totals; the current month is the live month-to-date count through today. {BASELINE_YEAR} numbers come from the monthly ESO 911 Call Volume reports.
+              The current month includes calls through today. Earlier months include the whole month. We use the monthly ESO 911 Call Volume reports for {BASELINE_YEAR}.
             </p>
           )}
           {note && (
