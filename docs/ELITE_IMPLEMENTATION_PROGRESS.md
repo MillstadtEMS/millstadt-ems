@@ -18,14 +18,14 @@ the isolated development branch.
 
 ## Protected Areas
 
-These values were recorded at elite baseline `d4270d9`:
+These values were recorded at elite baseline `d4270d9` except for the homepage entry reviewed at `ca9f5a6`.
 
 | Area | Baseline invariant |
 | --- | --- |
 | CAD polling | `app/api/cad/poll/route.ts` SHA-256 `fa5918fb0bf2f46ac5c58beecbea5c9220b749c0c1c19598f4215a0c86fed63c` |
 | Public ticker | `components/cad/CallTicker.tsx` SHA-256 `119b2cd80079463b0cf0ac07f2a1d70272908c3ee084a9a9ddf9dc21e06e5756` |
 | Ticker duration | `ACTIVE_MINUTES = 120` |
-| Homepage Financial & Information Transparency hero entry | SHA-256 `c15289197f67515f61120ff6981c7ca61ce358ba8ba526efb41f4df0665c7e85` |
+| Homepage Financial & Information Transparency hero entry | SHA-256 `b13a518e404567bbdd1d23c414de2d150751b0762b48b28efe9e100774c18ef8` |
 | Navigation Financial & Information Transparency entry | SHA-256 `9ea8eeda7eca6c5a3aa03bf2f201d5db0b440b1209bbad2d87b0ed17db1c138c` |
 
 Run `npm run test:elite-protected` before every checkpoint commit.
@@ -33,8 +33,10 @@ Run `npm run test:elite-protected` before every checkpoint commit.
 On August 17, 2026, the owner explicitly retired the second, wide homepage
 Financial Information feature entry. Later that day, the owner renamed the remaining
 entry to Financial & Information Transparency. The protected homepage invariant now
-requires exactly one entry: the compact button in the hero. Production Financials
-remains Coming Soon, and all public financial APIs remain disabled.
+requires exactly one entry. The published hero at `ca9f5a6` uses the branded image
+with an accessible “Open Financial Transparency” label and still points to
+`/financials-information-hub`. The guard checks that exact block. The page now
+shows the public document library. Restricted request APIs remain disabled in production.
 
 ## Completed Checkpoints
 

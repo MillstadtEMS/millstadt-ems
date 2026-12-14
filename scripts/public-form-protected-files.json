@@ -1,9 +1,9 @@
 {
   "version": 1,
-  "reviewed": "2026-09-29",
+  "reviewed": "2026-12-14",
   "files": {
-    ".github/workflows/protected-public-forms.yml": "08d59d3683038e5612c8721b887d6bec30cd7016ecfb0b96ac54f26355204d73",
-    "AGENTS.md": "01ecc9184f17ea8974463e052aa02d5090a44010dd22b486dd19474fddc1c576",
+    ".github/workflows/protected-public-forms.yml": "c58740b967af48c412489794fb19d20b5f8c7b57faaeca19930aa22e33c8519a",
+    "AGENTS.md": "cb49fc46d6d98233e87864668d24e95ee16a02dc4e5e908a7c3dea15d36fda7a",
     "app/admin/submissions/[id]/page.tsx": "d1ad15771b48987624772d3e8e6568a685b8647b7c0be4e120ce56f388bdd9d6",
     "app/api/apply/route.ts": "d34ac9367a5ca66039744903cfe14b1cf4c5b0bd709c66958476419a69cc26bc",
     "app/api/contact/route.ts": "d37e4f06aa488d6f85bbdcf3dcfbb2eec99344af621540801f60cb4ea74a6748",
@@ -37,14 +37,14 @@
     "lib/security/http.ts": "0f166954a4687734600da10ea3b08c935c9f858eb47978d8f636595366cdc188",
     "lib/security/public-form-schemas.ts": "bd87b283c7e119074b0ad12b64ade4ec4d5001768d766802d9bf4ae04a652571",
     "next.config.ts": "b67be837cc10f146c1690c79a94e9e4c1a45c29596d1c26c8b8820c38bcec703",
-    "package-lock.json": "4e8b197b6af242c2098d4c2ae0119c5933d686c18841b1046763149dd410d031",
-    "package.json": "3077385ab112c76d244912c7a1beafcac5a695ad0027f1e04a6a0a01e50a257a",
+    "package-lock.json": "38992ed514a36ffc42e9a95af324e25b35a206ac4fa2eb5508833d9e5e337788",
+    "package.json": "273ea44729e5cfe778ea4a33d37a600b7efce289b308fa6de7ccaa6a36aa65bf",
     "proxy.ts": "d753c1b526ec2a4a1ecafbe2d8aa210fc4fb96c3f8be947f0446cd74586a88da",
     "scripts/check-public-forms-live.mjs": "6500a420b1d171204d808b52e1b9f30517c920d244d2dfe2bdda6db547798fcc",
     "scripts/protect-public-form-contract.mjs": "ef4bc645411bbdeb1dae4de1ff38bf162afcd0f0bd5b4cd44b1123c821af5ee4",
     "scripts/protect-public-form-files.mjs": "4cd29d9a47d85a99da438711e97ae41ff1c32a3bd4108c71ed1a348abaa48fd8",
     "scripts/test-public-form-delivery.ts": "72d9ff5bf2c6f540bb92a9ec31435cef3937321d796d81c5908078dea30a4962",
-    "scripts/test-public-form-guard.mjs": "34244901e0dacb8eff3964d431eb9fbe8a47967b0e13250e1af30481eec1d2ec",
+    "scripts/test-public-form-guard.mjs": "d8174c024232c6cb5b0c327799545a36860f22dd903bf87f0dfbb82ee324257a",
     "scripts/test-public-form-reliability.ts": "3ebc4c0b78069a433cfce33e84fdd003e164f9f647b65c29082422d514783f3e"
   }
 }

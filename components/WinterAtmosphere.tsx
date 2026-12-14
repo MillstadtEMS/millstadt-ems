@@ -2,6 +2,8 @@
 
 import { useEffect, useRef } from "react";
 import { useWinterTheme } from "@/lib/seasonal/useWinterTheme";
+import { advanceSnow, resizeFlakes, snowField } from "@/lib/seasonal/winterMotion";
+import { useSnowballTimeout } from "@/lib/seasonal/snowballTimeout";
 import { isTesla } from "@/lib/device/profile";
 import TurkeyFlyby from "./TurkeyFlyby";
 import "./winter-atmosphere.css";
@@ -39,15 +41,6 @@ function snowTexture(layer: number) {
   return texture;
 }
 
-// Level 0 is the everyday winter snowfall. When Millstadt reports light, moderate or heavy snow,
-// the site's snow thickens to match (more, faster, slightly larger flakes with more drift).
-const intensities = [
-  { count: 1, speed: 1, size: 1, wind: 1 },
-  { count: 1.4, speed: 1.08, size: 1, wind: 1.1 },
-  { count: 2, speed: 1.18, size: 1.08, wind: 1.22 },
-  { count: 2.8, speed: 1.3, size: 1.15, wind: 1.45 },
-] as const;
-
 function Snowfall() {
   const ref = useRef<HTMLCanvasElement>(null);
   const level = useRef(0);
@@ -63,9 +56,14 @@ function Snowfall() {
       rebuild.current();
       return () => { active = false; };
     }
+    let checked = 0;
+    const interval = 15 * 60 * 1000;
+    const abort = new AbortController();
     async function check() {
+      if (document.hidden || Date.now() - checked < interval) return;
+      checked = Date.now();
       try {
-        const res = await fetch("/api/winter/snowfall");
+        const res = await fetch("/api/winter/snowfall", { signal: abort.signal });
         if (!res.ok) return;
         const data: unknown = await res.json();
         const reported = typeof data === "object" && data !== null && "level" in data && typeof data.level === "number" ? data.level : 0;
@@ -77,8 +75,14 @@ function Snowfall() {
       } catch { /* Keep the current snowfall when weather is unavailable. */ }
     }
     void check();
-    const timer = window.setInterval(check, 15 * 60 * 1000);
-    return () => { active = false; window.clearInterval(timer); };
+    const timer = window.setInterval(check, interval);
+    document.addEventListener("visibilitychange", check);
+    return () => {
+      active = false;
+      abort.abort();
+      document.removeEventListener("visibilitychange", check);
+      window.clearInterval(timer);
+    };
   }, []);
 
   useEffect(() => {
@@ -88,73 +92,69 @@ function Snowfall() {
     const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
     const connection = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection;
     const textures = [0, 1, 2].map(snowTexture);
-    let width = 0;
-    let height = 0;
+    const car = isTesla();
+    const save = Boolean(connection?.saveData);
+    let field = snowField(1, 1, 0, car, save);
+    const flakes: ReturnType<typeof resizeFlakes> = [];
     let frame = 0;
     let lastFrame = 0;
     let elapsed = 0;
-    let boost: (typeof intensities)[number] = intensities[0];
-    // Flakes keep the same look on every screen: size follows the width, fall speed the height.
-    let sizeScale = 1;
-    let speedScale = 1;
-    const tesla = isTesla();
-    let flakes: ReturnType<typeof makeFlake>[] = [];
-
-    function makeFlake(index: number) {
-      // Far dust is frequent. Only a few large flakes pass close to the lens.
-      const layer = index % 13 === 0 ? 2 : index % 3 === 0 ? 1 : 0;
-      return {
-        layer,
-        x: Math.random() * (width + 36) - 18,
-        y: Math.random() * (height + 36) - 18,
-        phase: Math.random() * Math.PI * 2,
-        size: [3.2, 7.2, 13][layer] * (0.75 + Math.random() * 0.8) * boost.size * sizeScale,
-        speed: [19, 38, 62][layer] * (0.75 + Math.random() * 0.55) * boost.speed * speedScale,
-        alpha: [0.7, 0.92, 0.78][layer] * (0.72 + Math.random() * 0.28),
-      };
-    }
+    const fps = car || save ? 20 : 30;
+    const interval = 1000 / fps;
+    let nextPaint = 0;
 
     function draw(step: number) {
       if (!context) return;
-      context.clearRect(0, 0, width, height);
+      context.clearRect(0, 0, field.width, field.height);
       elapsed += step;
+      if (step > 0) advanceSnow(flakes, field, elapsed, step);
       for (const flake of flakes) {
-        flake.x += step * (0.27 + 0.38 * Math.sin(elapsed * 0.47 + flake.phase)) * flake.speed * boost.wind;
-        flake.y += step * flake.speed;
-        if (flake.y > height + 10) flake.y = -10;
-        if (flake.x > width + 10) flake.x = -10;
-        if (flake.x < -10) flake.x = width + 10;
-        const edge = Math.abs(flake.x / width - 0.5) * 2;
-        context.globalAlpha = flake.alpha * (0.65 + edge * 0.35);
-        context.drawImage(textures[flake.layer], flake.x, flake.y, flake.size, flake.size);
+        const size = flake.size * field.size;
+        // Keep the reading column quieter. Near crystals catch the light as
+        // they turn. Distant powder and low-power screens need one blit only.
+        const edge = Math.min(1, Math.abs(flake.x / field.width - .5) * 2);
+        context.globalAlpha = flake.alpha * (.48 + edge * .52);
+        if (flake.layer === 2 && !car && !save) {
+          const angle = flake.phase + elapsed * flake.roll;
+          context.globalAlpha *= .86 + .14 * Math.cos(angle * 3);
+          context.save();
+          context.translate(flake.x, flake.y);
+          context.rotate(angle);
+          context.drawImage(textures[2], -size / 2, -size / 2, size, size);
+          context.restore();
+        } else {
+          context.drawImage(textures[flake.layer], flake.x - size / 2, flake.y - size / 2, size, size);
+        }
       }
       context.globalAlpha = 1;
     }
 
     function resize() {
       if (!canvas || !context) return;
-      width = Math.max(1, canvas.clientWidth);
-      height = Math.max(1, canvas.clientHeight);
-      // Car screens draw at 1x with fewer flakes so the snowball games stay responsive.
-      const scale = Math.min(window.devicePixelRatio || 1, tesla ? 1 : 1.5);
-      canvas.width = Math.round(width * scale);
-      canvas.height = Math.round(height * scale);
-      context.setTransform(scale, 0, 0, scale, 0, 0);
-      boost = intensities[level.current] ?? intensities[0];
-      sizeScale = Math.min(1.6, Math.max(0.85, width / 1440));
-      speedScale = Math.min(1.6, Math.max(0.8, height / 900));
-      const light = connection?.saveData || tesla;
-      const base = Math.min(light ? (tesla ? 120 : 65) : 210, Math.max(55, Math.round(width * height / 4600)));
-      const count = Math.min(light ? (tesla ? 220 : 110) : 520, Math.round(base * boost.count));
-      flakes = Array.from({ length: count }, (_, index) => makeFlake(index));
+      const width = Math.max(1, canvas.clientWidth);
+      const height = Math.max(1, canvas.clientHeight);
+      // Bound the backing store on retina displays and 4K station TVs.
+      const scale = Math.min(window.devicePixelRatio || 1, car || save ? 1 : 1.5, Math.sqrt(4_000_000 / (width * height)));
+      const w = Math.round(width * scale), h = Math.round(height * scale);
+      const next = snowField(width, height, level.current, car, save);
+      if (canvas.width !== w || canvas.height !== h) {
+        canvas.width = w;
+        canvas.height = h;
+      }
+      context.setTransform(w / width, 0, 0, h / height, 0, 0);
+      resizeFlakes(flakes, field, next);
+      field = next;
       draw(0);
     }
     rebuild.current = resize;
 
     function animate(now: number) {
-      if (now - lastFrame >= 1000 / (tesla ? 20 : 25)) {
-        draw(Math.min((now - lastFrame) / 1000, 0.1));
+      // Advance the deadline instead of rounding each frame to a refresh
+      // boundary (which makes a 30 fps budget stutter on 60/120 Hz screens).
+      if (now >= nextPaint - 1) {
+        draw(Math.min(Math.max(0, now - lastFrame) / 1000, .1));
         lastFrame = now;
+        nextPaint = Math.max(nextPaint + interval, now + interval / 2);
       }
       frame = requestAnimationFrame(animate);
     }
@@ -163,6 +163,7 @@ function Snowfall() {
       cancelAnimationFrame(frame);
       if (motion.matches || document.hidden) return;
       lastFrame = performance.now();
+      nextPaint = lastFrame + interval;
       frame = requestAnimationFrame(animate);
     }
 
@@ -186,9 +187,10 @@ function Snowfall() {
 
 export default function WinterAtmosphere() {
   const winter = useWinterTheme();
+  const timeout = useSnowballTimeout();
   return (
     <>
-      {winter && <Snowfall />}
+      {winter && !timeout && <Snowfall />}
       {/* Thanksgiving week has its own Chicago date window (and skips staff routes), so it isn't tied to the snow. */}
       <TurkeyFlyby />
     </>

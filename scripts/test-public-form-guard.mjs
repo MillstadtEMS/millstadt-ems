@@ -144,7 +144,10 @@ try {
   }
   const fingerprintStatus = () => spawnSync(process.execPath,
     [join(fixture, "scripts/protect-public-form-files.mjs"), fixture], { encoding: "utf8" });
-  if (fingerprintStatus().status !== 0) throw new Error("Fingerprint baseline did not pass");
+  const fingerprintBaseline = fingerprintStatus();
+  if (fingerprintBaseline.status !== 0) {
+    throw new Error(`Fingerprint baseline did not pass:\n${fingerprintBaseline.stderr || fingerprintBaseline.stdout || fingerprintBaseline.error}`);
+  }
   const client = join(fixture, "lib/public-form-client.ts");
   writeFileSync(client, readFileSync(client, "utf8") + "\n// Unreviewed form change\n");
   if (fingerprintStatus().status === 0) throw new Error("Fingerprints allowed an unreviewed form change");

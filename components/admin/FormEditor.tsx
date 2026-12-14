@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import SignaturePad from "@/components/lounge/SignaturePad";
 
@@ -83,7 +83,7 @@ export default function FormEditor({ form, spec, audit, basePath }: {
   // would appear to "snap back" because the autosave fired 700ms after
   // the user's input was captured into stale closure scope.
   const fRef = useRef(f);
-  fRef.current = f;
+  useLayoutEffect(() => { fRef.current = f; }, [f]);
 
   function setData<K extends string>(k: K, v: unknown) {
     setF((s) => ({ ...s, data: { ...s.data, [k]: v } }));
@@ -143,8 +143,9 @@ export default function FormEditor({ form, spec, audit, basePath }: {
   async function finalize() {
     if (!confirm("Finalize this form? It will be locked from editing and a PDF will be generated.")) return;
     setBusy(true); setStatus(null);
-    await persist();
+    if (saveTimer.current) clearTimeout(saveTimer.current);
     try {
+      if (!await persist()) return;
       const r = await fetch(`/api/admin/forms/${f.id}/finalize`, { method: "POST" });
       const d = await r.json().catch(() => ({}));
       if (!r.ok) {
@@ -189,7 +190,7 @@ export default function FormEditor({ form, spec, audit, basePath }: {
       {spec.sections.map((section) => (
         <Step key={section.title} title={section.title} intro={section.intro}>
           <Grid>
-            {section.fields.map((field) => renderField(field, f.data, locked, setData))}
+            {section.fields.map((field) => <FormField key={field.key} field={field} data={f.data} disabled={locked} onChange={setData} />)}
           </Grid>
         </Step>
       ))}
@@ -322,10 +323,14 @@ export default function FormEditor({ form, spec, audit, basePath }: {
 
 // ── Field renderer ─────────────────────────────────────────────────────
 
-function renderField(field: FieldSpec, data: Record<string, unknown>, disabled: boolean, onChange: (k: string, v: unknown) => void) {
+function FormField({ field, data, disabled, onChange }: {
+  field: FieldSpec;
+  data: Record<string, unknown>;
+  disabled: boolean;
+  onChange: (key: string, value: unknown) => void;
+}) {
   const raw = data[field.key];
   const value = raw === undefined || raw === null ? "" : String(raw);
-  const wide = field.type === "longtext";
   if (field.type === "longtext") {
     return (
       <label key={field.key} style={{ ...labelBox, gridColumn: "1 / -1" }}>
@@ -357,7 +362,7 @@ function renderField(field: FieldSpec, data: Record<string, unknown>, disabled: 
   if (field.type === "checkbox") {
     const checked = Boolean(raw);
     return (
-      <label key={field.key} style={{ ...refusalRow, gridColumn: wide ? "1 / -1" : undefined }}>
+      <label key={field.key} style={refusalRow}>
         <input type="checkbox" disabled={disabled} checked={checked} onChange={(e) => onChange(field.key, e.target.checked)} style={{ accentColor: "#f0b429", width: 18, height: 18 }} />
         <span>{field.label}</span>
       </label>

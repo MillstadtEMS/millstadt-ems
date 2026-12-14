@@ -1,0 +1,49 @@
+.welcome {
+  position: absolute;
+  z-index: 3;
+  inset: 0 0 96px 57%;
+  pointer-events: none;
+  user-select: none;
+  overflow: hidden;
+}
+
+.welcome canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  mask-image: linear-gradient(0deg, transparent, black 15%, black 85%, transparent);
+}
+
+.greeting {
+  position: absolute;
+  top: 12%;
+  right: max(5vw, calc(50vw - 640px));
+  max-width: min(90%, 22rem);
+  padding: .65em .9em;
+  border-inline-start: 3px solid var(--accent, #ffc648);
+  border-radius: 0 6px 6px 0;
+  background: #041222ed;
+  color: #fff;
+  font-size: clamp(1.05rem, 1.65vw, 1.6rem);
+  font-weight: 750;
+  line-height: 1.22;
+  text-wrap: balance;
+}
+.greeting span {
+  display: block;
+  margin-bottom: .42em;
+  color: var(--accent, #ffc648);
+  font-size: .69rem;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+}
+
+@media (max-width: 760px) {
+  .welcome { inset: 0 0 auto; height: calc(var(--photo-height, 225px) - 96px); }
+  .greeting { top: 12px; right: 16px; max-width: calc(100% - 32px); font-size: 1rem; }
+}
+@media (prefers-reduced-motion: reduce), (forced-colors: active) {
+  .welcome canvas { display: none; }
+}
+@media print { .welcome { display: none; } }

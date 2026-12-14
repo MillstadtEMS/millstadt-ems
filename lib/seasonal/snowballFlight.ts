@@ -31,14 +31,20 @@ export type ThrowOptions = {
 let sky: HTMLDivElement | null = null;
 
 function layer() {
-  if (sky?.isConnected) return sky;
+  // A native fullscreen element sits above the document, including fixed overlays.
+  // Attach to the unrotated postcard, never the CSS-rotated rink inside it.
+  const parent = document.fullscreenElement?.matches("[data-globe]") ? document.fullscreenElement : document.body;
+  if (sky?.isConnected) {
+    if (sky.parentElement !== parent) parent.appendChild(sky);
+    return sky;
+  }
   sky = document.createElement("div");
   sky.setAttribute("aria-hidden", "true");
   sky.dataset.snowballSky = "";
   Object.assign(sky.style, {
-    position: "fixed", inset: "0", zIndex: "44", pointerEvents: "none", overflow: "hidden", contain: "strict",
+    display: "block", position: "fixed", inset: "0", zIndex: "44", pointerEvents: "none", overflow: "hidden", contain: "strict",
   });
-  document.body.appendChild(sky);
+  parent.appendChild(sky);
   return sky;
 }
 
@@ -71,7 +77,7 @@ export function throwSnowball(options: ThrowOptions): Promise<void> {
     return Promise.resolve();
   }
   const viewer = toward === "viewer";
-  const duration = viewer ? rand(520, 640) : Math.min(1050, Math.max(340, (dist / (options.speed ?? 1150)) * 1000));
+  const duration = viewer ? rand(520, 640) : flightTime(from, to, options.speed) * 1000;
   const arc = options.arc ?? (viewer ? Math.min(90, dist * .12) : Math.min(260, Math.max(26, dist * .27)));
   const spin = rand(420, 760) * (dx < 0 ? -1 : 1);
   const steps = 20;

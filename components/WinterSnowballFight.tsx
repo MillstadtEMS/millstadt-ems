@@ -35,7 +35,9 @@ function armReady(arm: Arm) {
 
 const rand = (min: number, max: number) => min + Math.random() * (max - min);
 const pick = <T,>(list: T[]) => list[Math.floor(Math.random() * list.length)];
-const controls = 'a,button,input,textarea,select,label,summary,iframe,video,audio,[role="button"],[role="link"],[contenteditable="true"]';
+const controls = 'a,button,input,textarea,select,label,summary,iframe,video,audio,canvas,form,nav,dialog,[role="button"],[role="link"],[role="dialog"],[tabindex],[contenteditable="true"],[data-snow-own-click],[data-drive-target],[data-winter-trinkets]';
+const targetSelector = '[data-snow-fighter]:not([data-snow-own-click]),[data-snow-santa]';
+const sceneSelector = targetSelector + ',[data-hunt-scene],[data-winter-parade],[data-living-room]';
 
 function guarded() {
   if (isSnowballTimeout() || document.hidden) return true;
@@ -156,7 +158,7 @@ export default function WinterSnowballFight() {
         const motion = winding = windUp(thrower, to.x >= hand.x ? 1 : -1, 1, { hold: !painted, arm: armOf(thrower) });
         await motion.release;
         winding = null;
-        if (disposed || isSnowballTimeout()) { motion.drop(); return null; }
+        if (disposed || guarded() || !thrower.isConnected || !onScreen(thrower)) { motion.drop(); return null; }
         return painted ? { at: hand } : motion.held();
       };
       try {
@@ -173,7 +175,7 @@ export default function WinterSnowballFight() {
           if (ball) {
             const from = ball.at;
             await throwSnowball({ from, fromSize: ball.size, to, splat: miss ? "ground" : "powder",
-              onImpact: () => { if (!miss && target.isConnected) snowHit(target, from); } });
+              onImpact: () => { if (!miss && !disposed && !guarded() && target.isConnected && onScreen(target)) snowHit(target, from); } });
           }
         }
       } finally {
@@ -187,69 +189,62 @@ export default function WinterSnowballFight() {
     return () => { disposed = true; winding?.drop(); window.clearTimeout(timer); document.removeEventListener("visibilitychange", onVisibility); };
   }, [winter, timeout]);
 
-  // Visitors fight back. While the fight is on, the page is a snowball range: a click anywhere in
-  // the page content throws (links and buttons there wait for a time out), and holding the mouse
-  // button rapid-fires. Time Out hands the page back. The Time Out signs, the music player, form
-  // fields, dialogs, the trinkets, the village's own buttons and characters with their own throw
-  // handling keep working, and the public forms are never intercepted.
+  // Only illustrated scenes and willing characters accept throws. Let native controls,
+  // text selection and scene-specific handlers (including the hidden trinket) go first.
   useEffect(() => {
-    if (!winter) return;
-    const passThrough = '[data-winter-signs],[data-winter-video],[data-winter-trinkets],[data-snow-own-click],[data-snow-target],[data-drive-target],dialog,[role="dialog"],[aria-modal="true"],input,textarea,select,option,label,[contenteditable="true"],#christmas-in-millstadt a,#christmas-in-millstadt button';
-    const inRange = (target: EventTarget | null) => target instanceof Element && !isSnowballTimeout() && Boolean(target.closest("main"))
-      && !target.closest(passThrough) && !/^\/(forms|careers\/apply)(\/|$)/.test(location.pathname);
+    if (!winter || timeout) return;
+    const inRange = (el: EventTarget | null) => el instanceof Element && Boolean(el.closest(sceneSelector))
+      && !el.closest(controls) && !/^\/(forms|careers\/apply)(\/|$)/.test(location.pathname);
+    let disposed = false;
     const throwAt = (at: Point) => {
-      const target = document.elementFromPoint(at.x, at.y)?.closest<HTMLElement>("[data-snow-fighter]:not([data-snow-own-click]),[data-snow-santa]");
-      void visitorThrow(at, { onImpact: () => { if (target?.isConnected && onScreen(target)) snowHit(target, { x: window.innerWidth / 2, y: window.innerHeight }); } });
+      const target = document.elementFromPoint(at.x, at.y)?.closest<HTMLElement>(targetSelector);
+      void visitorThrow(at, { onImpact: () => {
+        if (!disposed && !guarded() && target?.isConnected && onScreen(target)) {
+          snowHit(target, { x: window.innerWidth / 2, y: window.innerHeight });
+        }
+      } });
     };
-    let startX = 0, startY = 0, rapid = 0, aim: Point = { x: 0, y: 0 };
+    let press: Point | null = null, rapid = 0, repeated = false;
+    let aim: Point = { x: 0, y: 0 };
     const stop = () => { window.clearInterval(rapid); rapid = 0; };
     const down = (e: PointerEvent) => {
-      startX = e.clientX; startY = e.clientY;
-      // Mouse: throw at once and keep throwing while the button is held (the crew on the lights
-      // take their own hits).
-      if (e.pointerType !== "mouse" || e.button !== 0 || !inRange(e.target) || document.documentElement.hasAttribute("data-snow-aim")) return;
-      e.preventDefault();
-      aim = { x: e.clientX, y: e.clientY };
-      throwAt(aim);
       stop();
-      rapid = window.setInterval(() => { if (isSnowballTimeout()) stop(); else throwAt(aim); }, 150);
+      repeated = false;
+      press = null;
+      if (!e.isPrimary || e.button || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey || !inRange(e.target) || guarded()) return;
+      press = aim = { x: e.clientX, y: e.clientY };
+      if (e.pointerType !== "mouse" || document.documentElement.hasAttribute("data-snow-aim")) return;
+      // A hold begins repeating only after a deliberate pause. A single click waits until
+      // the scene's own click handlers have had a chance to use it.
+      rapid = window.setInterval(() => {
+        if (guarded() || !inRange(document.elementFromPoint(aim.x, aim.y)) || !window.getSelection()?.isCollapsed) {
+          stop();
+          return;
+        }
+        repeated = true;
+        throwAt(aim);
+      }, 245);
     };
-    const move = (e: PointerEvent) => { if (rapid) aim = { x: e.clientX, y: e.clientY }; };
+    const move = (e: PointerEvent) => {
+      if (!rapid) return;
+      if (!(e.buttons & 1)) stop();
+      else aim = { x: e.clientX, y: e.clientY };
+    };
     function click(e: MouseEvent) {
-      if (e.button !== 0 || e.defaultPrevented || isSnowballTimeout()) return;
-      // Aiming at someone on the lights or a medic behind a truck: they take the click themselves
-      // (whichever order the listeners were added in, say after Gabby climbs back up).
-      if (document.documentElement.hasAttribute("data-snow-aim")) return;
-      if (inRange(e.target)) {
-        // The page waits for a time out; mouse throws already happened on press.
-        e.preventDefault();
-        e.stopPropagation();
-        if (e.detail && Math.hypot(e.clientX - startX, e.clientY - startY) <= 14 && !matchMedia("(pointer: fine)").matches) throwAt({ x: e.clientX, y: e.clientY });
-        return;
-      }
-      if (!e.detail || Math.hypot(e.clientX - startX, e.clientY - startY) > 14) return;
-      if (!(e.target instanceof Element) || e.target.closest(controls)) return;
-      const target = e.target.closest<HTMLElement>("[data-snow-fighter]:not([data-snow-own-click]),[data-snow-santa]");
-      if (!target || !onScreen(target)) return;
-      const at = { x: e.clientX, y: e.clientY };
-      void visitorThrow(at, { onImpact: () => { if (target.isConnected) snowHit(target, { x: window.innerWidth / 2, y: window.innerHeight }); } });
+      if (!press || repeated || !e.detail || e.button || e.defaultPrevented || !inRange(e.target) || guarded()) return;
+      if (Math.hypot(e.clientX - press.x, e.clientY - press.y) > 14 || !window.getSelection()?.isCollapsed) return;
+      throwAt({ x: e.clientX, y: e.clientY });
     }
-    document.addEventListener("pointerdown", down, { capture: true });
-    document.addEventListener("pointermove", move, { capture: true, passive: true });
-    document.addEventListener("pointerup", stop, true);
-    document.addEventListener("pointercancel", stop, true);
-    window.addEventListener("blur", stop);
-    document.addEventListener("click", click, true);
-    return () => {
-      stop();
-      document.removeEventListener("pointerdown", down, true);
-      document.removeEventListener("pointermove", move, true);
-      document.removeEventListener("pointerup", stop, true);
-      document.removeEventListener("pointercancel", stop, true);
-      window.removeEventListener("blur", stop);
-      document.removeEventListener("click", click, true);
-    };
-  }, [winter]);
+    const abort = new AbortController();
+    const options = { signal: abort.signal, capture: true, passive: true };
+    document.addEventListener("pointerdown", down, options);
+    document.addEventListener("pointermove", move, options);
+    document.addEventListener("pointerup", stop, options);
+    document.addEventListener("pointercancel", stop, options);
+    window.addEventListener("blur", stop, options);
+    document.addEventListener("click", click, { signal: abort.signal, passive: true });
+    return () => { disposed = true; stop(); abort.abort(); };
+  }, [winter, timeout]);
 
   return null;
 }

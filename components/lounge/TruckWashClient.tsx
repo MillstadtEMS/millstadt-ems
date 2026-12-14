@@ -66,21 +66,27 @@ export default function TruckWashClient({ currentUser }: { currentUser: CurrentU
   const [pickerSearch, setPickerSearch] = useState("");
   const [recent, setRecent] = useState<Log[]>([]);
 
+  const loadRecent = useCallback(async () => {
+    try {
+      const r = await fetch("/api/lounge/truckwash");
+      if (!r.ok) return;
+      const d = await r.json();
+      setRecent(Array.isArray(d.logs) ? d.logs.slice(0, 5) : []);
+    } catch {
+      // Keep the last successful history if the refresh is interrupted.
+    }
+  }, []);
+
   useEffect(() => {
-    fetch("/api/lounge/roster").then(async (r) => {
+    const controller = new AbortController();
+    fetch("/api/lounge/roster", { signal: controller.signal }).then(async (r) => {
       if (!r.ok) return;
       const d = await r.json();
       setRoster(Array.isArray(d.employees) ? d.employees : []);
-    });
+    }).catch(() => { /* Manual entry stays available offline. */ });
     void loadRecent();
-  }, []);
-
-  const loadRecent = useCallback(async () => {
-    const r = await fetch("/api/lounge/truckwash");
-    if (!r.ok) return;
-    const d = await r.json();
-    setRecent(Array.isArray(d.logs) ? d.logs.slice(0, 5) : []);
-  }, []);
+    return () => controller.abort();
+  }, [loadRecent]);
 
   const filteredPicker = useMemo(() => {
     const q = pickerSearch.trim().toLowerCase();

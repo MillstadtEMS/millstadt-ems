@@ -86,3 +86,11 @@
   html[data-mems-season="winter"] .mems-weather-details [style*="color: rgb(148, 163, 184)"] { color: #bcd6c6 !important; }
   html[data-mems-season="winter"] .mems-weather-details > div:last-child { color: #a8c8b4 !important; border-top-color: #f3c8752e !important; }
 }
+
+/* Anchor docked TV controls to the navigation bar. */
+.mems-site-nav .mems-nav-bar { position: relative; }
+@media (min-width: 768px) {
+  .mems-weather-ribbon { flex-direction: row; gap: 1rem; }
+  .mems-weather-ribbon > div { max-width: min(48vw,600px); }
+}
+html:has([data-winter-video]) .winter-snowfall { clip-path: inset(var(--room-bottom, 0px) 0 0 0); }

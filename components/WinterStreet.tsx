@@ -3,9 +3,10 @@
 import Image from "next/image";
 import { createContext, useContext, useEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from "react";
 import { isTesla, tapSlop } from "@/lib/device/profile";
+import { rinkToScreen, screenToRink } from "@/lib/seasonal/winterMotion";
 import { claimPerson } from "@/lib/seasonal/cast";
 import { flightTime, MITTEN_RELEASE, throwSnowball, visitorStart, visitorThrow, windUp, type Point } from "@/lib/seasonal/snowballFlight";
-import { isSnowballTimeout, useSnowballTimeout } from "@/lib/seasonal/snowballTimeout";
+import { isSnowballTimeout, snowballTimeoutEvent, useSnowballTimeout } from "@/lib/seasonal/snowballTimeout";
 import styles from "./WinterStreet.module.css";
 import WinterRinkRescue, { rinkDepthZ, rinkKnockdownEvent, rinkRescueEvent, type RinkKnockdown, type RinkRescueState } from "./WinterRinkRescue";
 import { snowHit } from "./WinterSnowballFight";
@@ -223,6 +224,7 @@ type World = { aspect: number; sims: Map<SkaterId, Sim> };
 type Lane = {
   lane: HTMLElement; figure: HTMLElement; reflection: HTMLElement; shadow: HTMLElement; button: HTMLButtonElement;
   leadLane: HTMLElement; lead: HTMLElement; lie: HTMLElement;
+  track: SVGPathElement; marks: string[];
   on: boolean; z: number; facing: number; frame: number; blur: boolean; leadOn: boolean; leadFacing: number; lying: boolean;
 };
 
@@ -301,6 +303,9 @@ function startFlip(s: Sim, to: 1 | -1) {
 // One step of a skater's travel. Pure apart from the skater itself, so it also runs on copies to
 // predict where they'll be (to lead a throw, or to place the fight's target box).
 function step(s: Sim, dt: number, now: number, world: World) {
+  // A first frame can share the observer's timestamp. Don't poison the
+  // acceleration and lean with 0/0, which freezes the CSS transform.
+  if (dt <= 0) return;
   if (s.wob || s.wobV) {
     s.wobV += (-120 * s.wob - 7 * s.wobV) * dt;
     s.wob = clamp(s.wob + s.wobV * dt, -28, 28);
@@ -445,6 +450,7 @@ function SkaterLane({ art, timeout, onShoot }: { art: SkaterArt; timeout: boolea
         <Image src={art.lie.src} alt="" width={art.lie.width} height={art.lie.height} sizes="(max-width: 720px) 110px, 16vw"
           unoptimized draggable={false} loading="eager" />
       </span>
+      <span className={styles.hitCount} aria-hidden="true"><i /><i /><i /></span>
       <button type="button" className={styles.skateTarget} data-snow-target="" aria-disabled={timeout || undefined}
         aria-label={`Throw a snowball at ${art.name}`} aria-describedby="rink-snowball-instructions"
         onPointerDown={e => { drag.current = { x: e.clientX, y: e.clientY, moved: false }; }}
@@ -482,15 +488,16 @@ function RinkSkaters({ active }: StreetProps) {
       const leadLane = layer.querySelector<HTMLElement>(`[data-lead="${art.id}"]`);
       const part = (name: string) => lane?.querySelector<HTMLElement>(`[data-part="${name}"]`) ?? null;
       const figure = part("figure"), reflection = part("reflection"), shadow = part("shadow"), lie = part("lie");
+      const track = layer.querySelector<SVGPathElement>(`[data-track="${art.id}"]`);
       const button = lane?.querySelector("button"), lead = leadLane?.querySelector<HTMLElement>("[data-snow-fighter]");
       // Every part is rendered with the rink; if any is missing (a stale hot reload), leave the ice still.
-      if (!lane || !leadLane || !figure || !reflection || !shadow || !button || !lead || !lie) return;
+      if (!lane || !leadLane || !figure || !reflection || !shadow || !button || !lead || !lie || !track) return;
       // A fresh start (the rink scrolled back into view, Time Out ended): nobody is lying on the ice.
       lane.dataset.lying = "false";
       lie.style.transform = "";
       figure.style.opacity = "";
       lanes.set(art.id, {
-        lane, leadLane, figure, reflection, shadow, button, lead, lie,
+        lane, leadLane, figure, reflection, shadow, button, lead, lie, track, marks: [],
         on: false, z: -1, facing: 1, frame: 0, blur: false, leadOn: false, leadFacing: 1, lying: false,
       });
     }
@@ -523,7 +530,10 @@ function RinkSkaters({ active }: StreetProps) {
       const box = rink!.getBoundingClientRect(), shrink = depthScale(at.f);
       const height = s.art.tall / 100 * R * shrink, width = height * s.art.width / s.art.height;
       const across = (at.facing > 0 ? fx : 1 - fx) - .5;
-      return { x: box.left + at.x * W + across * width, y: box.top + R - at.f * R - (1 - fy) * height - (at.lift ?? 0) * height / s.art.height };
+      return rinkToScreen(box, {
+        x: at.x * W + across * width,
+        y: R - at.f * R - (1 - fy) * height - (at.lift ?? 0) * height / s.art.height,
+      });
     }
 
     // Lead a moving skater: aim where they'll be when the visitor's ball arrives.
@@ -596,30 +606,34 @@ function RinkSkaters({ active }: StreetProps) {
     function say(message: string) { setStatus(message); }
     const capital = (name: string) => name[0].toUpperCase() + name.slice(1);
 
+    const hitWindow = 2500;
     function land(s: Sim, to: Point, from: Point, visitor: boolean) {
       const lane = lanes.get(s.id)!;
+      if (isSnowballTimeout() || !running) return;
       const box = rink!.getBoundingClientRect();
+      const impact = screenToRink(box, to);
       if (!hittable(s) || !lane.on) {
-        puff(layer!, to.x - box.left, to.y - box.top, 16);
+        puff(layer!, impact.x, impact.y, 16);
         return;
       }
       const chest = screenOf(s, { x: s.x, f: s.f, facing: s.facing, lift: figurePose(s, clock).lift }, s.art.chest[0], s.art.chest[1]);
       const reach = s.art.tall / 100 * R * depthScale(s.f) * .34 + 8;
       if (Math.hypot(chest.x - to.x, chest.y - to.y) > reach) {
-        puff(layer!, to.x - box.left, to.y - box.top, 14);
+        puff(layer!, impact.x, impact.y, 14);
         return;
       }
-      puff(layer!, to.x - box.left, to.y - box.top, clamp(reach * .4, 10, 24));
+      puff(layer!, impact.x, impact.y, clamp(reach * .4, 10, 24));
       wobble(s, from.x, visitor ? 150 : 120);
       if (!visitor) return;
       const now = performance.now();
-      s.hits = s.hits.filter(time => now - time <= 2500);
+      s.hits = s.hits.filter(time => now - time <= hitWindow);
       s.hits.push(now);
       if (s.hits.length >= 3) {
         s.hits = [];
         knockDown(s);
         say(`${capital(s.art.name)} is down! Calling the Millstadt medics.`);
-      } else say(`Snowball hit ${s.hits.length} on ${s.art.name}.`);
+      } else say(`Snowball hit ${s.hits.length} of 3 on ${s.art.name}.`);
+      lane.lane.dataset.hits = String(s.hits.length);
     }
 
     // Time out stops snowballs on the ice too, the same as clicks on characters anywhere else.
@@ -794,9 +808,9 @@ function RinkSkaters({ active }: StreetProps) {
       const figure = lanes.get(s.id)!.figure;
       const motion = windUp(figure, s.facing, .8);
       void motion.release.then(() => {
-        if (disposed) return;
-        const from = screenOf(s, { x: s.x, f: s.f, facing: s.facing, lift: 0 }, snowballInHand[0], snowballInHand[1]);
         s.frame = 0;
+        if (disposed || !canThrow() || !target.isConnected) return;
+        const from = screenOf(s, { x: s.x, f: s.f, facing: s.facing, lift: 0 }, snowballInHand[0], snowballInHand[1]);
         const { to, skater } = aimAt(target, from);
         void throwSnowball({ from, to, splat: "none", onImpact: () => {
           if (disposed) return;
@@ -831,7 +845,9 @@ function RinkSkaters({ active }: StreetProps) {
           else if (s.next === "aim") {
             s.mode = "aim"; s.frame = 1; s.until = clock + rand(.75, 1.25);
             const r = throwTarget?.getBoundingClientRect(), me = screenOf(s, s, .5, .5);
-            s.lookX = r ? s.x + (r.left + r.width / 2 - me.x) / Math.max(1, W) : s.x + s.facing;
+            const box = rink!.getBoundingClientRect();
+            const across = r && screenToRink(box, { x: r.left + r.width / 2, y: r.top + r.height / 2 });
+            s.lookX = across ? s.x + (across.x - screenToRink(box, me).x) / Math.max(1, W) : s.x + s.facing;
             eligible(s, true);
           } else if (s.next === "hold") { hold(s, s.lookX); s.until = clock + 3; }
           else s.mode = s.route?.loop ? "loop" : "exit";
@@ -1022,6 +1038,25 @@ function RinkSkaters({ active }: StreetProps) {
       puck.style.opacity = loosePuck && red.mode !== "rush" ? String(clamp(2.2 - (clock - loosePuck.t0), 0, 1)) : "1";
     }
 
+    // A short scuff follows each moving blade. The path is in rink space,
+    // breaks on jumps, and ages out without growing DOM nodes or timers.
+    let nextTrack = 0;
+    function trace(s: Sim) {
+      const { track, marks, on } = lanes.get(s.id)!;
+      if (!on || reduced() || tesla) {
+        if (marks.length) { marks.length = 0; track.removeAttribute("d"); }
+        return;
+      }
+      const gliding = ["loop", "rush", "charge", "show", "exit", "brake"].includes(s.mode)
+        && (s.mode === "show" || Math.hypot(s.ux, s.uz) > .12) && figurePose(s, clock).lift < 1;
+      if (!gliding && !marks.length) return;
+      marks.push(gliding ? `${(s.x * 490).toFixed(1)} ${((1 - s.f) * 100).toFixed(1)}` : "");
+      if (marks.length > 13) marks.shift();
+      const path = marks.map((point, i) => point && (marks[i - 1] ? "L" : "M") + point).join("");
+      if (path) track.setAttribute("d", path);
+      else { track.removeAttribute("d"); marks.length = 0; }
+    }
+
     function frame(time: number) {
       frameId = timerId = 0;
       if (!running || disposed) return;
@@ -1037,7 +1072,15 @@ function RinkSkaters({ active }: StreetProps) {
         hockeyTick(dt);
         for (const s of sims.values()) step(s, dt, clock, world);
       }
-      for (const s of sims.values()) render(s);
+      for (const s of sims.values()) {
+        render(s);
+        if (time >= nextTrack) trace(s);
+        if (s.hits.length && (time - s.hits[0] > hitWindow || !hittable(s))) {
+          s.hits = hittable(s) ? s.hits.filter(hit => time - hit <= hitWindow) : [];
+          lanes.get(s.id)!.lane.dataset.hits = String(s.hits.length);
+        }
+      }
+      if (time >= nextTrack) nextTrack = time + 48;
       renderPuck(dt);
       if (still || frames % (tesla ? 6 : 3) === 0) for (const s of sims.values()) placeLead(s);
       schedule();
@@ -1064,16 +1107,24 @@ function RinkSkaters({ active }: StreetProps) {
     });
     size.observe(layer);
     let inView = false;
+    const onVisibility = () => setRunning(inView && !document.hidden && !isSnowballTimeout());
     const sight = new IntersectionObserver(([entry]) => {
       if (disposed) return;
       inView = entry.isIntersecting;
-      setRunning(inView && !document.hidden);
+      onVisibility();
     });
     sight.observe(rink);
-    const onVisibility = () => setRunning(inView && !document.hidden);
+    const onTimeout = () => {
+      onVisibility();
+      if (isSnowballTimeout()) for (const s of sims.values()) {
+        s.hits = [];
+        lanes.get(s.id)!.lane.dataset.hits = "0";
+      }
+    };
     const onMotion = () => { if (reduced()) placeStill(); last = performance.now(); };
     document.addEventListener("visibilitychange", onVisibility);
     motion.addEventListener("change", onMotion);
+    window.addEventListener(snowballTimeoutEvent, onTimeout);
     window.addEventListener(rinkRescueEvent, onRescue);
     window.addEventListener(rinkSceneEvent, onScene);
     // Snowballs from anyone else in the fight knock skaters off balance.
@@ -1091,6 +1142,7 @@ function RinkSkaters({ active }: StreetProps) {
       size.disconnect(); sight.disconnect();
       document.removeEventListener("visibilitychange", onVisibility);
       motion.removeEventListener("change", onMotion);
+      window.removeEventListener(snowballTimeoutEvent, onTimeout);
       window.removeEventListener(rinkRescueEvent, onRescue);
       window.removeEventListener(rinkSceneEvent, onScene);
       for (const lane of lanes.values()) lane.lead.removeEventListener("mems:snow-hit", onHit);
@@ -1103,6 +1155,9 @@ function RinkSkaters({ active }: StreetProps) {
     <div className={styles.ice} ref={ice} data-active={active}>
       <svg className={styles.filters} aria-hidden="true" focusable="false">
         <filter id="winter-rink-spin" x="-25%" y="0" width="150%" height="100%"><feGaussianBlur stdDeviation="3.2 0" /></filter>
+      </svg>
+      <svg className={styles.tracks} viewBox="0 0 490 100" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+        {skaterArt.map(art => <path key={art.id} data-track={art.id} />)}
       </svg>
       {skaterArt.map(art => <SkaterLane key={art.id} art={art} timeout={timeout} onShoot={id => shoot.current?.(id)} />)}
       <i className={styles.puck} data-part="puck" data-on="false" aria-hidden="true" />

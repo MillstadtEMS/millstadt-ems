@@ -1,21 +1,30 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { usePathname } from "next/navigation";
 import "./winter-workspace.css";
 import "./winter-site-colors.css";
 import "./winter-snowball-play.css";
-import WinterPageSurprises from "./WinterPageSurprises";
-import WinterTrinketHunt from "./WinterTrinketHunt";
-import WinterRoofline from "./WinterRoofline";
-import WinterSnowballAmbush from "./WinterSnowballAmbush";
-import WinterStreetParade from "./WinterStreetParade";
-import WinterMusicPlayer from "./WinterMusicPlayer";
-import WinterPullStation from "./WinterPullStation";
-import WinterSnowballFight from "./WinterSnowballFight";
 import WinterTimeoutButton from "./WinterTimeoutButton";
 import musicStyles from "./WinterMusicPlayer.module.css";
 import { useWinterTheme } from "@/lib/seasonal/useWinterTheme";
 import { useDeviceMarker } from "@/lib/device/profile";
+
+const WinterTrinketHunt = dynamic(() => import("./WinterTrinketHunt"));
+
+const WinterSnowballAmbush = dynamic(() => import("./WinterSnowballAmbush"));
+
+const WinterSnowballFight = dynamic(() => import("./WinterSnowballFight"));
+
+const WinterPullStation = dynamic(() => import("./WinterPullStation"));
+
+const WinterPageSurprises = dynamic(() => import("./WinterPageSurprises"));
+
+const WinterStreetParade = dynamic(() => import("./WinterStreetParade"));
+
+const WinterRoofline = dynamic(() => import("./WinterRoofline"));
+
+const WinterMusicPlayer = dynamic(() => import("./WinterMusicPlayer"));
 
 export default function SiteShell({
   header,
@@ -38,7 +47,7 @@ export default function SiteShell({
     pathname.startsWith("/inventory") ||
     pathname.startsWith("/lounge") ||
     pathname.startsWith("/admin") ||
-    (pathname.startsWith("/board") && !(winter && pathname === "/board-minutes"));
+    pathname === "/board" || pathname.startsWith("/board/");
 
   // The station TV (/station) is one hands-free screen that composes its own scene (the lights, the
   // living room, the village, the snowball fight and the drive-by): no ticker, header, footer, Time
@@ -56,7 +65,7 @@ export default function SiteShell({
         {winter && <WinterRoofline standalone />}
         {/* Staff pages have no candy-cane ribbon, so Time Out docks in the corner instead. */}
         {winter && <WinterTimeoutButton floating />}
-        <WinterStreetParade pathname={pathname} compact />
+        {winter && <WinterStreetParade pathname={pathname} compact />}
         {children}
       </main>
     );
@@ -65,21 +74,23 @@ export default function SiteShell({
   return (
     <>
       {ambush}
+      <a href="#main-content" className="mems-skip">Skip to main content</a>
       {header}
       <main
+        id="main-content" tabIndex={-1}
         className="flex-1 w-full overflow-x-hidden mems-main-pad"
-        style={{ paddingTop: "120px" }}
+        style={{ paddingTop: "var(--public-header-height, 132px)" }}
       >
         {/* The top banner is a cozy living room; the music video plays on its old TV. */}
         <div className={musicStyles.stage}>
-          <WinterMusicPlayer />
+          {winter && <WinterMusicPlayer />}
           {/* The pull station easter egg on the living-room wall (Santa's ladder rescue). */}
           {winter && <WinterPullStation />}
         </div>
         {children}
       </main>
-      <WinterPageSurprises pathname={pathname} />
-      <WinterTrinketHunt pathname={pathname} />
+      {winter && <WinterPageSurprises pathname={pathname} />}
+      {winter && <WinterTrinketHunt pathname={pathname} />}
       {/* Public pages only: the staff tools (lounge, admin, inventory, truck check, board) stay calm. */}
       {winter && <WinterSnowballFight />}
       {footer}

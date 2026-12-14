@@ -222,6 +222,7 @@ function AnimRig({ anim, onMask, hit, motion, hard }: { anim: NonNullable<Office
 const aimers = new Set<Chief>();
 const controls = [
   "a", "button", "form", "input", "textarea", "select", "label", "summary", "iframe", "video", "audio",
+  "dialog", '[aria-modal="true"]', "[data-globe]",
   '[role="button"]', '[role="link"]', '[role="menuitem"]', '[role="switch"]', '[role="slider"]',
   '[role="tab"]', '[role="checkbox"]', '[role="radio"]', '[tabindex="0"]', '[contenteditable="true"]',
 ].join(",");
@@ -326,10 +327,31 @@ const limitSwing = (deg: number, oneHand: boolean) => {
 // A shaken string's push on the swing (after each person's own share of it).
 const SHAKE_PUSH = 1.25;
 
+// Lose a person's weight and the cable springs up. The nearest bulbs
+// swing first, followed by their neighbours, then settle under gravity.
+function releaseWire(anchor: RefObject<HTMLSpanElement | null>, delay = 0) {
+  const swag = anchor.current?.parentElement;
+  if (!swag || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  swag.animate([
+    { transform: "translateY(0)" }, { transform: "translateY(-4px)", offset: .2 },
+    { transform: "translateY(1.5px)", offset: .48 }, { transform: "translateY(-.6px)", offset: .74 },
+    { transform: "translateY(0)" },
+  ], { duration: 620, delay, easing: "ease-out" });
+  for (const [i, lamp] of swag.querySelectorAll<HTMLElement>("[data-bulb]").entries()) {
+    const distance = i - Math.floor(sockets.length / 2);
+    const swing = (distance < 0 ? -1 : 1) * (24 - 5 * Math.abs(distance));
+    // Individual rotate leaves the painted angle and the mobile scale intact.
+    lamp.animate([0, swing, -swing * .57, swing * .29, -swing * .12, 0].map(angle => ({
+      rotate: angle + "deg", easing: "ease-in-out",
+    })), { duration: 1050, delay: delay + Math.abs(distance) * 55 });
+  }
+}
+
 function HangingCrew({ chief, anchor, menuOpen, station = false }: { chief: Chief; anchor: RefObject<HTMLSpanElement | null>; menuOpen: boolean; station?: boolean }) {
   const body = useSyncExternalStore<HTMLElement | null>(noSubscription, bodyOnClient, noBody);
   const puppet = useRef<HTMLDivElement>(null);
   const target = useRef<HTMLButtonElement>(null);
+  const timeout = useSnowballTimeout();
   const alpha = useRef<Uint8ClampedArray | null>(null);
   const retire = useRef<number | undefined>(undefined);
   const [gone, setGone] = useState(() => offLights(chief));
@@ -383,10 +405,7 @@ function HangingCrew({ chief, anchor, menuOpen, station = false }: { chief: Chie
     setShot({ x, y, slip });
     const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     retire.current = window.setTimeout(() => setGone(true), still ? 750 : 1460);
-    if (!still) anchor.current?.parentElement?.animate([
-      { transform: "translateY(0)" }, { transform: "translateY(-3px)" },
-      { transform: "translateY(1px)" }, { transform: "translateY(0)" },
-    ], { duration: 460, delay: 560, easing: "ease-out" });
+    if (!still) releaseWire(anchor, 560);
   }, [anchor, chief]);
 
   useEffect(() => () => window.clearTimeout(retire.current), []);
@@ -460,7 +479,7 @@ function HangingCrew({ chief, anchor, menuOpen, station = false }: { chief: Chie
 
   useEffect(() => {
     const figure = puppet.current;
-    if (!body || !figure || shot || gone) return;
+    if (!body || !figure || shot || gone || timeout || menuOpen) return;
     let startX = 0, startY = 0, startType = "mouse";
     const start = (event: PointerEvent) => { startX = event.clientX; startY = event.clientY; startType = event.pointerType; };
     function inkAt(clientX: number, clientY: number, mask: Uint8ClampedArray | null) {
@@ -498,10 +517,16 @@ function HangingCrew({ chief, anchor, menuOpen, station = false }: { chief: Chie
       // Ask the browser which rotated/clipped costume pieces are at this point (and, for a finger,
       // a small ring around it). The overlay only participates in hit-testing during this
       // synchronous lookup, so page links, form fields, text selection and touch scrolling retain priority.
+      // Skip the expensive SVG pixel probe entirely for taps elsewhere.
+      const reach = station ? 0 : touchReach(startType);
+      const box = figure.querySelector("[data-snow-fighter]")?.getBoundingClientRect();
+      const margin = reach + (box?.width ?? 0) * .12;
+      if (!box || event.clientX < box.left - margin || event.clientX > box.right + margin ||
+          event.clientY < box.top - margin || event.clientY > box.bottom + margin) return;
       figure.dataset.sampling = "";
       let visibleInk = false;
       try {
-        visibleInk = reachSamples(station ? 0 : touchReach(startType)).some(([dx, dy]) => inkAt(event.clientX + dx, event.clientY + dy, mask));
+        visibleInk = reachSamples(reach).some(([dx, dy]) => inkAt(event.clientX + dx, event.clientY + dy, mask));
       } finally { delete figure.dataset.sampling; }
       if (visibleInk) {
         event.preventDefault();
@@ -550,7 +575,7 @@ function HangingCrew({ chief, anchor, menuOpen, station = false }: { chief: Chie
       cancelAnimationFrame(hoverFrame);
       setAiming(false);
     };
-  }, [body, chief, gone, officer.folder, shot, throwSnowball]);
+  }, [body, chief, gone, officer.folder, shot, throwSnowball, timeout, menuOpen]);
 
   useLayoutEffect(() => {
     const figure = puppet.current;
@@ -680,7 +705,7 @@ function HangingCrew({ chief, anchor, menuOpen, station = false }: { chief: Chie
       const tilt = limitSwing(turn, oneHand), lengthen = 1 + .04 * Math.tanh(stretch / .04);
       figure.style.setProperty("--swing", tilt.toFixed(2) + "deg");
       figure.style.setProperty("--stretch", lengthen.toFixed(4));
-      if (arms.length === 2 && boxW) placeArms(tilt, lengthen, now, falling);
+      if (gripping && arms.length === 2 && boxW) placeArms(tilt, lengthen, now, falling);
       figure.style.setProperty("--kick-left", clamp(kickLeft, -6, 21).toFixed(2) + "deg");
       figure.style.setProperty("--kick-right", clamp(kickRight, -21, 6).toFixed(2) + "deg");
     }
@@ -703,9 +728,7 @@ function HangingCrew({ chief, anchor, menuOpen, station = false }: { chief: Chie
       const known = hangingFigures.has(chief);
       hangingFigures.set(chief, {
         element: figure, x, y, width: figure.offsetWidth, height: figure.offsetWidth / officer.ratio, retire: () => setGone(true),
-        bounce: () => pin.parentElement?.animate([
-          { transform: "translateY(0)" }, { transform: "translateY(-3px)" }, { transform: "translateY(1px)" }, { transform: "translateY(0)" },
-        ], { duration: 460, easing: "ease-out" }),
+        bounce: () => releaseWire(anchor),
       });
       if (!known) announce();
     }
@@ -776,7 +799,7 @@ function HangingCrew({ chief, anchor, menuOpen, station = false }: { chief: Chie
       const dy = y - (scroller ? scrollPositions.get(scroller) ?? 0 : pageY);
       if (scroller) scrollPositions.set(scroller, y);
       else pageY = y;
-      if (Math.abs(dy) <= .1 || reduced.matches || document.hidden || rescuing.has(chief)) return;
+      if (Math.abs(dy) <= .1 || reduced.matches || document.hidden || isSnowballTimeout() || rescuing.has(chief)) return;
       const now = performance.now();
       scrolledAt = now;
       const elapsed = Math.max(12, Math.min(65, now - lastInput));
@@ -877,7 +900,7 @@ function HangingCrew({ chief, anchor, menuOpen, station = false }: { chief: Chie
         </>}
         {motion && <Sweat head={officer.head} />}
         <button type="button" ref={target} className={styles.aim} aria-label={`Throw a snowball at ${officer.name}`}
-          aria-disabled={Boolean(shot)} onClick={() => {
+          disabled={timeout || menuOpen || Boolean(shot)} onClick={() => {
             const box = target.current?.getBoundingClientRect();
             if (box) throwSnowball(box.left + box.width / 2, box.top + box.height / 2);
           }} />
@@ -933,13 +956,25 @@ export default function WinterRoofline({ menuOpen = false, standalone = false, s
       warm = next;
     }
 
-    const onPointer = (event: PointerEvent) => illuminate(event.clientX);
+    let pointerFrame = 0, pointerX = 0;
+    const onPointer = (event: PointerEvent) => {
+      pointerX = event.clientX;
+      if (!pointerFrame) pointerFrame = requestAnimationFrame(() => {
+        pointerFrame = 0;
+        illuminate(pointerX);
+      });
+    };
     const onFocus = (event: FocusEvent) => {
       if (!(event.target instanceof HTMLElement)) return;
       const box = event.target.getBoundingClientRect();
       illuminate(box.left + box.width / 2);
     };
-    const clear = () => { warm?.removeAttribute("data-warm"); warm = undefined; };
+    const clear = () => {
+      cancelAnimationFrame(pointerFrame);
+      pointerFrame = 0;
+      warm?.removeAttribute("data-warm");
+      warm = undefined;
+    };
 
     header.addEventListener("pointermove", onPointer, { passive: true });
     header.addEventListener("pointerleave", clear);
@@ -947,6 +982,7 @@ export default function WinterRoofline({ menuOpen = false, standalone = false, s
     header.addEventListener("focusout", clear);
 
     return () => {
+      clear();
       header.removeEventListener("pointermove", onPointer);
       header.removeEventListener("pointerleave", clear);
       header.removeEventListener("focusin", onFocus);
@@ -967,11 +1003,12 @@ export default function WinterRoofline({ menuOpen = false, standalone = false, s
             const index = (gap ? 6 : span) * sockets.length + socket;
             const cableY = sag * Math.sqrt(1 - (2 * position - 1) ** 2);
             return (
-              <span key={socket} className={styles.lamp} style={{
+              <span key={socket} data-bulb="" className={styles.lamp} style={{
                 left: position * 100 + "%",
                 top: cableY - 2 + "px",
                 "--bulb": bulbs[index % bulbs.length],
                 "--angle": (position - 0.5) * -29 + (index % 3 - 1) * 4 + "deg",
+                "--wave": ((slot * sockets.length + socket) * 90 - 9200) + "ms",
                 "--period": 2.8 + (index * 7 % 13) * 0.27 + "s",
                 "--delay": -((index * 37 % 31) * 0.37) + "s",
               } as CSSProperties}>

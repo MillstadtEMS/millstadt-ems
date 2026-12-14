@@ -1,3 +1,6 @@
+import { ArrowDown, ArrowRight } from "lucide-react";
+import { PublicPageHero } from "@/components/site/PublicChrome";
+import styles from "@/components/site/PublicChrome.module.css";
 import WinterCrewPhoto from "@/components/WinterCrewPhoto";
 import { getSeasonalThemePublicConfig } from "@/lib/seasonal/themes";
 import Image from "next/image";
@@ -66,213 +69,82 @@ export default async function AboutPage({
 
   return (
     <>
-      {/* Page Header */}
-      <section className="relative bg-[#040d1a] overflow-hidden" style={{ paddingTop: 32, paddingBottom: 0 }}>
-        <div className="absolute inset-0 bg-gradient-to-b from-[#071428] to-[#040d1a]" />
-        <div className="absolute top-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-[#f0b429]/30 to-transparent" />
-        <div className="relative wrap">
-          <div className="flex items-center gap-3 mb-6">
-            <span className="h-px w-8 bg-[#f0b429]" />
-            <span className="text-[#f0b429] text-sm font-black tracking-[0.25em] uppercase">About Us</span>
-          </div>
-          <h1 className="text-5xl md:text-6xl lg:text-7xl font-black text-white leading-tight mb-8">
-            {headerTitle}
-          </h1>
-          <ul className="space-y-5 max-w-2xl">
-            {[
-              "Millstadt Ambulance Service is a dedicated team of paramedics, nurses, nurse practitioners, and EMTs committed to protecting and serving our community.",
-              "Serving Millstadt and surrounding communities since 1980, we provide reliable, high-quality emergency care when it matters most.",
-            ].map((text) => (
-              <li key={text} className="flex items-start gap-4">
-                <Image src="/images/millstadt-ems/crest.png" alt="" width={20} height={20} className="shrink-0 mt-1" style={{ filter: "hue-rotate(180deg) saturate(2) brightness(1.1) drop-shadow(0 0 3px #f0b429)" }} />
-                <span className="text-slate-300 text-xl leading-relaxed">{text}</span>
-              </li>
-            ))}
-          </ul>
-        </div>
-      </section>
+      <PublicPageHero
+        eyebrow="Millstadt Ambulance Service"
+        title={headerTitle}
+        description="Millstadt Ambulance Service has served our neighbors since 1980. Today, our paramedics, nurses, nurse practitioners and EMTs provide emergency care in Millstadt and the surrounding communities."
+        actions={
+          <>
+            <a href="#history" className={styles.primary}>Our history <ArrowDown size={18} aria-hidden /></a>
+            <Link href="/careers" className={styles.secondary}>Join our team</Link>
+          </>
+        }
+        photo={
+          <WinterCrewPhoto
+            initialWinter={initialWinter}
+            src="/images/millstadt-ems/truck1.jpg"
+            alt="Millstadt EMS crew with their paramedic unit"
+            fill
+            loading="eager"
+            sizes="(max-width: 900px) 100vw, (max-width: 1440px) 45vw, 620px"
+          />
+        }
+      />
 
       <SectionDivider />
-
-      {/* Mission, Vision, Pillars of Excellence & Core Values — gingerbread house in winter, temple otherwise */}
       <MissionVisionValues initialWinter={initialWinter} mission={mission} vision={vision} values={values} />
-
       <SectionDivider variant="fadeUp" />
 
-      {/* Service Area */}
-      <section className="bg-[#040d1a]" style={{ paddingBottom: 24 }}>
-        <div className="wrap grid md:grid-cols-2 gap-24 items-center">
+      <section className={`${styles.section} bg-[#040d1a]`}>
+        <div className={`wrap ${styles.columns} items-center`}>
           <div>
-            <div className="flex items-center gap-4 mb-8">
-              <Image src="/images/millstadt-ems/crest.png" alt="" width={32} height={32} />
-              <span className="text-[#f0b429] text-2xl font-black tracking-[0.15em] uppercase">Service Area</span>
-            </div>
-            <h2 className="text-4xl md:text-5xl font-black text-white mb-12 leading-tight">
-              Millstadt and<br />Surrounding Areas
-            </h2>
-            <ul className="space-y-8">
-              {[
-                "Located approximately 16 miles from St. Louis, Missouri in Southwestern Illinois.",
-                "Covers approximately 107 square miles including Millstadt Township and surrounding communities.",
-                "Mutual aid agreements with neighboring communities to ensure seamless regional coverage.",
-                "Serves a diverse region with both rural and urban community response needs.",
-              ].map((item) => (
-                <li key={item} className="flex items-start gap-5">
-                  <Image src="/images/millstadt-ems/crest.png" alt="" width={20} height={20} className="shrink-0" style={{ filter: "hue-rotate(180deg) saturate(2) brightness(1.1) drop-shadow(0 0 3px #f0b429)" }} />
-                  <span className="text-slate-300 text-lg leading-relaxed">{item}</span>
-                </li>
-              ))}
-            </ul>
+            <p className={styles.label}>Service area</p>
+            <h2>Millstadt and beyond</h2>
+            <p>Our crews cover approximately 107 square miles of southwestern Illinois, including Millstadt Township and nearby communities. Our station is about 16 miles from St. Louis, Missouri.</p>
+            <p>Mutual aid agreements with neighboring communities help us respond across both rural and urban areas.</p>
+            <Link className={styles.textLink} href="/fleet">Explore the fleet <ArrowRight size={18} aria-hidden /></Link>
           </div>
-          <div className="relative h-[520px] [[data-mems-season=winter]_&]:h-auto [[data-mems-season=winter]_&]:aspect-[4/3] rounded-2xl overflow-hidden shadow-2xl shadow-black/40">
-            <WinterCrewPhoto
-              initialWinter={initialWinter}
-              src="/images/millstadt-ems/truck1.jpg"
-              alt="Millstadt EMS Paramedic Unit"
+          <div className={styles.photo}>
+            <Image
+              src="/images/millstadt-ems/heli.jpg"
+              alt="Ambulance and flight crews beside a helicopter"
+              sizes="(max-width: 900px) 100vw, (max-width: 1440px) 45vw, 620px"
               fill
-              sizes="(max-width: 768px) 100vw, 50vw"
-              className="object-cover"
             />
-            <div className="absolute inset-0 bg-gradient-to-t from-[#040d1a]/30 to-transparent" />
           </div>
         </div>
       </section>
 
       <SectionDivider variant="fadeDown" />
-
-      {/* History Timeline */}
-      <section className="bg-[#071428]" style={{ paddingBottom: 24 }}>
-        <div className="wrap">
-          <div className="grid md:grid-cols-2 gap-16 items-center">
-            {/* Historic photo 2×2 grid */}
-            <div className="grid grid-cols-2 gap-4">
-              {[
-                "/images/millstadt-ems/oldies1.jpg",
-                "/images/millstadt-ems/oldies2.jpg",
-                "/images/millstadt-ems/oldies3.jpg",
-              ].map((src, i) => (
-                <div key={i} className="relative aspect-square rounded-xl overflow-hidden shadow-lg shadow-black/40">
-                  <Image
-                    src={src}
-                    alt="Millstadt EMS historic photo"
-                    fill
-                    sizes="(max-width: 768px) 50vw, 25vw"
-                    className="object-cover"
-                  />
-                  <div className="absolute inset-0 bg-gradient-to-t from-black/20 to-transparent" />
-                </div>
+      <section id="history" className={`${styles.section} bg-[#071428]`}>
+        <div className={`wrap ${styles.columns} items-center`}>
+          <div>
+            <p className={styles.label}>Our history</p>
+            <h2>Built by the community</h2>
+            <ol className="mt-6">
+              {timeline.map(({ year, event }) => (
+                <li key={year} className="grid gap-1 border-t border-white/20 py-4 sm:grid-cols-[5rem_1fr]">
+                  <strong className={styles.label}>{year}</strong>
+                  <p>{event}</p>
+                </li>
               ))}
-              <div className="relative aspect-square rounded-xl overflow-hidden shadow-lg shadow-black/40">
+            </ol>
+          </div>
+          <div className="grid grid-cols-2 gap-2 sm:gap-3">
+            {[
+              ["oldies1.jpg", "Black and white portrait of an early Millstadt crew"],
+              ["oldies2.jpg", "Millstadt team members in orange shirts"],
+              ["oldies3.jpg", "An early white ambulance with a red stripe"],
+              ["oldies4.jpg", "Two Millstadt emergency units parked in the station bays"],
+            ].map(([src, alt]) => (
+              <div key={src} className="relative w-full aspect-[8/5] overflow-hidden rounded-md">
                 <Image
-                  src="/images/millstadt-ems/oldies4.jpg"
-                  alt="Millstadt EMS historic photo"
+                  src={`/images/millstadt-ems/${src}`}
+                  alt={alt}
                   fill
-                  sizes="(max-width: 768px) 50vw, 25vw"
+                  sizes="(max-width: 900px) 50vw, (max-width: 1440px) 23vw, 310px"
                   className="object-cover"
                 />
-                <div className="absolute inset-0 bg-gradient-to-t from-black/20 to-transparent" />
-              </div>
-            </div>
-            {/* Timeline */}
-            <div>
-            <div className="flex items-center gap-4 mb-8">
-                <Image src="/images/millstadt-ems/crest.png" alt="" width={32} height={32} />
-                <span className="text-[#f0b429] text-2xl font-black tracking-[0.15em] uppercase">Our History</span>
-              </div>
-              <h2 className="text-4xl md:text-5xl font-black text-white mb-20">Built by the Community</h2>
-            <div className="relative pl-10 border-l-2 border-white/10 space-y-16">
-              {timeline.map((t) => (
-                <div key={t.year} className="relative">
-                  <div className="absolute -left-[2.85rem] top-0">
-                    <Image
-                      src="/images/millstadt-ems/crest.png"
-                      alt=""
-                      width={24}
-                      height={24}
-                      style={{ filter: "hue-rotate(180deg) saturate(2) brightness(1.1) drop-shadow(0 0 3px #f0b429)" }}
-                    />
-                  </div>
-                  <div className="text-[#f0b429] font-black text-base tracking-widest uppercase mb-3">{t.year}</div>
-                  <p className="text-slate-300 text-lg leading-relaxed">{t.event}</p>
-                </div>
-              ))}
-            </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <SectionDivider variant="fadeUp" />
-
-      {/* Staff & Future */}
-      <section className="bg-[#040d1a]" style={{ paddingBottom: 24 }}>
-        <div className="wrap grid md:grid-cols-2 gap-24 items-start">
-          <div>
-            <div className="flex items-center gap-4 mb-8">
-              <Image src="/images/millstadt-ems/crest.png" alt="" width={32} height={32} />
-              <span className="text-[#f0b429] text-2xl font-black tracking-[0.15em] uppercase">Our Team</span>
-            </div>
-            <h2 className="text-4xl md:text-5xl font-black text-white mb-10 leading-tight">
-              Highly Trained.<br />Community First.
-            </h2>
-            <p className="text-slate-300 text-lg leading-relaxed mb-8">
-              Millstadt Ambulance Service is staffed by a dedicated team of drivers, EMTs, paramedics,
-              Critical Care Paramedics, and prehospital RNs — all committed to the highest standards of
-              pre-hospital emergency care.
-            </p>
-            <p className="text-slate-400 text-lg leading-relaxed">
-              Our providers undergo continuous education and training to stay current with the latest
-              guidelines and techniques in emergency medicine.
-            </p>
-          </div>
-          <div>
-            <div className="flex items-center gap-4 mb-8">
-              <Image src="/images/millstadt-ems/crest.png" alt="" width={32} height={32} style={{ filter: "drop-shadow(0 0 4px #2563eb)" }} />
-              <span className="text-[#2563eb] text-2xl font-black tracking-[0.15em] uppercase">Future Outlook</span>
-            </div>
-            <h2 className="text-4xl md:text-5xl font-black text-white mb-10 leading-tight">
-              Growing With<br />Millstadt
-            </h2>
-            <ul className="space-y-7">
-              {[
-                "Equipment upgrades and expanded ALS capability",
-                "Higher levels of care including critical care transport",
-                "Expanded education and community training programs",
-                "Stronger community partnerships and public engagement",
-                "Continued investment in personnel and provider development",
-              ].map((item) => (
-                <li key={item} className="flex items-start gap-5">
-                  <Image src="/images/millstadt-ems/crest.png" alt="" width={20} height={20} className="shrink-0 mt-1" style={{ filter: "hue-rotate(180deg) saturate(2) brightness(1.1) drop-shadow(0 0 3px #f0b429)" }} />
-                  <span className="text-slate-300 text-lg leading-relaxed">{item}</span>
-                </li>
-              ))}
-            </ul>
-          </div>
-        </div>
-      </section>
-
-      <SectionDivider variant="fadeDown" />
-
-      {/* Crew Photo Strip */}
-      <section className="bg-[#071428]" style={{ paddingBottom: 24 }}>
-        <div className="wrap">
-          <div className="grid grid-cols-2 md:grid-cols-5 gap-5">
-            {[
-              "/images/millstadt-ems/heli.jpg",
-              "/images/millstadt-ems/IMG_3145.jpeg",
-              "/images/millstadt-ems/award.jpg",
-              "/images/millstadt-ems/fair.jpg",
-              "/images/millstadt-ems/pr.jpg",
-            ].map((src, i) => (
-              <div key={i} className="relative h-80 rounded-2xl overflow-hidden shadow-xl shadow-black/30">
-                <Image
-                  src={src}
-                  alt="Millstadt EMS crew"
-                  fill
-                  sizes="(max-width: 768px) 50vw, 25vw"
-                  className="object-cover hover:scale-105 transition-transform duration-500"
-                />
-                <div className="absolute inset-0 bg-gradient-to-t from-black/30 to-transparent" />
               </div>
             ))}
           </div>
@@ -280,30 +152,60 @@ export default async function AboutPage({
       </section>
 
       <SectionDivider variant="fadeUp" />
-
-      {/* CTA */}
-      <section className="bg-[#040d1a]" style={{ paddingTop: 24, paddingBottom: 24 }}>
-        <div className="wrap flex flex-col items-center text-center gap-8">
-          <h2 className="text-4xl font-black text-white">Join Our Team</h2>
-          <p className="text-slate-400 text-lg max-w-xl">
-            Submit your application online. All provider levels welcome — EMT through PHMD.
-          </p>
-          <div className="flex flex-col gap-4 w-full max-w-sm">
-            <Link
-              href="/careers/apply"
-              className="flex items-center justify-center gap-6 w-full py-6 bg-[#f0b429] hover:bg-[#d9a320] text-[#040d1a] font-black text-lg rounded-2xl transition-colors"
-            >
-              Apply Now
-            </Link>
-            <Link
-              href="/contact"
-              className="flex items-center justify-center gap-6 w-full py-6 border-2 border-white/20 hover:border-[#f0b429]/50 hover:text-[#f0b429] text-white font-black text-lg rounded-2xl transition-colors"
-            >
-              Contact Us
-            </Link>
+      <section className={`${styles.section} bg-[#040d1a]`}>
+        <div className="wrap">
+          <div className={styles.columns}>
+            <div>
+              <p className={styles.label}>Our team</p>
+              <h2>People behind the call</h2>
+              <p>Drivers, EMTs, paramedics, critical care paramedics and prehospital RNs work together to provide emergency care before patients reach the hospital.</p>
+              <p>Continuing education and hands-on training keep our providers current with the latest guidelines and techniques in emergency medicine.</p>
+              <Link href="/gallery" className={styles.textLink}>View the photo gallery <ArrowRight size={18} aria-hidden /></Link>
+            </div>
+            <div>
+              <p className={styles.label}>Looking ahead</p>
+              <h2>Growing with Millstadt</h2>
+              <ul className={styles.list}>
+                <li>Equipment upgrades and expanded advanced life support capability</li>
+                <li>Higher levels of care, including critical care transport</li>
+                <li>Expanded education and community training programs</li>
+                <li>Stronger community partnerships and public engagement</li>
+                <li>Continued investment in personnel and provider development</li>
+              </ul>
+            </div>
+          </div>
+          <div className="mt-8 grid grid-cols-2 gap-3 md:grid-cols-4">
+            {[
+              ["IMG_3145.jpeg", "Two crew members wearing headsets in a helicopter"],
+              ["award.jpg", "Crew members holding an award beside their ambulance"],
+              ["fair.jpg", "Four uniformed crew members at the fair"],
+              ["pr.jpg", "Children visiting a Millstadt ambulance"],
+            ].map(([src, alt]) => (
+              <div key={src} className="relative w-full aspect-[4/3] overflow-hidden rounded-md">
+                <Image
+                  src={`/images/millstadt-ems/${src}`}
+                  alt={alt}
+                  fill
+                  sizes="(max-width: 767px) 50vw, (max-width: 1440px) 25vw, 315px"
+                  className="object-cover"
+                />
+              </div>
+            ))}
           </div>
         </div>
       </section>
-      </>
+
+      <SectionDivider variant="fadeDown" />
+      <section className={`${styles.section} bg-[#071428]`}>
+        <div className="wrap">
+          <h2>Join our team</h2>
+          <p>All provider levels are welcome to apply online, from EMT through PHMD.</p>
+          <div className={styles.actions}>
+            <Link href="/careers/apply" className={styles.primary}>Apply now <ArrowRight size={18} aria-hidden /></Link>
+            <Link href="/contact" className={styles.secondary}>Contact us</Link>
+          </div>
+        </div>
+      </section>
+    </>
   );
 }

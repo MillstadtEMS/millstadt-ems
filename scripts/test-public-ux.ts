@@ -115,7 +115,7 @@ async function main() {
   assert.match(hero, /images\.length < 2/);
   assert.match(hero, /prefers-reduced-motion: reduce/);
   assert.match(hero, /visibilitychange/);
-  assert.match(hero, /timeouts\.forEach\(\(timeoutId\) => window\.clearTimeout\(timeoutId\)\)/);
+  assert.match(hero, /window\.clearTimeout\(timer\)/);
   assert.match(hero, /controller\.abort\(\)/);
 
   assert.match(gallery, /fetch\("\/api\/public\/media\?collection=gallery"/);

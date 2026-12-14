@@ -180,6 +180,15 @@ html[data-snowball-timeout] .aim { pointer-events: none; cursor: auto; }
 .notes i:nth-child(2) { color: #17663a; animation-delay: .72s; --drift: -1; }
 .notes i:nth-child(3) { color: #b8860b; animation-delay: 1.44s; }
 .notes[data-sour] i { color: #6d7f8f; animation-duration: 1.1s; }
+/* Keep the remaining throws visible over the drift, including on two- and three-hit peeks. */
+.remaining {
+  display: flex; gap: 4px; position: absolute; left: 50%; bottom: calc(var(--cut, 0px) + 5%);
+  translate: -50% 0; padding: 4px 6px; border-radius: 1rem; pointer-events: none;
+  background: #0b2948eb; border: 1px solid #f9edc7; box-shadow: 0 2px 4px #0b294864;
+}
+.remaining i { width: 9px; height: 9px; border-radius: 50%; border: 1px solid #e8f3ff; background: radial-gradient(ellipse at 35% 25%,#fff,#bdd9f1); }
+.remaining i[data-landed="true"] { background: none; border-color: #9db4d0; }
+html[data-station] .remaining { display: none; }
 .counter {
   position: absolute; left: var(--cx); top: var(--cy); width: var(--cw); height: var(--cw);
   translate: -50% -50%; border: 0; padding: 0; border-radius: 50%; background: transparent; pointer-events: none;

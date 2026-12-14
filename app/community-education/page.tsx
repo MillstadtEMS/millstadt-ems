@@ -1,3 +1,6 @@
+import { ArrowRight } from "lucide-react";
+import { PublicPageHero } from "@/components/site/PublicChrome";
+import styles from "@/components/site/PublicChrome.module.css";
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
@@ -243,155 +246,87 @@ export default async function CommunityEducationPage({
 
   return (
     <>
-      {/* Page Header */}
-      <section className="relative bg-[#040d1a] overflow-hidden" style={{ paddingTop: 32, paddingBottom: 0 }}>
-        <div className="absolute inset-0 bg-gradient-to-b from-[#071428] to-[#040d1a]" />
-        <div className="absolute top-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-[#f0b429]/30 to-transparent" />
-        <div className="relative wrap">
-          <div className="flex items-center gap-3 mb-5">
-            <span className="h-px w-8 bg-[#f0b429]" />
-            <span className="text-[#f0b429] text-sm font-black tracking-[0.2em] uppercase">Outreach &amp; Education</span>
-          </div>
-          <h1 className="text-5xl md:text-6xl lg:text-7xl font-black text-white leading-tight mb-6">
-            {pageTitle}
-          </h1>
-          <p className="text-slate-400 text-lg max-w-2xl leading-relaxed">
-            {pageSubtitle}
-          </p>
-        </div>
-      </section>
-
-      <SectionDivider />
-
-      {/* Outreach Section */}
-      <section className="bg-[#040d1a]" style={{ paddingTop: 24, paddingBottom: 24 }}>
-        <div className="wrap grid md:grid-cols-2 gap-20 items-center">
-          <div className="relative h-[460px] rounded-2xl overflow-hidden">
-            <Image
-              src="/images/millstadt-ems/lifeline.jpg"
-              alt="Millstadt EMS unit 3926 on scene"
-              fill
-              className="object-cover object-top"
-            />
+      <PublicPageHero
+        eyebrow="Community outreach"
+        title={pageTitle}
+        description={pageSubtitle}
+        actions={
+          <>
+            <Link href="/forms/event-request" className={styles.primary}>Request a visit <ArrowRight size={18} aria-hidden /></Link>
+            <a href="#safety-guides" className={styles.secondary}>Safety guides</a>
+          </>
+        }
+        photo={
+          <Image
+            src="/images/millstadt-ems/community24.jpg"
+            alt="Millstadt EMS staff and a visiting group of children between two ambulances"
+            fill
+            loading="eager"
+            sizes="(max-width: 900px) 100vw, (max-width: 1440px) 45vw, 620px"
+          />
+        }
+      />
+      <section className={`${styles.section} bg-[#040d1a]`}>
+        <div className={`wrap ${styles.columns}`}>
+          <div>
+            <p className={styles.label}>Interactive tools</p>
+            <h2>Health references</h2>
           </div>
           <div>
-            <div className="flex items-center gap-3 mb-6">
-              <span className="h-px w-8 bg-[#f0b429]" />
-              <span className="text-[#f0b429] text-sm font-black tracking-[0.2em] uppercase">In the Community</span>
-            </div>
-            <h2 className="text-4xl font-black text-white mb-8 leading-tight">
-              We Come to You
-            </h2>
-            <p className="text-slate-400 text-base leading-relaxed mb-5">
-              From school visits and birthday party ambulance appearances to public safety
-              demonstrations — community engagement is at the heart of who we are.
-            </p>
-            <p className="text-slate-400 text-base leading-relaxed mb-10">
-              Our crews are available for community events, school visits, public safety programming, health and wellness appearances, and EMS standby coverage for athletic events and public gatherings across the Millstadt area. A safer community starts with education.
-            </p>
-            <div className="flex flex-col gap-4 max-w-sm">
-              <Link
-                href="/forms/event-request"
-                className="flex items-center justify-center w-full py-6 bg-[#f0b429] hover:bg-[#d9a320] text-[#040d1a] font-black text-lg rounded-2xl transition-colors"
-              >
-                Request a Visit
-              </Link>
-            </div>
+            <Link href="/community-education/stroke-tool" className={`${styles.row} ${styles.rowLink}`}>
+              <span>
+                BE-FAST stroke recognition
+                <span className="mt-2 block text-base font-normal leading-relaxed text-slate-300">
+                  Learn the warning signs of a stroke with a step-by-step visual guide.
+                </span>
+              </span>
+              <ArrowRight size={22} aria-hidden />
+            </Link>
+            <Link href="/community-education/vitals" className={`${styles.row} ${styles.rowLink}`}>
+              <span>
+                Vital signs reference
+                <span className="mt-2 block text-base font-normal leading-relaxed text-slate-300">
+                  Compare blood pressure, heart rate, temperature, oxygen saturation and other measurements with standard reference ranges.
+                </span>
+              </span>
+              <ArrowRight size={22} aria-hidden />
+            </Link>
           </div>
         </div>
       </section>
 
       <SectionDivider variant="fadeDown" />
-
-      {/* Interactive Tools */}
-      <section className="bg-[#071428]" style={{ paddingTop: 24, paddingBottom: 24 }}>
-        <div className="wrap">
-          <div className="flex items-center gap-3 mb-5">
-            <span className="h-px w-8 bg-[#f0b429]" />
-            <span className="text-[#f0b429] text-sm font-black tracking-[0.2em] uppercase">Interactive Tools</span>
+      <section id="safety-guides" className={`${styles.section} bg-[#071428]`}>
+        <div className={`wrap ${styles.columns} items-start`}>
+          <div className={styles.guideHeading}>
+            <div>
+              <p className={styles.label}>Public safety education</p>
+              <h2>Safety guides</h2>
+            </div>
+            <div className={styles.photo}>
+              <Image
+                src="/images/millstadt-ems/lifeline.jpg"
+                alt="Millstadt EMS unit 3926 at a traffic incident"
+                fill
+                sizes="(max-width: 900px) 100vw, (max-width: 1440px) 45vw, 620px"
+              />
+            </div>
           </div>
-          <h2 className="text-4xl font-black text-white mb-14">Reference Tools</h2>
-          <div className="grid md:grid-cols-2 gap-6">
-            <Link
-              href="/community-education/stroke-tool"
-              className="group flex flex-col gap-6 p-10 rounded-2xl bg-[#040d1a] border border-white/8 hover:border-[#f0b429]/30 transition-all"
-            >
-              <div className="w-14 h-14 rounded-xl bg-red-500/10 border border-red-500/20 flex items-center justify-center shrink-0 text-red-400">
-                <svg viewBox="0 0 24 24" className="w-8 h-8 fill-current"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z" /></svg>
-              </div>
-              <div>
-                <div className="text-white font-black text-xl mb-2 group-hover:text-[#f0b429] transition-colors">BE-FAST Stroke Recognition</div>
-                <p className="text-slate-400 text-sm leading-relaxed">Interactive step-by-step visual guide to recognizing stroke warning signs using the BE-FAST method.</p>
-              </div>
-              <div className="flex items-center gap-2 text-[#f0b429] text-sm font-bold mt-auto">
-                Open Tool
-                <svg viewBox="0 0 20 20" className="w-4 h-4 fill-current group-hover:translate-x-1 transition-transform"><path fillRule="evenodd" d="M10.293 3.293a1 1 0 011.414 0l6 6a1 1 0 010 1.414l-6 6a1 1 0 01-1.414-1.414L14.586 11H3a1 1 0 110-2h11.586l-4.293-4.293a1 1 0 010-1.414z" clipRule="evenodd" /></svg>
-              </div>
-            </Link>
-            <Link
-              href="/community-education/vitals"
-              className="group flex flex-col gap-6 p-10 rounded-2xl bg-[#040d1a] border border-white/8 hover:border-[#f0b429]/30 transition-all"
-            >
-              <div className="w-14 h-14 rounded-xl bg-[#f0b429]/10 border border-[#f0b429]/20 flex items-center justify-center shrink-0 text-[#f0b429]">
-                <svg viewBox="0 0 24 24" className="w-8 h-8 fill-current"><path d="M19 3H5c-1.1 0-1.99.9-1.99 2L3 19c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-7 14l-5-5 1.41-1.41L12 14.17l7.59-7.59L21 8l-9 9z" /></svg>
-              </div>
-              <div>
-                <div className="text-white font-black text-xl mb-2 group-hover:text-[#f0b429] transition-colors">Vital Signs Reference Tool</div>
-                <p className="text-slate-400 text-sm leading-relaxed">Enter vital sign values — blood pressure, heart rate, temperature, oxygen saturation, and more — and see how they compare to standard reference ranges.</p>
-              </div>
-              <div className="flex items-center gap-2 text-[#f0b429] text-sm font-bold mt-auto">
-                Open Tool
-                <svg viewBox="0 0 20 20" className="w-4 h-4 fill-current group-hover:translate-x-1 transition-transform"><path fillRule="evenodd" d="M10.293 3.293a1 1 0 011.414 0l6 6a1 1 0 010 1.414l-6 6a1 1 0 01-1.414-1.414L14.586 11H3a1 1 0 110-2h11.586l-4.293-4.293a1 1 0 010-1.414z" clipRule="evenodd" /></svg>
-              </div>
-            </Link>
-          </div>
-        </div>
-      </section>
-
-      <SectionDivider />
-
-      {/* Safety Topics */}
-      <section className="bg-[#071428]" style={{ paddingTop: 24, paddingBottom: 24 }}>
-        <div className="wrap">
-          <div className="flex items-center gap-3 mb-5">
-            <span className="h-px w-8 bg-[#f0b429]" />
-            <span className="text-[#f0b429] text-sm font-black tracking-[0.2em] uppercase">Safety Guides</span>
-          </div>
-          <h2 className="text-4xl font-black text-white mb-14">Public Safety Education</h2>
-
-          <div className="space-y-6">
+          <div>
             {safetyTopics.map((topic) => (
-              <details
-                key={topic.title}
-                className="group rounded-2xl bg-[#040d1a] border border-white/8 hover:border-[#f0b429]/20 transition-colors overflow-hidden"
-              >
-                <summary className="flex items-center gap-6 p-10 cursor-pointer list-none select-none">
-                  <div className="w-14 h-14 rounded-xl bg-[#1a3a6e]/60 border border-[#2563eb]/20 flex items-center justify-center shrink-0 text-[#f0b429]">
-                    {topic.icon}
-                  </div>
-                  <span className="text-white font-bold text-xl flex-1">{topic.title}</span>
-                  <svg viewBox="0 0 24 24" className="w-6 h-6 fill-current text-slate-600 group-open:rotate-180 transition-transform duration-200 shrink-0">
-                    <path d="M7 10l5 5 5-5z" />
-                  </svg>
+              <details key={topic.title} className={styles.row}>
+                <summary>
+                  <span aria-hidden className={`${styles.label} shrink-0`}>{topic.icon}</span>
+                  <span>{topic.title}</span>
                 </summary>
-                <div className="px-10 pb-10 pt-2 border-t border-white/5">
-                  <ul className="space-y-5 mt-6">
-                    {topic.content.map((line, i) => (
-                      <li key={i} className="flex items-start gap-4 text-slate-300 text-base leading-relaxed">
-                        <Image src="/images/millstadt-ems/crest.png" alt="" width={16} height={16} className="shrink-0 mt-1" style={{ filter: "hue-rotate(180deg) saturate(2) brightness(1.1) drop-shadow(0 0 2px #f0b429)" }} />
-                        {line}
-                      </li>
-                    ))}
+                <div>
+                  <ul className={styles.list}>
+                    {topic.content.map((line) => <li key={line}>{line}</li>)}
                   </ul>
                   {topic.title === "Recognizing a Stroke — BE-FAST" && (
-                    <div className="mt-10">
-                      <Link
-                        href="/community-education/stroke-tool"
-                        className="flex items-center justify-center w-full py-6 bg-[#f0b429] hover:bg-[#d4a020] text-[#040d1a] font-black text-lg rounded-2xl transition-colors"
-                      >
-                        Open Interactive BE-FAST Assessment Tool →
-                      </Link>
-                    </div>
+                    <Link href="/community-education/stroke-tool" className={`${styles.primary} mt-6`}>
+                      Open the BE-FAST tool <ArrowRight size={18} aria-hidden />
+                    </Link>
                   )}
                 </div>
               </details>
@@ -401,51 +336,41 @@ export default async function CommunityEducationPage({
       </section>
 
       <SectionDivider variant="fadeUp" />
-
-      {/* Photo Strip */}
-      <section className="pb-0 bg-[#040d1a]">
-        <div className="wrap grid grid-cols-2 md:grid-cols-4 gap-4">
-          {[
-            { src: "/images/millstadt-ems/IMG_3131.jpeg", pos: "object-center" },
-            { src: "/images/millstadt-ems/community24.jpg", pos: "object-center" },
-            { src: "/images/millstadt-ems/community33.jpg", pos: "object-center" },
-            { src: "/images/millstadt-ems/IMG_5324.jpeg", pos: "object-left-top" },
-          ].map((photo, i) => (
-            <div key={i} className="relative h-56 rounded-xl overflow-hidden">
-              <Image src={photo.src} alt={`Community outreach ${i + 1}`} fill className={`object-cover ${photo.pos} hover:scale-105 transition-transform duration-500`} />
+      <section className={`${styles.section} bg-[#040d1a]`}>
+        <div className="wrap">
+          <div className={styles.columns}>
+            <div>
+              <p className={styles.label}>Schools and events</p>
+              <h2>Invite our crew</h2>
+              <p>Our crews visit schools, lead public safety demonstrations and attend health and wellness events. We also provide EMS standby coverage for athletic events and public gatherings across the Millstadt area.</p>
+              <Link href="/forms/event-request" className={`${styles.primary} mt-5`}>Request an event <ArrowRight size={18} aria-hidden /></Link>
             </div>
-          ))}
-        </div>
-      </section>
-
-      <SectionDivider variant="fadeDown" />
-
-      {/* CTA */}
-      <section className="bg-[#071428]" style={{ paddingBottom: 24 }}>
-        <div className="wrap flex flex-col items-center text-center gap-8">
-          <h2 className="text-4xl font-black text-white">Schedule a Visit or Event</h2>
-          <p className="text-slate-400 text-lg max-w-xl">We&apos;re available for school visits, birthday parties, safety demos, and more.</p>
-          <div className="flex flex-col gap-4 w-full max-w-sm">
-            <Link
-              href="/forms/event-request"
-              className="flex items-center justify-center w-full py-6 bg-[#f0b429] hover:bg-[#d9a320] text-[#040d1a] font-black text-lg rounded-2xl transition-colors"
-            >
-              Request an Event
-            </Link>
-            <Link
-              href="/forms/birthday"
-              className="flex items-center justify-center w-full py-6 border-2 border-white/20 hover:border-[#f0b429]/50 hover:text-[#f0b429] text-white font-black text-lg rounded-2xl transition-colors"
-            >
-              Birthday Party Request
-            </Link>
+            <div>
+              <p className={styles.label}>Birthday parties</p>
+              <h2>Celebrate with EMS</h2>
+              <p>Request an ambulance visit for a birthday party. When staffing allows, we can also host your party at the station for a small fee.</p>
+              <Link href="/forms/birthday" className={`${styles.secondary} mt-5`}>Birthday party request</Link>
+            </div>
           </div>
-          <p className="text-slate-500 text-sm max-w-md">
-            When staffing allows, we&apos;re happy to host your birthday party at the station for a small fee — a memorable experience for kids and families alike.
-          </p>
+          <div className="mt-10 grid grid-cols-3 gap-2 sm:gap-4">
+            {[
+              ["IMG_3131.jpeg", "Children exploring the patient compartment of an ambulance"],
+              ["community33.jpg", "A crew member leading an ambulance tour for children"],
+              ["IMG_5324.jpeg", "A Millstadt EMS provider visiting a community member"],
+            ].map(([src, alt]) => (
+              <div key={src} className="relative w-full aspect-[3/4] overflow-hidden rounded-md">
+                <Image
+                  src={`/images/millstadt-ems/${src}`}
+                  alt={alt}
+                  fill
+                  sizes="(max-width: 1440px) 33vw, 420px"
+                  className="object-cover"
+                />
+              </div>
+            ))}
+          </div>
         </div>
       </section>
-
-      {/* ── VOID ── */}
-      </>
+    </>
   );
 }

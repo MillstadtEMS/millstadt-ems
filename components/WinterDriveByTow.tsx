@@ -67,7 +67,10 @@ export default function PoliceTow({ geometry, paused, hits, onSlide, onPull, onP
   const cable = useRef<SVGPathElement>(null);
   const bubble = useRef<HTMLSpanElement>(null);
   const live = useRef({ paused, hits, onSlide, onPull, onPopOut, onRelease, onDone });
+  const syncClock = useRef<(() => void) | null>(null);
   useEffect(() => { live.current = { paused, hits, onSlide, onPull, onPopOut, onRelease, onDone }; });
+
+  useEffect(() => { syncClock.current?.(); }, [paused]);
 
   const { laneWidth, laneHeight, floor, length } = geometry;
   const pw = geometry.truck, k = pw / TRUCK.w;
@@ -88,14 +91,18 @@ export default function PoliceTow({ geometry, paused, hits, onSlide, onPull, onP
     const toHook = hook.x - sw * .86;
     let clock = 0, last = performance.now(), raf = 0;
     let hitsSeen = live.current.hits, lightsUntil = 0, hoUntil = 0;
-    const fired = { pop: false, release: false, done: false };
+    const fired = { slide: false, pop: false, release: false, done: false };
+    const slack = Math.min(22, sh * .45);
 
     function frame(now: number) {
-      const dt = Math.min(100, now - last);
+      if (document.hidden || live.current.paused || fired.done) return;
+      clock += Math.min(100, Math.max(0, now - last));
       last = now;
-      if (!live.current.paused) clock += dt;
       const t = clock, r = t - start;
-      if (slide > 0 && t >= CALL && t <= CALL + SLIDE + 50) live.current.onSlide(slide * easeOut(span(t, CALL, CALL + SLIDE)));
+      if (slide > 0 && t >= CALL && !fired.slide) {
+        live.current.onSlide(slide * easeOut(span(t, CALL, CALL + SLIDE)));
+        fired.slide = t >= CALL + SLIDE;
+      }
 
       // Snowballs on the truck (or Santa) set its lights flashing and get a "Ho ho ho!".
       if (live.current.hits !== hitsSeen) { hitsSeen = live.current.hits; lightsUntil = t + LIGHTS_MS; hoUntil = t + HO_MS; }
@@ -109,13 +116,15 @@ export default function PoliceTow({ geometry, paused, hits, onSlide, onPull, onP
         const from = stopX - 6 - pullDist, to = Math.min(from, -pw - 120) - 60;
         x = from + (to - from) * easeIn(span(r, UNHOOK, GONE));
       }
-      const reversing = r >= TAUT && r < GONE;
+      const reversing = (r >= TAUT && r < PULLED) || (r >= UNHOOK && r < GONE);
       if (truck.current) {
         truck.current.style.transform = `translateX(${x}px)`;
         truck.current.style.visibility = r > 0 ? "visible" : "hidden";
-        truck.current.dataset.cab = r >= OUT && r < IN ? "empty" : "santa";
-        truck.current.dataset.spray = String(reversing);
-        truck.current.dataset.lights = String(t < lightsUntil);
+        const flags = truck.current.dataset;
+        const cab = r >= OUT && r < IN ? "empty" : "santa";
+        if (flags.cab !== cab) flags.cab = cab;
+        if (flags.spray !== String(reversing)) flags.spray = String(reversing);
+        if (flags.lights !== String(t < lightsUntil)) flags.lights = String(t < lightsUntil);
       }
 
       // Santa climbs out by the cab, carries the hook over, crouches to hook it, walks back, climbs in.
@@ -128,23 +137,28 @@ export default function PoliceTow({ geometry, paused, hits, onSlide, onPull, onP
         else if (r < BACK) { sx = toHook + (door - toHook) * ease(span(r, HOOKED, BACK)); face = -1; walking = true; }
         else { sx = door; show = 1 - span(r, BACK, IN); face = -1; }
       }
+      // Tie the stride to distance travelled so his feet slow with him.
+      // Compress from the soles when he crouches instead of sinking below the road.
+      const stride = Math.abs(sx - door) / Math.max(1, sh * .32);
+      const lift = walking ? sh * .026 * Math.abs(Math.sin(Math.PI * stride)) : 0;
       if (santa.current) {
         santa.current.style.opacity = String(show);
-        santa.current.style.transform = `translate(${sx}px, ${crouch * sh * .1}px) scaleX(${face})`;
-        // Walk cycle 1-2-3-2 about eight steps a second; a lunge (frame 3) to hook the bumper.
-        const cycle = [1, 2, 3, 2][Math.floor(r / 125) % 4];
-        santa.current.dataset.step = String(walking ? cycle : crouch > 0 ? 3 : 1);
+        santa.current.style.visibility = show ? "visible" : "hidden";
+        santa.current.style.transform = `translate(${sx}px, ${-lift}px) scale(${face}, ${1 - .14 * crouch})`;
+        const cycle = [1, 2, 3, 2][Math.floor(stride * 2) % 4];
+        const pose = String(walking ? cycle : crouch > 0 ? 3 : 1);
+        if (santa.current.dataset.step !== pose) santa.current.dataset.step = pose;
       }
 
       // Taut cable: the ambulance strains in the drift, lurches out at POP, then follows the truck
       // at the cable's length until it's unhooked and drives on.
       let pulled = 0;
       if (r >= TAUT) {
-        const truckMoved = Math.min(0, x - stopX) ;
+        const truckMoved = Math.min(0, x - stopX);
         const strain = r < POP ? Math.sin(r / 20) * 1.8 : 0;
         const lurch = r >= POP ? -14 * Math.sin(Math.PI * span(r, POP, POP + 320)) : 0;
         pulled = (r < UNHOOK ? truckMoved : -6 - pullDist) + strain + lurch;
-        if (r < UNHOOK + 60) live.current.onPull(pulled);
+        if (!fired.release) live.current.onPull(pulled);
       }
       if (r >= POP && !fired.pop) { fired.pop = true; live.current.onPopOut(); }
 
@@ -153,10 +167,16 @@ export default function PoliceTow({ geometry, paused, hits, onSlide, onPull, onP
       const w = winch(x);
       let end: { x: number; y: number } | null = null;
       let sag = 0;
-      if (r >= OUT && r < AT_HOOK) { end = { x: sx + sw * .82, y: floor - sh * .5 }; sag = 16; }
-      else if (r >= AT_HOOK && r < UNHOOK) {
+      if (r >= OUT && r < HOOKED) {
+        // Lower the hook from the mitten to the bumper as Santa kneels.
+        const q = ease(span(r, AT_HOOK, AT_HOOK + (HOOKED - AT_HOOK) / 2));
+        end = { x: (sx + sw * .82) * (1 - q) + hook.x * q, y: (floor - sh * .5 - lift) * (1 - q) + hook.y * q };
+        sag = slack * (.7 + q * .3);
+      } else if (r >= HOOKED && r < UNHOOK) {
         end = { x: hook.x + pulled, y: hook.y };
-        sag = r < IN ? 22 : 22 * (1 - span(r, IN, TAUT));
+        sag = slack * (1 - ease(span(r, IN, TAUT)));
+        // Brief slack as the ambulance springs out of the drift.
+        if (r >= POP) sag += slack * .5 * Math.sin(Math.PI * span(r, POP, POP + 320));
       } else if (r >= UNHOOK && r < UNHOOK + 400) {
         const q = span(r, UNHOOK, UNHOOK + 400);
         end = { x: hook.x + pulled + (w.x - hook.x - pulled) * q, y: hook.y + (w.y - hook.y) * q }; sag = 3;
@@ -177,13 +197,25 @@ export default function PoliceTow({ geometry, paused, hits, onSlide, onPull, onP
       if (r >= GONE && !fired.done) { fired.done = true; live.current.onDone(); return; }
       raf = requestAnimationFrame(frame);
     }
-    raf = requestAnimationFrame(frame);
-    return () => cancelAnimationFrame(raf);
+    const sync = () => {
+      cancelAnimationFrame(raf);
+      if (document.hidden || live.current.paused || fired.done) return;
+      last = performance.now();
+      raf = requestAnimationFrame(frame);
+    };
+    syncClock.current = sync;
+    document.addEventListener("visibilitychange", sync);
+    sync();
+    return () => {
+      syncClock.current = null;
+      document.removeEventListener("visibilitychange", sync);
+      cancelAnimationFrame(raf);
+    };
   }, [geometry, floor, k, length, laneWidth, pw, sh, sw]);
 
   const rear = { left: `${(TRUCK.rearWheel[0] - 34) / TRUCK.w * 100}%`, bottom: "0%" };
   return (
-    <div className={styles.tow} aria-hidden="true">
+    <div className={styles.tow} data-paused={paused} aria-hidden="true">
       <svg className={styles.cable} viewBox={`0 0 ${laneWidth} ${laneHeight}`} preserveAspectRatio="none">
         <path ref={cable} d="" fill="none" stroke="#1d1f24" strokeWidth="2.6" strokeLinecap="round" />
       </svg>
@@ -197,7 +229,7 @@ export default function PoliceTow({ geometry, paused, hits, onSlide, onPull, onP
         <span className={styles.spray} style={rear} />
         <span className={styles.hit} data-hit="police" data-drive-target="police" data-snow-target="" />
       </div>
-      <div ref={santa} className={styles.santa} data-step="1" style={{ width: sw, height: sh, bottom: road, opacity: 0 }}>
+      <div ref={santa} className={styles.santa} data-step="1" style={{ width: sw, height: sh, bottom: road, opacity: 0, visibility: "hidden" }}>
         {[1, 2, 3].map(step => (
           <Image key={step} className={styles.santaFrame} data-frame={step} src={`${ART}/santa-walk-${step}.webp`} alt="" fill unoptimized sizes="60px" draggable={false} />
         ))}

@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { PublicMetric, PublicPageHero } from "@/components/site/PublicChrome";
+import styles from "@/components/site/PublicChrome.module.css";
 import { getPublicMinutes } from "@/lib/board/governance";
 
 export const dynamic = "force-dynamic";
@@ -20,7 +22,23 @@ function fmtDate(iso: string): string {
 }
 
 export default async function PublicBoardMinutesPage() {
-  const minutes = await getPublicMinutes();
+  const minutes = await getPublicMinutes().catch(() => null);
+  if (minutes === null) {
+    return (
+      <PublicPageHero
+        eyebrow="Governance"
+        title="EMS Board"
+        accent="Minutes"
+        description="We couldn’t load the meeting minutes. Please try again later or contact the station for help."
+        actions={
+          <>
+            <Link href="/contact" className={styles.primary}>Contact the station</Link>
+            <Link href="/whats-happening" className={styles.secondary}>Community hub</Link>
+          </>
+        }
+      />
+    );
+  }
   if (minutes.length === 0) notFound();
 
   return (

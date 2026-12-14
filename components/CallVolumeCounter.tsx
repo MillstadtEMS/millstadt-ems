@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import CallStatsExtras from "./CallStatsExtras";
+import { chicagoDateTimeKey } from "@/lib/seasonal/themes";
 import { PLATFORM_ORIGIN_DISCLAIMER } from "@/lib/cad/disclaimers";
 
 function ScoreboardDigit({ digit }: { digit: string }) {
@@ -34,32 +36,43 @@ function ScoreboardDigit({ digit }: { digit: string }) {
 }
 
 export default function CallVolumeCounter() {
-  const [apiCount, setApiCount] = useState<number | null>(null);
+  const [snapshot, setSnapshot] = useState<{ day: string; calls: { dispatchDate: string }[] } | null>(null);
   const [dataState, setDataState] = useState<"loading" | "ready" | "stale" | "unavailable">("loading");
   const [showDisc, setShowDisc] = useState(false);
 
   useEffect(() => {
+    const controller = new AbortController();
+    let timer: number;
     async function fetchCount() {
       try {
-        const res = await fetch("/api/cad/log", { cache: "no-store" });
-        if (!res.ok) throw new Error(`CAD log returned ${res.status}`);
-        const calls = await res.json();
-        setApiCount(calls.length);
+        const res = await fetch("/api/cad/log", {
+          cache: "no-store",
+          signal: AbortSignal.any([controller.signal, AbortSignal.timeout(20_000)]),
+        });
+        if (!res.ok) throw new Error("Call totals unavailable");
+        const calls: unknown = await res.json();
+        if (!Array.isArray(calls) || !calls.every(call => typeof call?.dispatchDate === "string")) {
+          throw new Error("Invalid call totals");
+        }
+        if (controller.signal.aborted) return;
+        setSnapshot({ day: chicagoDateTimeKey().slice(0, 10), calls });
         setDataState("ready");
       } catch {
-        setDataState((current) => current === "ready" || current === "stale" ? "stale" : "unavailable");
+        if (controller.signal.aborted) return;
+        setDataState(current => current === "ready" || current === "stale" ? "stale" : "unavailable");
       }
+      timer = window.setTimeout(fetchCount, 60_000);
     }
-    fetchCount();
-    const id = setInterval(fetchCount, 60_000);
-    return () => clearInterval(id);
+    void fetchCount();
+    return () => { controller.abort(); window.clearTimeout(timer); };
   }, []);
 
-  const total = apiCount;
-  const year = new Date().getFullYear();
+  const total = snapshot?.calls.length ?? null;
+  const year = snapshot?.day.slice(0, 4);
   const digits = total === null ? ["—"] : String(total).split("");
 
   return (
+    <>
     <div className="flex flex-col items-center justify-center">
       {/* Scoreboard digits */}
       <div className="flex items-center">
@@ -71,7 +84,7 @@ export default function CallVolumeCounter() {
         className="text-[#f0b429] font-black text-sm md:text-base uppercase mt-3"
         style={{ letterSpacing: "0.3em", textShadow: "0 2px 12px rgba(0,0,0,0.6)" }}
       >
-        Calls &middot; {year}
+        Calls{year && ` · ${year}`}
       </div>
       {(dataState === "stale" || dataState === "unavailable") && (
         <div className="mt-1 text-[10px] font-semibold uppercase tracking-[0.12em] text-white/55">
@@ -84,7 +97,7 @@ export default function CallVolumeCounter() {
         type="button"
         onClick={() => setShowDisc((v) => !v)}
         aria-expanded={showDisc}
-        className="mt-3 inline-flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.16em] text-white/40 transition hover:text-white/70"
+        className="mt-3 inline-flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.16em] text-slate-300 transition hover:text-white min-h-11"
         style={{ background: "none", border: "none", cursor: "pointer", textShadow: "0 1px 4px rgba(0,0,0,0.8)" }}
       >
         <span aria-hidden style={{ fontSize: 11 }}>ⓘ</span>
@@ -93,12 +106,14 @@ export default function CallVolumeCounter() {
       </button>
       {showDisc && (
         <p
-          className="text-white/45 text-[10px] mt-2 max-w-md text-center leading-relaxed"
+          className="text-slate-300 text-xs mt-2 max-w-md text-center leading-relaxed"
           style={{ textShadow: "0 1px 4px rgba(0,0,0,0.8)" }}
         >
           {PLATFORM_ORIGIN_DISCLAIMER}
         </p>
       )}
     </div>
+    {snapshot && <CallStatsExtras calls={snapshot.calls} day={snapshot.day} />}
+    </>
   );
 }

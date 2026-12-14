@@ -4,14 +4,16 @@ import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState, useEffect, useLayoutEffect, useRef, type MouseEvent as ReactMouseEvent } from "react";
-import { ChevronDown, ChevronRight, House, X } from "lucide-react";
+import { ChevronDown, ChevronRight, House, Search, X } from "lucide-react";
 import brandStyles from "@/components/WinterBrandPlacement.module.css";
-import WinterRoofline from "@/components/WinterRoofline";
+import dynamic from "next/dynamic";
 import winterStyles from "@/components/WinterRoofline.module.css";
 import "@/components/winter-weather-ribbon.css";
 import WinterTimeoutNeon from "@/components/WinterTimeoutNeon";
 import { useWinterTheme } from "@/lib/seasonal/useWinterTheme";
 import CommunityAlertTicker, { CommunityAlertProvider } from "@/components/CommunityAlertTicker";
+
+const WinterRoofline = dynamic(() => import("./WinterRoofline"));
 
 // ── Menu structure ──────────────────────────────────────────────────────────
 
@@ -101,6 +103,7 @@ export default function Nav() {
   const [open, setOpen]               = useState(false);
   // One category open at a time; null means all collapsed, which is how the menu always opens.
   const [expandedGroup, setExpandedGroup] = useState<string | null>(null);
+  const [query, setQuery] = useState("");
   const [dispatchFlash, setDispatchFlash] = useState(false);
   const [showBoardMinutes, setShowBoardMinutes] = useState(false);
   const navRef = useRef<HTMLElement>(null);
@@ -109,6 +112,9 @@ export default function Nav() {
   const menuButtonRef = useRef<HTMLButtonElement>(null);
   const openerRef = useRef<HTMLElement | null>(null);
 
+  const search = query.trim().toLowerCase();
+  const matches = search ? MENU_GROUPS.flatMap(group => linksForMenuGroup(group.heading, showBoardMinutes))
+    .filter(link => `${link.label} ${link.href}`.toLowerCase().replaceAll("-", " ").includes(search)) : [];
   const activeHref = MENU_GROUPS
     .flatMap((group) => linksForMenuGroup(group.heading, showBoardMinutes))
     .filter((link) => routeMatches(pathname, link.href))
@@ -123,12 +129,17 @@ export default function Nav() {
     : undefined;
 
   useEffect(() => {
+    let timer: number;
     function onNewDispatch() {
       setDispatchFlash(true);
-      setTimeout(() => setDispatchFlash(false), 5000);
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => setDispatchFlash(false), 5000);
     }
     window.addEventListener("new-dispatch", onNewDispatch);
-    return () => window.removeEventListener("new-dispatch", onNewDispatch);
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener("new-dispatch", onNewDispatch);
+    };
   }, []);
 
   // Close on route change (menu links also close it on click, which covers the current page).
@@ -139,8 +150,6 @@ export default function Nav() {
 
   useEffect(() => {
     if (!open) return;
-    // Listen for pointer presses rather than mouse presses: the snowball fight cancels mouse
-    // presses on the page, which would otherwise leave the menu stuck open.
     function closeOnOutsidePress(event: PointerEvent) {
       if (navRef.current && !navRef.current.contains(event.target as Node)) setOpen(false);
     }
@@ -202,6 +211,7 @@ export default function Nav() {
         const inset = header.getBoundingClientRect().right - menuButton.getBoundingClientRect().right;
         header.style.setProperty("--mems-menu-right", `${Math.max(0, Math.round(inset))}px`);
       }
+      root.style.setProperty("--public-header-height", end);
       if (winter) root.style.setProperty("--winter-public-header-end", end);
     };
     syncHeight();
@@ -211,6 +221,7 @@ export default function Nav() {
     return () => {
       observer.disconnect();
       window.removeEventListener("resize", syncHeight);
+      root.style.removeProperty("--public-header-height");
       if (winter) root.style.removeProperty("--winter-public-header-end");
     };
   }, [winter]);
@@ -228,6 +239,7 @@ export default function Nav() {
     const opener = event.currentTarget;
     openerRef.current = opener;
     setExpandedGroup(null);
+    setQuery("");
     setOpen(true);
     // The phone tab bar sits after the menu in reading order, so screen reader and keyboard users
     // who open it from More are moved to the top of the menu.
@@ -271,6 +283,11 @@ export default function Nav() {
                 className="h-14 w-auto object-contain group-hover:opacity-80 transition-opacity"
               />
             </Link>
+            {!winter && <div className="mems-quick-nav">
+              <Link href="/about" aria-current={isActive("/about") ? "page" : undefined}>About</Link>
+              <Link href="/forms" aria-current={isActive("/forms") ? "page" : undefined}>Forms</Link>
+              <Link href="/contact" aria-current={isActive("/contact") ? "page" : undefined}>Contact</Link>
+            </div>}
             <CommunityAlertTicker placement="left" />
           </div>
 
@@ -378,6 +395,22 @@ export default function Nav() {
         </div>
 
         <div ref={scrollRef} className="min-h-0 flex-1 overflow-y-auto overscroll-contain [overflow-anchor:none]">
+          <label className="mems-menu-search">
+            <Search size={18} aria-hidden />
+            <input type="search" placeholder="Find a page" aria-label="Find a page"
+              value={query} onChange={event => setQuery(event.currentTarget.value)} />
+          </label>
+          {search ? (
+            <div className="mems-menu-results">
+              <span role="status">{matches.length ? `${matches.length} ${matches.length === 1 ? "page" : "pages"} found` : "No pages found. Try a shorter search."}</span>
+              {matches.map(link => (
+                <Link key={link.href} href={link.href} onClick={() => closeMenu()}
+                  aria-current={isActive(link.href) ? "page" : undefined}>
+                  {link.label}<ChevronRight size={18} aria-hidden />
+                </Link>
+              ))}
+            </div>
+          ) : (
           <ul className="divide-y divide-white/8">
             {MENU_GROUPS.map(group => {
               const slug = groupSlug(group.heading);
@@ -453,6 +486,7 @@ export default function Nav() {
               );
             })}
           </ul>
+          )}
         </div>
       </nav>
 

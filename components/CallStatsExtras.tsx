@@ -4,11 +4,8 @@
  * Monthly + daily-average + projected-year-end stats that sit directly
  * underneath the CallVolumeCounter scoreboard on the homepage.
  *
- * Hydration-safe by construction: this component renders nothing until
- * `mounted` flips true inside useEffect — meaning SSR emits an empty
- * placeholder and the client only paints after first paint. No useState
- * initial value depends on `new Date()` during SSR, so there can be no
- * server/client timestamp mismatch.
+ * The counter owns the shared public log request and its timestamp. Both
+ * views use a single snapshot and the department's Chicago calendar day.
  *
  * Tooltips are driven by React state (not CSS `:hover`) so they:
  *   - actually work on touch (mobile)
@@ -36,16 +33,6 @@ import {
   percentChange,
 } from "@/lib/baseline/calls-2025";
 
-interface Call {
-  id: string;
-  dispatchDate: string;
-  dispatchTime: string;
-  dispatchNature: string;
-  dispatchDatetime: string;
-  sourceYear: number;
-  completedAt: string | null;
-}
-
 const MONTH_NAMES = [
   "January", "February", "March", "April", "May", "June",
   "July", "August", "September", "October", "November", "December",
@@ -61,33 +48,14 @@ function channelIdFor(tip: Exclude<OpenTip, null>): PopoverId {
   return tip === "monthly" ? "stat-monthly" : tip === "avg" ? "stat-avg" : "stat-projected";
 }
 
-export default function CallStatsExtras() {
-  const [mounted, setMounted] = useState(false);
-  const [calls, setCalls] = useState<Call[]>([]);
-  const [now, setNow] = useState<Date | null>(null);
+export default function CallStatsExtras({ calls, day }: {
+  calls: ReadonlyArray<{ dispatchDate: string }>;
+  day: string;
+}) {
   const [openTip, setOpenTip] = useState<OpenTip>(null);
   const wrapperRef = useRef<HTMLDivElement | null>(null);
   const closeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const mobileAppLike = useMobileAppLike();
-
-  // Mount + fetch. Nothing here runs during SSR.
-  useEffect(() => {
-    setMounted(true);
-    setNow(new Date());
-    async function load() {
-      try {
-        const r = await fetch("/api/cad/log", { cache: "no-store" });
-        if (r.ok) {
-          const data: Call[] = await r.json();
-          setCalls(data);
-        }
-      } catch { /* silent */ }
-    }
-    load();
-    const reloadId = setInterval(load, 60_000);
-    const tickId   = setInterval(() => setNow(new Date()), 60_000);
-    return () => { clearInterval(reloadId); clearInterval(tickId); };
-  }, []);
 
   // Close popup when clicking outside the stats row.
   useEffect(() => {
@@ -103,7 +71,7 @@ export default function CallStatsExtras() {
   }, [openTip]);
 
   const stats = useMemo(() => {
-    if (!now) return null;
+    const now = new Date(day + "T00:00:00Z");
     const monthCounts = new Map<string, number>();
     for (const c of calls) {
       const m = c.dispatchDate.match(/^(\d{2})\/(\d{2})\/(\d{4})/);
@@ -111,14 +79,14 @@ export default function CallStatsExtras() {
       const key = `${m[3]}-${m[1]}`; // YYYY-MM
       monthCounts.set(key, (monthCounts.get(key) ?? 0) + 1);
     }
-    const y = now.getFullYear();
-    const monthIdx = now.getMonth();
+    const y = now.getUTCFullYear();
+    const monthIdx = now.getUTCMonth();
     const thisKey = `${y}-${String(monthIdx + 1).padStart(2, "0")}`;
     const thisMonthCount = monthCounts.get(thisKey) ?? 0;
 
-    // Days math (calendar-day based, local time — same as a human would count).
-    const yearStart = new Date(y, 0, 1);
-    const yearEnd = new Date(y + 1, 0, 1);
+    // Days math (Chicago calendar dates at UTC midnight avoid fractional days across DST).
+    const yearStart = new Date(Date.UTC(y, 0, 1));
+    const yearEnd = new Date(Date.UTC(y + 1, 0, 1));
     const daysInYear = Math.round((yearEnd.getTime() - yearStart.getTime()) / 86_400_000);
 
     // Day-of-year: 1 on Jan 1, 60 on Mar 1 (non-leap), 150 on May 30.
@@ -171,7 +139,7 @@ export default function CallStatsExtras() {
       const isCurrent = i === monthIdx;
       const isFuture = i > monthIdx;
       const daysInMonth = new Date(y, i + 1, 0).getDate();
-      const denom = isCurrent ? Math.max(1, now.getDate()) : daysInMonth;
+      const denom = isCurrent ? Math.max(1, now.getUTCDate()) : daysInMonth;
       const prevCount = CALLS_2025_MONTHLY[i] ?? 0;
       const daysInPrevMonth = new Date(BASELINE_YEAR, i + 1, 0).getDate();
       monthlyBreakdown.push({
@@ -207,7 +175,7 @@ export default function CallStatsExtras() {
     //                        year-end projection
     const prevMonthActual = CALLS_2025_MONTHLY[monthIdx] ?? 0;
     const daysInCurrentMonth = new Date(y, monthIdx + 1, 0).getDate();
-    const dayOfMonth = Math.max(1, now.getDate());
+    const dayOfMonth = Math.max(1, now.getUTCDate());
     const monthProjected = thisMonthCount > 0
       ? Math.round((thisMonthCount / dayOfMonth) * daysInCurrentMonth)
       : 0;
@@ -240,7 +208,7 @@ export default function CallStatsExtras() {
       daysInCurrentMonth,
       dayOfMonth,
     };
-  }, [calls, now]);
+  }, [calls, day]);
 
   // Close immediately when a sibling hero popover (Top Categories,
   // District map) takes the focus — keeps only one open at a time so
@@ -264,7 +232,6 @@ export default function CallStatsExtras() {
     });
   }, [openTip]);
 
-  if (!mounted || !stats) return null;
   if (stats.thisMonthCount === 0 && stats.projected === 0) return null;
 
   function toggle(which: OpenTip) {
@@ -693,54 +660,6 @@ function Stat({
   );
 }
 
-function PerMonthTable({
-  title,
-  accent,
-  rows,
-}: {
-  title: string;
-  accent: Accent;
-  rows: { label: string; value: string; isCurrent: boolean; isFuture: boolean }[];
-}) {
-  return (
-    <div>
-      <div
-        style={{
-          color: accentColor(accent),
-          fontSize: 10,
-          fontWeight: 900,
-          letterSpacing: "0.22em",
-          textTransform: "uppercase",
-          marginBottom: 8,
-        }}
-      >
-        {title}
-      </div>
-      <ul style={{ listStyle: "none", padding: 0, margin: 0, display: "grid", gap: 4 }}>
-        {rows.map((r) => (
-          <li
-            key={r.label}
-            style={{
-              display: "flex",
-              justifyContent: "space-between",
-              padding: "4px 6px",
-              borderRadius: 6,
-              background: r.isCurrent ? `${accentColor(accent)}14` : "transparent",
-              fontSize: 13,
-              color: r.isCurrent ? "white" : r.isFuture ? "var(--callstats-future, #475569)" : "#cbd5e1",
-              fontWeight: r.isCurrent ? 800 : 500,
-            }}
-          >
-            <span>{r.label}</span>
-            <span style={{ fontVariantNumeric: "tabular-nums" }}>{r.value}</span>
-          </li>
-        ))}
-      </ul>
-    </div>
-  );
-}
-
-// ── Compare block (prev-year actual vs current-year projected) ────────
 function CompareBlock({
   kind, accent,
   previousYearActual, currentYearProjected,
@@ -965,7 +884,7 @@ function FormulaFooter({ accent, note, mode = "actual" }: { accent: Accent; note
           }}>
             {mode === "projection" ? (
               <>
-                <div><span style={{ color: accentColor(accent) }}>projected annual</span> = ytd calls ÷ days elapsed × 365</div>
+                <div><span style={{ color: accentColor(accent) }}>projected annual</span> = year-to-date calls ÷ days elapsed × days in year</div>
                 <div><span style={{ color: accentColor(accent) }}>% change</span> = ((projected − prev actual) ÷ prev actual) × 100</div>
               </>
             ) : (

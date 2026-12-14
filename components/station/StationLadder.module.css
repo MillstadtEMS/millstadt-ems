@@ -34,8 +34,4 @@
 .keepClear { position: fixed; left: 0; z-index: 0; pointer-events: none; }
 .defs { position: absolute; width: 0; height: 0; overflow: hidden; }
 
-/* A climber's painted bit of light string (Kenny's and Jen's art has one) stays on the lights: while
-   they climb and work along the string, only their hands show where it was. */
-:global(:root[data-station] [data-hanging-chief][data-station-climb] [data-snow-fighter]) { clip-path: var(--release-mask, none); }
-
 @media print { .ladder, .hsu { display: none; } }

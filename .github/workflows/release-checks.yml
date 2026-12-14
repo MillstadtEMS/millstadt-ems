@@ -1,0 +1,36 @@
+name: Website release checks
+
+on:
+  push:
+    branches: ["release/**"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  site:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      NEXT_TELEMETRY_DISABLED: "1"
+      PUBLIC_CONTENT_DATABASE_DISABLED: "true"
+      NODE_OPTIONS: --max-old-space-size=4096
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run test:public-forms
+      - run: npm run protect:public-forms
+      - run: npm run test:elite-protected
+      - run: npm run test:public-experience
+      - run: node --import tsx scripts/test-public-ux.ts
+      - run: node --import tsx --test scripts/test-snowball-round.ts scripts/test-winter-motion.ts scripts/test-holiday-calendar.ts
+      - run: npm run test:ai-monitor
+      - run: npm run lint
+      - run: npm run build

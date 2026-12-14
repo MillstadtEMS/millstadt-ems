@@ -124,7 +124,9 @@
   margin-top: calc(var(--halo) * -.5);
   background: radial-gradient(circle, #fff7ce 0%, var(--bulb) 9%, color-mix(in srgb, var(--bulb) 52%, transparent) 29%, transparent 73%);
   transform: scale(1.4);
-  animation: bloom var(--period) ease-in-out var(--delay) infinite;
+  /* A band of warm light rolls along the wire, with time for the
+     individual filaments to twinkle between passes. */
+  animation: bloom 10s ease-in-out var(--wave) infinite;
   transition: filter .3s;
 }
 
@@ -141,12 +143,13 @@
 }
 
 @keyframes bloom {
-  0%, 100% { opacity: .76; transform: scale(1.24); }
-  25%, 54% { opacity: .98; transform: scale(1.68); }
-  38% { opacity: .64; transform: scale(1.15); }
-  72% { opacity: .47; transform: scale(.98); }
-  85% { opacity: 1; transform: scale(1.82); }
+  0%, 9%, 100% { opacity: .58; transform: scale(1.06); }
+  3.5% { opacity: 1; transform: scale(2.05); }
+  29%, 76% { opacity: .78; transform: scale(1.36); }
+  55% { opacity: .55; transform: scale(1.12); }
 }
+:global(html[data-snowball-timeout]:not([data-station])) :is(.glass, .bloom, .idle),
+.cradle[data-menu-open="true"] .idle { animation-play-state: paused; }
 
 .anchor {
   position: absolute;

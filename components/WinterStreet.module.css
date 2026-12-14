@@ -226,6 +226,10 @@
 .rink[data-active="true"] .rinkLights i,
 .rink[data-active="true"] .steam i { animation-play-state: running; }
 
+:global(html[data-snowball-timeout]:not([data-station])) :is(.street, .rink) :is(.lamps i, .voice, .lantern, .rinkLights i, .steam i) {
+  animation-play-state: paused !important;
+}
+
 @keyframes lanternGlow {
   0%, 100% { opacity: .36; }
   52% { opacity: .86; }
@@ -239,6 +243,43 @@
 /* ---- Skaters. Each lane is the skater's canvas at its spot on the ice (moved by script); the
    figure inside turns, leans and flips about the blades. ---- */
 .ice { position: absolute; inset: 0; pointer-events: none; }
+.tracks {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke: #fcfeffac;
+  stroke-width: .65;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  pointer-events: none;
+}
+.hitCount {
+  display: none;
+  position: absolute;
+  bottom: 100%;
+  left: 50%;
+  translate: -50% 0;
+  align-items: center;
+  gap: 3px;
+  padding: 3px 5px;
+  border-radius: 12px;
+  background: #0d2948e6;
+  box-shadow: 0 1px 3px #0b142666;
+}
+.lane:is([data-hits="1"], [data-hits="2"]) .hitCount { display: flex; }
+.hitCount i {
+  width: clamp(6px, .65vw, 10px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  border: 1px solid #b8d6f0;
+}
+.hitCount i:first-child, .lane[data-hits="2"] .hitCount i:nth-child(2) {
+  background: radial-gradient(circle at 35% 32%, white 32%, #a1d4ff);
+}
+@media (prefers-reduced-motion: reduce) { .tracks { display: none; } }
+:global(html[data-snowball-timeout]) .lane .hitCount { display: none; }
 .filters { position: absolute; width: 0; height: 0; overflow: hidden; }
 .lane, .leadLane {
   position: absolute;

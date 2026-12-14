@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { execFileSync, spawn } from "node:child_process";
+import { spawn } from "node:child_process";
 import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
@@ -23,7 +23,8 @@ const documentLibraryPath = path.join(
 );
 const server = spawn(
   process.execPath,
-  ["node_modules/next/dist/bin/next", "dev", "-H", "127.0.0.1", "-p", String(PORT)],
+  // Use the bundled webpack watcher with polling, including on hosts without FSEvents.
+  ["node_modules/next/dist/bin/next", "dev", "--webpack", "-H", "127.0.0.1", "-p", String(PORT)],
   {
     cwd,
     env: {
@@ -87,6 +88,8 @@ const server = spawn(
       ANALYTICS_RETENTION_INCIDENT_HOLD_DAYS: "30",
       ANALYTICS_RETENTION_CONSENT_DAYS: "365",
       NEXT_DIST_DIR: ".next-financials-test",
+      // A short-lived integration server doesn't need thousands of native watchers.
+      WATCHPACK_POLLING: "1000",
     },
     stdio: ["ignore", "pipe", "pipe"],
   },
@@ -106,23 +109,23 @@ function pass(label) {
   process.stdout.write(`PASS ${label}\n`);
 }
 
-function pdfPageTexts(pdfPath) {
-  const info = execFileSync("pdfinfo", [pdfPath], { encoding: "utf8" });
-  const pageCount = Number(info.match(/^Pages:\s+(\d+)/m)?.[1] ?? 0);
-  assert.ok(pageCount > 0);
-  return Array.from({ length: pageCount }, (_, index) =>
-    execFileSync(
-      "pdftotext",
-      ["-f", String(index + 1), "-l", String(index + 1), pdfPath, "-"],
-      { encoding: "utf8" },
-    )
-      .replace(/\s+/g, " ")
-      .trim(),
-  );
-}
-
-function assertReadableUniquePages(pdfPath) {
-  const pages = pdfPageTexts(pdfPath);
+// Use the PDF parser in package-lock.json so the same checks run on machines
+// without the separate Poppler utilities. Validate every page, including blanks.
+async function assertReadableUniquePages(pdfPath) {
+  const { getDocument } = await import("pdfjs-dist/legacy/build/pdf.mjs");
+  const task = getDocument({ data: new Uint8Array(await readFile(pdfPath)), isEvalSupported: false, useSystemFonts: true });
+  const pages = [];
+  try {
+    const pdf = await task.promise;
+    assert.ok(pdf.numPages > 0);
+    for (let i = 1; i <= pdf.numPages; i++) {
+      const page = await pdf.getPage(i);
+      const text = await page.getTextContent();
+      pages.push(text.items.map(item => "str" in item ? item.str : "").join(" ").replace(/\s+/g, " ").trim());
+    }
+  } finally {
+    await task.destroy();
+  }
   for (const page of pages) assert.ok(page.length >= 80, "PDF contains an unexpectedly blank page");
   assert.equal(new Set(pages).size, pages.length, "PDF contains a duplicate page");
   return pages;
@@ -410,9 +413,7 @@ try {
     samplePdfBuffer ??= pdfBuffer;
     const pdfPath = path.join(cwd, "work/test-evidence", `${item.id}.pdf`);
     await writeFile(pdfPath, pdfBuffer);
-    const info = execFileSync("pdfinfo", [pdfPath], { encoding: "utf8" });
-    assert.match(info, new RegExp(`Pages:\\s+${item.pageCount}\\b`));
-    assert.equal(assertReadableUniquePages(pdfPath).length, item.pageCount);
+    assert.equal((await assertReadableUniquePages(pdfPath)).length, item.pageCount);
   }
   pass("public Form 990 downloads match catalog page counts");
 
@@ -706,8 +707,8 @@ try {
   assert.equal(agreementResponse.status, 200);
   const agreementPath = path.join(cwd, "work/test-evidence/signed-access-request.pdf");
   await writeFile(agreementPath, Buffer.from(await agreementResponse.arrayBuffer()));
-  const agreementText = execFileSync("pdftotext", [agreementPath, "-"], { encoding: "utf8" });
-  const agreementPages = assertReadableUniquePages(agreementPath);
+  const agreementPages = await assertReadableUniquePages(agreementPath);
+  const agreementText = agreementPages.join("\n");
   assert.match(agreementText, new RegExp(request.id));
   assert.match(agreementText, /Administrative request record - not the released document/);
   assert.match(agreementText, /Request-record hash/);
@@ -920,10 +921,7 @@ try {
   assert.equal(reportAgreementResponse.status, 200);
   const reportAgreementPath = path.join(cwd, "work/test-evidence/signed-accuracy-report.pdf");
   await writeFile(reportAgreementPath, Buffer.from(await reportAgreementResponse.arrayBuffer()));
-  const reportAgreementText = execFileSync("pdftotext", [reportAgreementPath, "-"], {
-    encoding: "utf8",
-  });
-  assertReadableUniquePages(reportAgreementPath);
+  const reportAgreementText = (await assertReadableUniquePages(reportAgreementPath)).join("\n");
   assert.match(reportAgreementText, new RegExp(adminReport.id));
   assert.match(reportAgreementText, /Acknowledgment Version|acknowledgment version/i);
   assert.match(reportAgreementText, /Page 1 of/);

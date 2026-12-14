@@ -305,7 +305,7 @@ export function paintedAt(src: string, u: number, v: number) {
 }
 
 function guarded() {
-  if (isSnowballTimeout() || document.hidden || document.activeElement?.matches('input:not([type="button"]):not([type="submit"]),textarea,select,[contenteditable="true"]')) return true;
+  if (isSnowballTimeout() || reducedMotion() || document.hidden || document.activeElement?.matches('input:not([type="button"]):not([type="submit"]),textarea,select,[contenteditable="true"]')) return true;
   return [...document.querySelectorAll('dialog[open],[aria-modal="true"],[aria-controls="site-navigation-panel"][aria-expanded="true"]')]
     .some(el => el.getClientRects().length && getComputedStyle(el).visibility !== "hidden");
 }
@@ -355,10 +355,10 @@ type Actor = {
   release: () => void; run: Run | null; lead: Actor | null; companion: Actor | null;
 };
 type View = Pick<Actor, "id" | "kind" | "people" | "name" | "rig" | "edge" | "box" | "cut" | "tilt" | "hide" | "lift" | "talk" |
-  "phase" | "frame" | "bubble" | "mood" | "notes" | "fast" | "slow" | "hits" | "hittable" | "bury" | "holding" | "girl">;
+  "phase" | "frame" | "bubble" | "mood" | "notes" | "fast" | "slow" | "hits" | "toughness" | "hittable" | "bury" | "holding" | "girl">;
 const toView = (a: Actor): View => ({
   id: a.id, kind: a.kind, people: a.people, name: a.name, rig: a.rig, edge: a.edge, box: a.box, cut: a.cut, tilt: a.tilt, hide: a.hide, lift: a.lift,
-  talk: a.talk, phase: a.phase, frame: a.frame, bubble: a.bubble, mood: a.mood, notes: a.notes, fast: a.fast, slow: a.slow, hits: a.hits, hittable: a.hittable,
+  talk: a.talk, phase: a.phase, frame: a.frame, bubble: a.bubble, mood: a.mood, notes: a.notes, fast: a.fast, slow: a.slow, hits: a.hits, toughness: a.toughness, hittable: a.hittable,
   bury: a.bury, holding: a.holding, girl: a.girl,
 });
 type Casting = { kind: Kind; people: Person[]; release: () => void };
@@ -677,7 +677,7 @@ function runCast(env: Env) {
     pause();
     loadingArt = true;
     const actor = await enter(c, token, null).finally(() => { loadingArt = false; });
-    if (!actor) { c.release(); if (!disposed && token === stamp && !actors.size) schedule(guarded() ? 1200 : 1700); return; }
+    if (!actor) { c.release(); if (!disposed && !actors.size) schedule(guarded() ? 1200 : 1700); return; }
     lastPeople = actor.people;
     lastKind = actor.kind;
     markDebut(actor.people);
@@ -1136,7 +1136,7 @@ function runCast(env: Env) {
   }
   const pointer = (event: PointerEvent) => { startX = event.clientX; startY = event.clientY; startType = event.pointerType; };
   function click(event: MouseEvent) {
-    if (!actors.size || !event.detail || event.button || event.defaultPrevented || !(event.target instanceof Element) ||
+    if (!actors.size || !event.detail || event.button || event.defaultPrevented || guarded() || !(event.target instanceof Element) ||
         event.target.closest(offLimits) || Math.hypot(event.clientX - startX, event.clientY - startY) > tapSlop(startType)) return;
     // A finger tap that lands just off the costume still counts.
     const reach = reachSamples(touchReach(startType));
@@ -1157,6 +1157,7 @@ function runCast(env: Env) {
   const abort = new AbortController(), signal = abort.signal;
   const focusOut = () => queueMicrotask(() => { if (!disposed) conditions(); });
   document.addEventListener("visibilitychange", conditions, { signal });
+  window.matchMedia("(prefers-reduced-motion: reduce)").addEventListener("change", conditions, { signal });
   window.addEventListener(snowballTimeoutEvent, conditions, { signal });
   document.addEventListener("focusin", event => { if (!env.host()?.contains(event.target as Node)) conditions(); }, { signal });
   document.addEventListener("focusout", focusOut, { signal });
@@ -1339,8 +1340,12 @@ function Figure({ view, onShoot }: { view: View; onShoot: (id: number) => void }
       {view.notes && rig.mouth && <span className={styles.notes} data-sour={view.notes === "sour" || undefined} aria-hidden="true"><i>♪</i><i>♫</i><i>♪</i></span>}
       {view.bubble && <span key={view.bubble} className={styles.bubble} data-side={view.talk} data-mood={view.mood || undefined} aria-hidden="true">{view.bubble}</span>}
       {view.hittable && <i className={styles.aim} data-snow-target="" aria-hidden="true" />}
+      {view.toughness > 1 && view.hittable && <span className={styles.remaining} aria-hidden="true">
+        {Array.from({ length: view.toughness }, (_, index) =>
+          <i key={index} data-landed={index < view.hits} />)}
+      </span>}
       {view.hittable && <button type="button" className={styles.counter} aria-keyshortcuts="Alt+Shift+S"
-        aria-label={`Throw a snowball back at ${view.name}`} onClick={() => onShoot(view.id)} />}
+        aria-label={`Throw a snowball back at ${view.name}. ${view.toughness - view.hits} to go.`} onClick={() => onShoot(view.id)} />}
     </div>
   );
 }

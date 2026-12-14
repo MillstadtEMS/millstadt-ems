@@ -1,3 +1,7 @@
+import { Fragment } from "react";
+import { ArrowDown } from "lucide-react";
+import { PublicPageHero } from "@/components/site/PublicChrome";
+import styles from "@/components/site/PublicChrome.module.css";
 import Image from "next/image";
 import type { Metadata } from "next";
 import { getContent } from "@/lib/db";
@@ -15,7 +19,6 @@ const units = [
   {
     id: "3935",
     badge: "Paramedic Unit",
-    badgeColor: "text-[#f0b429]",
     headline: "M3935",
     subhead: "Demers E450",
     img: "/images/millstadt-ems/IMG_7770.jpeg",
@@ -38,7 +41,6 @@ const units = [
   {
     id: "3926",
     badge: "ALS Upgradeable",
-    badgeColor: "text-[#2563eb]",
     headline: "M3926",
     subhead: "Demers F350",
     img: "/images/millstadt-ems/IMG_0263.jpeg",
@@ -57,7 +59,6 @@ const units = [
   {
     id: "3925",
     badge: "Reserve Unit",
-    badgeColor: "text-slate-300",
     headline: "M3925",
     subhead: "Demers Sprinter Van",
     img: "/images/millstadt-ems/3925.jpg",
@@ -87,67 +88,58 @@ export default async function FleetPage({
 
   return (
     <>
-      {/* Page Header */}
-      <section className="relative bg-[#040d1a] overflow-hidden" style={{ paddingTop: 32, paddingBottom: 0 }}>
-        <div className="absolute inset-0 bg-gradient-to-b from-[#071428] to-[#040d1a]" />
-        <div className="absolute top-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-[#f0b429]/30 to-transparent" />
-        <div className="relative wrap">
-          <div className="flex items-center gap-3 mb-5">
-            <span className="h-px w-8 bg-[#f0b429]" />
-            <span className="text-[#f0b429] text-sm font-black tracking-[0.2em] uppercase">Our Equipment</span>
-          </div>
-          <h1 className="text-5xl md:text-6xl lg:text-7xl font-black text-white leading-tight mb-6">
-            {fleetTitle}
-          </h1>
-          <p className="text-slate-300 text-xl max-w-2xl leading-relaxed mt-8">{fleetSubtitle}</p>
-        </div>
-      </section>
-
-      {/* Units */}
-      <SectionDivider />
-
+      <PublicPageHero
+        eyebrow="Millstadt Ambulance Service"
+        title={fleetTitle}
+        description={fleetSubtitle}
+        actions={
+          <nav aria-label="Jump to a unit" className="flex flex-wrap gap-2">
+            {units.map((unit) => (
+              <a className={styles.secondary} key={unit.id} href={`#unit-${unit.id}`}>
+                {unit.headline} <ArrowDown size={16} aria-hidden />
+              </a>
+            ))}
+          </nav>
+        }
+      />
       {units.map((unit, index) => (
-        <div key={unit.id}>
-          {index > 0 && (
-            <div className={`h-40 ${index === 1 ? "bg-gradient-to-b from-[#040d1a] to-[#071428]" : "bg-gradient-to-b from-[#071428] to-[#040d1a]"}`} />
-          )}
-          <section className={`${index % 2 === 0 ? "bg-[#040d1a]" : "bg-[#071428]"}`}
-           style={{ paddingTop: 24, paddingBottom: 24 }}>
-          <div className="wrap">
-            <div className={`grid md:grid-cols-2 gap-16 items-center ${index % 2 === 1 ? "direction-rtl" : ""}`}>
-              {/* Image */}
-              <div className={`relative h-[440px] rounded-2xl overflow-hidden ${index % 2 === 1 ? "md:order-2" : ""}`}>
+        <Fragment key={unit.id}>
+          {index > 0 && <SectionDivider variant={index % 2 ? "fadeDown" : "fadeUp"} />}
+          <section
+            id={`unit-${unit.id}`}
+            aria-labelledby={`unit-name-${unit.id}`}
+            className={`${styles.section} ${index % 2 ? "bg-[#071428]" : "bg-[#040d1a]"}`}
+          >
+            <div className={`wrap ${styles.columns} items-start`}>
+              <div className={`relative w-full aspect-[8/5] overflow-hidden rounded-lg ${index % 2 ? "min-[901px]:order-2" : ""}`}>
                 <Image
                   src={unit.img}
                   alt={unit.imgAlt}
                   fill
+                  sizes="(max-width: 900px) 100vw, (max-width: 1440px) 45vw, 620px"
+                  loading={index === 0 ? "eager" : "lazy"}
                   className="object-cover"
                 />
-                <div className="absolute inset-0 bg-gradient-to-t from-[#040d1a]/60 to-transparent" />
               </div>
-
-              {/* Details */}
-              <div className={index % 2 === 1 ? "md:order-1" : ""}>
-                <div className={`${unit.badgeColor} text-xs font-bold tracking-[0.2em] uppercase mb-3`}>{unit.badge}</div>
-                <h2 className="text-white font-black text-4xl mb-1">{unit.headline}</h2>
-                <p className="text-slate-500 text-sm mb-6 tracking-wide">{unit.subhead}</p>
-                <p className="text-slate-400 text-base leading-relaxed mb-14">{unit.description}</p>
-                <ul className="space-y-5">
-                  {unit.capabilities.map((c) => (
-                    <li key={c} className="flex items-start gap-4 text-slate-300 text-sm">
-                      <Image src="/images/millstadt-ems/crest.png" alt="" width={16} height={16} className="shrink-0 mt-0.5" style={{ filter: "hue-rotate(180deg) saturate(2) brightness(1.1) drop-shadow(0 0 3px #f0b429)" }} />
-                      {c}
-                    </li>
-                  ))}
-                </ul>
+              <div>
+                <p className={styles.label}>{unit.badge}</p>
+                <h2 id={`unit-name-${unit.id}`}>
+                  {unit.headline} <span className="text-lg tracking-normal text-slate-300">{unit.subhead}</span>
+                </h2>
+                <p>{unit.description}</p>
+                <details className={`${styles.row} mt-6`}>
+                  <summary>Equipment and capabilities</summary>
+                  <div>
+                    <ul className={styles.list}>
+                      {unit.capabilities.map((item) => <li key={item}>{item}</li>)}
+                    </ul>
+                  </div>
+                </details>
               </div>
             </div>
-          </div>
-        </section>
-        </div>
+          </section>
+        </Fragment>
       ))}
-
-      {/* ── VOID ── */}
-      </>
+    </>
   );
 }

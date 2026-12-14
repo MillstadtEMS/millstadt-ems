@@ -13,7 +13,8 @@ const expectedFileHashes = {
 };
 
 const expectedFinancialHashes = [
-  "c15289197f67515f61120ff6981c7ca61ce358ba8ba526efb41f4df0665c7e85",
+  // The single branded financial link published in ca9f5a6.
+  "b13a518e404567bbdd1d23c414de2d150751b0762b48b28efe9e100774c18ef8",
 ];
 const expectedNavHash =
   "9ea8eeda7eca6c5a3aa03bf2f201d5db0b440b1209bbad2d87b0ed17db1c138c";

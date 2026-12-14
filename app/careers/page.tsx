@@ -1,8 +1,11 @@
+import { ArrowRight } from "lucide-react";
+import Image from "next/image";
+import { PublicPageHero } from "@/components/site/PublicChrome";
+import styles from "@/components/site/PublicChrome.module.css";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { getContent } from "@/lib/db";
 import SectionDivider from "@/components/SectionDivider";
-import { PublicMetric, PublicPageHero } from "@/components/site/PublicChrome";
 
 export const dynamic = "force-dynamic";
 
@@ -16,7 +19,6 @@ const positions = [
   {
     title: "EMT — Emergency Medical Technician",
     badge: "BLS",
-    badgeColor: "text-emerald-400 border-emerald-400/30 bg-emerald-400/10",
     description:
       "EMTs are the backbone of our operation. You'll respond to 911 calls across our service area, deliver high-quality basic life support, and work alongside ALS providers on advanced calls.",
     responsibilities: [
@@ -39,7 +41,6 @@ const positions = [
   {
     title: "Paramedic",
     badge: "ALS",
-    badgeColor: "text-[#f0b429] border-[#f0b429]/30 bg-[#f0b429]/10",
     description:
       "Paramedics at Millstadt EMS work in a progressive, physician-directed clinical environment under Dr. Leo Hsu. You'll handle 911 responses and interfacility transports with a high degree of clinical autonomy.",
     responsibilities: [
@@ -62,7 +63,6 @@ const positions = [
   {
     title: "Critical Care Paramedic",
     badge: "CCP",
-    badgeColor: "text-sky-300 border-sky-300/30 bg-sky-300/10",
     description:
       "CCPs manage complex interfacility transports and high-acuity 911 calls requiring skills beyond the standard ALS scope — ventilator management, vasoactive infusions, and advanced monitoring.",
     responsibilities: [
@@ -86,7 +86,6 @@ const positions = [
   {
     title: "Prehospital Registered Nurse",
     badge: "PHRN",
-    badgeColor: "text-purple-400 border-purple-400/30 bg-purple-400/10",
     description:
       "PHRNs bring acute and critical care nursing expertise to the prehospital environment. You'll apply your clinical background to 911 responses and interfacility transports under the direction of Dr. Leo Hsu.",
     responsibilities: [
@@ -109,7 +108,6 @@ const positions = [
   {
     title: "Advanced Practice Prehospital RN",
     badge: "APHRN",
-    badgeColor: "text-purple-300 border-purple-300/30 bg-purple-300/10",
     description:
       "APHRNs operate at the intersection of advanced practice nursing and prehospital medicine, bringing expanded clinical scope to both emergency calls and interfacility transports.",
     responsibilities: [
@@ -132,7 +130,6 @@ const positions = [
   {
     title: "Prehospital Physician Assistant",
     badge: "PHPA",
-    badgeColor: "text-sky-400 border-sky-400/30 bg-sky-400/10",
     description:
       "PHPAs extend physician-level clinical decision-making into the field. You'll manage high-acuity patients in collaboration with medical control and contribute to a clinically advanced EMS system.",
     responsibilities: [
@@ -169,63 +166,49 @@ export default async function CareersPage({
   return (
     <>
       <PublicPageHero
-        eyebrow="Join the Team"
+        eyebrow="Join the team"
         title={pageTitle}
         description={subtitle}
-      >
-        <PublicMetric label="Provider levels" value={positions.length} tone="gold" />
-        <PublicMetric label="Direct paths" value={positions.length} tone="cyan" />
-      </PublicPageHero>
-
-      {/* Position Listings */}
-      <section className="bg-[#040d1a]" style={{ paddingBottom: 24 }}>
+        actions={
+          <>
+            <Link href="/careers/apply" className={styles.primary}>Apply now <ArrowRight size={18} aria-hidden /></Link>
+            <a href="#positions" className={styles.secondary}>Explore positions</a>
+          </>
+        }
+        photo={
+          <Image
+            src="/images/millstadt-ems/heli.jpg"
+            alt="Millstadt EMS providers and flight crew beside a helicopter"
+            sizes="(max-width: 900px) 100vw, (max-width: 1440px) 45vw, 620px"
+            fill
+            loading="eager"
+          />
+        }
+      />
+      <section id="positions" className={`${styles.section} bg-[#040d1a]`}>
         <div className="wrap">
-          <div className="flex items-center gap-3 mb-3">
-            <span className="h-px w-8 bg-[#f0b429]" />
-            <span className="text-[#f0b429] text-sm font-black tracking-[0.25em] uppercase">Open Positions</span>
-          </div>
-          <h2 className="text-3xl font-black text-white mb-10">Job Descriptions</h2>
-
-          <div className="space-y-3">
-            {positions.map((pos) => (
-              <details key={pos.title} className="group rounded-xl bg-[#071428] border border-white/8 hover:border-white/15 transition-colors overflow-hidden">
-                <summary className="flex items-center gap-4 px-6 py-5 cursor-pointer list-none select-none">
-                  <div className="flex-1 flex items-center gap-3 flex-wrap">
-                    <span className="text-white font-bold text-base">{pos.title}</span>
-                    <span className={`text-[10px] font-black tracking-widest uppercase px-2.5 py-0.5 rounded border ${pos.badgeColor}`}>{pos.badge}</span>
-                  </div>
-                  <svg viewBox="0 0 24 24" className="w-5 h-5 fill-current text-slate-600 group-open:rotate-180 transition-transform duration-200 shrink-0" aria-hidden>
-                    <path d="M7 10l5 5 5-5z" />
-                  </svg>
+          <p className={styles.label}>Open positions</p>
+          <h2>Roles and qualifications</h2>
+          <div className={styles.rows}>
+            {positions.map((position) => (
+              <details key={position.title} className={styles.row}>
+                <summary>
+                  <span className={`${styles.label} w-16 shrink-0`}>{position.badge}</span>
+                  <span>{position.title}</span>
                 </summary>
-
-                <div className="px-6 pb-8 pt-5 border-t border-white/5">
-                  <p className="text-slate-300 text-sm leading-relaxed mb-6">{pos.description}</p>
-
-                  <div className="grid md:grid-cols-2 gap-6">
-                    {/* Responsibilities */}
+                <div>
+                  <p>{position.description}</p>
+                  <div className={`${styles.columns} mt-6`}>
                     <div>
-                      <div className="text-[10px] font-black tracking-[0.2em] uppercase text-[#f0b429] mb-3">Responsibilities</div>
-                      <ul className="space-y-2">
-                        {pos.responsibilities.map((r) => (
-                          <li key={r} className="flex items-start gap-2.5 text-slate-300 text-sm leading-snug">
-                            <span className="mt-1.5 w-1 h-1 rounded-full bg-[#f0b429]/60 shrink-0" />
-                            {r}
-                          </li>
-                        ))}
+                      <h3 className={`${styles.label} mb-3`}>Responsibilities</h3>
+                      <ul className={styles.list}>
+                        {position.responsibilities.map((item) => <li key={item}>{item}</li>)}
                       </ul>
                     </div>
-
-                    {/* Requirements */}
                     <div>
-                      <div className="text-[10px] font-black tracking-[0.2em] uppercase text-slate-500 mb-3">Requirements</div>
-                      <ul className="space-y-2">
-                        {pos.requirements.map((r) => (
-                          <li key={r} className="flex items-start gap-2.5 text-slate-300 text-sm leading-snug">
-                            <span className="mt-1.5 w-1 h-1 rounded-full bg-slate-500 shrink-0" />
-                            {r}
-                          </li>
-                        ))}
+                      <h3 className={`${styles.label} mb-3`}>Requirements</h3>
+                      <ul className={styles.list}>
+                        {position.requirements.map((item) => <li key={item}>{item}</li>)}
                       </ul>
                     </div>
                   </div>
@@ -237,30 +220,16 @@ export default async function CareersPage({
       </section>
 
       <SectionDivider variant="fadeDown" />
-
-      {/* Bottom CTA */}
-      <section className="bg-[#071428] border-t border-white/5" style={{ paddingTop: 24, paddingBottom: 24 }}>
-        <div className="wrap flex flex-col items-center text-center gap-6">
-          <h2 className="text-3xl font-black text-white">Ready to Apply?</h2>
-          <p className="text-slate-400 text-base max-w-md leading-relaxed">Submit your application online. All provider levels welcome — EMT through PHPA.</p>
-          <div className="flex flex-col sm:flex-row gap-4 pt-2 w-full max-w-sm">
-            <Link
-              href="/careers/apply"
-              className="flex items-center justify-center w-full py-6 bg-[#f0b429] hover:bg-[#d9a320] text-[#040d1a] font-black text-lg rounded-2xl transition-colors"
-            >
-              Apply Now
-            </Link>
-            <Link
-              href="/contact"
-              className="flex items-center justify-center w-full py-6 border-2 border-white/20 hover:border-[#f0b429]/50 hover:text-[#f0b429] text-white font-black text-lg rounded-2xl transition-colors"
-            >
-              Contact Us
-            </Link>
+      <section className={`${styles.section} bg-[#071428]`}>
+        <div className="wrap">
+          <h2>Ready to apply?</h2>
+          <p>We welcome applications at every provider level. Select your role on the application form.</p>
+          <div className={styles.actions}>
+            <Link href="/careers/apply" className={styles.primary}>Apply now <ArrowRight size={18} aria-hidden /></Link>
+            <Link href="/contact" className={styles.secondary}>Contact us</Link>
           </div>
         </div>
       </section>
-
-      <div className="h-20 bg-[#040d1a]" />
     </>
   );
 }

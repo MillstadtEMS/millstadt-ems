@@ -12,6 +12,7 @@ const loungeEmployees = read("lib/lounge/employees.ts");
 const loungeReset = read("app/api/admin/employees/[id]/reset-password/route.ts");
 const boardAuth = read("lib/board/auth.ts");
 const boardLogin = read("app/api/board/login/route.ts");
+const boardPortal = read("app/board/(portal)/layout.tsx");
 const proxy = read("proxy.ts");
 
 assert.match(loungeAuth, /type PreauthPurpose = "verify_totp" \| "verify_sms" \| "enroll_totp"/);
@@ -42,7 +43,12 @@ assert.match(loungeAuth, /if \(emp\.mustChangePassword && !options\?\.allowPassw
 assert.match(boardAuth, /if \(user\.mustChangePassword && !options\?\.allowPasswordChangeRequired\) return null/);
 assert.match(proxy, /PASSWORD_CHANGE_REQUIRED/);
 assert.match(proxy, /\/lounge\/change-password/);
-assert.match(proxy, /\/board\/change-password/);
+// The board uses its server layout to redirect. Its API session helper must
+// independently reject pending users even if the layout is never rendered.
+assert.match(boardPortal, /const user = await currentBoardUserForPasswordChange\(\)/);
+assert.match(boardPortal, /if \(!user\) redirect\("\/board\/login"\)/);
+assert.match(boardPortal, /if \(user\.mustChangePassword\) redirect\("\/board\/change-password"\)/);
+assert.match(boardLogin, /mustChange: user\.mustChangePassword/);
 
 assert.match(boardAuth, /verifyBoardLoginCredential/);
 assert.match(boardLogin, /consumeBoardSetupToken/);

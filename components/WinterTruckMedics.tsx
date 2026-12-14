@@ -260,6 +260,7 @@ function runMedics(env: Env) {
   }
   function pointer(event: PointerEvent) { startX = event.clientX; startY = event.clientY; startType = event.pointerType; }
   function click(event: MouseEvent) {
+    if (event.target instanceof Element && event.target.closest('dialog,[aria-modal="true"]')) return;
     if (!medic?.up || !event.detail || event.button || event.defaultPrevented || isSnowballTimeout() ||
         Math.hypot(event.clientX - startX, event.clientY - startY) > tapSlop(startType)) return;
     if (!reachSamples(touchReach(startType)).some(([dx, dy]) => inkAt(event.clientX + dx, event.clientY + dy))) return;

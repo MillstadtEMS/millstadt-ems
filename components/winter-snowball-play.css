@@ -8,28 +8,17 @@ html[data-mems-season="winter"] {
 html[data-mems-season="winter"]:not([data-snowball-timeout]) :is([data-snow-fighter]:not([data-snow-own-click]), [data-snow-santa], [data-snow-target]) {
   cursor: var(--snow-cursor);
 }
-/* While the fight is on, the whole page content is a snowball range (WinterSnowballFight), so the
-   reticle shows across it; the controls that still work keep their normal cursor. */
-html[data-mems-season="winter"]:not([data-snowball-timeout]) main,
-html[data-mems-season="winter"]:not([data-snowball-timeout]) main * {
+/* Limit the throw cursor to the village, the living room and their characters.
+   In particular, navigation and interactive call statistics stay usable year-round. */
+html[data-mems-season="winter"]:not([data-snowball-timeout]) :is([data-hunt-scene],[data-living-room]) {
   cursor: var(--snow-cursor);
 }
-html[data-mems-season="winter"]:not([data-snowball-timeout]) main :is([data-winter-signs], [data-winter-video], [data-winter-trinkets], input, textarea, select, label, dialog) :is(button, a, [role="button"]),
-html[data-mems-season="winter"]:not([data-snowball-timeout]) main :is([data-winter-signs] button, [data-winter-video] button, [data-winter-trinkets] button, #christmas-in-millstadt button, #christmas-in-millstadt a, input, textarea, select, label) {
-  cursor: pointer;
-}
-/* iPhone Safari only turns a tap into a click on things it treats as clickable (links, buttons,
-   anything with a pointer cursor), so a tap on plain text, a photo or the banner's wallpaper threw
-   nothing. On touch screens the page content counts as clickable while the fight is on, so every
-   tap throws; no grey tap flash. */
 @media (hover: none) and (pointer: coarse) {
-  html[data-mems-season="winter"]:not([data-snowball-timeout]) main,
-  html[data-mems-season="winter"]:not([data-snowball-timeout]) main * {
+  html[data-mems-season="winter"]:not([data-snowball-timeout]) :is([data-hunt-scene],[data-living-room],[data-snow-fighter],[data-snow-santa]) {
     cursor: pointer;
-    -webkit-tap-highlight-color: transparent;
   }
 }
-html[data-mems-season="winter"]:not([data-snowball-timeout]) main :is(input, textarea) { cursor: text; }
+
 /* The crew hanging from the lights take clicks through a page-level test of their painted
    pixels, so hovering them marks the page instead (WinterRoofline). */
 html[data-mems-season="winter"][data-snow-aim]:not([data-snowball-timeout]),
@@ -37,9 +26,7 @@ html[data-mems-season="winter"][data-snow-aim]:not([data-snowball-timeout]) * {
   cursor: var(--snow-cursor) !important;
 }
 
-/* While the fight is on, the interactive stats (call counter, monthly stats, top categories,
-   district map, call-stat cards) stay still so taps throw snowballs freely; Time Out hands them
-   back. */
-html[data-mems-season="winter"]:not([data-snowball-timeout]) :is(.hero-middle, .hero-bottom, .public-call-stats) {
-  pointer-events: none;
-}
+/* The page's main column isolates its layers; lift that while the globe covers the screen so it
+   sits above the header, tab bar and hanging crew, with the snowballs flying above it. */
+html:has([data-globe]) main { isolation: auto; }
+html:has([data-globe]) [data-snowball-sky] { z-index: 1001 !important; }

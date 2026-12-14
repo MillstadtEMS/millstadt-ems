@@ -5,10 +5,6 @@
   align-items: center;
   isolation: isolate;
 }
-/* The homepage normally tucks its carousel 96px beneath the header. With a
-   soundtrack row in between, cancel that tuck and its matching text inset. */
-.stage:has(.player, .audioOnly) ~ section:has(> :global(.hero-content)) { margin-top: 0 !important; }
-.stage:has(.player, .audioOnly) ~ section > :global(.hero-content) { padding-top: 0 !important; }
 .stage:has(.player) > :global([data-winter-parade]), .player { grid-area: 1 / 1; }
 .stage:has(.player) > :global([data-winter-parade]) { height: 100%; min-height: 200px; }
 .player {
@@ -19,7 +15,7 @@
   color: #ffe5a4;
 }
 /* The frame matches the video's own 16:9 shape, so there are no black bars around it. */
-.player iframe { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; border: 0; background: #101010; border-radius: 4px; box-shadow: 0 0 0 1px #d5c28c88, 0 6px 18px #050c1899; }
+.player :is(iframe, .offAir) { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; border: 0; background: #101010; border-radius: 4px; box-shadow: 0 0 0 1px #d5c28c88, 0 6px 18px #050c1899; }
 .player[data-expanded="true"] { width: min(680px, calc(100% - 16px)); }
 .stage:has(.audioOnly) { display: grid; }
 .stage:has(.audioOnly) > :global([data-winter-parade]), .audioOnly { grid-area: 1 / 1; }
@@ -37,7 +33,6 @@
   gap: 14px;
 }
 /* Docked in the header: centred on the red-and-green split, right above the TV. */
-:global(.mems-site-nav .mems-nav-bar) { position: relative; }
 /* Centred on the diagonal red/green split (WinterMusicPlayer measures it), in the middle of the
    band under the candy-cane ribbon; equal cells so each button sits the same distance from it. */
 .controls[data-docked] { left: var(--split-x, 50%); top: var(--band-y, 50%); bottom: auto; translate: -50% -50%; z-index: 6; gap: 0; }
@@ -135,11 +130,11 @@
 }
 @keyframes vcrBlink { 50% { opacity: 0; } }
 .player[data-still] .vcrClock { animation-play-state: paused; }
-.player iframe { position: relative; z-index: 1; border-radius: 6px; }
+.player :is(iframe, .offAir) { position: relative; z-index: 1; border-radius: 6px; }
 /* On the little TV the video fills its glass, edge to edge: the 200 x 112.5 player keeps its size
    for YouTube but is drawn at 48% (the glass is 72 x 54 at (341.25, 77) in the 760 x 200 room, so
    its centre is 16.5px below the player's) and trimmed at the sides to the glass's 4:3 shape. */
-.player:not([data-expanded="true"]) iframe {
+.player:not([data-expanded="true"]) :is(iframe, .offAir) {
   transform: translate(0, 16.5px) scale(.48);
   clip-path: inset(0 25px round 10.4px);
   border-radius: 0;
@@ -148,6 +143,21 @@
      not pause the song inside the video frame. Sound on/off and Enlarge (header) run the player;
      enlarged, the video is fully interactive again. */
   pointer-events: none;
+}
+.player .offAir {
+  background: #07243b url("/images/winter/logos/christmas-crest.webp") center / auto 90% no-repeat;
+}
+.player[data-expanded="true"] .offAir { background-size: auto 61%; background-position: center 15%; }
+.offAir a {
+  position: absolute;
+  bottom: 3%;
+  left: 50%;
+  transform: translateX(-50%);
+  color: white;
+  font-weight: 700;
+  text-decoration: underline;
+  padding: 10px;
+  white-space: nowrap;
 }
 .tvGlass {
   position: absolute;
@@ -308,7 +318,6 @@
     url("/images/winter/kit/living-room/wallpaper-tile.webp") left calc(50% - 236.25px + var(--room-shift, 0px)) bottom 36px / 94px 132px repeat,
     #6e1718;
 }
-:global(html:has([data-winter-video])) :global(.winter-snowfall) { clip-path: inset(var(--room-bottom, 0px) 0 0 0); }
 /* Phones: the TV is just where the music plays, so the whole living room is drawn smaller (62% at
    most, less on narrow phones so the armchair, fireplace and fridge all fit), and the banner is only
    as tall as the room: no wallpaper band above it. The crew hang in front of the room until they're

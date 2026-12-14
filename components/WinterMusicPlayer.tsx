@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import { usePathname } from "next/navigation";
-import { Bell, BellOff, Maximize2, Minimize2 } from "lucide-react";
+import { Bell, BellOff, Maximize2, Minimize2, RotateCw } from "lucide-react";
 import { useWinterTheme } from "@/lib/seasonal/useWinterTheme";
 import { useSnowballTimeout } from "@/lib/seasonal/snowballTimeout";
 import styles from "./WinterMusicPlayer.module.css";
@@ -31,7 +31,7 @@ const headerDock = () => document.querySelector<HTMLElement>(".mems-site-nav .me
 const noDock = () => null;
 
 function wantsSound() {
-  try { return window.localStorage.getItem(preferenceKey) !== "off"; } catch { return true; }
+  try { return window.localStorage.getItem(preferenceKey) === "on"; } catch { return false; }
 }
 
 function send(frame: HTMLIFrameElement | null, payload: object) {
@@ -137,6 +137,7 @@ export default function WinterMusicPlayer() {
 function Soundtrack() {
   const [enabled, setEnabled] = useState(wantsSound);
   const [recordingPath, setRecordingPath] = useState(ownedRecordingPath);
+  const [offlineTV, setOfflineTV] = useState(false);
   const [expanded, setExpanded] = useState(false);
   const desired = useRef(enabled);
   const frame = useRef<HTMLIFrameElement>(null);
@@ -334,7 +335,11 @@ function Soundtrack() {
   }
 
   useEffect(() => {
+    if (offlineTV) return;
     const player = frame.current;
+    const deadline = player ? window.setTimeout(() => {
+      if (!ready.current) setOfflineTV(true);
+    }, 12000) : undefined;
     const local = audio.current;
     let subscription = 0;
     let attempts = 0;
@@ -371,11 +376,16 @@ function Soundtrack() {
       if (!player || event.source !== player.contentWindow || event.origin !== youtube || typeof event.data !== "string") return;
       let update;
       try { update = JSON.parse(event.data); } catch { return; }
+      if (update?.event === "onError" || update?.info?.errorCode > 0) {
+        setOfflineTV(true);
+        return;
+      }
       if (update?.event === "onReady") {
         const first = !ready.current;
         ready.current = true;
         window.clearInterval(subscription);
         if (first) {
+          command(player, "addEventListener", ["onError"]);
           command(player, "addEventListener", ["onStateChange"]);
           command(player, "addEventListener", ["onAutoplayBlocked"]);
           command(player, desired.current ? "unMute" : "mute");
@@ -425,6 +435,7 @@ function Soundtrack() {
       tryStart();
     }
     return () => {
+      window.clearTimeout(deadline);
       observer?.disconnect();
       window.clearInterval(subscription);
       player?.removeEventListener("load", subscribe);
@@ -442,7 +453,7 @@ function Soundtrack() {
       window.removeEventListener("keydown", retryOnGesture, true);
       window.removeEventListener("touchend", retryOnGesture, true);
     };
-  }, [recordingPath]);
+  }, [recordingPath, offlineTV]);
 
   function toggleSound() {
     const on = !desired.current;
@@ -454,11 +465,11 @@ function Soundtrack() {
     else command(frame.current, on ? "unMute" : "mute");
     tryStart();
   }
-  const label = enabled ? "Mute Christmas music" : "Unmute Christmas music";
+  const label = offlineTV ? "Retry Christmas music" : enabled ? "Mute Christmas music" : "Unmute Christmas music";
   const control = (
     <button id="winter-sound-toggle" ref={bell} className={styles.toggle} type="button"
-      aria-label={label} title={label} aria-controls={frameId} aria-pressed={enabled} onClick={toggleSound}>
-      {enabled ? <Bell size={19} aria-hidden /> : <BellOff size={19} aria-hidden />}
+      aria-label={label} title={label} aria-controls={frameId} aria-pressed={offlineTV ? undefined : enabled} onClick={offlineTV ? () => setOfflineTV(false) : toggleSound}>
+      {offlineTV ? <RotateCw size={18} aria-hidden /> : enabled ? <Bell size={19} aria-hidden /> : <BellOff size={19} aria-hidden />}
     </button>
   );
   if (recordingPath) {
@@ -496,9 +507,15 @@ function Soundtrack() {
       </span>
       {/* With the fire out the room dims a little (the TV's glow stays bright). */}
       <i className={styles.roomDim} aria-hidden="true" />
+      {offlineTV ? (
+        <div id={frameId} className={styles.offAir}>
+          {expanded && <a href={`${youtube}/watch?v=${video}`} target="_blank" rel="noopener noreferrer">Watch on YouTube ↗</a>}
+        </div>
+      ) : (
       <iframe id={frameId} ref={frame} title="Christmas Saves the Year by Twenty One Pilots, official music video"
         allow="autoplay; encrypted-media; fullscreen; picture-in-picture"
         referrerPolicy="strict-origin-when-cross-origin" />
+      )}
       {/* The picture tube's glass: a soft reflection and scan lines over the video. */}
       <i className={styles.tvGlass} aria-hidden="true" />
       {/* The TV's buttons, each with its word underneath, docked on the header's red-and-green
@@ -506,7 +523,7 @@ function Soundtrack() {
       {(() => {
         const buttons = (
           <div ref={controlsRef} className={styles.controls} data-docked={dock ? "" : undefined}>
-            <span className={styles.knob}>{control}<small aria-hidden="true">{enabled ? "Sound on" : "Sound off"}</small></span>
+            <span className={styles.knob}>{control}<small aria-hidden="true">{offlineTV ? "Retry" : enabled ? "Sound on" : "Sound off"}</small></span>
             <span className={styles.knob}>
               <button id="winter-sound-expand" type="button" className={styles.resize} aria-controls={frameId}
                 aria-label={expanded ? "Make player smaller" : "Enlarge player"} title={expanded ? "Make player smaller" : "Enlarge player"}

@@ -19,6 +19,7 @@ import StationKeeper from "./StationKeeper";
 import StationDebug from "./StationDebug";
 import StationSky from "./StationSky";
 import styles from "./StationTV.module.css";
+import "./station-screen.css";
 
 // The station TV: one screen, hands-free, all season. Across the top, the time, date, countdown,
 // weather and helicopter estimate, with the Christmas lights strung along the bottom of that bar and

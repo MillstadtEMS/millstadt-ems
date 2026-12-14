@@ -77,7 +77,8 @@ const cards = [
 }[];
 
 export default async function WhatsHappeningPage() {
-  const showBoardMinutes = await hasPublicMinutes();
+  // A board records outage should not interrupt access to the other community resources.
+  const showBoardMinutes = await hasPublicMinutes().catch(() => false);
   const visibleCards = showBoardMinutes
     ? [
         ...cards,

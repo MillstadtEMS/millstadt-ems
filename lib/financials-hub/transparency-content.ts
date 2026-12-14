@@ -425,20 +425,26 @@ export function fiscalExpenseSection(report: FiscalExpenseReport) {
   return { id: report.id, title: report.title, text: `Expenses ${report.period} ${report.notes.join(" ")} Total of recorded entries ${formatBillingMoney(expenseReportTotalCents(report) / 100)} ${report.rows.map(expenseRowSearchText).join(" · ")}` };
 }
 export const FISCAL_EXPENSE_SECTIONS = FISCAL_EXPENSE_REPORTS.map(fiscalExpenseSection);
+const BILLING_SECTIONS = [
+  BILLING_HISTORY_SECTION,
+  MEDICLAIMS_CLOSE_SECTION,
+  ...BILLING_REPORT_SECTIONS,
+  COLLECTIONS_SNAPSHOT_SECTION,
+];
+const EXPENSE_SECTIONS = [
+  TRUCK_REPAIRS_SECTION,
+  TRUCK_REPAIRS_2025_2026_SECTION,
+  UNIFORM_SHIRT_SECTION,
+  ...FISCAL_EXPENSE_SECTIONS,
+];
 export const SECTION_SEARCH = [
   { id: "personnel", title: "Number of personnel", text: "18 EMTs 9 Paramedics 1 Pre-Hospital Registered Nurse 2 Advanced Practice Prehospital Registered Nurse Practitioners Total personnel 30" },
   { id: "district-support", title: "2025 Certified Ambulance Tax Extension", text: "$278,363.25" },
   { id: "pay-transparency", title: "Pay Transparency", text: `${PAY_RATE_GROUPS.flatMap(group => group.rates.map(rate => `${group.position} ${rate.type} ${rate.amount}/hour`)).join(" · ")} · Transfer-call stipend ${TRANSFER_CALL_STIPEND} · PHRN / APHRN regular ${NURSING_REGULAR_RATE}` },
   { id: "annual-call-volume", title: "Annual 911 call volume", text: `${CALENDAR_EXPLANATION} 2022 618 2023 734 2024 748 2025 880 2026 through current Live` },
-  BILLING_HISTORY_SECTION,
-  MEDICLAIMS_CLOSE_SECTION,
-  ...BILLING_REPORT_SECTIONS,
-  COLLECTIONS_SNAPSHOT_SECTION,
+  ...BILLING_SECTIONS,
   DEBT_LIABILITIES_SECTION,
-  TRUCK_REPAIRS_SECTION,
-  TRUCK_REPAIRS_2025_2026_SECTION,
-  UNIFORM_SHIRT_SECTION,
-  ...FISCAL_EXPENSE_SECTIONS,
+  ...EXPENSE_SECTIONS,
   { id: "voter-resources", title: "Ready to Vote?", text: "Access official St. Clair County voter-registration, polling-place, election, and voter-information resources. View Official Voter Resources" },
 ];
 
@@ -448,6 +454,36 @@ export function normalizeSearch(value: string) {
 export function matchesSearch(text: string, query: string) {
   return normalizeSearch(text).includes(normalizeSearch(query));
 }
+// Search summaries and documents separately. Form 990 results should never
+// include unrelated operational tables, even on a matching year or amount.
+export function searchReportSections(query: string, category: string, liveCalls: number | null) {
+  const needle = normalizeSearch(query);
+  const operational = category !== "990";
+  const sectionMatches = operational && needle ? SECTION_SEARCH.filter(section => {
+    const count = section.id === "annual-call-volume" && liveCalls !== null
+      ? ` ${liveCalls} ${liveCalls.toLocaleString("en-US")}` : "";
+    return matchesSearch(`${section.title} ${section.text}${count}`, query);
+  }) : [];
+  const showAll = operational && !needle;
+  return {
+    sectionMatches,
+    showBilling: showAll || BILLING_SECTIONS.some(section => sectionMatches.includes(section)),
+    showDebt: showAll || sectionMatches.includes(DEBT_LIABILITIES_SECTION),
+    showExpenses: showAll || EXPENSE_SECTIONS.some(section => sectionMatches.includes(section)),
+  };
+}
+
+// A section's index can contain thousands of words. Show context around the
+// match, cutting only at spaces so that currency amounts stay intact.
+export function reportExcerpt(text: string, query: string) {
+  const compact = text.replace(/\s+/g, " ").trim();
+  const needle = normalizeSearch(query);
+  const match = Math.max(0, normalizeSearch(compact).indexOf(needle));
+  const start = compact.lastIndexOf(" ", Math.max(0, match - 55)) + 1;
+  const end = compact.indexOf(" ", Math.max(start + 145, match + needle.length));
+  return (start ? "… " : "") + (end < 0 ? compact.slice(start) : compact.slice(start, end) + " …");
+}
+
 export function documentSearchText(document: PublicLibraryDocument) {
   return [document.title,document.periodLabel,document.dateLabel,document.sourceLabel,document.note,document.disclaimer,document.searchText,document.employee,document.statusLabel,"PDF",document.pageCount ? `${document.pageCount} pages` : "",document.attachmentOf ? "Attachments" : ""].filter(Boolean).join(" ");
 }

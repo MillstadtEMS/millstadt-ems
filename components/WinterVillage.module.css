@@ -336,7 +336,7 @@
   border: 0;
   background: radial-gradient(ellipse at 50% 38%, #24477a, #0b1730 62%, #050b18);
 }
-.postcard[data-globe] > :not(.globeStage) { display: none; }
+.postcard[data-globe] > :not(.globeStage,[data-snowball-sky]) { display: none; }
 .postcard[data-globe] .globeStage {
   position: absolute;
   left: 50%;
@@ -380,10 +380,6 @@
   .globeHint svg { animation: none; rotate: -90deg; }
 }
 @keyframes globeHintStill { 0% { opacity: 1; } 100% { opacity: 0; visibility: hidden; } }
-/* The page's main column isolates its layers; lift that while the globe covers the screen so it
-   sits above the header, tab bar and hanging crew, with the snowballs flying above it. */
-:global(html:has([data-globe])) main { isolation: auto; }
-:global(html:has([data-globe])) [data-snowball-sky] { z-index: 1001 !important; }
 .postcard[data-globe] .artboard { border-radius: 14px; box-shadow: 0 0 0 2px #e4d3a3aa, 0 18px 50px #000a; }
 .globeExit {
   position: absolute;

@@ -70,6 +70,8 @@ function ParkedStill({ pathname }: { pathname: string }) {
 
 // The rest of the year: the cartoon ambulance drives by once per session when the visitor reaches
 // the bottom of the page.
+const SESSION_KEY = "millstadt:ambulance-drive-by-shown";
+
 function DriveBy() {
   const sentinel = useRef<HTMLDivElement>(null);
   const shown = useRef(false);
@@ -78,23 +80,28 @@ function DriveBy() {
   useEffect(() => {
     const target = sentinel.current;
     if (!target || !("IntersectionObserver" in window)) return;
-    const SESSION_KEY = "millstadt:ambulance-drive-by-shown";
     try {
       if (sessionStorage.getItem(SESSION_KEY) === "true") return;
     } catch { /* The component ref also limits play when storage is unavailable. */ }
 
-    const observer = new IntersectionObserver(([entry]) => {
-      if (!entry.isIntersecting || shown.current) return;
+    let atFooter = false;
+    const start = () => {
+      if (!atFooter || document.hidden || shown.current) return;
       shown.current = true;
       observer.disconnect();
-      try {
-        sessionStorage.setItem(SESSION_KEY, "true");
-      } catch { /* Storage can be disabled in privacy mode. */ }
+      document.removeEventListener("visibilitychange", start);
       setDriving(true);
-    }, { threshold: 0.5 });
-
+    };
+    const observer = new IntersectionObserver(([entry]) => {
+      atFooter = entry.isIntersecting && entry.intersectionRatio >= .5;
+      start();
+    }, { threshold: .5 });
+    document.addEventListener("visibilitychange", start);
     observer.observe(target);
-    return () => observer.disconnect();
+    return () => {
+      observer.disconnect();
+      document.removeEventListener("visibilitychange", start);
+    };
   }, []);
 
   return (
@@ -111,12 +118,26 @@ function DriveBy() {
 
 function SoloConvoy({ onFinish }: { onFinish: () => void }) {
   const [loaded, setLoaded] = useState(false);
+  const truck = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const sync = () => {
+      if (truck.current) truck.current.style.animationPlayState = document.hidden ? "paused" : "running";
+    };
+    sync();
+    document.addEventListener("visibilitychange", sync);
+    return () => document.removeEventListener("visibilitychange", sync);
+  }, []);
   return (
-    <div className={styles.solo} data-moving={loaded ? "true" : undefined}
+    <div ref={truck} className={styles.solo} data-moving={loaded ? "true" : undefined}
+      onAnimationStart={(event) => {
+        if (event.target !== event.currentTarget) return;
+        // A failed image request must not use up the visitor's one pass.
+        try { sessionStorage.setItem(SESSION_KEY, "true"); } catch { /* Private browsing. */ }
+      }}
       onAnimationEnd={(event) => { if (event.target === event.currentTarget) onFinish(); }}>
       <Image className={styles.truck} src="/images/millstadt-ems/cartoon-ambo.png" alt=""
         width={1536} height={1024} sizes="96px" loading="eager"
-        onLoad={() => setLoaded(true)} onError={() => setLoaded(true)} />
+        onLoad={() => setLoaded(true)} onError={onFinish} />
     </div>
   );
 }

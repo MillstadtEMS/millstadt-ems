@@ -4,7 +4,7 @@ import { test } from "node:test";
 import {
   EXPENSE_MONTHS_2025_2026, FISCAL_EXPENSE_REPORTS, FISCAL_EXPENSE_SECTIONS,
   expenseRowTotalCents, expenseReportTotalCents, expenseRowSearchText,
-  formatBillingMoney, matchesSearch, SECTION_SEARCH,
+  formatBillingMoney, matchesSearch, SECTION_SEARCH, searchReportSections, reportExcerpt,
   DEBT_LOANS, DEBT_CREDIT_CARD, DEBT_TOTALS,
   TRUCK_REPAIRS_TOTAL_CENTS, TRUCK_REPAIRS_2025_2026_TOTAL_CENTS,
   UNIFORM_SHIRT_EXPENSE,
@@ -186,11 +186,36 @@ test("all top-level disclosure groups are inside Document Library in alphabetica
   const groupEnd = page.indexOf('<DocumentUseNotice/>');
   assert.ok(libraryStart >= 0 && groupStart > libraryStart && groupEnd > groupStart);
   const group = page.slice(groupStart, groupEnd);
-  const markers = ['<AnnualAudits', '<BillingActivity', '<DebtLiabilities', '<ExpenseRecords', 'title="IRS Form 990 Filings"', '{irs.map(', 'title="Management Pay Transparency"', 'title="Other official records"', 'title="St. Clair County Tax Computation Reports"'];
+  const markers = [
+    '{settlements.map(', '{corporateAnnualReports.map(', '<AnnualAudits',
+    '<BillingActivity', '<DebtLiabilities', '<ExpenseRecords', '{ilagLetters.map(',
+    '{certificates.map(', 'title="IRS Form 990 Filings"',
+    '{irs.map(', 'title="Management Pay Transparency"', '{budgetProFormas.map(',
+    '{moneyMarketStatements.map(', 'title="Other official records"', 'title="St. Clair County Tax Computation Reports"',
+  ];
   const positions = markers.map(marker => group.indexOf(marker));
   assert.ok(positions.every(position => position >= 0));
   assert.deepEqual(positions, [...positions].sort((a, b) => a - b));
   assert.doesNotMatch(page.slice(0, libraryStart), /<AnnualAudits|<BillingActivity|<DebtLiabilities|<ExpenseRecords/);
+});
+
+test("operational summaries follow document filters and empty-result searches", () => {
+  const none = { sectionMatches: [], showBilling: false, showDebt: false, showExpenses: false };
+  assert.deepEqual(searchReportSections("no matching expense phrase", "All documents", null), none);
+  assert.deepEqual(searchReportSections("2025", "990", null), none);
+  assert.deepEqual(searchReportSections("", "990", null), none);
+  const match = searchReportSections("Stericycle", "Operational", null);
+  assert.deepEqual(match.sectionMatches.map(section => section.id), [OPERATIONS_ID]);
+  assert.ok(match.showExpenses && !match.showBilling && !match.showDebt);
+  assert.equal(searchReportSections("1,234,567", "All documents", 1234567).sectionMatches[0].id, "annual-call-volume");
+});
+
+test("search excerpts keep the entire matching amount without dumping the index", () => {
+  const summary = FISCAL_EXPENSE_SECTIONS.find(section => section.id === OPERATIONS_ID);
+  const excerpt = reportExcerpt(summary.text, "$22,127.72");
+  assert.ok(excerpt.includes("$22,127.72"));
+  assert.ok(excerpt.length < 200);
+  assert.equal(reportExcerpt("Annual amount $42.50", "$42.50"), "Annual amount $42.50");
 });
 
 test("expense disclosures retain supplied descriptions, sorted groups, and no reconciliation notes", () => {

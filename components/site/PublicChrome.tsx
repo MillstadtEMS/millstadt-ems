@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
+import styles from "./PublicChrome.module.css";
 import SiteIcon, { type SiteIconName } from "./SiteIcon";
 
 export function PublicPageHero({
@@ -7,18 +8,22 @@ export function PublicPageHero({
   title,
   accent,
   description,
+  actions,
+  photo,
   children,
 }: {
   eyebrow?: string;
   title: string;
   accent?: string;
   description?: ReactNode;
+  actions?: ReactNode;
+  photo?: ReactNode;
   children?: ReactNode;
 }) {
   return (
-    <section className="mems-page-hero">
+    <section className={`mems-page-hero ${styles.hero}`}>
       <div className="wrap">
-        <div className={`mems-page-hero__grid${children ? "" : " mems-page-hero__grid--single"}`}>
+        <div className={`mems-page-hero__grid ${photo ? styles.split : children ? "" : "mems-page-hero__grid--single"}`}>
           <div className="mems-page-hero__copy">
             {eyebrow && <div className="mems-eyebrow">
               <span />
@@ -26,10 +31,12 @@ export function PublicPageHero({
             </div>}
             <h1>
               {title}
-              {accent && <span>{accent}</span>}
+              {accent && <> <span>{accent}</span></>}
             </h1>
             {description && <p>{description}</p>}
+            {actions && <div className={styles.actions}>{actions}</div>}
           </div>
+          {photo && <div className={styles.photo}>{photo}</div>}
           {children && <div className="mems-page-hero__aside">{children}</div>}
         </div>
       </div>
