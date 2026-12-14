@@ -38,3 +38,7 @@ Updated the public UX test to verify the hero subscribes to shared visibility an
 Separated snowball travel, rink characters and trinket behaviour from their scene coordinators. Snow uses elapsed active time with a separate reduced budget on Tesla and data saver connections. Share pause and disposal paths, stop lingering snowball effects on exit, respect motion preferences and keep audio activation tied to a user gesture. Slower light patterns apply to the rescue, drive-by, time-out sign and pull station.
 
 The first built-site resource inspection found winter CSS bundled with the normal drive-by despite the dynamic imports. An additional production check is needed before signing off on this boundary. The two preceding public commits passed all nine checks.
+
+## Production asset boundary
+
+The TV mounted the normal drive-by through the same dependency as the winter scenes. Passing the holiday slots into the station renderer fixed the CSS grouping without adding another stylesheet. Six ordinary production routes, including offline, and 22 linked startup assets passed the isolated check. The winter interaction commit passed all nine checks.

@@ -1,6 +1,7 @@
 "use client";
 
 import { lazy, Suspense, useLayoutEffect, useState } from "react";
+import AmboScroll from "@/components/AmboScroll";
 import { unitFor } from "./stationSizing";
 import { useWinterTheme } from "@/lib/seasonal/useWinterTheme";
 import { detectDisplay, type StationDisplay } from "@/lib/station/display";
@@ -12,11 +13,11 @@ import styles from "./StationTV.module.css";
 import "./station-screen.css";
 
 const StationDebug = lazy(() => import("./StationDebug"));
-const WinterStation = lazy(() =>
-  import("./WinterStation").catch(() => ({ default: RegularDisplay })),
+const WinterStation = lazy<typeof import("./WinterStation").default>(() =>
+  import("./WinterStation").catch(() => ({ default: ({ fallback }) => fallback })),
 );
 
-function RegularDisplay({ weather, review }: { weather: StationWeather; review: boolean; driveBy?: boolean }) {
+function RegularDisplay({ weather, review }: { weather: StationWeather; review: boolean }) {
   return (
     <div className={styles.offSeason} data-review={review || undefined}>
       <StationClock big />
@@ -62,7 +63,13 @@ export default function StationTV({ initialWinter, driveBy, review = false }: { 
     <>
       {winter ? (
         <Suspense fallback={regular}>
-          <WinterStation driveBy={driveBy} weather={weather} review={review} />
+          <WinterStation
+            review={review}
+            fallback={regular}
+            clock={<StationClock />}
+            conditions={<><StationWeatherNow weather={weather} /><StationHelicopter weather={weather} /></>}
+            driveBy={<AmboScroll enabled={driveBy} />}
+          />
         </Suspense>
       ) : regular}
       <StationKeeper review={review} />

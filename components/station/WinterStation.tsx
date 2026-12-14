@@ -1,16 +1,13 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ReactElement } from "react";
 import WinterRoofline from "@/components/WinterRoofline";
 import WinterMusicPlayer from "@/components/WinterMusicPlayer";
 import WinterVillage from "@/components/WinterVillage";
 import WinterSnowballAmbush from "@/components/WinterSnowballAmbush";
 import WinterSnowballFight from "@/components/WinterSnowballFight";
-import AmboScroll from "@/components/AmboScroll";
 import musicStyles from "@/components/WinterMusicPlayer.module.css";
-import { StationClock, StationHelicopter, StationWeatherNow } from "./StationHud";
 import { StationCountdown, StationSoundButton } from "./WinterStationHud";
-import type { StationWeather } from "./useStationWeather";
 import { useHighestVideoRendition } from "./useStationVideo";
 import StationDirector from "./StationDirector";
 import StationSky from "./StationSky";
@@ -44,8 +41,10 @@ function useMutedStart() {
   return ready;
 }
 
-export default function WinterStation({ weather, review, driveBy }: {
-  weather: StationWeather; review: boolean; driveBy: boolean;
+// Keep year-round styles outside the seasonal import graph. The regular
+// components still receive live weather and the current drive-by setting.
+export default function WinterStation({ clock, conditions, review, driveBy }: {
+  clock: ReactElement; conditions: ReactElement; review: boolean; driveBy: ReactElement; fallback: ReactElement;
 }) {
   const villageFrame = useRef<HTMLDivElement>(null);
   const playerReady = useMutedStart();
@@ -88,15 +87,12 @@ export default function WinterStation({ weather, review, driveBy }: {
       {/* Pop-ups keep clear of the bar (data-winter-player is their keep-clear marker). */}
       <header className={styles.hud} data-station-hud="" data-winter-player="">
         <div className={styles.hudLeft}>
-          <StationClock />
+          {clock}
           <StationCountdown />
         </div>
         {/* Right above the living-room TV it drives. */}
         <div className={styles.hudCenter}><StationSoundButton /></div>
-        <div className={styles.hudRight}>
-          <StationWeatherNow weather={weather} />
-          <StationHelicopter weather={weather} />
-        </div>
+        <div className={styles.hudRight}>{conditions}</div>
         <WinterRoofline station />
       </header>
 
@@ -116,7 +112,7 @@ export default function WinterStation({ weather, review, driveBy }: {
       <WinterSnowballFight />
       {/* The drive-by's lanes are fixed to the screen; on a still-motion TV its parked picture stands
           in the bottom right corner instead of taking a row of the screen. */}
-      <div className={styles.driveBy}><AmboScroll enabled={driveBy} /></div>
+      <div className={styles.driveBy}>{driveBy}</div>
       <StationDirector />
     </div>
   );
