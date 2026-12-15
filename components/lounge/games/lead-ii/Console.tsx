@@ -122,12 +122,16 @@ export default function Console({initial, paused, guided, finish, quit}: {
       const tab = banks[Number(e.key)-1];
       if (tab && (free || tab !== "Source")) {
         e.preventDefault();
-        switchTo(tab);
+        selectBank(tab);
       }
     }
     window.addEventListener("keydown",shortcuts);
     return () => window.removeEventListener("keydown",shortcuts);
   },[free,paused,overlay]);
+  function selectBank(tab: Bank) {
+    if (tab === "Defib" || tab === "Pacer" || tab === "Drugs") freeze(false);
+    switchTo(tab);
+  }
   function dismiss() {
     if (overlay && typeof overlay !== "string" && overlay.kind === "12-lead") send("reviewed");
     else open(null);
@@ -215,7 +219,7 @@ export default function Console({initial, paused, guided, finish, quit}: {
     <div className={s.dock}>
       <div className={s.tabs}>
         {banks.filter(b => free || b !== "Source").map((b,i) =>
-          <button key={b} aria-keyshortcuts={String(i+1)} title={b+" ("+(i+1)+")"} aria-pressed={bank === b} onClick={() => switchTo(b)}>{b}</button>)}
+          <button key={b} aria-keyshortcuts={String(i+1)} title={b+" ("+(i+1)+")"} aria-pressed={bank === b} onClick={() => selectBank(b)}>{b}</button>)}
       </div>
       <div className={s.buttons} data-bank={bank}>
         {bank === "Source" && free && <>

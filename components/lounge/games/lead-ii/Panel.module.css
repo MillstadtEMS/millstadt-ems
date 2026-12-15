@@ -83,7 +83,7 @@
   position:fixed; inset:0; margin:auto; padding:0; width:min(440px,94vw); max-width:94vw; max-height:90dvh;
   color:var(--ink); background:#101c26; border:1px solid #3c5566; border-radius:14px; overflow:auto; overscroll-behavior:contain;
 }
-.modal[data-wide=true] {width:min(1160px,96vw); max-width:96vw;}
+.modal[data-wide=true] {width:96vw; max-width:96vw;}
 .modal::backdrop {background:#000b}
 .modalTop {background:#101c26; padding-block:5px; position:sticky; top:0; z-index:4}
 .modalTop strong {margin-right:auto}
@@ -166,7 +166,7 @@
   .modalTop {gap:2px; padding:4px}
   .modalTop strong {font-size:14px}
 }
-.review {margin:auto; max-width:1080px; padding:clamp(14px,3.5vw,42px); display:grid; grid-template-columns:minmax(0,1fr); gap:18px;}
+.review {margin:auto; width:100%; padding:clamp(14px,3.5vw,42px); display:grid; grid-template-columns:minmax(0,1fr); gap:18px;}
 .outcome, .row, .review h2 {display:flex; align-items:center; gap:10px; flex-wrap:wrap}
 .outcome {justify-content:space-between; border-bottom:1px solid var(--line); padding-bottom:18px}
 .outcome h1 {margin:6px 0 0; font-size:clamp(24px,4vw,42px); letter-spacing:-.045em; line-height:1.08}

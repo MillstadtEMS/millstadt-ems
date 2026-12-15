@@ -30,7 +30,7 @@ const Graph = memo(function Graph({ sheet }: { sheet: PaperSheet }) {
         <path key={second} d={`M${gutter + timeToMm(second)} 0v2 M${gutter + timeToMm(second)} ${height}v-2`}
           stroke={ink} strokeWidth=".32" />
       ))}
-      {sheet.traces.map(({ row, lead, offset, points }) => {
+      {sheet.traces.map(({ row, lead, offset, points, spikes }) => {
         const baseline = twelve ? 25 + row * 35 : 30;
         const x = gutter + timeToMm(offset);
         const path = points.map(({ t, mv }, i) =>
@@ -42,6 +42,8 @@ const Graph = memo(function Graph({ sheet }: { sheet: PaperSheet }) {
               ? <path d={`M3 ${baseline}h2v-${sheet.gain}h5v${sheet.gain}h2`} stroke={ink} strokeWidth=".38" fill="none" />
               : <path d={`M${x} ${baseline - 5}v10`} stroke={ink} strokeWidth=".25" strokeDasharray="1 1" />}
             <path d={path} fill="none" stroke={ink} strokeWidth=".32" strokeLinejoin="round" />
+            {spikes.length > 0 && <path d={spikes.map(t => `M${gutter + timeToMm(t)} ${baseline}v-12`).join("")}
+              stroke={ink} strokeWidth=".3" fill="none" />}
             <text x={x + 1} y={baseline - (twelve ? 15 : 22)} fill={ink} fontSize="4" fontWeight="700"
               stroke="#fff9f3" strokeWidth="1" paintOrder="stroke">{lead}</text>
           </g>

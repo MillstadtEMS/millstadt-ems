@@ -12,7 +12,7 @@ import type { Strip } from "./monitorSignal";
 
 // Deliberately keep diagnoses, event metadata, hints and scoring out of paper.
 // Each sample's time is relative to the left edge of the first column.
-type Trace = { lead: ECGLead; row: number; offset: number; points: ECGPoint[] };
+type Trace = { lead: ECGLead; row: number; offset: number; points: ECGPoint[]; spikes: number[] };
 export type PaperSheet = {
   kind: "strip" | "12-lead";
   duration: number;
@@ -26,6 +26,7 @@ export const mmToMs = (mm: number) => Math.round(1000 * mm / PAPER_SPEED_MM_PER_
 export function acquireStrip(strip: Strip): PaperSheet {
   const start = strip.points[0]?.t ?? 0;
   const duration = (strip.points.at(-1)?.t ?? start) - start;
+  const analog = new Set(strip.analogSpikes);
   return {
     kind: "strip",
     duration,
@@ -35,6 +36,7 @@ export function acquireStrip(strip: Strip): PaperSheet {
       offset: 0,
       row: 0,
       points: strip.points.map(({ t, mv }) => ({ t: t - start, mv })),
+      spikes: strip.spikes.filter(t => !analog.has(t) && t >= start && t - start <= duration).map(t => t - start),
     }] : [],
   };
 }
@@ -63,7 +65,12 @@ export function captureTwelveLead(settings: ECGSettings, end: number, script?: M
       const points = signal.points
         .filter(({ t }) => t >= start + offset && t < start + offset + width)
         .map(({ t, mv }) => ({ t: t - start, mv }));
-      sheet.traces.push({ lead, row, offset, points });
+      // Implanted pacing is event-only. TCP already has its own analog pulse.
+      const spikes = signal.events
+        .filter(e => e.kind === "paced-spike" && e.meta?.external !== true &&
+          e.tSec >= start + offset && e.tSec < start + offset + width)
+        .map(e => e.tSec - start);
+      sheet.traces.push({ lead, row, offset, points, spikes });
     });
   });
   return sheet;

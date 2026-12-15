@@ -21,8 +21,22 @@ export function readHistory(raw:string|null): History {
   } catch { return blank; }
 }
 
+const ranks = [
+  { name:"Bronze", wins:0, metal:"#eda978" },
+  { name:"Silver", wins:5, metal:"#d2e5f1" },
+  { name:"Gold", wins:15, metal:"#ffd363" },
+  { name:"Platinum", wins:40, metal:"#84f7e0" },
+];
+
+export function progress(won:number) {
+  const tier = ranks.reduce((last, r, i) => won >= r.wins ? i : last, 0);
+  const current = ranks[tier];
+  const next = ranks[tier+1];
+  return { current, tier, next, remaining: next ? next.wins - won : 0 };
+}
+
 export function rank(won:number) {
-  return won >= 40 ? "Platinum" : won >= 15 ? "Gold" : won >= 5 ? "Silver" : "Bronze";
+  return progress(won).current.name;
 }
 
 export function dispatch(mode: RunMode, seed: number, id?:string, last?:string, previous?:Run): Run {

@@ -13,7 +13,7 @@ export default function Layer({ title, children, close, wide = false, quit }: {
     return () => element.close();
   }, []);
   return <dialog ref={ref} aria-label={title} className={s.modal} data-wide={wide}
-    onCancel={e => { e.preventDefault(); close(); }}>
+    onCancel={e => { e.preventDefault(); e.stopPropagation(); close(); }}>
     <div className={s.modalTop}>
       <strong>{title}</strong>
       <Sound/>

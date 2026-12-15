@@ -240,3 +240,32 @@ test('An inappropriate intervention reduces credit even when the patient recover
   assert.equal(vt.effect,undefined);
   assert.equal(vt.pulse,true);
 });
+
+test('Pacing at a new rate requires fresh confirmation of perfusion', () => {
+  for (const id of ['02','10']) {
+    const slow = run(createPatient(4,id), ...pickup, 'pace', ['pacerRate',35], ['current',80],
+      MODEL.perfusionDelay, 'bp', SETTINGS.bpSec, 'pulse');
+    assert.equal(slow.outcome,'playing');
+    const changed = run(slow,['pacerRate',70],MODEL.perfusionDelay,'pulse');
+    assert.equal(changed.outcome,'playing');
+    assert.equal(run(changed,'bp',SETTINGS.bpSec).outcome,'won');
+  }
+});
+
+test('A charge and a transient drug waveform cannot overlap', () => {
+  const p = run(createPatient(4,'08'), ...pickup, 'sync','charge',SETTINGS.chargeSec);
+  assert.equal(act(p,'adenosine'),p);
+  const treated = run(p,'charge','adenosine',1);
+  assert.ok(treated.effect);
+  assert.equal(act(treated,'charge'),treated);
+  assert.equal(act(treated,'shock'),treated);
+});
+
+test('Post-shock pauses count even when compressions were never started before charging', () => {
+  const p = run(createPatient(4,'01'), ...pickup, 'oxygen', ['impression',0], 30, 'charge',
+    SETTINGS.chargeSec, 'shock', 45, 'cpr', 'cycle', 'cpr','pulse');
+  assert.equal(p.outcome,'won');
+  assert.ok(p.interruption >= 45);
+  assert.ok(debrief(p).score < 60);
+  assert.match(debrief(p).late.join(' '),/First compressions/);
+});

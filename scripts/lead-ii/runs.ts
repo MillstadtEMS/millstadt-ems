@@ -43,3 +43,12 @@ test("Only completed competitive summaries are submitted, and records tolerate b
   assert.deepEqual(Object.keys(end.submission!).sort(),["calls","difficulty","durationMs","level","score","won"]);
   assert.deepEqual(readHistory(JSON.stringify(end.history)),end.history);
 });
+
+import { progress } from "../../lib/lounge/games/lead-ii/runs";
+
+test("Rank progress changes on wins and stops at the final patch", () => {
+  for (const [wins,level,left] of [[0,"Bronze",5],[4,"Bronze",1],[5,"Silver",10],[15,"Gold",25],[40,"Platinum",0],[60,"Platinum",0]] as const) {
+    assert.equal(rank(wins),level);
+    assert.equal(progress(wins).remaining,left);
+  }
+});

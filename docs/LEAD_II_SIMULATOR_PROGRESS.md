@@ -47,3 +47,9 @@ Verified phone and desktop title in the browser, including final frozen state. A
 Added thirteen adult scenarios at three levels with seeded dispatch variations, a non-diagnostic initial impression, timed care, safety and interruption penalties. Debrief is redacted during play. The walkthrough stays unranked. Shift scores successful calls until a missed objective, increases difficulty with the streak and avoids repeating the immediately preceding call. Personal records are keyed to the signed-in employee on this device. No case data is included in submitted summaries.
 
 Reconnected timed and untimed quiz levels to the new sweep and existing scoring rules. Retired the old canvas. Added Basics lessons and question practice. ABG continues importing the unmodified legacy sound module. Reused the existing session and leaderboard table.
+
+## Practice and crew records
+
+Restored one-tap rhythm picking in Learn Rhythms, matching the original app’s three sets and adding a separate all-pattern library. No timer, treatment prompts or submissions in Learn. Added rank patches, next-rank progress, personal records and all five lounge boards. Expanded wide-screen paper and quiz layouts. Scoped Escape to the current dialog. Entering a therapy bank brings back the live trace.
+
+Regression tests cover fresh pulse/pressure after a pacing rate change, delayed first compressions, a charge during a drug effect, printed pacing spikes, rank boundaries, invalid quiz summaries and actual rendered markup for all 13 calls. The browser walkthrough also verified two successive Shift dispatches, timed quiz, pause, Basics and the wider monitor controls.

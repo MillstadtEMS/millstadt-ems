@@ -15,7 +15,9 @@ test("leaderboards stay separate and reject invalid levels and details", () => {
   const call = { level: "call", score: 81, won: true, durationMs: 23000, calls: 1, difficulty: 2 };
   assert.ok(parseScore(call));
   assert.ok(parseScore({ ...call, level: "shift", calls: 2, won: false }));
-  for (const bad of [null, [], { ...quiz, score: NaN }, { ...quiz, wrong: 7 }, { ...quiz, correct: -1 },
+  for (const bad of [null, [], { ...quiz, score: 20000 },
+    { ...quiz, questionsAnswered: 0, correct: 0, wrong: 0, score: 0 },
+    { ...quiz, questionsAnswered: 500, correct: 500, wrong: 0 }, { ...quiz, score: NaN }, { ...quiz, wrong: 7 }, { ...quiz, correct: -1 },
     { ...call, score: 101 }, { ...call, details: {} }, { ...call, calls: 3 }, { ...call, name: "X" },
     { ...call, level: "shift", won: true }, { ...call, durationMs: "100" }]) assert.equal(parseScore(bad), null);
 });
@@ -27,3 +29,4 @@ import "./lead-ii/paper";
 import "./lead-ii/patient";
 import "./lead-ii/quiz";
 import "./lead-ii/runs";
+import "./lead-ii/scoredView";

@@ -8,7 +8,11 @@ import { ECG_PAPER_PX_PER_MM, LIVE_MONITOR_PX_PER_SECOND, isBeepableQrsEvent } f
 import { simulateMonitorWindow, syncMarkerEvents, syncRiskModeForRhythm, type MonitorInterventionScript } from "@/lib/lounge/games/lead-ii/ecg/monitorInterventions";
 import type { ECGPoint, ECGSettings, GeneratedECGSignal, RhythmId } from "@/lib/lounge/games/lead-ii/ecg/types";
 
-export type Strip = { lead: ECGLead; gain: number; points: ECGPoint[]; spikes: number[] };
+export type Strip = {
+  lead: ECGLead; gain: number; points: ECGPoint[]; spikes: number[];
+  /** Subset of spikes already present as analog pulses in the samples. */
+  analogSpikes?: number[];
+};
 export type Controls = { gain: number; lead: ECGLead; frozen: boolean };
 export type Source = {
   time: number; rhythm: RhythmId; rate: number; seed: number; sync: boolean; connected: boolean;
@@ -22,6 +26,7 @@ export const DX = LIVE_MONITOR_PX_PER_SECOND / HZ;
 export const scale = (gain = Number(PAPER_GAIN_MM_PER_MV)) => gain * ECG_PAPER_PX_PER_MM;
 export const SIZE = HZ * 64;
 export const SYNC = 1, SPIKE = 2, QRS = 4, PVC = 8, NOISE = 16, SHOCK = 32;
+const ANALOG_SPIKE = 64;
 const BLOCK = Math.round(0.4 * HZ);
 const AUDIO_LOOKAHEAD = Math.round(0.08 * HZ);
 const REFRACTORY = Math.round(RULES.artifactRefractorySec * HZ);
@@ -123,7 +128,7 @@ export class SignalRing {
     };
     for (const event of s.events) {
       if (isBeepableQrsEvent(event)) annotate(event.tSec, QRS | (event.kind === "pvc" ? PVC : 0));
-      if (event.kind === "paced-spike") annotate(event.tSec, SPIKE);
+      if (event.kind === "paced-spike") annotate(event.tSec, SPIKE | (event.meta?.external === true ? ANALOG_SPIKE : 0));
       if (event.kind === "shock-artifact") annotate(event.tSec, SHOCK);
       // Detector false positives never drive mechanical activity.
       if (event.kind === "cpr-artifact" || event.kind === "motion-artifact") annotate(event.tSec, NOISE);
@@ -250,12 +255,14 @@ export class SignalRing {
   strip(gain: number, seconds = 6): Strip {
     const points: ECGPoint[] = [];
     const spikes: number[] = [];
+    const analogSpikes: number[] = [];
     const from = Math.max(this.start, this.head + 1 - Math.round(seconds * HZ));
     for (let i = from; i <= this.head; i++) {
       const k = i % SIZE;
       points.push({ t: i / HZ, mv: this.mv[k] });
       if (this.flags[k] & SPIKE) spikes.push(i / HZ);
+      if (this.flags[k] & ANALOG_SPIKE) analogSpikes.push(i / HZ);
     }
-    return { lead: this.lead, gain, points, spikes };
+    return { lead: this.lead, gain, points, spikes, analogSpikes };
   }
 }

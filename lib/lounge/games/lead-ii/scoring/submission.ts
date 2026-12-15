@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { maxPickScore, MAX_WRONGS_PER_QUESTION } from "./scoringRules";
 
 export const scoreLevels = ["beginner", "intermediate", "expert", "call", "shift"] as const;
 export type ScoreLevel = typeof scoreLevels[number];
@@ -15,7 +16,9 @@ const quiz = z.strictObject({
   correct: count,
   wrong: count,
   durationMs: z.number().int(),
-}).refine(v => v.questionsAnswered === v.correct + v.wrong &&
+}).refine(v => v.questionsAnswered > 0 && v.questionsAnswered === v.correct + v.wrong &&
+  v.score <= v.correct * maxPickScore(v.level) &&
+  v.questionsAnswered <= Math.ceil(v.durationMs / 800) * MAX_WRONGS_PER_QUESTION &&
   v.durationMs === (v.level === "beginner" ? 120000 : 90000));
 
 // No free text, rhythm labels, waveforms, events or player IDs in a submission.

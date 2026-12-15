@@ -212,10 +212,10 @@ export function controls(p: Patient): Control[] {
   add('monitor', 'twelve', '12-lead', !p.connected || !!p.twelveAt || busy);
   add('therapy', 'sync', p.sync ? 'Sync on' : 'Sync off', !p.connected || p.pacing || busy);
   add('therapy', 'charge', p.charge === 'off' ? 'Charge' : 'Disarm', !p.connected || p.pacing || !!p.effect && p.charge !== 'pending');
-  add('therapy', 'shock', 'Shock', p.charge !== 'ready' || p.cpr);
+  add('therapy', 'shock', 'Shock', p.charge !== 'ready' || p.cpr || busy);
   add('therapy', 'pace', p.pacing ? 'Stop pacing' : 'Start pacing', !p.connected || p.cpr || p.charge !== 'off' || busy);
   add('drugs', 'epi', 'Epinephrine ' + ALS.epiMg + ' mg IV/IO', busy || (p.lastEpi != null && p.time - p.lastEpi < ALS.repeatMinSec));
-  add('drugs', 'adenosine', 'Adenosine ' + (ALS.adenosineMg[p.adenosine] ?? ALS.adenosineMg[1]) + ' mg rapid IV + flush', busy || p.adenosine >= ALS.adenosineMg.length);
+  add('drugs', 'adenosine', 'Adenosine ' + (ALS.adenosineMg[p.adenosine] ?? ALS.adenosineMg[1]) + ' mg rapid IV + flush', busy || p.charge !== 'off' || p.pacing || p.adenosine >= ALS.adenosineMg.length);
   add('drugs', 'atropine', 'Atropine ' + ALS.atropineMg + ' mg IV', busy || p.atropine >= ALS.atropineMaxMg || (p.lastAtropine != null && p.time - p.lastAtropine < ALS.repeatMinSec));
   add('drugs', 'amiodarone', 'Amiodarone ' + ALS.infusionMg + ' mg IV over ' + ALS.infusionMin + ' min', busy || p.infusionAt != null);
   add('drugs', 'aspirin', 'Aspirin ' + ALS.aspirinMg + ' mg PO · screen & chew', busy || p.aspirin);
@@ -298,9 +298,16 @@ function setValue(p: Patient, id: Action, n: number) {
   if (id === 'energy' && p.charge === 'off' && SETTINGS.energies.some(v => v === n)) p.energy = n;
   if (id === 'current' || id === 'pacerRate') {
     const { min, max, step } = SETTINGS[id];
-    p[id] = Math.max(min, Math.min(max, Math.round(n / step) * step));
+    const setting = Math.max(min, Math.min(max, Math.round(n / step) * step));
+    if (p[id] === setting) return;
+    p[id] = setting;
     if (p.pacing) {
-      if (id === 'pacerRate') p.pacerAt = p.time;
+      if (id === 'pacerRate') {
+        // Prior pulse and pressure belong to the old pacing rate.
+        p.pacerAt = p.time;
+        p.capturedAt = undefined;
+        p.reassessAt = undefined;
+      }
       note(p, 'Pacing ' + p.pacerRate + '/min at ' + p.current + ' mA');
     }
   }
@@ -597,7 +604,7 @@ export function advance(previous: Patient, dt: number): Patient {
     }
     const elapsed = next - p.time;
     if (p.cpr) p.compressed += elapsed;
-    else if (p.firstCpr != null && arrest(p.rhythm)) p.interruption += elapsed;
+    else if ((p.firstCpr != null || p.shockAt != null) && arrest(p.rhythm)) p.interruption += elapsed;
     p.time = next;
     settle(p);
   }
@@ -664,6 +671,10 @@ export function debrief(p: Patient) {
   }
   timed(p.treatmentAt, MODEL.goodTreatment, targetLabel(p.scenario), 20);
   if (p.firstCpr != null && ['defib','nonshock'].includes(p.scenario?.goal ?? '')) {
+    if (p.firstCpr > MODEL.goodPulse) {
+      score -= Math.min(10, Math.ceil(p.firstCpr - MODEL.goodPulse));
+      late.push('First compressions at ' + Math.round(p.firstCpr) + ' s. Begin promptly when you find no pulse.');
+    }
     const text = 'Compressions interrupted for ' + Math.ceil(p.interruption) + ' s total. Minimize hands-off time.';
     (p.interruption ? late : good).push(text);
     score -= Math.ceil(p.interruption);

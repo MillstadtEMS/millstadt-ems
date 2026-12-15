@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { acquireStrip, captureTwelveLead, mmToMs, timeToMm } from "../../components/lounge/games/lead-ii/paperData";
+import { SignalRing, type Source } from "../../components/lounge/games/lead-ii/monitorSignal";
 import { DEFAULT_ARTIFACT } from "../../lib/lounge/games/lead-ii/ecg/artifacts";
 import { ECG_LEADS } from "../../lib/lounge/games/lead-ii/ecg/leadTypes";
 import { listTwelveLeadPatternIds } from "../../lib/lounge/games/lead-ii/ecg/twelveLeadRegistry";
@@ -62,4 +63,47 @@ test("a 12-lead retains the live irregular rhythm clock, and refuses an obscured
   const base = WAVEFORM_GENERATORS[ecg.rhythmId]!(ecg, 1800, 1810);
   assert.deepEqual(sheet.traces[12].points, base.points.map(({ t, mv }) => ({ t: t - 1800, mv })));
   assert.deepEqual(captureTwelveLead(ecg, 1810, { kind: "cpr-artifact", startSec: 1800 }).traces, []);
+});
+
+test("12-lead paper places every implanted pacing stimulus in its own column, even without capture", () => {
+  const ids = (Object.keys(WAVEFORM_GENERATORS) as RhythmId[]).filter(id => id.startsWith("pacer."));
+  assert.equal(ids.length, 10);
+  for (const id of ids) {
+    const ecg = settings(id);
+    const expected = WAVEFORM_GENERATORS[id]!(ecg, 1800, 1810).events
+      .filter(e => e.kind === "paced-spike").map(e => e.tSec - 1800);
+    assert.ok(expected.length > 0, id);
+    const sheet = captureTwelveLead(ecg, 1810);
+    for (const trace of sheet.traces) {
+      const width = trace.row === 3 ? 10 : 2.5;
+      assert.deepEqual(trace.spikes, expected.filter(t => t >= trace.offset && t < trace.offset + width),
+        id + " " + trace.lead);
+    }
+    assert.doesNotMatch(JSON.stringify(sheet), /pacer|malfunction|chamber|captured/i);
+  }
+});
+
+test("frozen strips retain relative spike times without drawing a second pulse over TCP samples", () => {
+  const source: Source = {
+    time: 1810, seed: 77, rhythm: "pacer.av", rate: 75, spo2: 98,
+    connected: true, sync: false, etco2: 39, rr: 16, pulse: true, perfusion: 1,
+  };
+  const ring = new SignalRing();
+  ring.update(source, "II");
+  const frozen = ring.snapshot().strip(10);
+  assert.ok(frozen.spikes.length > 0);
+  assert.deepEqual(acquireStrip(frozen).traces[0].spikes, frozen.spikes.map(t => t - frozen.points[0].t));
+
+  const script = { kind: "tcp", startSec: 1810.5, pacingRateBpm: 60, pacingMilliamp: 90 } as const;
+  ring.update({ ...source, time: 1813, rhythm: "sinus.bradycardia", script }, "II");
+  const mixed = ring.snapshot().strip(10);
+  assert.deepEqual(mixed.analogSpikes, [1810.5, 1811.5, 1812.5]);
+  const implanted = mixed.spikes.filter(t => t < script.startSec);
+  assert.ok(implanted.length > 0);
+  assert.equal(mixed.spikes.length, implanted.length + 3);
+  assert.deepEqual(acquireStrip(mixed).traces[0].spikes, implanted.map(t => t - mixed.points[0].t));
+
+  const sheet = captureTwelveLead(settings("sinus.bradycardia"), 1820, script);
+  assert.ok(sheet.traces.every(trace => !trace.spikes.length));
+  assert.ok(sheet.traces[12].points.some(({ t, mv }) => t === 0.5 && mv > 1));
 });

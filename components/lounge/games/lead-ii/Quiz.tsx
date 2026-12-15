@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type MouseEvent } from "react";
+import { listLiveMonitorRhythms } from "@/lib/lounge/games/lead-ii/ecg/rhythmSelectors";
 import { RHYTHM_BY_ID } from "@/lib/lounge/games/lead-ii/ecg/rhythmCatalog";
 import type { RhythmId } from "@/lib/lounge/games/lead-ii/ecg/types";
 import { ECG_GRID_STANDARD as grid } from "@/lib/lounge/games/lead-ii/ecg/ecgMeasurementStandards";
@@ -9,7 +10,7 @@ import { displayNameFor } from "@/lib/lounge/games/lead-ii/levels/rhythmDisplay"
 import { defaultSeed } from "@/lib/lounge/games/lead-ii/quiz/rng";
 import { startRound, tickRound, selectAnswer, quizSummary, ROUND_SECONDS, type Round } from "@/lib/lounge/games/lead-ii/quiz/round";
 import { createPatient } from "@/lib/lounge/games/lead-ii/patient";
-import { ding, buzzer, cancelSound } from "./MonitorAudio";
+import { ding, buzzer, cancelSound, unlockAudio } from "./MonitorAudio";
 import Sweep, { type SweepHandle } from "./Sweep";
 import styles from "./Study.module.css";
 
@@ -39,8 +40,14 @@ export default function Quiz({ initialLevel, playerName, paused, onExit }: QuizP
   const storageKey = "lead-ii.quiz.v1." + playerName;
   useEffect(() => { if (!session) setRecords(readBest(storageKey)); }, [storageKey, session]);
   const back = () => setSession(undefined);
-  const practice = (level: LevelId, rhythm = rhythmsForLevel(level)[0]) => setSession({ mode: "learn", level, rhythm });
-  const play = (level: LevelId) => setSession({ mode: "timed", level, seed: defaultSeed() });
+  const practice = (level: LevelId, rhythm = rhythmsForLevel(level)[0]) => {
+    unlockAudio();
+    setSession({ mode: "learn", level, rhythm });
+  };
+  const play = (level: LevelId) => {
+    unlockAudio();
+    setSession({ mode: "timed", level, seed: defaultSeed() });
+  };
 
   if (session?.mode === "learn") return <Learn {...session} paused={paused} back={back} />;
   if (session?.mode === "timed") return (
@@ -110,27 +117,54 @@ function Trace({ rhythm, paused }: { rhythm: RhythmId; paused: boolean }) {
   );
 }
 
-function Learn({ level, rhythm, paused, back }: { level: LevelId; rhythm: RhythmId; paused: boolean; back: () => void }) {
-  const pool = rhythmsForLevel(level);
-  const [index, setIndex] = useState(pool.indexOf(rhythm));
-  const active = pool[index];
+const library = listLiveMonitorRhythms();
+export function Learn({ level, rhythm = rhythmsForLevel(level)[0], paused, back }: {
+  level: LevelId; rhythm?: RhythmId; paused: boolean; back: () => void;
+}) {
+  const [group, choose] = useState<LevelId | "all">(level);
+  const [active, pick] = useState(rhythm);
+  const gridRef = useRef<HTMLDivElement>(null);
+  const pool = group === "all" ? library.map(d => d.id) : rhythmsForLevel(group);
+  const selected = RHYTHM_BY_ID.get(active)!;
+  const index = pool.indexOf(active);
+  const title = (id: RhythmId) => group === "all" ? RHYTHM_BY_ID.get(id)!.displayName : displayNameFor(id);
+  function step(offset: number) {
+    const j = (index + offset + pool.length) % pool.length;
+    pick(pool[j]);
+    gridRef.current?.children[j]?.scrollIntoView({block:"nearest"});
+  }
   return (
-    <section className={styles.play} aria-label="Learn a rhythm">
+    <section className={styles.library} aria-label="Learn rhythms">
       <div className={styles.row}>
-        <h2>Learn · {LEVEL_LABEL[level]}</h2>
-        <button onClick={back}>Levels</button>
-      </div>
-      <Trace key={index} rhythm={active} paused={paused} />
-      <div className={styles.learn}>
-        <select value={index} aria-label="Rhythm" onChange={e => setIndex(Number(e.target.value))}>
-          {pool.map((id, i) => <option key={id} value={i}>{displayNameFor(id)}</option>)}
+        <h2 data-focus tabIndex={-1}>Learn Rhythms</h2>
+        <select aria-label="Rhythm set" value={group} onChange={e => {
+          const next = e.target.value as typeof group;
+          choose(next);
+          pick(next === "all" ? library[0].id : rhythmsForLevel(next)[0]);
+          gridRef.current?.scrollTo(0,0);
+        }}>
+          {levels.map(l => <option key={l} value={l}>{LEVEL_LABEL[l]} ({rhythmsForLevel(l).length})</option>)}
+          <option value="all">All patterns ({library.length})</option>
         </select>
-        <p role="status">{RHYTHM_BY_ID.get(active)?.description}</p>
-        <small>These are simulated examples. Assess pulse and stability independently.</small>
+      </div>
+      <Trace key={active} rhythm={active} paused={paused} />
+      <div className={styles.reading} role="status">
+        <h3>{title(active)}</h3>
+        <small>{selected.family} · {selected.difficulty}</small>
+        <p>{selected.description}</p>
+        {group === "all" && <p>Lead II alone cannot establish a pulse or a 12-lead diagnosis.</p>}
+      </div>
+      <div className={styles.browse}>
         <div className={styles.row}>
-          <button onClick={() => setIndex((index + pool.length - 1) % pool.length)}>Previous</button>
+          <button onClick={() => step(-1)}>Previous</button>
           <span>{index + 1} / {pool.length}</span>
-          <button onClick={() => setIndex((index + 1) % pool.length)}>Next</button>
+          <button onClick={() => step(1)}>Next</button>
+          <button onClick={back}>Back</button>
+        </div>
+        <div className={styles.rhythms} ref={gridRef}>
+          {pool.map(id => <button key={id} aria-pressed={id === active} onClick={() => pick(id)}>
+            {active === id && <span aria-hidden>▶</span>}{title(id)}
+          </button>)}
         </div>
       </div>
     </section>
