@@ -243,3 +243,30 @@
   .transparency > span { font-size: .875rem; gap: .4rem; }
   .actions a { padding-inline: 7px; font-size: .875rem; }
 }
+
+/* Standalone arcade tab. Only its link is public. */
+.shortcuts a.gamesTab {justify-content:center; padding-inline:12px 0; text-decoration:none;}
+.gamesTab > span {
+  display:flex; align-items:center; gap:8px; padding:5px 16px 7px 9px;
+  background:#0b2034; border:1px solid #55d8ae; border-radius:14px;
+  box-shadow:inset 0 -3px 0 #11584f,0 3px 0 #03121e; color:#f6faff;
+  font-size:1.25rem; font-weight:850; line-height:1; letter-spacing:-.035em;
+}
+.shortcuts .gamesTab > span > svg {display:block; width:50px; height:auto}
+.gamesTab small {display:block; margin-top:5px; font-size:.68rem; line-height:1; letter-spacing:.02em; font-weight:680; color:#83faca}
+.gamesTab:focus-visible > span, .gamesTab:hover > span {border-color:#ffe287; background:#102f47}
+.gamesTab:active > span {box-shadow:inset 0 -2px 0 #11584f}
+@media(prefers-reduced-motion:no-preference) {
+  .gamesTab svg {transition:rotate .2s ease}
+  .gamesTab:is(:hover,:focus-visible) svg {rotate:12deg}
+}
+@media(min-width:1001px) {
+  .shortcuts > div {grid-template-columns:1.1fr .95fr 1.2fr .92fr auto}
+  .shortcuts a:not(.gamesTab) {padding-inline:clamp(10px,1.4vw,28px)}
+  .shortcuts a:first-child {padding-left:0}
+}
+@media(max-width:1000px) {
+  .shortcuts a.gamesTab {grid-column:1/-1; padding:9px 0 12px;}
+  .gamesTab > span {gap:12px; padding:4px 20px 6px 10px}
+  .gamesTab small {display:inline; margin-left:10px; font-size:.75rem; vertical-align:middle}
+}

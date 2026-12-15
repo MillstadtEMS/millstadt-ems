@@ -103,6 +103,23 @@ export default async function Home({
           {shortcuts.map(({ href, title, icon: Icon }) => (
             <Link key={href} href={href}><Icon size={23} strokeWidth={1.75} aria-hidden />{title}<ArrowRight size={17} aria-hidden /></Link>
           ))}
+          <Link className={styles.gamesTab} href="/lounge/games" prefetch={false} aria-label="Games in the staff lounge">
+            <span>
+              <svg width="52" height="40" viewBox="0 0 52 40" fill="none" aria-hidden>
+                <path fill="#ffc955" d="M4 3h2v3h3v2H6v3H4V8H1V6h3zm42 22h2v2h2v2h-2v2h-2v-2h-2v-2h2z"/>
+                <g transform="rotate(-10 26 20)" stroke="#0b182b" strokeWidth="2" strokeLinejoin="round">
+                  <path fill="#6ec4d4" d="M15 11h22q6 0 8 7l3 12q1 10-8 7l-7-6H19l-7 6q-9 3-8-7l3-12q2-7 8-7Z"/>
+                  <path fill="#f5fbff" d="M15 8h22q6 0 8 7l3 12q1 10-8 7l-7-6H19l-7 6q-9 3-8-7l3-12q2-7 8-7Z"/>
+                  <path fill="#11273e" stroke="none" d="M15 12h4v4h4v4h-4v4h-4v-4h-4v-4h4Z"/>
+                  <circle cx="33" cy="20.5" r="2.7" fill="#10df9c" strokeWidth="1.5"/>
+                  <circle cx="39" cy="15.5" r="2.7" fill="#ff674e" strokeWidth="1.5"/>
+                  <path stroke="#037675" strokeWidth="1.5" d="M22 23h2l1-3 2 5 1-2h2"/>
+                </g>
+                <path fill="#60f3bb" d="M44 0h2v3h3v2h-3v3h-2V5h-3V3h3Z"/>
+              </svg>
+              <span>Games<small>Staff lounge</small></span>
+            </span>
+          </Link>
         </div>
       </nav>
 

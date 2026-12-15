@@ -30,3 +30,18 @@ import "./lead-ii/patient";
 import "./lead-ii/quiz";
 import "./lead-ii/runs";
 import "./lead-ii/scoredView";
+
+import { readFileSync } from "node:fs";
+
+test("homepage Games is a link to the staff gate only, with no public simulator or score calls", () => {
+  const homepage = readFileSync("app/page.tsx","utf8");
+  assert.match(homepage,/href="\/lounge\/games" prefetch=\{false\}/);
+  assert.doesNotMatch(homepage,/LeadIIApp|\/api\/lounge\/games/);
+  const gate = readFileSync("app/lounge/games/page.tsx","utf8");
+  assert.ok(gate.includes('if (!session) redirect("/lounge/login?next=/lounge/games")'));
+  for (const file of ["score","leaderboard"]) {
+    const route = readFileSync("app/api/lounge/games/lead-ii/"+file+"/route.ts","utf8");
+    assert.match(route,/await currentEmployee\(\)/);
+    assert.match(route,/status: 401/);
+  }
+});

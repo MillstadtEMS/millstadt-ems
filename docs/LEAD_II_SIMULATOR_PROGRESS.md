@@ -53,3 +53,9 @@ Reconnected timed and untimed quiz levels to the new sweep and existing scoring 
 Restored one-tap rhythm picking in Learn Rhythms, matching the original app’s three sets and adding a separate all-pattern library. No timer, treatment prompts or submissions in Learn. Added rank patches, next-rank progress, personal records and all five lounge boards. Expanded wide-screen paper and quiz layouts. Scoped Escape to the current dialog. Entering a therapy bank brings back the live trace.
 
 Regression tests cover fresh pulse/pressure after a pacing rate change, delayed first compressions, a charge during a drug effect, printed pacing spikes, rank boundaries, invalid quiz summaries and actual rendered markup for all 13 calls. The browser walkthrough also verified two successive Shift dispatches, timed quiz, pause, Basics and the wider monitor controls.
+
+All six checks passed, including 52 simulator tests, followed by a successful production build.
+
+## Website front page
+
+At the owner’s request, added a small illustrated Games tab to the homepage shortcuts. It links to the existing lounge arcade without prefetch. A signed-out click uses the existing sign-in flow with a fixed return path. There is no simulator code in the public tab. No kids, public ECG or ABG page was changed.
