@@ -28,6 +28,14 @@ const cards = [
     label: "Play Games",
   },
   {
+    href: "/epi-route",
+    icon: "ambulance",
+    title: "Epi Route",
+    desc: "Ride through Millstadt and learn to recognize a serious allergic reaction after a bee sting.",
+    tone: "blue",
+    label: "Play Epi Route",
+  },
+  {
     href: "/kids-club",
     icon: "ambulance",
     title: "Kids Club",

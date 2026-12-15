@@ -34,6 +34,7 @@ const MENU_GROUPS: MenuGroup[] = [
     links: [
       { href: "/events",          label: "Events Calendar" },
       { href: "/games",           label: "Games – EMS Arcade" },
+      { href: "/epi-route",       label: "Epi Route" },
       { href: "/kids-club",        label: "Kids Club" },
       { href: "/kids-club/games",  label: "Kids Club Games" },
       { href: "/senior-center",   label: "Senior Center" },

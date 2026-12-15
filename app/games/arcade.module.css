@@ -28,6 +28,10 @@
   background: #143266;
   aspect-ratio: 520 / 352;
 }
+.scene canvas.routeArt {
+  object-position: 95% center;
+  background: #82cfee;
+}
 .scene > div {
   padding: clamp(22px, 3vw, 38px);
 }
