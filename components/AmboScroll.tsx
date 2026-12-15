@@ -39,7 +39,10 @@ export default function AmboScroll({ enabled }: { enabled: boolean }) {
   const still = reduced || limited;
   if (!enabled || EMPLOYEE_PREFIXES.some((prefix) => pathname.startsWith(prefix))) return null;
 
-  if (still) return winter ? <ParkedStill pathname={pathname} /> : null;
+  if (still) return winter ? <ParkedStill pathname={pathname} /> : (
+    <Image className={styles.parked} src="/images/millstadt-ems/cartoon-ambo.png" alt=""
+      width={1536} height={1024} sizes="168px" loading="lazy" />
+  );
   return winter ? <WinterDriveBy /> : <DriveBy />;
 }
 
@@ -97,7 +100,7 @@ function SoloConvoy({ onFinish }: { onFinish: () => void }) {
       }}
       onAnimationEnd={(event) => { if (event.target === event.currentTarget) onFinish(); }}>
       <Image className={styles.truck} src="/images/millstadt-ems/cartoon-ambo.png" alt=""
-        width={1536} height={1024} sizes="96px" loading="eager"
+        width={1536} height={1024} sizes="(max-width: 800px) 168px, (min-width: 1200px) 252px, 21vw" loading="eager" draggable={false}
         onLoad={() => setLoaded(true)} onError={onFinish} />
     </div>
   );

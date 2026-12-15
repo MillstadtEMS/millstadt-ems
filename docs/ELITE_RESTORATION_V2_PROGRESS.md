@@ -27,3 +27,9 @@ Replaced the single rewrite-specific test in scripts/test-winter-motion.ts with 
 2151f21 passed the nine gates and all 21 seasonal checks. The narrow cinema originally followed the left-hand entrance during Santa's peek. Now it holds the full chimney, travels to the entrance after the wedge, and brakes at the chair. The camera test initializes its previous position from the opening shot and asserts that the arch is visible, retaining the same adjacent-frame jump limit and performer bounds. The entrance starts after Santa wedges. Keep script and replay controls separate from presentation changes.
 
 The heel now rolls into a running plant. A delayed body sway follows the held boot, the ankle settles before the grab, and the spring and hat use matching endpoints. The cookie clears Gabby, the plate finishes its turn and the glass follows a ballistic arc. The long line keeps a stable height and a 13 CSS pixel minimum. No face, costume or prop asset was replaced.
+
+## Drive-by artwork
+
+d101123 passed the required checks, build, security and 22 seasonal tests. The original and inherited browser captures show unchanged paintings with fine details crowded against the home content. The 96px year-round image is especially small. A 390px frame confirmed live payment controls underneath the moving hit targets. Both preview requests for standalone fire units produced other vehicles. The artwork itself matches, including the pale pavement painted under 3935. Do not erase it.
+
+Keep the original files. Align ground contacts, render the ordinary PNG from its source, keep rider layers on their own seats and decode dependent art. Permit both fire pins in the Visual Editor without adding them to random lead draws. The first vehicle suite fingerprints the images and checks the full cast, proportions, versions, layers, followers and snow.

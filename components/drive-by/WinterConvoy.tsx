@@ -7,7 +7,7 @@ import { driveRun } from "./effects";
 import type { Pass, MylieSeat } from "./passes";
 import {
   JEN, roofRide, type StuckVehicle, AMBULANCE, CHAOS_AMBULANCE, ROOF_AMBULANCE,
-  FIRE_TRUCKS, ENGINE_3911, LADDER_3919, type Box, pct, place, shiftBox,
+  TRUCK_GLOWS, glowArt, ENGINE_3911, LADDER_3919, type Box, pct, place, shiftBox,
   CLASSIC, CHAOS_SHIFT, CHAOS, type Pile, CHAOS_PILE, CHAOS_PILE_MYLIE, PROP_SHEET,
   PROPS, TESLA_PROPS, ROOF, type Cab, CARTOON_CAB, CHAOS_CAB, WAVE_CYCLE,
   MYLIE_SLEIGH, CHAOS_SEAT, MYLIE_CHAOS, GABBY, GRUMBLE, GABBY_ROOF, REINDEER,
@@ -325,9 +325,11 @@ function ClassicConvoy({ drive, ambulanceRef, sleighRef, snowRef, onArt, stage, 
 }) {
   const vehicle = AMBULANCE;
   const followX = VARIANTS.classic.stage[2] + FOLLOW_GAP;
+  const followY = VARIANTS.classic.floor - VARIANTS.engine.floor;
   return (
     <>
-      <span className={styles.groundShadow} style={place([60, 900, 2780, 960], stage)} />
+      <span className={styles.groundShadow} style={place([30, 843, 1520, 950], stage)} />
+      <span className={styles.groundShadow} style={place([1750, 865, 2830, 935], stage)} />
       <JenSleigh drive={drive} sleighRef={sleighRef} box={CLASSIC.sleigh} frame={stage} onArt={onArt} mylie={mylie === "sleigh"} />
       <Towline box={CLASSIC.rope} frame={stage} />
       <span className={styles.powder} style={place([2700, 820, 3080, 960], stage)} />
@@ -338,7 +340,7 @@ function ClassicConvoy({ drive, ambulanceRef, sleighRef, snowRef, onArt, stage, 
         <SnowStages vehicle={vehicle} drive={drive} snowRef={snowRef} />
         <Hit kind="truck" box={[30, 60, 1520, 900]} frame={CLASSIC.art} />
       </span>
-      {follower && <FollowerTruck name={follower} box={[followX, 0, followX + 1536, 1024]} frame={stage} onArt={onArt} drive={drive} />}
+      {follower && <FollowerTruck name={follower} box={[followX, followY, followX + 1536, followY + 1024]} frame={stage} onArt={onArt} drive={drive} />}
     </>
   );
 }
@@ -347,7 +349,6 @@ function ClassicConvoy({ drive, ambulanceRef, sleighRef, snowRef, onArt, stage, 
 function FollowerTruck({ name, box, frame, onArt, drive }: { name: "engine" | "ladder"; box: Box; frame: Box; onArt: () => void; drive: DriveProps }) {
   const snow = useRef<HTMLSpanElement>(null);
   const vehicle = name === "engine" ? ENGINE_3911 : LADDER_3919;
-  const truck = name === "engine" ? "engine-3911" : "ladder-3919";
   return (
     <span className={styles.follower} data-fire-truck={name} style={place(box, frame)}>
       <span className={styles.groundShadow} style={place([40, 905, 1520, 965], [0, 0, 1536, 1024])} />
@@ -355,7 +356,7 @@ function FollowerTruck({ name, box, frame, onArt, drive }: { name: "engine" | "l
         sizes="(max-width: 767px) 155px, 300px" loading="eager" draggable={false} onLoad={onArt} onError={onArt} />
       {TRUCK_GLOWS[name].map(glow => (
         <Image key={glow} className={styles.truckGlow} data-glow={glow.replace(/-\d$/, "")} data-set={glow.endsWith("-1") ? "1" : undefined}
-          src={`${FIRE_TRUCKS}/${truck}-${glow}.webp`} alt="" fill unoptimized sizes="(max-width: 767px) 155px, 300px" loading="eager" draggable={false} />
+          src={glowArt(name, glow)} alt="" fill unoptimized sizes="(max-width: 767px) 155px, 300px" loading="eager" draggable={false} />
       ))}
       <SnowStages vehicle={vehicle} drive={{ ...drive, stage: drive.followerStage, truckHits: drive.followerHits }} snowRef={snow} />
       <Hit kind="follower" box={name === "engine" ? [20, 200, 1520, 940] : [20, 280, 1520, 940]} frame={[0, 0, 1536, 1024]} />
@@ -366,15 +367,10 @@ function FollowerTruck({ name, box, frame, onArt, drive }: { name: "engine" | "l
 /** Engine 3911 or Ladder 3919 driving through on its own, every light on: the Christmas lights
  *  twinkle in two sets, the engine's red light bar flashes and the headlights wig-wag. Buried by
  *  snowballs and towed like the ambulances. */
-const TRUCK_GLOWS = {
-  engine: ["twinkle-0", "twinkle-1", "bar", "left", "right"],
-  ladder: ["twinkle-0", "twinkle-1", "left", "right"],
-} as const;
 function FireTruckConvoy({ vehicle, name, drive, ambulanceRef, snowRef, onArt }: {
   vehicle: StuckVehicle; name: "engine" | "ladder"; drive: DriveProps; ambulanceRef: SpanRef; snowRef: SpanRef; onArt: () => void;
 }) {
   const frame: Box = [0, 0, 1536, 1024];
-  const truck = name === "engine" ? "engine-3911" : "ladder-3919";
   return (
     <>
       <span className={styles.groundShadow} style={place([40, 905, 1520, 965], frame)} />
@@ -384,7 +380,7 @@ function FireTruckConvoy({ vehicle, name, drive, ambulanceRef, snowRef, onArt }:
           sizes="(max-width: 767px) 155px, 220px" loading="eager" draggable={false} onLoad={onArt} onError={onArt} />
         {TRUCK_GLOWS[name].map(glow => (
           <Image key={glow} className={styles.truckGlow} data-glow={glow.replace(/-\d$/, "")} data-set={glow.endsWith("-1") ? "1" : undefined}
-            src={`${FIRE_TRUCKS}/${truck}-${glow}.webp`} alt="" fill unoptimized sizes="(max-width: 767px) 155px, 220px" loading="eager" draggable={false} />
+            src={glowArt(name, glow)} alt="" fill unoptimized sizes="(max-width: 767px) 155px, 220px" loading="eager" draggable={false} />
         ))}
         <SnowStages vehicle={vehicle} drive={drive} snowRef={snowRef} />
         <Hit kind="truck" box={name === "engine" ? [20, 200, 1520, 940] : [20, 280, 1520, 940]} frame={frame} />
@@ -424,7 +420,8 @@ function ChaosConvoy({ pass, drive, ambulanceRef, sleighRef, snowRef, lit, onArt
 
   return (
     <>
-      <span className={styles.groundShadow} style={place([60, 540, 1380, 572], stage)} />
+      <span className={styles.groundShadow} style={place([4, 520, 783, 582], stage)} />
+      <span className={styles.groundShadow} style={place([880, 530, 1415, 590], stage)} />
       <span ref={sleighRef} className={styles.chaosSleigh} style={place(shiftBox(sleighBox, CHAOS_SHIFT), stage)}>
         {/* Tow rope: from the front rider's fist to a hitch tucked behind the ambulance's back corner. */}
         <svg className={styles.rope} style={place(CHAOS.rope, sleighBox)} viewBox="588 282 230 150" aria-hidden="true" focusable="false">
@@ -467,16 +464,17 @@ function RoofConvoy({ pass, drive, ambulanceRef, sleighRef, snowRef, lit, onArt 
   const under = GABBY_ROOF[pass.version].under;
   return (
     <>
-      <span className={styles.groundShadow} style={place([40, 650, 1240, 694], stage)} />
+      <span className={styles.groundShadow} style={place([0, 644, 749, 705], stage)} />
+      <span className={styles.groundShadow} style={place([886, 661, 1256, 701], stage)} />
       <JenSleigh drive={drive} sleighRef={sleighRef} box={ROOF.sleigh} frame={stage} onArt={onArt} mylie={pass.mylie === "sleigh"} />
-      <span className={styles.powder} style={place([1196, 610, 1290, 668], stage)} />
+      <span className={styles.powder} style={place([1196, 633, 1290, 691], stage)} />
       <svg className={styles.towline} style={place(ROOF.rope, stage)} viewBox="730 540 190 80" aria-hidden="true" focusable="false">
-        <path d="M 742 569 Q 822 606 904 584" stroke="#372924" strokeWidth="5" fill="none" strokeLinecap="round" />
-        <path d="M 742 568 Q 822 605 904 583" stroke="#e7bf69" strokeWidth="2.3" fill="none" strokeLinecap="round" />
+        <path d="M 742 569 Q 822 626 904 607" stroke="#372924" strokeWidth="5" fill="none" strokeLinecap="round" />
+        <path d="M 742 568 Q 822 625 904 606" stroke="#e7bf69" strokeWidth="2.3" fill="none" strokeLinecap="round" />
         <g className={styles.towLights}>
-          <circle cx="772" cy="583" r="3.6" fill="#ff7262" />
-          <circle cx="815" cy="590" r="3.6" fill="#ffda75" />
-          <circle cx="860" cy="590" r="3.6" fill="#6ef1cd" />
+          <circle cx="772" cy="588" r="3.6" fill="#ff7262" />
+          <circle cx="815" cy="605" r="3.6" fill="#ffda75" />
+          <circle cx="860" cy="611" r="3.6" fill="#6ef1cd" />
         </g>
       </svg>
       <span ref={ambulanceRef} className={styles.ambulance} style={place(ROOF.art, stage)}>

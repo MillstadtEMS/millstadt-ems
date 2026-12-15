@@ -18,6 +18,8 @@ function previewVariant(): Pick<Pass, "variant" | "version"> | null {
   if (vehicle) return { variant: vehicle, version: 1 };
   if (params.get("preview") !== "ve") return null;
   const asked = params.get("driveby-variant");
+  // Fire apparatus can lead a rehearsal without joining the public rotation.
+  if (asked === "engine" || asked === "ladder") return { variant: asked, version: 1 };
   if (asked === "roof2") return { variant: "roof", version: 2 };
   return VARIANT_WEIGHTS.some(([id]) => id === asked) ? { variant: asked as VariantId, version: 1 } : null;
 }
@@ -33,7 +35,7 @@ export function choosePass(id: number, previous: VariantId | null, broken: Reado
   const chosen = pinned?.variant ?? variant;
   const params = new URLSearchParams(window.location.search);
   const forced = params.get("preview") === "ve" ? params.get("driveby-follower") : null;
-  const follower = chosen !== "classic" ? undefined
+  const follower = chosen !== "classic" || forced === "none" ? undefined
     : forced === "engine" || forced === "ladder" ? forced
       : Math.random() < FOLLOWER_CHANCE ? (Math.random() < .5 ? "engine" : "ladder") : undefined;
   // Mylie rides with Jen behind the roof crew; on a classic or chaos pass she drives 3935 or rides in

@@ -7,15 +7,29 @@ const RIDERS = "/images/winter/kit/driveby-riders";
 export const roofRide = (version: 1 | 2, still = false) => `${DRIVEBY}/roof-ride-${version}${still ? "-still" : ""}.webp`;
 /** Mylie's art for a pass: at the wheel of this truck, or in the sleigh it tows. */
 const mylieArt = (pass: Pass, cab: Cab, sleigh: readonly string[]) => pass.mylie === "drive" ? cabArt(cab) : pass.mylie === "sleigh" ? [...sleigh] : [];
+export const TRUCK_GLOWS = {
+  engine: ["twinkle-0", "twinkle-1", "bar", "left", "right"],
+  ladder: ["twinkle-0", "twinkle-1", "left", "right"],
+} as const;
+export function glowArt(name: "engine" | "ladder", glow: string) {
+  const truck = name === "engine" ? "engine-3911" : "ladder-3919";
+  return `${FIRE_TRUCKS}/${truck}-${glow}.webp`;
+}
+function fireArt(name: "engine" | "ladder") {
+  const truck = name === "engine" ? ENGINE_3911 : LADDER_3919;
+  return [truck.art, truck.stages[0], ...TRUCK_GLOWS[name].map(glow => glowArt(name, glow))];
+}
+const lensArt = (unit: string) => ["red", "blue"].map(color => `/images/winter/fleet/beacons/driveby-${unit}-${color}.webp`);
+
 /** Every image a pass shows at the start: all of it is loaded and decoded before the pass begins. */
 export function passArt(pass: Pass): string[] {
   switch (pass.variant) {
-    case "classic": return [AMBULANCE.art, JEN, AMBULANCE.stages[0], ...(pass.follower ? [pass.follower === "engine" ? ENGINE_3911.art : LADDER_3919.art] : []), ...mylieArt(pass, CARTOON_CAB, [MYLIE_SLEIGH.art])];
-    case "chaos": return [`${DRIVEBY}/chaos-ambulance.webp`, `${DRIVEBY}/chaos-sleigh.webp`, `${DRIVEBY}/chaos-legs.webp`, `${DRIVEBY}/chaos-props.webp`, ...mylieArt(pass, CHAOS_CAB, [MYLIE_CHAOS.body, MYLIE_CHAOS.wink, MYLIE_CHAOS.hand])];
-    case "roof": return [roofRide(pass.version), roofRide(pass.version, true), JEN, GABBY.sheet, ...mylieArt(pass, CARTOON_CAB, [MYLIE_SLEIGH.art])];
+    case "classic": return [AMBULANCE.art, JEN, AMBULANCE.stages[0], ...(pass.follower ? fireArt(pass.follower) : []), ...mylieArt(pass, CARTOON_CAB, [MYLIE_SLEIGH.art])];
+    case "chaos": return [`${DRIVEBY}/chaos-ambulance.webp`, `${DRIVEBY}/chaos-sleigh.webp`, `${DRIVEBY}/chaos-legs.webp`, `${DRIVEBY}/chaos-props.webp`, ...lensArt("chaos"), ...mylieArt(pass, CHAOS_CAB, [MYLIE_CHAOS.body, MYLIE_CHAOS.wink, MYLIE_CHAOS.hand])];
+    case "roof": return [roofRide(pass.version), roofRide(pass.version, true), JEN, GABBY.sheet, ...lensArt(`roof-${pass.version}`), ...mylieArt(pass, CARTOON_CAB, [MYLIE_SLEIGH.art])];
     case "reindeer": return [REINDEER.base, POOF];
-    case "engine": return [ENGINE_3911.art, ENGINE_3911.stages[0]];
-    case "ladder": return [LADDER_3919.art, LADDER_3919.stages[0]];
+    case "engine":
+    case "ladder": return fireArt(pass.variant);
   }
 }
 
@@ -33,7 +47,7 @@ export const AMBULANCE: StuckVehicle = {
   id: "ambulance",
   art: "/images/winter/driveby/cartoon-ambo.webp",
   stages: snowStages("stage"),
-  front: .018, length: .97, floor: .918, hook: [.029, .718], roof: .05,
+  front: .018, length: .97, floor: 902 / 1024, hook: [.029, .718], roof: .05,
 };
 // The painted 3935 in the chaos sleigh and roof-ride passes: snow stages traced from each art's own
 // outline (drifts from the road, caps on the roof, hood and windshield).
@@ -41,7 +55,7 @@ export const CHAOS_AMBULANCE: StuckVehicle = {
   id: "chaos",
   art: `${DRIVEBY}/chaos-ambulance.webp`,
   stages: snowStages("chaos-stage"),
-  front: .015, length: .97, floor: .985, hook: [.025, .76], roof: .05,
+  front: .015, length: .97, floor: 1, hook: [.025, .76], roof: .05,
 };
 export const ROOF_AMBULANCE: StuckVehicle = {
   id: "roof",
@@ -108,11 +122,12 @@ type VariantSpec = {
   images: number;
 };
 
-// Classic: the cartoon ambulance and Jen's sleigh exactly where the drive-by has always had them
-// (1536 px of the cartoon = one truck width).
+// The opaque footprint of the 1536×1024 original ends at y=902. The follower's
+// wheels meet the road at y=940 in its own frame. The artwork and everything
+// attached to each body stay in that body’s coordinate system.
 export const CLASSIC = {
   art: [0, 0, 1536, 1024] as Box,
-  sleigh: [1736, -103, 2827, 917] as Box,
+  sleigh: [1736, -111, 2827, 909] as Box,
   rope: [1444, 704, 1906, 861] as Box,
 };
 // Chaos sleigh: ambulance_pulling_sleigh_chaos.png split into the ambulance, the sleigh and crew,
@@ -174,7 +189,7 @@ export const TESLA_PROPS = new Set(["book1", "hat2", "paper2", "book4"]);
 // sleigh. Coordinates are the cropped animation frame (874 x 688) with the sleigh behind it.
 export const ROOF = {
   art: [0, 0, 874, 688] as Box,
-  sleigh: [884, 318, 1252, 662] as Box,
+  sleigh: [884, 341, 1252, 685] as Box,
   rope: [730, 540, 920, 620] as Box,
 };
 
@@ -307,7 +322,7 @@ export const HO_LINES = ["Ho ho ho!", "Ho ho... HO!", "Ho ho ho! Watch it!"];
 
 export const VARIANTS: Record<VariantId, VariantSpec> = {
   classic: {
-    stage: [0, -105, 2830, 1024], floor: 940, unit: 1 / 1536, images: 2,
+    stage: [0, -111, 2830, 1024], floor: 902, unit: 1 / 1536, images: 2,
     ambulance: AMBULANCE,
   },
   chaos: {
@@ -361,7 +376,8 @@ export function convoySpec(pass: Pass): VariantSpec {
 /** The pass keeps the classic convoy's speed with a longer stage: its run takes proportionally longer. */
 export function driveSeconds(pass: Pass) {
   if (typeof window === "undefined" || !pass.follower) return undefined;
-  const truck = Math.min(300, Math.max(165, window.innerWidth * .21));
+  // Match the width used by the lane, including short landscape viewports.
+  const truck = Math.min(312, window.innerHeight * .45, Math.max(Math.min(200, window.innerWidth * .52), window.innerWidth * .24));
   const base = VARIANTS[pass.variant], long = convoySpec(pass);
   const width = (s: VariantSpec) => (s.stage[2] - s.stage[0]) * s.unit * truck;
   const travel = (s: VariantSpec) => window.innerWidth + 16 + width(s) + 90;

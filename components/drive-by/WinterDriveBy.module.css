@@ -12,13 +12,15 @@
 /* The road sits where it always has; the lane reaches a little below it (--sink) so a crew member
    dragged behind the sleigh isn't clipped, and is tall enough for the crew riding on the roof (and
    Gabby's raised fists and hops on roof ride 2's front corner). */
-/* Big enough to read every detail of the trucks: up to 300px on desktops. */
+/* Keep both 720px roof animations at native resolution or better at 2x on
+   desktop. Allow the trailing boots to dip below the road on wider screens.
+   Keep these limits in sync with driveSeconds in art.ts. */
 .winterLane {
-  --truck-width: clamp(165px, 21vw, 300px);
-  --sink: 14px;
+  --truck-width: min(312px, 45vh, max(min(52vw, 200px), 24vw));
+  --sink: max(15px, var(--truck-width) * .09);
   --road: calc(var(--sink) + 3px);
-  bottom: calc(max(12px, env(safe-area-inset-bottom)) - var(--sink));
-  height: calc(var(--truck-width) * 1.1 + var(--sink));
+  bottom: calc(max(var(--sink), env(safe-area-inset-bottom)) - var(--sink));
+  height: calc(var(--truck-width) * 1.18 + var(--sink));
 }
 
 /* Time Out: everything in the drive-by holds still and carries on from the same moment. */
@@ -82,7 +84,6 @@
 .ambulance {
   z-index: 2;
   transform-origin: 40% 100%;
-  filter: drop-shadow(0 1.5px 1px rgb(0 18 27 / 50%));
 }
 .convoy[data-moving] .ambulance { animation: suspension .44s ease-in-out infinite alternate; }
 .lights { position: absolute; inset: 0; }
@@ -120,6 +121,7 @@
 .snowStage[data-on="true"] { visibility: visible; }
 
 .groundShadow {
+  position: absolute;
   z-index: 0;
   border-radius: 50%;
   background: radial-gradient(ellipse at 50% 50%, rgb(0 12 22 / 42%) 0%, rgb(0 12 22 / 16%) 52%, transparent 72%);
@@ -129,7 +131,6 @@
 .chaosSleigh {
   z-index: 1;
   transform-origin: .5% 86%;
-  filter: drop-shadow(0 1px 1px rgb(1 10 18 / 55%));
 }
 .convoy[data-moving] .chaosSleigh { animation: sleighTow 1.7s ease-in-out infinite; }
 .convoy[data-stuck="true"] .chaosSleigh { animation-play-state: paused; }
@@ -192,7 +193,6 @@
 .rider {
   position: absolute;
   inset: 0;
-  filter: drop-shadow(0 1px 1px rgb(1 10 18 / 65%));
 }
 
 /* The cut follows the black watchband, so the wrist stays attached as it turns. */
@@ -867,7 +867,7 @@
 
 @media (max-width: 767px) {
   .winterLane {
-    bottom: calc(69px + env(safe-area-inset-bottom) - var(--sink));
+    bottom: calc(69px + env(safe-area-inset-bottom));
   }
 
   .convoy[data-moving] {
