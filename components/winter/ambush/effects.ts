@@ -92,14 +92,22 @@ export function createEffects(env: Env) {
     if (!stage || reducedMotion()) return;
     const away = from && from.x > actor.box.x + actor.box.w / 2 ? -1 : 1;
     const r = 10 * power * away, t = 7 * power * away;
-    const jolt = stage.animate([
+    // The acrobat takes the impact on planted feet. Finish the recoil before his
+    // 460 ms knee bend so no secondary wobble carries into a rotation in the air.
+    const planted = actor.kind === "backflip";
+    const jolt = stage.animate(planted ? [
+      { rotate: "0deg" },
+      { rotate: `${r * .65}deg`, offset: .24 },
+      { rotate: `${-r * .28}deg`, offset: .59 },
+      { rotate: "0deg" },
+    ] : [
       { rotate: "0deg", translate: "0 0", scale: "1 1" },
       { rotate: `${r}deg`, translate: `${t}px ${-3 * power}px`, scale: "1.04 .95", offset: .14 },
       { rotate: `${-r * .7}deg`, translate: `${-t * .55}px 0`, scale: ".97 1.03", offset: .34 },
       { rotate: `${r * .42}deg`, translate: `${t * .25}px 0`, scale: "1 1", offset: .56 },
       { rotate: `${-r * .18}deg`, offset: .78 },
       { rotate: "0deg", translate: "0 0", scale: "1 1" },
-    ], { duration: 680 + 180 * power, easing: "cubic-bezier(.2,.7,.3,1)" });
+    ], { duration: planted ? 440 : 680 + 180 * power, easing: "cubic-bezier(.2,.7,.3,1)" });
     jolts.add(jolt);
     const finished = () => jolts.delete(jolt);
     void jolt.finished.then(finished, finished);

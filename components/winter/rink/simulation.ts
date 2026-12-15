@@ -8,6 +8,8 @@
    Positions are fractions of the rink: x across, f (floor) up from the bottom edge, which is depth.
    --------------------------------------------------------------------------------------------- */
 
+import { bladePoint, rigs, straight, type Bend } from "./skateRig";
+
 export type SkaterId = "speed" | "girl" | "green" | "redwings" | "blues" | "dylan";
 type Box = readonly [number, number, number, number];
 export type SkaterArt = {
@@ -88,6 +90,7 @@ export type Sim = {
   wob: number; wobV: number; stun: number; bump: number; hop: number;
   mode: Mode; t0: number; until: number; next: Mode | null; spinTurns: number;
   holdX: number; holdF: number; lookX: number; rival: SkaterId | null;
+  forward: boolean; entryLean: number;
   frame: number; flail: number; pendingFall: boolean; hits: number[]; nextEvent: number;
 };
 export type World = { aspect: number; sims: Map<SkaterId, Sim> };
@@ -96,7 +99,8 @@ export const TAU = Math.PI * 2;
 export const K = 3;              // a step in depth covers K times the ground of the same step across
 const LOOK = .45;         // pursuit lookahead along the lap, radians
 const FLIP = .17;         // seconds to turn around
-export const FALL = .95, GETUP = .75;
+export const FALL = .95, IMPACT = .66, GETUP = .75;
+export const HOP = { launch: .13, land: .59, end: .79 };
 export const LIE_LENGTH = 1.06;  // a posed fall's length, in the skater's standing heights
 export const CREW = .9;          // the painted medics stand a little taller than the skaters' scale
 export const LEAD = .95;         // the fight's target box sits where each skater will be this many seconds ahead
@@ -114,36 +118,93 @@ function loopPoint(l: Loop, phi: number) {
 
 // Where the lying-down art lands when a skater facing right falls backward (canvas px, the figure
 // turning about its blades): the back on the ice line, the feet a short slide past where they stood.
-export function lyingPose(art: SkaterArt) {
+export function lyingPose(art: SkaterArt, forward = false) {
   const H = art.height, d = art.down, a = d.angle * Math.PI / 180, slide = .06 * H;
   const cx = slide - d.ox * H - d.width / 2, cy = H * (.5 - d.oy) + d.height * (.5 - d.rest);
-  return { tx: cx - H / 2 * Math.sin(a), ty: cy - H / 2 * (1 - Math.cos(a)), centre: slide - d.width / 2 };
+  const tx = cx - H / 2 * Math.sin(a), ty = cy - H / 2 * (1 - Math.cos(a)), centre = slide - d.width / 2;
+  // A trip pitches toward the toes. Turn the same painting the other way
+  // around its centre, then give the medics the head end on that side too.
+  return forward
+    ? { tx: -tx, ty: d.height * (1 - 2 * d.rest) - ty, centre: -centre, angle: 180 + d.angle }
+    : { tx, ty, centre, angle: d.angle };
 }
 
-// Dylan's routine on the clock: glide in, dip, a triple axel (3.5 turns in the air), a backward
-// landing on one foot and a glide out with his arms out.
+export function restFacing(s: Sim): 1 | -1 {
+  return s.forward ? (s.facing === 1 ? -1 : 1) : s.facing;
+}
+
+export function inJump(s: Sim, now: number) {
+  if (s.mode === "show") return now > s.t0 + SHOW[1] && now < s.t0 + SHOW[2];
+  return s.hop >= 0 && now > s.hop + HOP.launch && now < s.hop + HOP.land;
+}
+
+// Accelerate into a turn, conserve the rate through the tight middle, then
+// check it as the arms open. Integrating the ramps keeps the exact turn count.
+export function spinPhase(p: number, wind: number, check: number) {
+  const area = 1 - (wind + check) / 2;
+  if (p < wind) return p * p / (2 * wind * area);
+  if (p > 1 - check) return 1 - (1 - p) ** 2 / (2 * check * area);
+  return (p - wind / 2) / area;
+}
+
+// Even edge-on, the skater has depth. Never flatten a painted face to a line.
+function turnWidth(angle: number, depth: number) {
+  const c = Math.cos(angle);
+  return (c < 0 ? -1 : 1) * Math.hypot(c, depth * Math.sin(angle));
+}
+
+function dip(p: number, deepest: number) {
+  return p < deepest ? smooth(p / deepest) : smooth((1 - p) / (1 - deepest));
+}
+
+// A stride or landing flexes the joints; a jump straightens the supporting
+// knee and brings the free leg up, then opens it before the blade touches.
+function bend(load: number, tuck: number, kick: number): Bend {
+  return {
+    knee: 28 * load - 13 * tuck, ankle: -20 * load + 8 * tuck,
+    hip: 17 * load - 14 * tuck, free: 18 * load + 17 * tuck + kick,
+  };
+}
+
+// Dylan keeps his entry speed through takeoff and checks onto a backward edge.
+// The timed dip, 3½ turns, landing and exit still use the original SHOW cues.
 export function dylanShow(t: number, H: number) {
   const [enter, prep, air, land, out] = SHOW;
-  let x = 1.2, f = .12, facing: 1 | -1 = 1, sx = 1, sy = 1, lift = 0, rot = 0, blur = false;
+  let x = 1.13, f = .1, facing: 1 | -1 = -1, sx = -1, lift = 0, rot = -3, blur = false;
+  let load = 0, tuck = 0, kick = 0;
+  const glide = (.5 - .37) / (air - prep);
   if (t < enter) {
-    const p = t / enter;
-    x = lerp(-.09, .33, p); f = lerp(.11, .15, p); rot = 5 + 2.4 * Math.sin(t * TAU / .72);
-    sy = 1 - .012 * (1 - Math.cos(t * TAU / .72));
+    const p = t / enter, stride = t * TAU / .72, push = 1 - smooth(Math.max(0, (p - .85) / .15));
+    x = lerp(-.09, .33, p); f = lerp(.11, .15, smooth(p)); facing = 1; sx = 1;
+    load = .18 * (1 - Math.cos(stride)) * push / 2;
+    kick = 7 * Math.sin(stride) * push;
+    rot = 4 + 1.8 * Math.sin(stride) * push;
   } else if (t < prep) {
     const p = (t - enter) / (prep - enter);
-    x = lerp(.33, .37, p); f = .15; rot = 7 * (1 - p); sy = 1 - .085 * Math.sin(Math.PI * p);
+    x = .37 - (prep - t) * lerp(.04 / (prep - enter), glide, p ** 4);
+    f = .15; facing = 1; sx = 1;
+    load = dip(p, .56); rot = 4 * (1 - smooth(p)) - 9 * load;
   } else if (t < air) {
-    const p = (t - prep) / (air - prep), turn = clamp((p - .06) / .86, 0, 1);
-    x = lerp(.37, .5, p); f = .15; lift = .34 * H * 4 * p * (1 - p);
-    sx = Math.cos(7 * Math.PI * turn); sy = 1 + .03 * Math.sin(Math.PI * p); blur = p > .07 && p < .93;
+    const p = (t - prep) / (air - prep);
+    x = lerp(.37, .5, p); f = .15; facing = 1;
+    lift = .34 * H * 4 * p * (1 - p);
+    tuck = smooth(Math.min(1, p / .18, (1 - p) / .22));
+    sx = turnWidth(7 * Math.PI * spinPhase(p, .13, .18), .66) * (1 - .1 * tuck);
+    rot = 2 * sx * tuck;
+    blur = tuck > .45;
   } else if (t < land) {
     const p = (t - air) / (land - air);
-    x = lerp(.5, .54, p); f = .15; facing = -1; sx = -1; sy = 1 - .1 * Math.sin(Math.PI * p); rot = -8 * Math.sin(Math.PI * p);
+    const edge = .04 / (land - air);
+    x = .5 + (t - air) * (edge + (glide - edge) * (1 - p) ** 2);
+    f = .15; load = dip(p, .31); rot = 10 * load - 3 * smooth(p);
+    kick = -7 * Math.sin(Math.PI * p);
   } else if (t < out) {
     const p = (t - land) / (out - land);
-    x = .54 + .59 * (.81 * p + .19 * p * p); f = lerp(.15, .1, p); facing = -1; sx = -1; rot = -3 + 2 * Math.sin(t * TAU / 1.6);
+    x = .54 + .59 * (.81 * p + .19 * p * p); f = lerp(.15, .1, smooth(p));
+    rot = -3 + 2 * Math.sin((t - land) * TAU / 1.6);
+    kick = -6 * Math.sin(Math.PI * p);
   }
-  return { x, f, facing, sx, sy, lift, rot, blur };
+  return { x, f, facing, sx, sy: 1, lift, rot, blur, bend: bend(load, tuck, kick) };
 }
 
 export function newSim(art: SkaterArt): Sim {
@@ -155,7 +216,7 @@ export function newSim(art: SkaterArt): Sim {
     facing: loop?.dir ?? 1, flipFrom: loop?.dir ?? 1, turn: 1,
     lean: 0, ax: 0, stride: Math.random(), wob: 0, wobV: 0, stun: 0, bump: -1, hop: -1,
     mode: loop ? "loop" : "gone", t0: 0, until: 0, next: null, spinTurns: 2,
-    holdX: .5, holdF: .4, lookX: .5, rival: null, frame: 0, flail: 0, pendingFall: false, hits: [], nextEvent: rand(5, 11),
+    holdX: .5, holdF: .4, lookX: .5, rival: null, forward: false, entryLean: 0, frame: 0, flail: 0, pendingFall: false, hits: [], nextEvent: rand(5, 11),
   };
 }
 
@@ -235,58 +296,99 @@ export function predict(s: Sim, ahead: number, now: number, world: World) {
   const copy = { ...s };
   const steps = Math.max(1, Math.ceil(ahead * 40)), dt = ahead / steps;
   for (let i = 0; i < steps; i++) step(copy, dt, now + i * dt, world);
-  return { x: copy.x, f: copy.f, facing: copy.facing, lift: 0 };
+  const lift = copy.hop >= 0 && now + ahead - copy.hop < HOP.end ? figurePose(copy, now + ahead).lift : 0;
+  return { x: copy.x, f: copy.f, facing: copy.facing, lift };
 }
 
-// The figure's own motion on top of the skater's travel: stride, lean, balance, hops, spins,
-// turning around, falls and Dylan's jump. Canvas px and degrees; the pivot is the blades.
-export function figurePose(s: Sim, now: number) {
-  const H = s.art.height;
-  let sx: number = s.turn < 1 ? s.flipFrom * Math.cos(Math.PI * s.turn) : s.facing;
-  let tx = 0, ty = 0, rot = s.lean + s.wob, sy = 1, lift = 0, blur = false, lying = 0;
-  const pace = clamp(Math.hypot(s.ux, s.uz) / (s.route?.cruise ?? 1), 0, 1);
-  sy -= .012 * pace * (1 - Math.cos(TAU * s.stride)) / 2;
-  if (s.hop >= 0 && now - s.hop < .46) {
-    const p = (now - s.hop) / .46;
-    lift = .12 * H * 4 * p * (1 - p); rot += 3 * s.facing * Math.sin(Math.PI * p);
-    sy *= 1 - .05 * Math.sin(TAU * p) ** 2;
+// Blade tips for the unsplit paintings, including the alternate frames.
+const edges: Partial<Record<SkaterId, readonly number[]>> = {
+  girl: [201, 222], green: [189, 290], redwings: [247], blues: [241],
+};
+
+// The blade is the pivot on the ice. Airborne, release that constraint so
+// drawing in the legs cannot pull the body's centre off its ballistic arc.
+export function figurePose(s: Sim, now: number, still = false) {
+  const H = s.art.height, rig = rigs[s.id], dir = s.facing;
+  // The interaction clock can keep ticking after motion is switched off.
+  // Hold the original artwork even if a jump or spin was in progress.
+  if (still && s.mode !== "down") {
+    return { tx: 0, ty: 0, rot: 0, sx: dir, sy: 1, lift: 0, blur: false, lying: 0, joints: straight, bladeX: 0 };
   }
+  let sx = s.turn < 1 ? s.flipFrom * turnWidth(Math.PI * smooth(s.turn), .3) : dir;
+  let tx = 0, ty = 0, rot = s.lean + s.wob, sy = 1, lift = 0, blur = false, lying = 0;
+  let joints = straight, spinCentre = 0;
+  const pace = clamp(Math.hypot(s.ux, s.uz) / (s.route?.cruise ?? 1), 0, 1);
+  const stride = TAU * s.stride, push = pace * (1 - Math.cos(stride)) / 2;
+  if (s.id === "speed") {
+    const t = now - s.hop;
+    let load = .22 * push, tuck = 0, kick = 8 * pace * Math.sin(stride);
+    if (s.hop >= 0 && t >= 0 && t < HOP.end) {
+      if (t < HOP.launch) load += .62 * dip(t / HOP.launch, .55);
+      else if (t < HOP.land) {
+        const p = (t - HOP.launch) / (HOP.land - HOP.launch);
+        tuck = Math.sin(Math.PI * p);
+        lift = .12 * H * 4 * p * (1 - p);
+        kick += 6 * Math.sin(TAU * p);
+      } else load += .73 * dip((t - HOP.land) / (HOP.end - HOP.land), .33);
+    }
+    joints = bend(load, tuck, kick);
+    rot += dir * (3 * tuck - 9 * load);
+  } else if (!rig) sy -= .012 * push;
   if (s.bump >= 0 && now - s.bump < .3) lift += .035 * H * Math.sin(Math.PI * (now - s.bump) / .3);
   if (s.mode === "spin") {
     const p = clamp((now - s.t0) / Math.max(.01, s.until - s.t0), 0, 1);
-    sx = s.facing * Math.cos(s.spinTurns * TAU * smooth(p));
-    lift += .018 * H * Math.sin(Math.PI * p); rot = s.wob; blur = p > .14 && p < .86;
+    const angle = s.spinTurns * TAU * spinPhase(p, .24, .27);
+    sx = dir * turnWidth(angle, .4);
+    // Hold one edge under the centre of the turn until the shoulders
+    // check against the last half-turn and the exit foot slides out.
+    spinCentre = smooth(Math.min(1, p / .24, (1 - p) / .27));
+    rot = s.wob + s.lean * (1 - spinCentre) + 3 * spinCentre * Math.sin(angle);
+    sy -= .018 * Math.sin(TAU * p) ** 2;
+    blur = p > .14 && p < .86;
   } else if (s.mode === "show") {
     const at = dylanShow(now - s.t0, H);
-    sx = at.sx; sy *= at.sy; lift += at.lift; rot = at.rot + s.wob; blur = at.blur;
+    sx = at.sx; joints = at.bend; lift += at.lift; rot = at.rot + s.wob; blur = at.blur;
   } else if (s.mode === "fall" || s.mode === "down" || s.mode === "getup") {
-    // Feet out, a quick pitch back, then the topple speeds up until the back hits the ice with a
-    // small bounce, ending exactly on the lying-down art the medics pick up.
-    const end = lyingPose(s.art), dir = s.facing, angle = s.art.down.angle;
-    let r = 1, slide = 1;
-    sx = s.facing; sy = 1;
+    const end = lyingPose(s.art, s.forward);
+    let pitch = 1, slide = 1, recoil = 0, brace = 0;
     if (s.mode === "fall") {
       const p = clamp((now - s.t0) / FALL, 0, 1);
-      if (p < .3) {
-        const a = p / .3;
-        rot = s.wob * (1 - a) + angle * dir * .14 * smooth(a); tx = end.tx * dir * .05 * a; ty = -.035 * H * Math.sin(Math.PI * a);
-        lying = .14 * a;
-        return { tx, ty, rot, sx, sy, lift, blur, lying };
-      }
-      if (p < .66) { const a = (p - .3) / .36; r = .14 + .86 * a * a; slide = r * r; }
-      else {
-        const a = (p - .66) / .34, bounce = Math.sin(a * Math.PI * 2.2) * Math.exp(-4 * a);
-        rot = angle * dir * (1 + .05 * bounce); tx = end.tx * dir; ty = end.ty - .02 * H * Math.abs(bounce);
-        return { tx, ty, rot, sx, sy, lift, blur, lying: 1 };
-      }
+      const tip = Math.min(1, p / IMPACT);
+      // Knees give first. As the centre of mass passes the supporting
+      // skate, gravity accelerates the pitch. The hips slide past impact.
+      pitch = tip * (.12 + .88 * tip);
+      brace = Math.sin(Math.PI * tip);
+      slide = smooth(Math.min(1, p / .9));
+      const after = Math.max(0, (p - IMPACT) / (1 - IMPACT));
+      recoil = Math.sin(TAU * after) * Math.exp(-4 * after);
     } else if (s.mode === "getup") {
       const p = clamp((now - s.t0) / GETUP, 0, 1);
-      r = 1 - smooth(p); slide = r ** 1.5; lift = .03 * H * Math.sin(Math.PI * clamp((p - .7) / .3, 0, 1));
+      pitch = 1 - smooth(p); slide = pitch ** 1.5; brace = dip(p, .72);
     }
-    rot = angle * dir * r; tx = end.tx * dir * slide; ty = end.ty * slide; lying = r;
+    sx = dir; sy = 1; lift = 0; lying = pitch;
+    joints = rig ? bend(.55 * brace, 0, 7 * brace) : straight;
+    const entry = s.mode === "fall" ? s.entryLean * (1 - pitch) ** 3 : 0;
+    rot = entry + end.angle * dir * (pitch - .055 * recoil);
+    const slip = (s.forward ? -1 : 1) * .095 * H * brace;
+    tx = dir * (end.tx * slide + slip);
+    ty = end.ty * pitch ** 2 - .025 * H * Math.max(0, recoil);
   }
-  if (now < s.flail && s.mode !== "spin") rot += 2.5 * Math.sin(now * 46);
-  return { tx, ty: ty - lift, rot, sx, sy, lift, blur, lying };
+  if (now < s.flail && s.mode !== "spin" && !lying) rot += 2.5 * Math.sin(now * 46);
+
+  // Both original poses tip forward. Roll the ankle to lay the runner
+  // down during the glide, releasing it for flight and falls.
+  const planted = (1 - smooth(lying)) * (1 - smooth(clamp(lift / (.09 * H), 0, 1)));
+  if (rig && joints !== straight) joints.ankle -= (s.id === "dylan" ? 20 : 12) * planted;
+  const blade = rig ? bladePoint(rig, joints) : null;
+  const bx = (blade?.[0] ?? edges[s.id]?.[s.frame] ?? s.art.width / 2) - s.art.width / 2;
+  const by = (blade?.[1] ?? H - 2) - H;
+  const a = rot * Math.PI / 180;
+  const edgeX = bx * sx * Math.cos(a) - by * sy * Math.sin(a);
+  const edgeY = bx * sx * Math.sin(a) + by * sy * Math.cos(a);
+  tx -= edgeX * spinCentre;
+  if (rig) tx += ((rig.blade[0] - s.art.width / 2) * sx - edgeX) * planted;
+  ty -= lift + edgeY * planted;
+  return { tx, ty, rot, sx, sy, lift, blur, lying, joints, bladeX: tx + edgeX };
 }
 
 export const hittable = (s: Sim) => s.mode !== "fall" && s.mode !== "down" && s.mode !== "getup" && s.mode !== "rest" && s.mode !== "gone";

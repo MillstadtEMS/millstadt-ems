@@ -9,7 +9,7 @@ import { rinkSceneEvent } from "../../WinterMylieRink";
 import { createRenderer, type RinkWorld } from "./renderer";
 import { startRinkClock } from "./clock";
 import {
-  clamp, CREW, depthScale, dylanShow, FALL, figurePose, GETUP, hittable, K, LIE_LENGTH, lyingPose, newSim, rand,
+  clamp, CREW, depthScale, dylanShow, FALL, figurePose, GETUP, hittable, HOP, IMPACT, inJump, K, LIE_LENGTH, lyingPose, newSim, rand, restFacing,
   SHOW, skaterArt, snowballInHand, step, stillSpots, type Sim, type SkaterId,
 } from "./simulation";
 
@@ -68,7 +68,7 @@ export function startRink(layer: HTMLElement, rink: HTMLElement, say: (message: 
       puff(layer, impact.x, impact.y, 16);
       return;
     }
-    const chest = screenOf(s, { x: s.x, f: s.f, facing: s.facing, lift: figurePose(s, world.clock).lift }, s.art.chest[0], s.art.chest[1]);
+    const chest = screenOf(s, { x: s.x, f: s.f, facing: s.facing, lift: figurePose(s, world.clock, world.still).lift }, s.art.chest[0], s.art.chest[1]);
     const reach = s.art.tall / 100 * world.height * depthScale(s.f) * .34 + 8;
     if (Math.hypot(chest.x - to.x, chest.y - to.y) > reach) {
       puff(layer, impact.x, impact.y, 14);
@@ -82,7 +82,8 @@ export function startRink(layer: HTMLElement, rink: HTMLElement, say: (message: 
     s.hits.push(now);
     if (s.hits.length >= 3) {
       s.hits = [];
-      knockDown(s);
+      const along = impact.x - screenToRink(box, from).x;
+      knockDown(s, along * s.facing > 0);
       say(`${capital(s.art.name)} is down! Calling the Millstadt medics.`);
     } else say(`Snowball hit ${s.hits.length} of 3 on ${s.art.name}.`);
     lane.lane.dataset.hits = String(s.hits.length);
@@ -96,10 +97,17 @@ export function startRink(layer: HTMLElement, rink: HTMLElement, say: (message: 
     void visitorThrow(to, { splat: "none", onImpact: () => { if (!disposed) land(s, to, { x: window.innerWidth / 2, y: window.innerHeight }, true); } });
   }
 
-  function knockDown(s: Sim) {
+  function knockDown(s: Sim, forward = false) {
     if (!hittable(s)) return;
-    if (s.mode === "show" && world.clock - s.t0 > SHOW[1] && world.clock - s.t0 < SHOW[2]) { s.pendingFall = true; return; }
-    if (s.mode === "show") s.facing = s.flipFrom = dylanShow(world.clock - s.t0, s.art.height).facing;
+    s.forward = forward;
+    if (!world.still && inJump(s, world.clock)) { s.pendingFall = true; return; }
+    if (s.mode === "show") {
+      const at = dylanShow(world.clock - s.t0, s.art.height);
+      if (s.pendingFall && s.facing !== at.facing) s.forward = !s.forward;
+      s.x = at.x; s.f = at.f; s.facing = s.flipFrom = at.facing;
+    }
+    s.entryLean = figurePose(s, world.clock, world.still).rot;
+    s.bump = s.hop = -1; s.flail = 0;
     s.turn = 1; s.ux = s.uz = 0; s.frame = 0; s.pendingFall = false;
     s.mode = "fall"; s.t0 = world.clock;
     if (world.still) { s.mode = "down"; s.t0 = world.clock; callMedics(s); }
@@ -116,13 +124,13 @@ export function startRink(layer: HTMLElement, rink: HTMLElement, say: (message: 
 
   // Hand the fallen skater to the medics, exactly where they lie.
   function callMedics(s: Sim) {
-    const end = lyingPose(s.art), shrink = depthScale(s.f);
+    const end = lyingPose(s.art, s.forward), shrink = depthScale(s.f);
     const unit = s.art.tall * shrink / s.art.height; // rink-height percent per canvas px
     let started = false;
     const detail: RinkKnockdown = {
       person: s.id, name: s.art.name, ambulance: true,
       x: s.x + s.facing * end.centre * unit / 100 * world.height / world.width,
-      floor: s.f, scale: shrink * CREW, width: s.art.height * LIE_LENGTH * unit, flip: s.facing,
+      floor: s.f, scale: shrink * CREW, width: s.art.height * LIE_LENGTH * unit, flip: restFacing(s),
       patient: { src: s.art.lie.src, width: s.art.lie.width, height: s.art.lie.height, rest: .97 },
       onStart: () => {
         if (disposed) return;
@@ -277,6 +285,8 @@ export function startRink(layer: HTMLElement, rink: HTMLElement, say: (message: 
   const crossed = (t: number, moment: number) => t >= moment && t - frameDt < moment;
   function behave(s: Sim) {
     const lane = lanes.get(s.id)!;
+    if (s.pendingFall && !inJump(s, world.clock)) knockDown(s, s.forward);
+    if (s.hop >= 0 && crossed(world.clock - s.hop, HOP.land)) spray(s, -s.facing, .6);
     if (s.frame && s.id === "girl" && world.clock > s.flail && s.mode !== "spin") s.frame = 0;
     switch (s.mode) {
       case "loop":
@@ -337,7 +347,7 @@ export function startRink(layer: HTMLElement, rink: HTMLElement, say: (message: 
         break;
       }
       case "fall":
-        if (crossed(world.clock - s.t0, FALL * .66)) spray(s, -s.facing, 1.1);
+        if (crossed(world.clock - s.t0, FALL * IMPACT)) spray(s, -restFacing(s), 1.1);
         if (world.clock - s.t0 < FALL) break;
         s.mode = "down"; s.t0 = world.clock;
         callMedics(s);
@@ -359,9 +369,8 @@ export function startRink(layer: HTMLElement, rink: HTMLElement, say: (message: 
         break;
       case "show": {
         const t = world.clock - s.t0;
-        if (s.pendingFall && t >= SHOW[2]) knockDown(s);
-        else if (crossed(t, SHOW[1])) spray(s, 1, .8);
-        else if (crossed(t, SHOW[2])) spray(s, 1, 1.2);
+        if (crossed(t, SHOW[1])) spray(s, -1, .8);
+        else if (crossed(t, SHOW[2])) spray(s, -1, 1.2);
         if (s.mode === "show" && t >= SHOW[4]) { s.mode = "gone"; releaseDylan(); }
         break;
       }

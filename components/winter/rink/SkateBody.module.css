@@ -1,0 +1,29 @@
+.paint, .mirror {
+  position: absolute;
+  left: 0;
+  width: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.paint {
+  top: 0;
+  height: 100%;
+  filter: brightness(.95) drop-shadow(0 1px 1px #1c243b66);
+}
+
+[data-skater]:has(button:focus-visible) .paint {
+  filter: brightness(1.04) drop-shadow(0 0 2px #2a435a) drop-shadow(0 0 3px #fff3a9);
+}
+
+:global(html[data-device="tesla"]) .paint { filter: none; }
+
+/* Match the existing reflection strip, which is 34% of the lane height. */
+.mirror {
+  bottom: 100%;
+  height: 294.12%;
+  transform-origin: 50% 100%;
+  transform: scaleY(-.5);
+  opacity: .3;
+  filter: blur(.7px) saturate(.8);
+}

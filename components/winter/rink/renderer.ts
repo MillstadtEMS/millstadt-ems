@@ -2,15 +2,17 @@ import { rinkToScreen } from "@/lib/seasonal/winterMotion";
 import { flightTime, MITTEN_RELEASE, visitorStart, type Point } from "@/lib/seasonal/snowballFlight";
 import { rinkDepthZ } from "../../WinterRinkRescue";
 import {
-  clamp, depthScale, figurePose, hittable, LEAD, LIE_LENGTH, lyingPose, predict, puckAtBlade, rand, skaterArt, TAU,
+  clamp, depthScale, figurePose, hittable, LEAD, LIE_LENGTH, lyingPose, predict, puckAtBlade, rand, restFacing, skaterArt, TAU,
   type Sim, type SkaterId, type World,
 } from "./simulation";
+import { rigs, type Bend } from "./skateRig";
 import styles from "../../WinterStreet.module.css";
 
 type Lane = {
   lane: HTMLElement; figure: HTMLElement; reflection: HTMLElement; shadow: HTMLElement; button: HTMLButtonElement;
   leadLane: HTMLElement; lead: HTMLElement; lie: HTMLElement;
   track: SVGPathElement; marks: string[];
+  joints: { part: keyof Bend; node: SVGGElement; pivot: string; last: number }[];
   on: boolean; z: number; facing: number; frame: number; blur: boolean; leadOn: boolean; leadFacing: number; lying: boolean;
 };
 
@@ -39,8 +41,16 @@ export function createRenderer(layer: HTMLElement, rink: HTMLElement, world: Rin
     lane.dataset.lying = "false";
     lie.style.transform = "";
     figure.style.opacity = "";
+    const rig = rigs[art.id];
+    const joints: Lane["joints"] = [];
+    if (rig) {
+      for (const part of ["free", "hip", "knee", "ankle"] as const) {
+        const node = figure.querySelector<SVGGElement>(`[data-joint="${part}"]`);
+        if (node) joints.push({ part, node, pivot: rig[part].pivot.join(" "), last: NaN });
+      }
+    }
     lanes.set(art.id, {
-      lane, leadLane, figure, reflection, shadow, button, lead, lie, track, marks: [],
+      lane, leadLane, figure, reflection, shadow, button, lead, lie, track, marks: [], joints,
       on: false, z: -1, facing: 1, frame: 0, blur: false, leadOn: false, leadFacing: 1, lying: false,
     });
   }
@@ -60,7 +70,7 @@ export function createRenderer(layer: HTMLElement, rink: HTMLElement, world: Rin
 
   // Lead a moving skater: aim where they'll be when the visitor's ball arrives.
   function interceptFor(s: Sim, from: Point | null) {
-    const now = { x: s.x, f: s.f, facing: s.facing, lift: figurePose(s, world.clock).lift };
+    const now = { x: s.x, f: s.f, facing: s.facing, lift: figurePose(s, world.clock, world.still).lift };
     let to = screenOf(s, now, s.art.chest[0], s.art.chest[1]);
     if (world.still) return to;
     for (let i = 0; i < 3; i++) {
@@ -108,7 +118,9 @@ export function createRenderer(layer: HTMLElement, rink: HTMLElement, world: Rin
   // Ice chips kicked up by a hard stop, a landing or a fall.
   function spray(s: Sim, along: number, size = 1) {
     if (tesla || world.still || !world.width) return;
-    const shrink = depthScale(s.f), x = s.x * world.width, y = world.height - s.f * world.height, scale = s.art.tall / 100 * world.height * shrink / 60;
+    const scale = s.art.tall / 100 * world.height * depthScale(s.f) / 60;
+    const contact = s.mode === "fall" ? lyingPose(s.art, s.forward).centre * s.facing : figurePose(s, world.clock, world.still).bladeX;
+    const x = s.x * world.width + contact * scale * 60 / s.art.height, y = world.height - s.f * world.height;
     for (let i = 0; i < 6; i++) {
       const chip = document.createElement("i");
       chip.className = styles.iceChip;
@@ -135,25 +147,33 @@ export function createRenderer(layer: HTMLElement, rink: HTMLElement, world: Rin
     if (z !== lane.z) { lane.z = z; lane.lane.style.zIndex = String(z); }
     if (s.facing !== lane.facing) { lane.facing = s.facing; lane.lane.dataset.facing = String(s.facing); }
     if (s.frame !== lane.frame) { lane.frame = s.frame; lane.lane.dataset.pose = String(s.frame); }
-    const pose = figurePose(s, world.clock), k = height / s.art.height;
+    const pose = figurePose(s, world.clock, world.still), k = height / s.art.height;
     // Down on the ice: the toppled skater settles into their posed fall, where the medics find them.
     const lying = s.mode === "down";
     if (lying !== lane.lying) {
       lane.lying = lying;
       lane.lane.dataset.lying = String(lying);
       if (lying) {
-        const end = lyingPose(s.art), w = s.art.height * LIE_LENGTH * k;
+        const end = lyingPose(s.art, s.forward), w = s.art.height * LIE_LENGTH * k;
         lane.lie.style.width = `${w.toFixed(1)}px`;
-        lane.lie.style.transform = `translateX(${(s.facing * end.centre * k - w / 2).toFixed(1)}px) scaleX(${s.facing})`;
+        lane.lie.style.transform = `translateX(${(s.facing * end.centre * k - w / 2).toFixed(1)}px) scaleX(${restFacing(s)})`;
       }
+    }
+    for (const joint of lane.joints) {
+      const degrees = Math.round(pose.joints[joint.part] * 10) / 10;
+      if (joint.last === degrees) continue;
+      joint.last = degrees;
+      joint.node.setAttribute("transform", `rotate(${degrees} ${joint.pivot})`);
     }
     lane.figure.style.transform = `translate(${(pose.tx * k).toFixed(2)}px, ${(pose.ty * k).toFixed(2)}px) rotate(${pose.rot.toFixed(2)}deg) scale(${pose.sx.toFixed(3)}, ${pose.sy.toFixed(3)})`;
     const air = clamp(pose.lift / (s.art.height * .3), 0, 1);
-    lane.reflection.style.transform = `translateY(${(pose.lift * k * .5).toFixed(2)}px) rotate(${(-pose.rot).toFixed(2)}deg) scaleX(${pose.sx.toFixed(3)})`;
+    // Mirror the actual blade contact and compressed angle on the ice.
+    lane.reflection.style.transform = `translate(${(pose.tx * k).toFixed(2)}px, ${(-pose.ty * k * .5).toFixed(2)}px) scaleY(-.5) rotate(${pose.rot.toFixed(2)}deg) scale(${pose.sx.toFixed(3)}, ${(-2 * pose.sy).toFixed(3)})`;
     lane.reflection.style.opacity = String(Math.max(0, 1 - pose.lying * 3) * (1 - air * .7));
-    lane.shadow.style.transform = `translateX(${(pose.tx * k * .55 - s.facing * pose.lying * width * .18).toFixed(2)}px) scale(${(1 + pose.lying * .9 - air * .4).toFixed(3)}, ${(1 - air * .3).toFixed(3)})`;
+    const shade = pose.lying ? s.facing * lyingPose(s.art, s.forward).centre * pose.lying : pose.bladeX * .45;
+    lane.shadow.style.transform = `translateX(${(shade * k).toFixed(2)}px) scale(${(1 + pose.lying * .9 - air * .4).toFixed(3)}, ${(1 - air * .3).toFixed(3)})`;
     lane.shadow.style.opacity = String(1 - air * .55);
-    const blur = pose.blur && !tesla;
+    const blur = pose.blur && !tesla && !world.still;
     if (blur !== lane.blur) { lane.blur = blur; lane.figure.style.filter = blur ? "url(#winter-rink-spin)" : ""; }
   }
 
@@ -197,10 +217,12 @@ export function createRenderer(layer: HTMLElement, rink: HTMLElement, world: Rin
       if (marks.length) { marks.length = 0; track.removeAttribute("d"); }
       return;
     }
+    const pose = figurePose(s, world.clock, world.still);
     const gliding = ["loop", "rush", "charge", "show", "exit", "brake"].includes(s.mode)
-      && (s.mode === "show" || Math.hypot(s.ux, s.uz) > .12) && figurePose(s, world.clock).lift < 1;
+      && (s.mode === "show" || Math.hypot(s.ux, s.uz) > .12) && pose.lift <= 0;
     if (!gliding && !marks.length) return;
-    marks.push(gliding ? `${(s.x * 490).toFixed(1)} ${((1 - s.f) * 100).toFixed(1)}` : "");
+    const contact = s.x + pose.bladeX * s.art.tall / 100 * depthScale(s.f) / (s.art.height * world.aspect);
+    marks.push(gliding ? `${(contact * 490).toFixed(1)} ${((1 - s.f) * 100).toFixed(1)}` : "");
     if (marks.length > 13) marks.shift();
     const path = marks.map((point, i) => point && (marks[i - 1] ? "L" : "M") + point).join("");
     if (path) track.setAttribute("d", path);

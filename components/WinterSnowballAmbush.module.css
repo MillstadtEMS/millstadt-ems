@@ -127,8 +127,12 @@ html[data-snowball-timeout] .aim { pointer-events: none; cursor: auto; }
 .actor[data-phase="indignant"] .motion { animation: huff .62s ease-out both; }
 .actor[data-phase="lob"] .motion { animation: lob .52s ease-in-out both; }
 .actor[data-phase="woozy"] .motion { animation: woozy 1.45s ease-in-out infinite; }
-.actor[data-phase="crouch"] .motion { animation: squat .38s ease-in-out both; }
-.actor[data-phase="land"] .motion { animation: balance .56s ease-in-out both, cheer .52s .56s ease-in-out 2; }
+/* A planted foot is the hinge on the ground, including the hit recoil. */
+.actor[data-kind="backflip"] :is(.motion, .stage) { transform-origin: 40% var(--floor-at); }
+.actor[data-kind="backflip"][data-phase="wave"] .motion { animation: rock .775s ease-in-out 2; }
+.actor[data-phase="crouch"] .motion { animation: squat 420ms ease-in-out both; }
+.actor[data-phase="hit"][data-kind="backflip"][data-frame="f1"] .motion { animation: brace 220ms ease-in-out both; }
+.actor[data-phase="land"] .motion { animation: balance 560ms ease-in-out both, cheer 520ms 560ms ease-in-out 2; }
 .actor[data-phase="pose"] .motion { animation: strut .9s ease-in-out both; }
 
 /* Braeden's serenade: strum, strum, strum, kick, flip-book style (each beat is one picture). */
@@ -139,18 +143,45 @@ html[data-snowball-timeout] .aim { pointer-events: none; cursor: auto; }
 .actor[data-phase="strum"] .frame[data-frame="s3"] { animation: strumB var(--beat) step-end infinite; }
 .actor[data-phase="strum"] .frame[data-frame="s4"] { animation: strumKick var(--beat) step-end infinite; }
 
-/* Dylan's backflip: crouch, launch, tuck (upside down), open out, stick the landing. */
-.actor[data-phase="flip"] .motion { animation: flipArc 1.12s linear both; }
-/* Pictures switch on hard steps; the tumble (rotate) runs smoothly on its own track. */
-.actor[data-phase="flip"] .frame[data-frame="f2"] { animation: flipF2 1.12s step-end both; }
-.actor[data-phase="flip"] .frame[data-frame="f3"] { animation: flipF3 1.12s step-end both, spinF3 1.12s linear both; transform-origin: 50% 50%; }
-.actor[data-phase="flip"] .frame[data-frame="f4"] { animation: flipF4 1.12s step-end both, spinF4 1.12s linear both; transform-origin: 50% 50%; }
-.actor[data-phase="flip"] .frame[data-frame="f5"] { animation: flipF5 1.12s step-end both; }
-/* Hit mid-celebration: he flips backwards right off the bottom of the screen. */
-.actor[data-phase="bail"] .motion { animation: bailArc .84s cubic-bezier(.3,.1,.7,1) both; }
-.actor[data-phase="bail"] .frame[data-frame="f2"] { animation: bailF2 .84s step-end both; }
-.actor[data-phase="bail"] .frame[data-frame="f3"] { animation: bailF3 .84s step-end both, bailSpin3 .84s linear both; transform-origin: 50% 50%; }
-.actor[data-phase="bail"] .frame[data-frame="f4"] { animation: bailF4 .84s step-end both, bailSpin4 .84s linear both; transform-origin: 50% 50%; }
+/* Dylan faces right, so a backflip turns counterclockwise. Separate translate and
+   rotate tracks keep the mass centre on its arc instead of orbiting the boots.
+   The posed cutouts change on hard cuts. No blending, stretching or duplicate limbs. */
+.actor[data-phase="flip"] { --flight: 1120ms; }
+.actor[data-phase="bail"] { --flight: 840ms; }
+.actor[data-kind="backflip"]:is([data-phase="flip"],[data-phase="bail"]) .motion {
+  transform-origin: 55% 51.3846%; /* (198, 334) on flipRig */
+  animation: flipArc var(--flight) linear both, flipTurn var(--flight) linear both;
+}
+.actor[data-kind="backflip"][data-phase="bail"] .motion { animation-name: bailArc, bailTurn; }
+/* Both the tuck and opening pictures are drawn upside down. Restore their upright
+   axes around the painted body centres before applying the shared rotation. */
+.actor[data-kind="backflip"] :is(.frame[data-frame="f3"],.frame[data-frame="f4"]) {
+  transform-box: border-box;
+  transform: scaleY(-1);
+}
+.actor[data-kind="backflip"] .frame[data-frame="f3"] {
+  transform-origin: 52.913% 48.232%; /* 109, 191 */
+  transform: rotate(-9deg) scaleY(-1);
+}
+.actor[data-kind="backflip"] .frame[data-frame="f4"] { transform-origin: 52.941% 54.495%; /* 171, 297 */ }
+.actor[data-phase="flip"] .frame[data-frame="f2"] { animation: flipF2 var(--flight) step-end both; }
+.actor[data-phase="flip"] .frame[data-frame="f3"] { animation: flipF3 var(--flight) step-end both; }
+.actor[data-phase="flip"] .frame[data-frame="f4"] { animation: flipF4 var(--flight) step-end both; }
+.actor[data-phase="flip"] .frame[data-frame="f1"] {
+  transform-origin: 39% 98%;
+  animation: absorb var(--flight) step-end both, bendKnees var(--flight) ease-in-out both;
+}
+.actor[data-phase="flip"] .frame[data-frame="f5"] { animation: stick var(--flight) step-end both; }
+.actor[data-phase="bail"] .frame[data-frame="f2"] { animation: bailF2 var(--flight) step-end both; }
+.actor[data-phase="bail"] .frame[data-frame="f3"] { animation: bailF3 var(--flight) step-end both; }
+.actor[data-phase="bail"] .frame[data-frame="f4"] { animation: bailF4 var(--flight) step-end both; }
+.actor[data-phase="bail"] .drift { animation: hideDrift 340ms 500ms ease-in both; }
+.actor[data-kind="backflip"] .drift::after {
+  content: ""; position: absolute; inset: 25% 20% 37%;
+  background: radial-gradient(ellipse, #28385788, #45557552 40%, transparent 70%);
+}
+.actor[data-phase="flip"] .drift::after { animation: footShadow var(--flight) ease-in-out both; }
+.actor[data-phase="bail"] .drift::after { animation: footShadow 630ms ease-in-out both; }
 
 /* Speech, song and the throw-back button */
 .bubble {
@@ -256,14 +287,24 @@ html[data-station] .remaining { display: none; }
 @keyframes armPump { 0%, 30% { transform: none; } 52% { transform: rotate(3deg) scale(.95); } 70% { transform: rotate(.5deg) scale(.99); } to { transform: rotate(2deg) scale(.94); } }
 @keyframes armSnap { from { transform: rotate(2deg) scale(.94); } 24% { transform: rotate(34deg) scale(1.12); } 56% { transform: rotate(12deg) scale(1.03); } to { transform: none; } }
 @keyframes woozy { 0%,100% { transform: rotate(-5deg) translateX(-2%); } 50% { transform: rotate(5deg) translateX(2%) skewX(-3deg); } }
-@keyframes squat { 55% { transform: scale(1.04,.93); } }
+@keyframes squat {
+  0% { transform: rotate(0deg); }
+  28% { transform: translateY(1.5%) rotate(5deg); }
+  49% { transform: rotate(1deg); }
+  70% { transform: translateY(1%) rotate(3deg); }
+  100% { transform: rotate(-3deg); }
+}
+@keyframes brace {
+  46% { transform: translateY(1.2%) rotate(3deg); }
+  100% { transform: rotate(-3deg); }
+}
 @keyframes land { 0% { transform: scale(1.06,.9); } 60% { transform: scale(.98,1.03); } to { transform: none; } }
 @keyframes balance {
-  26% { transform: rotate(-9deg) translateX(-3%); }
-  59% { transform: rotate(5deg) translateX(2%); }
-  84% { transform: rotate(-2deg); }
+  22% { transform: rotate(-3.4deg); }
+  56% { transform: rotate(1.8deg); }
+  84% { transform: rotate(-.7deg); }
 }
-@keyframes cheer { 45% { transform: translateY(-4.5%); } }
+@keyframes cheer { 45% { transform: rotate(1.8deg); } }
 @keyframes strut { 30% { transform: rotate(-1.8deg); } 65% { transform: rotate(1.6deg); } }
 @keyframes strumBounce {
   0%,25%,50% { transform: none; } 6%,31%,56% { transform: translateY(1.2%) scale(1.01,.985); }
@@ -272,27 +313,58 @@ html[data-station] .remaining { display: none; }
 @keyframes strumA { 0% { opacity: 1; } 12.5% { opacity: 0; } 25% { opacity: 1; } 37.5% { opacity: 0; } 50% { opacity: 1; } 62.5%,100% { opacity: 0; } }
 @keyframes strumB { 0% { opacity: 0; } 12.5% { opacity: 1; } 25% { opacity: 0; } 37.5% { opacity: 1; } 50% { opacity: 0; } 62.5% { opacity: 1; } 75% { opacity: 0; } 87.5%,100% { opacity: 1; } }
 @keyframes strumKick { 0% { opacity: 0; } 75% { opacity: 1; } 87.5%,100% { opacity: 0; } }
-/* Quadratic rise and fall. He opens out before landing, then absorbs the weight at his knees. */
+/* The two quadratic halves meet with zero vertical velocity. Contact is at
+   84% (941 ms), when the open pose's load-bearing boot first touches the drift. */
 @keyframes flipArc {
-  0% { transform: none; animation-timing-function: cubic-bezier(.333,.667,.667,1); }
-  42% { transform: translateY(-52%); animation-timing-function: cubic-bezier(.333,0,.667,.333); }
-  84% { transform: none; }
-  89% { transform: scale(1.055,.91); animation-timing-function: ease-out; }
-  97% { transform: scale(.99,1.015); }
-  100% { transform: none; }
+  0% { translate: 2.5% 0; animation-timing-function: cubic-bezier(.333,.667,.667,1); }
+  42% { translate: 1.25% -48%; animation-timing-function: cubic-bezier(.333,0,.667,.333); }
+  84%,100% { translate: 0 0; }
 }
-@keyframes flipF2 { 0% { opacity: 1; } 24%,100% { opacity: 0; } }
-@keyframes flipF3 { 0% { opacity: 0; } 24% { opacity: 1; } 58%,100% { opacity: 0; } }
-@keyframes spinF3 { 0%,24% { rotate: -26deg; } 58%,100% { rotate: 22deg; } }
-@keyframes flipF4 { 0% { opacity: 0; } 58% { opacity: 1; } 80%,100% { opacity: 0; } }
-@keyframes spinF4 { 0%,58% { rotate: -18deg; } 80%,100% { rotate: 10deg; } }
-@keyframes flipF5 { 0% { opacity: 0; } 80%,100% { opacity: 1; } }
-@keyframes bailArc { 0% { transform: none; } 28% { transform: translateY(-26%); } to { transform: translateY(135%); } }
-@keyframes bailF2 { 0% { opacity: 1; } 26%,100% { opacity: 0; } }
-@keyframes bailF3 { 0% { opacity: 0; } 26% { opacity: 1; } 62%,100% { opacity: 0; } }
-@keyframes bailSpin3 { 0%,26% { rotate: -20deg; } 62%,100% { rotate: 25deg; } }
-@keyframes bailF4 { 0% { opacity: 0; } 62%,100% { opacity: 1; } }
-@keyframes bailSpin4 { 0%,62% { rotate: -12deg; } to { rotate: 14deg; } }
+/* The tuck carries less than half the inertia of the straight pose. Match
+   angular speed on both sides of the cuts, then brake as he opens his legs. */
+@keyframes flipTurn {
+  0% { rotate: 0deg; animation-timing-function: cubic-bezier(.333,.21,.667,.55); }
+  20% { rotate: -50deg; animation-timing-function: cubic-bezier(.333,.188,.667,.516); }
+  42% { rotate: -181deg; animation-timing-function: cubic-bezier(.333,.431,.667,.824); }
+  57% { rotate: -281deg; animation-timing-function: cubic-bezier(.333,.40,.667,.748); }
+  84%,100% { rotate: -360deg; }
+}
+@keyframes footShadow {
+  0%,84%,100% { opacity: 1; transform: none; }
+  42% { opacity: .24; transform: scale(.67); }
+}
+/* The relaxed knees in f4 bridge the long launch pose and the compact tuck
+   in both directions. The bent-knee standing picture f1 takes the weight. */
+@keyframes flipF2 { 0% { opacity: 1; } 12%,100% { opacity: 0; } }
+@keyframes flipF3 { 0% { opacity: 0; } 20% { opacity: 1; } 57%,100% { opacity: 0; } }
+@keyframes flipF4 {
+  0% { opacity: 0; } 12% { opacity: 1; } 20% { opacity: 0; }
+  57% { opacity: 1; } 84%,100% { opacity: 0; }
+}
+@keyframes absorb { 0% { opacity: 0; } 84% { opacity: 1; } 96%,100% { opacity: 0; } }
+@keyframes bendKnees {
+  0%,84% { transform: rotate(-3deg); }
+  90% { transform: translateY(1.2%) rotate(4deg); }
+  96%,100% { transform: rotate(-3deg); }
+}
+@keyframes stick { 0% { opacity: 0; } 96%,100% { opacity: 1; } }
+
+/* The hit exit carries momentum through the floor. A lower, shorter launch
+   keeps accelerating down past the drift and clears even the raised hands. */
+@keyframes bailArc {
+  0% { translate: 2.5% 0; animation-timing-function: cubic-bezier(.333,.667,.667,1); }
+  28% { translate: -2% -19%; animation-timing-function: cubic-bezier(.333,0,.667,.333); }
+  100% { translate: -14% 106.63%; }
+}
+@keyframes bailTurn {
+  0% { rotate: 0deg; animation-timing-function: cubic-bezier(.333,.22,.667,.51); }
+  22% { rotate: -57deg; animation-timing-function: cubic-bezier(.333,.185,.667,.80); }
+  57% { rotate: -293deg; animation-timing-function: cubic-bezier(.333,.47,.667,.76); }
+  100% { rotate: -418deg; }
+}
+@keyframes bailF2 { 0% { opacity: 1; } 12%,100% { opacity: 0; } }
+@keyframes bailF3 { 0% { opacity: 0; } 22% { opacity: 1; } 57%,100% { opacity: 0; } }
+@keyframes bailF4 { 0% { opacity: 0; } 12% { opacity: 1; } 22% { opacity: 0; } 57%,100% { opacity: 1; } }
 @keyframes bubbleIn { from { opacity: 0; transform: scale(.6); } to { opacity: 1; transform: none; } }
 @keyframes note {
   0% { opacity: 0; transform: translate(0, 0) scale(.7); } 12% { opacity: 1; }
@@ -311,7 +383,7 @@ html[data-device="tesla"] .stage { filter: none; }
 html[data-device="tesla"] .notes i:nth-child(n+2), html[data-device="tesla"] .fleck { display: none; }
 
 @media (prefers-reduced-motion: reduce) {
-  .actor, .actor *, .puff, .smack, .fleck { animation: none !important; }
+  .actor, .actor *, .drift::after, .puff, .smack, .fleck { animation: none !important; }
   .swish { display: none; }
   .actor[data-phase="strum"] .frame[data-frame="s3"], .actor[data-phase="flip"] .frame[data-frame="f5"] { opacity: 1; }
   .actor[data-phase="retreat"], .actor[data-phase="duck"] { opacity: .35; }

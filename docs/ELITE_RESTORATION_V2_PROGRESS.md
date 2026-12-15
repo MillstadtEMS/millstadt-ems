@@ -97,3 +97,9 @@ With fictional data, the maintenance switch reset both locations while retaining
 ## Village snowballs and homepage actions
 
 The three ambulance roof bars and Old No. 5's beacon now have their own switches. Vehicle bodies and ordinary scenery across the village and rink take snowballs. A short-lived snow mark follows the artwork when the page scrolls or the globe turns. Character hits and dedicated controls keep their original behavior. The homepage groups the single branded Financial Transparency link with billing and donations and keeps it clear of the slideshow. No changes to financial records, navigation, music or creative assets.
+
+## The Christmas Joyride and winter motion
+
+Added an on-demand short to Christmas at the station. The officer and six medics use original articulated artwork, with a hand-drawn tow truck, the Millstadt police pickup and the holiday ambulance. The officer takes the crew out, lines them up on the curb and returns to the pickup. The tow truck leaves with 3935 and the crew chases the convoy. The movie has a seek control, replay, captions and optional sound effects. The existing music, chimney short and automatic drive-by rotation are unchanged.
+
+The airborne poses use a rolling tuck and opening before the landing. The popup backflip follows a continuous arc. The rink figures bend through the hip, knee and ankle, check a turn on the ice and settle before skating away.

@@ -163,14 +163,19 @@ export function createActs({ env, effects, set, remove }: Stage) {
           await wait(650);
           set(actor, { phase: "wave", hittable: true, bubble: "Watch this!" });
           await wait(1550);
-          set(actor, { phase: "crouch", frame: "f1", bubble: "" });
-          await wait(420);
+          // Shift the weight over the toes before cutting to the bent-knee pose.
+          set(actor, { phase: "crouch", bubble: "" });
+          await wait(118);
+          set(actor, { frame: "f1" });
+          await wait(302);
           if (!reducedMotion()) {
             set(actor, { phase: "flip", frame: "", hittable: false });
-            // The boots contact the drift 84% of the way through the flip, before he straightens.
-            await wait(940);
-            splash(anchor(actor, [actor.rig.W * .5, actor.rig.H * .96]), "puff", Math.min(45, actor.box.w * .42));
-            await wait(180);
+            // The opening pose's left boot meets the stationary snow line 84% through
+            // flipArc. Keep the puff at the floor even if the next paint runs late.
+            await wait(941);
+            splash({ x: actor.box.x + actor.box.w * .39, y: actor.box.y + actor.box.h - actor.cut - 1 },
+              "puff", Math.min(45, actor.box.w * .42));
+            await wait(179);
           }
           set(actor, { phase: "land", frame: "f5", hittable: true, bubble: "Ta-da!" });
           await wait(1900);
@@ -246,7 +251,10 @@ export function createActs({ env, effects, set, remove }: Stage) {
         case "backflip":
           set(actor, { phase: "hit", frame: actor.frame || "f5", bubble: "Whoa!", mood: "cross" });
           env.say("Direct hit! Dylan backflips right out of sight.");
-          await wait(reducedMotion() ? 1500 : 680);
+          if (reducedMotion()) { await wait(1500); break; }
+          await wait(460);
+          set(actor, { frame: "f1" });
+          await wait(220);
           if (reducedMotion()) break;
           // The bubble stays where he was while he tumbles away (read for 1.5 s in all).
           set(actor, { phase: "bail", frame: "" });

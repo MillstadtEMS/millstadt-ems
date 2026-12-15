@@ -1,13 +1,45 @@
 import Image from "next/image";
-import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useId, useRef, useState, type CSSProperties } from "react";
 import { isTap } from "@/lib/motion";
 import { useSnowballTimeout } from "@/lib/seasonal/snowballTimeout";
 import CrewKit from "../../CrewKit";
 import { skaterArt, type SkaterArt, type SkaterId } from "./simulation";
+import { rigs, type Rig } from "./skateRig";
 import { startRink } from "./startRink";
+import bodyStyles from "./SkateBody.module.css";
 import styles from "../../WinterStreet.module.css";
 
+// Reuse the same painted pixels at each joint and in the reflection. The
+// whole figure is still one accessible image, separate from the tap target.
+function SkateBody({ art, rig, id }: { art: SkaterArt; rig: Rig; id: string }) {
+  const piece = (part: keyof Omit<Rig, "blade">) => {
+    const mask = part === "thigh" ? rig.thigh : rig[part].mask;
+    return <>
+      <defs><clipPath id={`${id}-${part}`}><path d={mask} /></clipPath></defs>
+      <use href={`#${id}-paint`} clipPath={`url(#${id}-${part})`} />
+    </>;
+  };
+  return (
+    <svg className={bodyStyles.paint} viewBox={`0 0 ${art.width} ${art.height}`} role="img" aria-label={art.alt}>
+      <defs><image id={`${id}-paint`} href={art.frames[0].src} width={art.width} height={art.height} /></defs>
+      <g id={id}>
+        <g data-joint="free">{piece("free")}</g>
+        {piece("thigh")}
+        <g data-joint="knee">
+          {piece("knee")}
+          <g data-joint="ankle">{piece("ankle")}</g>
+        </g>
+        <g data-joint="hip">
+          {piece("hip")}
+          {art.id === "dylan" && <CrewKit name="dylan" pose="skating" />}
+        </g>
+      </g>
+    </svg>
+  );
+}
+
 function SkaterLane({ art, timeout, onShoot }: { art: SkaterArt; timeout: boolean; onShoot: (id: SkaterId) => void }) {
+  const id = useId(), rig = rigs[art.id];
   const box = art.frames[0].body;
   const drag = useRef({ clientX: 0, clientY: 0, moved: false });
   const style = {
@@ -18,13 +50,15 @@ function SkaterLane({ art, timeout, onShoot }: { art: SkaterArt; timeout: boolea
     <div className={styles.lane} data-skater={art.id} data-on="false" data-facing="1" data-pose="0" style={style}>
       <span className={styles.skateShadow} data-part="shadow" aria-hidden="true" />
       <div className={styles.reflection} data-part="reflection" aria-hidden="true">
-        {art.frames.map((frame, i) => <Image key={frame.src} data-frame={i} src={frame.src} alt="" width={art.width} height={art.height}
-          sizes="10vw" unoptimized draggable={false} />)}
+        {rig ? (
+          <svg className={bodyStyles.mirror} viewBox={`0 0 ${art.width} ${art.height}`}><use href={`#${id}`} /></svg>
+        ) : art.frames.map((frame, i) => <Image key={frame.src} data-frame={i} src={frame.src} alt=""
+          width={art.width} height={art.height} sizes="10vw" unoptimized draggable={false} />)}
       </div>
       <div className={styles.figure} data-part="figure">
-        {art.frames.map((frame, i) => <Image key={frame.src} data-frame={i} src={frame.src} alt={i ? "" : art.alt}
-          width={art.width} height={art.height} sizes="(max-width: 720px) 90px, 14vw" unoptimized draggable={false} />)}
-        {art.id === "dylan" && <CrewKit name="dylan" pose="skating" />}
+        {rig ? <SkateBody art={art} rig={rig} id={id} /> : art.frames.map((frame, i) =>
+          <Image key={frame.src} data-frame={i} src={frame.src} alt={i ? "" : art.alt}
+            width={art.width} height={art.height} sizes="(max-width: 720px) 90px, 14vw" unoptimized draggable={false} />)}
       </div>
       {/* Knocked down: they settle onto their side, propped on an elbow, until the medics come. */}
       <span className={styles.lie} data-part="lie" aria-hidden="true">
@@ -67,7 +101,7 @@ export function RinkSkaters({ active }: { active: boolean }) {
   return (
     <div className={styles.ice} ref={ice} data-active={active}>
       <svg className={styles.filters} aria-hidden="true" focusable="false">
-        <filter id="winter-rink-spin" x="-25%" y="0" width="150%" height="100%"><feGaussianBlur stdDeviation="3.2 0" /></filter>
+        <filter id="winter-rink-spin" x="-25%" y="0" width="150%" height="100%"><feGaussianBlur stdDeviation="1.25 0" /></filter>
       </svg>
       <svg className={styles.tracks} viewBox="0 0 490 100" preserveAspectRatio="none" aria-hidden="true" focusable="false">
         {skaterArt.map(art => <path key={art.id} data-track={art.id} />)}

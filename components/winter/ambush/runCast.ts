@@ -5,7 +5,7 @@ import { gabbyDone } from "@/lib/seasonal/fireplaceScenes";
 import { trackLaneOccupants, laneClaimed } from "@/lib/seasonal/driveLane";
 import { visitorThrow, type Point } from "@/lib/seasonal/snowballFlight";
 import { costume, isGuest, loadArt, type Casting, type Crew, type Edge, type Guest, type Kind, type Person } from "./art";
-import { between, halt, pick, play, toView, type Actor, type Env } from "./actor";
+import { after, between, halt, pick, play, toView, type Actor, type Env } from "./actor";
 import { createPlacement, floorLine, footprint, liftFor, offLimits, roomFloor } from "./placement";
 import { createEffects } from "./effects";
 import { createActs } from "./acts";
@@ -339,6 +339,13 @@ export function runCast(env: Env) {
   }
   function leave(actor: Actor) {
     if (!actors.has(actor.id) || ["retreat", "sunk", "settle", "bail"].includes(actor.phase)) return;
+    // No single frame is selected mid-flip and the actor is already click-through.
+    // On scroll, wait for his feet to return before switching to the retreat pose.
+    if (actor.phase === "flip") {
+      const elapsed = performance.now() - (since.get(actor) ?? 0);
+      after(actor, () => leave(actor), Math.max(40, moveMs.flip - elapsed));
+      return;
+    }
     actor.incoming = false;
     play(actor, wait => retreat(actor, wait));
   }

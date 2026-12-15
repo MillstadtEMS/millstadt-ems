@@ -6,6 +6,7 @@ import { Pause, Play, RotateCcw, Volume2, VolumeX, X } from "lucide-react";
 import { playCue } from "@/lib/seasonal/chimneySound";
 import { useSnowballTimeout } from "@/lib/seasonal/snowballTimeout";
 import type Scene from "./WinterGabbyGag";
+import JoyCinema from "./joyride/JoyCinema";
 import styles from "./WinterShorts.module.css";
 
 type Cut = "loading" | "playing" | "paused" | "credits" | "failed";
@@ -127,15 +128,25 @@ function Cinema({ exit }: { exit: () => void }) {
 }
 
 export default function WinterShorts() {
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState<"chimney" | "joyride" | null>(null);
+  useEffect(() => {
+    // The seasonal strip mounts after the initial fragment navigation.
+    if (location.hash !== "#christmas-joyride") return;
+    const id = requestAnimationFrame(() => document.getElementById("christmas-joyride")?.scrollIntoView({ block: "center" }));
+    return () => cancelAnimationFrame(id);
+  }, []);
   const timeout = useSnowballTimeout();
   return (
     <section className={styles.shorts} aria-label="Holiday animations" data-no-trinkets="">
       <div className="wrap">
         <h2>Christmas at the station</h2>
-        <button type="button" aria-haspopup="dialog" onClick={() => setOpen(true)}>
+        <button type="button" aria-haspopup="dialog" onClick={() => setOpen("chimney")}>
           <span className={styles.gabby} aria-hidden="true" />
           <span><small>Play the short</small>Santa’s stuck!</span><Play size={18} fill="currentColor" />
+        </button>
+        <button type="button" id="christmas-joyride" className={styles.joyButton} aria-haspopup="dialog" onClick={() => setOpen("joyride")}>
+          <span className={styles.joyArt} aria-hidden="true" />
+          <span><small>Play the short</small>The Christmas Joyride</span><Play size={18} fill="currentColor" />
         </button>
         <button type="button" disabled={timeout} onClick={() => {
           window.dispatchEvent(new Event("mems:play-ladder-rescue"));
@@ -144,7 +155,8 @@ export default function WinterShorts() {
           <span><small>{timeout ? "End time out to play" : "Send Ladder 3919"}</small>Rescue the crew</span><Play size={18} fill="currentColor" />
         </button>
       </div>
-      {open && createPortal(<Cinema exit={() => setOpen(false)} />, document.body)}
+      {open === "chimney" && createPortal(<Cinema exit={() => setOpen(null)} />, document.body)}
+      {open === "joyride" && createPortal(<JoyCinema exit={() => setOpen(null)} />, document.body)}
     </section>
   );
 }

@@ -107,10 +107,13 @@ export function createPlacement(actors: ReadonlyMap<number, Actor>, preferredEdg
     }
     if (edge === "floor") {
       const leadLeft = lead ? lead.box.x + lead.box.w / 2 < vw / 2 : null;
+      // At the sideways part of the turn the hands extend beyond the standing
+      // stage. Allow for the hit exit's extra travel and the slight stage tilt.
+      const margin = kind === "backflip" ? Math.min((vw - w) / 2, Math.ceil(h * .26)) : 8;
       for (let i = 0; i < 12; i++) {
         const zone = leadLeft === null ? pick(["left", "left", "right", "right", "middle"]) : leadLeft ? "right" : "left";
         const spread = zone === "left" ? between(0, .3) : zone === "right" ? between(.7, 1) : between(.35, .65);
-        const x = inside(Math.round(8 + spread * Math.max(0, vw - w - 16)));
+        const x = inside(Math.round(margin + spread * Math.max(0, vw - w - 2 * margin)));
         const y = thrower ? floor - h : rig.ground ? floor - h * rig.ground / rig.H + h * .012 : floor - h * rig.visible;
         const box = { x, y: Math.round(y), w, h };
         if (room(box, kind === "backflip" ? h * .52 : 0)) {

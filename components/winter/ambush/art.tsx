@@ -197,14 +197,15 @@ const serenadeRig: Rig = {
   },
   faces: [[212, 132]], head: [215, 6], mouth: [208, 300],
 };
-// Dylan's backflip: a wave hello, then the flip-book. Standing frames sit on the ground line, the
-// upside-down ones around his middle.
+// Ground poses share a boot line. The three airborne poses share the same mass centre
+// (198, 334) on the 360 × 650 stage. The inverted pictures turn about their own centres
+// in the stylesheet, so the belt and bag travel with the torso throughout the turn.
 const flipRig: Rig = {
   W: 360, H: 650, ground: 640, visible: 1,
   frames: {
     f0: frame("pop/dylan-flip-wave", 274, 624, 55, 18),
-    f1: frame("pop/dylan-flip-1", 284, 497, 32, 145), f2: frame("pop/dylan-flip-2", 254, 632, 53, 10),
-    f3: frame("pop/dylan-flip-3", 206, 396, 77, 142), f4: frame("pop/dylan-flip-4", 323, 545, 18.5, 67.5),
+    f1: frame("pop/dylan-flip-1", 284, 497, 32, 145), f2: frame("pop/dylan-flip-2", 254, 632, 44, 14),
+    f3: frame("pop/dylan-flip-3", 206, 396, 89, 143), f4: frame("pop/dylan-flip-4", 323, 545, 27, 37),
     f5: frame("pop/dylan-flip-5", 317, 612, 21.5, 30),
   },
   faces: [[182, 150]], head: [180, 26],
