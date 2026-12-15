@@ -16,7 +16,7 @@
   padding: calc(var(--inset) + 106px) 14px max(36px, env(safe-area-inset-bottom));
 }
 .lobby canvas, .stage canvas { display: block; width: 100%; image-rendering: pixelated; }
-.cabinet, .scores {
+.cabinet, .scores, .controller {
   background: #07132a; border: 1px solid #264362; border-radius: 16px;
   min-width: 0; overflow: hidden; box-shadow: 0 10px 34px #0003;
 }
@@ -132,4 +132,21 @@
 @media (max-width: 350px) {
   .stage button { min-width: 0; font-size:12px; }
   .stage .actions { gap: 2px; padding-inline:4px; }
+}
+
+.rail { display:grid; gap:16px; min-width:0; }
+.controller { padding:16px 18px; }
+.controller h2, .lobby .padReady { display:flex; align-items:center; gap:8px; }
+.controller h2 { margin:0; font-size:18px; }
+.controller h2 svg { color:#ffd54a; }
+.controller strong, .lobby .padReady { color:#60f4d8; font-size:13px; font-weight:700; }
+.lobby .padReady { margin:0; justify-content:center; }
+.controller p { margin:8px 0 0; font-size:14px; }
+.controller small { margin-top:10px; }
+.controller .prompt { font-size:17px; font-weight:800; color:#ffdc6a; }
+.controller button { color:#8ee1f7; padding-inline:0; }
+.controller button:hover { text-decoration:underline; }
+@media (max-width: 380px) {
+  .stage .hint { font-size:12px; }
+  .controller { padding:14px; }
 }

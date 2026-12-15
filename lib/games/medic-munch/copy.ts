@@ -71,6 +71,23 @@ export const snacks = [
 ];
 export const script = {
   medic: "Medic",
+  controller: "Controller", connected: "Connected", mapped: "Custom",
+  padStart: "Press A, ✕ or Start", customStart: "Press your action button",
+  padHint: "Stick or D-pad to steer · Start to pause",
+  customHint: "Steer with your stick · Button to pause",
+  controllerHelp: {
+    waiting: "Plug in a USB controller or pair it over Bluetooth. Press a button with the game open.",
+    ready: "Steer with the D-pad or stick. A or ✕ starts and skips. Start pauses and resumes.",
+    custom: "Use your mapped directions to steer. Your action button starts, pauses, resumes and skips scenes.",
+    lost: "Controller disconnected. Reconnect it or continue with the keyboard or touchscreen.",
+    unavailable: "This browser can’t read gamepads. Try a different browser or use a remote that sends arrow keys.",
+  },
+  remote: "TV remote? Use the arrows to steer and OK to start, pause or resume.",
+  configure: "Map controls", defaults: "Reset layout", cancel: "Cancel setup",
+  rest: "For a different layout, center your stick and release all buttons before mapping.",
+  setupStep: "Control", release: "Release and return to center.",
+  setupMoves: ["Move up", "Move right", "Move down", "Move left", "Press your action button"],
+
   opener: ["Tones dropped", "Nobody say the Q word.", "We just sat down.", "Coffee counts as lunch."],
   gulp: ["I’m off at seven.", "Not in my report.", "Keep the hat.", "Save me a chair.", "Who’s got my shoes?"],
   ready: "Tones dropped", extra: "Overtime approved", clear: "Clear and available", handoff: "Shift handoff",

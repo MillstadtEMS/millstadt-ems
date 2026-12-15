@@ -54,3 +54,9 @@ Base is 0452482 on an isolated local branch. No credentials, live scores or data
 - The first gesture starts the audio before the tab lock. Test sound and Unmute play a short chord. The control offers Retry audio when playback cannot run, and fresh steering gestures try to resume it.
 - Local browser checks used only the generated game signal. Confirmed opening, gameplay, mute, unmute, suspended playback, closed device recovery and silence after the run. Hardware volume and silent-mode behavior still need a physical-device check.
 - Both parts of each doctor or nurse exchange fit one line each. A successful gulp shares one row with its points. Reviewed all 24 exchanges at phone scale, including the ambulance driver comeback.
+
+## Controller support
+
+- The public game accepts both sticks, the D-pad and action buttons on browser-recognized gamepads over USB or Bluetooth. Arrow and OK remotes can start, steer, pause, resume and replay. Keyboard, swipe and on-screen controls remain available.
+- Map controls learns four directions and one action from a joystick or arcade stick. The browser stores the mapping locally for the controller model and layout. Reset layout restores the defaults. Losing the active controller pauses the shift.
+- All 38 automated game tests passed. A local browser simulation covered hot-plugging, disconnect recovery, mute, custom setup, reloading, switching to a remote and starting another shift. The simulator stays outside the site. Physical USB, Bluetooth and TV hardware still need an in-person check.
