@@ -1,22 +1,55 @@
-import { forwardRef, useImperativeHandle, useLayoutEffect, useRef } from "react";
+import { forwardRef, useId, useImperativeHandle, useLayoutEffect, useRef } from "react";
+import { ECG_PAPER_PX_PER_MM } from "@/lib/lounge/games/lead-ii/ecg/liveMonitorTiming";
+import { ECG_GRID_STANDARD } from "@/lib/lounge/games/lead-ii/ecg/ecgMeasurementStandards";
 import { beep, cancelSound } from "./MonitorAudio";
 import {
-  DX, SIZE, SYNC, SPIKE, SignalRing, scale, type Controls, type Source, type Strip,
+  DX, SIZE, SHOCK, SYNC, SPIKE, SignalRing, scale, type Controls, type Source, type Strip,
 } from "./monitorSignal";
 
 export type { Strip } from "./monitorSignal";
 export type SweepHandle = {
   frame(p: Source, controls: Controls): number | null;
   strip(seconds?: number, live?: boolean): Strip;
+  recentQrs(): number[];
+  hold(): void;
   reset(): void;
 };
 
+const small = ECG_PAPER_PX_PER_MM * ECG_GRID_STANDARD.smallBoxMm;
+const large = ECG_PAPER_PX_PER_MM * ECG_GRID_STANDARD.largeBoxMm;
+const divisions = Array.from({ length: large / small - 1 }, (_, n) => {
+  const d = (n + 1) * small;
+  return `M${d} 0V${large} M0 ${d}H${large}`;
+}).join(" ");
+const border = `M0 0H${large} M0 0V${large} M${large} 0V${large} M0 ${large}H${large}`;
+
+// No viewBox: the tile and the sweep share CSS pixels, including fractional
+// canvas widths, zoom and rotation. The two lower channels have no mV scale.
+export function EcgGrid({ paper = false, height = "100%" }: {paper?:boolean; height?:string}) {
+  const tile = useId();
+  return <svg data-ecg-grid="live" aria-hidden="true" width="100%" height="100%"
+    style={{position:"absolute",inset:0,height,display:"block",background:paper?"#fff6f3":"#041015"}}>
+    <defs>
+      <pattern id={tile} width={large} height={large} patternUnits="userSpaceOnUse">
+        <path d={divisions} fill="none" stroke={paper?"#ebbbb9":"#1c343b"} strokeWidth=".7"/>
+        <path d={border} fill="none" stroke={paper?"#cb797a":"#3c5b63"} strokeWidth="1.15"/>
+      </pattern>
+    </defs>
+    <rect width="100%" height="100%" fill={`url(#${tile})`}/>
+  </svg>;
+}
+
 const PHOSPHOR = ["#51f598", "#40dffa", "#ffcf59"];
-const GAP = 25;
+const HELD_MARGIN = 25;
+const LIVE_GAP = 36;
+const CHEVRON_ROOM = 6;
+const LABEL = 16;
+const ECG_MIN = 106, ECG_ROOM = 162, AUX_ROOM = 76;
+const ecgBand = `max(${ECG_MIN}px, 44%, min(${ECG_ROOM}px, 100% - ${AUX_ROOM}px))`;
 
 /** The backing store is persistent, like a sweep display. In steady state a
  * frame erases only the leading gap and extends three short polylines. */
-class Screen {
+export class Screen {
   readonly ring = new SignalRing();
   private last = -1;
   private zero = 0;
@@ -29,7 +62,18 @@ class Screen {
   private lead = "";
   private frozen?: SignalRing;
 
-  constructor(canvas: HTMLCanvasElement, private ecgOnly: boolean) {
+  private paper = false;
+  setPaper(enabled: boolean) {
+    if (this.paper === enabled) return;
+    this.paper = enabled;
+    if (this.last >= 0) this.paint(true);
+  }
+
+  private latestClip = -Infinity;
+  private clipping = false;
+
+  constructor(canvas: HTMLCanvasElement, private ecgOnly: boolean, private warn?: (on: boolean) => void,
+    private moveEdge?: (center: number | null) => void) {
     this.ctx = canvas.getContext("2d")!;
   }
 
@@ -37,19 +81,28 @@ class Screen {
     if (width <= 0 || height <= 0) return;
     const ratio = Math.min(window.devicePixelRatio || 1, 3);
     const canvas = this.ctx.canvas;
-    canvas.width = Math.round(width * ratio);
-    canvas.height = Math.round(height * ratio);
+    const w = Math.round(width * ratio), h = Math.round(height * ratio);
+    if (this.width === width && this.height === height && canvas.width === w && canvas.height === h) return;
+    canvas.width = w;
+    canvas.height = h;
     this.width = width;
     this.height = height;
     this.ctx.setTransform(canvas.width / width, 0, 0, canvas.height / height, 0, 0);
     this.ctx.lineJoin = this.ctx.lineCap = "round";
     this.stale = true;
+    // A held Lab trace or paused quiz will not get another animation frame.
+    // Repaint the retained samples without advancing the clock or scheduling audio.
+    if (this.last >= 0) this.paint(true);
   }
 
   reset() {
     cancelSound("beat");
     this.ring.reset();
+    this.latestClip = -Infinity;
+    if (this.clipping) this.warn?.(false);
+    this.clipping = false;
     this.frozen = undefined;
+    this.moveEdge?.(null);
     this.last = -1;
     this.stale = true;
     this.ctx.clearRect(0, 0, this.width, this.height);
@@ -58,6 +111,13 @@ class Screen {
   strip(seconds?: number, live = false) {
     const data = live ? this.ring : this.frozen ?? this.ring;
     return data.strip(this.gain, seconds);
+  }
+
+  // A held study has no further frames until the learner presses Live.
+  hold() {
+    if (this.last < 0 || this.frozen) return;
+    this.frozen = this.ring.snapshot();
+    this.paint(true);
   }
 
   frame(p: Source, c: Controls) {
@@ -69,60 +129,93 @@ class Screen {
     // Freeze affects only this screen and manual paper strips. Continue
     // acquiring real-time data, updating numerics and triggering alarms.
     if (c.frozen && this.frozen && !this.stale) return rate;
-    const thaw = !!this.frozen && !c.frozen;
+    const changedHold = !!this.frozen !== c.frozen;
     if (c.frozen) this.frozen ??= this.ring.snapshot();
     else this.frozen = undefined;
-    const ring = this.frozen ?? this.ring;
-    const head = ring.head;
-    if (this.width <= GAP) return rate;
-    const samples = Math.floor(this.width / DX);
-    const gap = Math.ceil(GAP / DX);
-    if (this.last < 0 || this.lead !== c.lead) this.zero = ring.start;
-    const full = this.stale || thaw || c.gain !== this.gain || p.sync !== this.sync ||
-      this.lead !== c.lead || this.last > head || head - this.last > gap;
-    this.stale = false;
+    const data = this.frozen ?? this.ring;
+    const restart = this.last < data.start || this.last > data.head || this.lead !== c.lead;
+    if (restart) this.zero = data.start;
+    const redraw = restart || changedHold || c.gain !== this.gain || p.sync !== this.sync;
     this.gain = c.gain;
     this.lead = c.lead;
     this.sync = p.sync;
+    this.paint(redraw);
+    return rate;
+  }
+
+  private paint(redraw: boolean) {
+    const ring = this.frozen ?? this.ring;
+    const head = ring.head;
+    if (this.width <= LIVE_GAP || head < 0) return;
+    const samples = Math.floor(this.width / DX);
+    const gap = Math.ceil((this.frozen ? HELD_MARGIN : LIVE_GAP) / DX);
+    const full = this.stale || redraw || this.last > head || head - this.last > gap;
+    this.stale = false;
     const from = full ? Math.max(ring.start, head - samples + gap + 1) : this.last + 1;
-    if (full) this.ctx.clearRect(0, 0, this.width, this.height);
-    if (from <= head) {
+    if (full) {
+      this.latestClip = -Infinity;
+      this.ctx.clearRect(0, 0, this.width, this.height);
+    }
+    if (this.frozen) {
+      // Present one uninterrupted strip on freeze. A static view must
+      // never put the oldest samples just to the right of the newest.
+      this.moveEdge?.(null);
+      this.trace(from, head, from, true);
+    } else if (from <= head) {
       const end = (head - this.zero) % samples;
+      const span = samples * DX;
       if (!full) {
-        // Leave room for sync chevrons. The gap wraps independently of the pen.
-        const x = end * DX;
-        this.ctx.clearRect(x + 6, 0, GAP, this.height);
-        if (x + GAP > this.width) this.ctx.clearRect(0, 0, x + GAP - this.width + 2, this.height);
+        // Erase from the *previous* writing edge through the new gap.
+        // Clearing only ahead of the new pen leaves old ECG under the
+        // fresh samples after a delayed frame. Wrap at the sample span,
+        // which may differ slightly from the CSS width. Never erase the
+        // right half of a newly drawn sync marker.
+        const delta = head - this.last;
+        const left = ((end - delta + samples) * DX + CHEVRON_ROOM) % span;
+        const length = (delta + gap + 1) * DX - CHEVRON_ROOM;
+        this.ctx.clearRect(left, 0, length, this.height);
+        if (left + length > span) this.ctx.clearRect(0, 0, left + length - span, this.height);
       }
       const origin = head - end;
       if (from < origin) this.trace(from, origin - 1, origin - samples, full);
       this.trace(Math.max(origin, from), head, origin, full);
+      this.moveEdge?.(((end + gap / 2) * DX) % span);
     }
+    // Keep the warning as long as a clipped ECG peak is visible. Changing
+    // gain or resizing recomputes it from the original, unclipped samples.
+    const clipped = this.latestClip > head - samples + gap;
+    if (this.clipping !== clipped) this.warn?.(clipped);
+    this.clipping = clipped;
     this.last = head;
-    return rate;
   }
 
   private trace(first: number, last: number, origin: number, full: boolean) {
     const { ctx, height } = this;
     const ring = this.frozen ?? this.ring;
-    const ecgH = this.ecgOnly ? height : Math.max(92, height * 0.44);
+    const ecgH = this.ecgOnly ? height : Math.max(ECG_MIN, height * 0.44, Math.min(ECG_ROOM, height - AUX_ROOM));
     const auxH = (height - ecgH) / 2;
     const start = first === origin || full || first <= ring.start ? first : first - 1;
     const inverted = this.lead === "aVR" || this.lead === "V1";
-    const baseline = ecgH * (inverted ? 0.39 : 0.61);
+    // Reserve a label band on every channel. Never scale mV to fit a
+    // shorter window or draw names over the returning complexes.
+    const offset = ecgH >= 150 ? 0.5 : inverted ? 0.39 : 0.61;
+    const baseline = LABEL + (ecgH - LABEL) * offset;
     const pixels = scale(this.gain);
     for (let channel = 0; channel < (this.ecgOnly ? 1 : 3); channel++) {
       const data = channel === 0 ? ring.mv : channel === 1 ? ring.pleth : ring.capno;
       const top = channel === 0 ? 0 : ecgH + (channel - 1) * auxH;
       const bottom = top + (channel === 0 ? ecgH : auxH);
-      const zero = channel === 0 ? baseline : top + auxH * 0.85;
-      const amplitude = channel === 0 ? pixels : auxH * (channel === 1 ? 0.56 : 0.79);
+      const usable = auxH - LABEL;
+      const zero = channel === 0 ? baseline : top + LABEL + usable * 0.85;
+      const amplitude = channel === 0 ? pixels : usable * (channel === 1 ? 0.56 : 0.79);
       ctx.beginPath();
       for (let i = start; i <= last; i++) {
-        const y = Math.max(top + 3, Math.min(bottom - 3, zero - data[i % SIZE] * amplitude));
+        const raw = zero - data[i % SIZE] * amplitude;
+        const y = Math.max(top + LABEL + 2, Math.min(bottom - 3, raw));
+        if (channel === 0 && y !== raw) this.latestClip = i;
         ctx.lineTo((i - origin) * DX, y);
       }
-      ctx.strokeStyle = PHOSPHOR[channel];
+      ctx.strokeStyle = this.paper ? "#102338" : PHOSPHOR[channel];
       ctx.globalAlpha = 0.1;
       ctx.lineWidth = 4.2;
       ctx.stroke();
@@ -135,45 +228,61 @@ class Screen {
       if (!flags) continue;
       const x = (i - origin) * DX;
       if (flags & SPIKE) {
-        ctx.fillStyle = "#fbf5c8";
-        ctx.fillRect(x - 0.65, Math.max(4, baseline - 70), 1.3, Math.min(70, baseline - 4));
+        ctx.fillStyle = this.paper ? "#372345" : "#fbf5c8";
+        ctx.fillRect(x - 0.65, Math.max(LABEL + 1, baseline - 70), 1.3, Math.min(70, baseline - LABEL - 1));
       }
-      if (this.sync && flags & SYNC) {
-        ctx.fillStyle = "#fff6b0";
+      if ((this.sync || (flags & SHOCK)) && (flags & SYNC)) {
+        ctx.fillStyle = this.paper ? "#6c2951" : "#fff6b0";
         ctx.beginPath();
-        ctx.moveTo(x - 5, 4);
-        ctx.lineTo(x, 12);
-        ctx.lineTo(x + 5, 4);
+        ctx.moveTo(x - 5, LABEL);
+        ctx.lineTo(x, LABEL + 7);
+        ctx.lineTo(x + 5, LABEL);
         ctx.fill();
       }
     }
   }
 }
 
-const Sweep = forwardRef<SweepHandle, { mode?: "ecg" | "monitor" }>(function Sweep({ mode }, ref) {
+const Sweep = forwardRef<SweepHandle, { mode?: "ecg" | "monitor"; paper?: boolean }>(function Sweep({ mode, paper=false }, ref) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const title = useRef<HTMLSpanElement>(null);
+  const limit = useRef<HTMLSpanElement>(null);
+  const edge = useRef<HTMLSpanElement>(null);
+  const direction = useId();
   const device = useRef<Screen | null>(null);
   const single = mode === "ecg";
 
   useLayoutEffect(() => {
     const element = canvas.current!;
-    const screen = new Screen(element, single);
+    const screen = new Screen(element, single, on => {
+      if (limit.current) limit.current.textContent = on ? "Off scale" : "";
+    }, center => {
+      if (edge.current) edge.current.style.transform = `translateX(${center == null ? -24 : center - 10}px)`;
+    });
     device.current = screen;
     const observer = new ResizeObserver(([entry]) => screen.resize(entry.contentRect.width, entry.contentRect.height));
     observer.observe(element);
-    screen.resize(element.clientWidth, element.clientHeight);
+    const resize = () => {
+      const box = element.getBoundingClientRect();
+      screen.resize(box.width, box.height);
+    };
+    resize();
+    window.addEventListener("resize", resize);
     return () => {
+      window.removeEventListener("resize", resize);
       observer.disconnect();
       screen.reset();
       device.current = null;
     };
   }, [single]);
 
+  useLayoutEffect(() => { device.current?.setPaper(paper && single); }, [paper, single]);
   useImperativeHandle(ref, () => ({
+    recentQrs() { return device.current?.ring.recentQrs() ?? []; },
+    hold() { device.current?.hold(); },
     frame(p, controls) {
       if (title.current && !controls.frozen) {
-        const settings = controls.lead + "   ·   25 mm/s   ·   " + controls.gain + " mm/mV";
+        const settings = controls.lead + "   ·   25 mm/s   ·   " + controls.gain + " mm/mV →";
         if (title.current.textContent !== settings) title.current.textContent = settings;
       }
       return device.current?.frame(p, controls) ?? null;
@@ -184,24 +293,31 @@ const Sweep = forwardRef<SweepHandle, { mode?: "ecg" | "monitor" }>(function Swe
     reset() { device.current?.reset(); },
   }), []);
 
-  const grid = "rgba(108,193,178,.065) 1px, transparent 1px";
   const tag = {
-    position: "absolute" as const, left: 9, marginTop: 5,
-    textShadow: "0 0 4px #04110c, 0 0 3px #04110c",
+    position: "absolute" as const, left: 8, marginTop: 2,
+    textShadow: paper ? "none" : "0 0 4px #04110c, 0 0 3px #04110c",
     font: "600 11px/1.2 ui-monospace, SFMono-Regular, Menlo, monospace", letterSpacing: ".06em",
   };
   return <div style={{
-    width: "100%", height: "100%", position: "relative", overflow: "hidden", pointerEvents: "none",
+    width: "100%", height: "100%", position: "relative", overflow: "hidden", pointerEvents: "none", containerType:"inline-size",
     backgroundColor: "#030b0e",
-    backgroundImage: "linear-gradient(to right," + grid + "),linear-gradient(to bottom," + grid + ")",
-    backgroundSize: "20px 20px",
   }}>
-    <canvas ref={canvas} role="img" aria-label={single ? "Live ECG trace" : "Live ECG, plethysmogram and capnogram"}
+    <EcgGrid paper={paper && single} height={single?"100%":ecgBand}/>
+    <span hidden id={direction}>Time runs left to right. The moving arrow separates the newest trace on its left from older data on its right. Frozen strips run oldest to newest.</span>
+    <canvas ref={canvas} role="img" aria-label={single ? "Live ECG trace" : "Live ECG, plethysmogram and capnogram"} aria-describedby={direction}
       style={{ display: "block", position: "absolute", inset: 0, width: "100%", height: "100%" }} />
-    <span ref={title} style={{ ...tag, top: 0, color: PHOSPHOR[0] }}>II · 25 mm/s · 10 mm/mV</span>
+    <span ref={edge} aria-hidden="true" style={{
+      position:"absolute", top:LABEL, bottom:0, left:0, width:20, transform:"translateX(-24px)",
+      color:paper?"#14405d":"#c5edff", font:"bold 17px/21px system-ui", textAlign:"center",
+      background:paper?"#21496817":"#a8e2ff18", borderRadius:3,
+    }}>→</span>
+    <span style={{ ...tag, top: 0, right: 5, display:"flex", whiteSpace:"nowrap", justifyContent:"space-between", letterSpacing:0, fontSize:"clamp(9px,4cqw,11px)" }}>
+      <span ref={title} style={{ color: paper ? "#183141" : PHOSPHOR[0], background:paper?"#fff6f3eb":"#061116e6", paddingInline:3 }}>II · 25 mm/s · 10 mm/mV →</span>
+      <span ref={limit} role="status" style={{ color: paper ? "#83203c" : PHOSPHOR[2] }}/>
+    </span>
     {!single && <>
-      <span style={{ ...tag, top: "max(92px,44%)", color: PHOSPHOR[1] }}>PLETH</span>
-      <span style={{ ...tag, top: "max(50% + 46px,72%)", color: PHOSPHOR[2] }}>CO₂</span>
+      <span style={{ ...tag, top: ecgBand, color: PHOSPHOR[1] }}>PLETH</span>
+      <span style={{ ...tag, top: `calc((100% + ${ecgBand}) / 2)`, color: PHOSPHOR[2] }}>CO₂</span>
     </>}
   </div>;
 });

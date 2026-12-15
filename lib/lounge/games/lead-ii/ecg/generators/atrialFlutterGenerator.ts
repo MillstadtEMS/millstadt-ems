@@ -104,6 +104,7 @@ export function atrialFlutterGenerator(
   }
   for (const beatStart of beatStartsForQrs) {
     const rT = beatStart + FLUTTER_BEAT.r.centerFraction;
+    const tT = beatStart + FLUTTER_BEAT.t.centerFraction;
     if (rT >= tStart && rT < tEnd) {
       events.push({
         kind: 'qrs-narrow',
@@ -111,6 +112,7 @@ export function atrialFlutterGenerator(
         meta: { conductedFromFlutter: true, ratio: CONDUCTION_RATIO },
       });
     }
+    if (tT >= tStart && tT < tEnd) events.push({ kind: 't-wave', tSec: tT });
   }
 
   return {
@@ -180,6 +182,7 @@ export function atrialFlutterAtypicalGenerator(
   }
   for (const beat of beatStartsForQrs) {
     const rT = beat.tSec + FLUTTER_BEAT.r.centerFraction;
+    const tT = beat.tSec + FLUTTER_BEAT.t.centerFraction;
     if (rT >= tStart && rT < tEnd) {
       events.push({
         kind: 'qrs-narrow',
@@ -187,6 +190,7 @@ export function atrialFlutterAtypicalGenerator(
         meta: { conductedFromFlutter: true, ratio: beat.ratio, variableConduction: true },
       });
     }
+    if (tT >= tStart && tT < tEnd) events.push({ kind: 't-wave', tSec: tT });
   }
 
   return {

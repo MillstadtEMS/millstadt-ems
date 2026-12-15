@@ -71,6 +71,7 @@ export function fascicularVtGenerator(
   for (let s = firstSlot; s <= lastSlot; s++) {
     const beatStart = s * rr;
     const rT = beatStart + FASCICULAR_BEAT.r.centerFraction;
+    const tT = beatStart + FASCICULAR_BEAT.t.centerFraction;
     if (rT >= tStart && rT < tEnd) {
       events.push({
         kind: 'qrs-wide',
@@ -83,6 +84,7 @@ export function fascicularVtGenerator(
         },
       });
     }
+    if (tT >= tStart && tT < tEnd) events.push({ kind: 't-wave', tSec: tT });
   }
 
   return {
@@ -126,6 +128,7 @@ export function rvotVtGenerator(
   for (let s = firstSlot; s <= lastSlot; s++) {
     const beatStart = s * rr;
     const rT = beatStart + RVOT_BEAT.r.centerFraction;
+    const tT = beatStart + RVOT_BEAT.t.centerFraction;
     if (rT >= tStart && rT < tEnd) {
       events.push({
         kind: 'qrs-wide',
@@ -137,6 +140,7 @@ export function rvotVtGenerator(
         },
       });
     }
+    if (tT >= tStart && tT < tEnd) events.push({ kind: 't-wave', tSec: tT });
   }
 
   return {

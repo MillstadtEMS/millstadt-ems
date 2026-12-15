@@ -8,6 +8,7 @@ import { isBeepableQrsEvent } from "@/lib/lounge/games/lead-ii/ecg/liveMonitorTi
 import { resolveHrFor } from "@/lib/lounge/games/lead-ii/ecg/rhythmRateControl";
 import { SETTINGS } from "@/lib/lounge/games/lead-ii/clinical";
 import { beep, charge, discharge, stopAudio, unlockAudio } from "./MonitorAudio";
+import Crest from "./Crest";
 import Sound from "./Sound";
 import { revealAt } from "./titleTiming";
 import s from "./Opening.module.css";
@@ -150,12 +151,14 @@ export default function TitleSequence({ enter }: { enter(): void }) {
     resize();
     if (running.current) raf=requestAnimationFrame(frame);
     window.addEventListener("blur",interrupt);
+    window.addEventListener("lead-ii-audio-interruption",interrupt);
     window.addEventListener("pagehide",interrupt);
     document.addEventListener("visibilitychange",interrupt);
     pref.addEventListener("change",motion);
     return () => {
       ro.disconnect(); cancelAnimationFrame(raf);
       window.removeEventListener("blur",interrupt);
+      window.removeEventListener("lead-ii-audio-interruption",interrupt);
       window.removeEventListener("pagehide",interrupt);
       document.removeEventListener("visibilitychange",interrupt);
       pref.removeEventListener("change",motion);
@@ -164,11 +167,11 @@ export default function TitleSequence({ enter }: { enter(): void }) {
 
   const revealed = phase === "shock" || phase === "return" || phase === "hold";
   return <section className={s.scene} data-revealed={revealed} data-phase={phase} aria-label="Lead II opening">
-    <div className={s.top}><Sound/><button onClick={enter}>Skip</button></div>
+    <div className={s.top}>{revealed && <Crest/>}<Sound/><button onClick={enter}>Skip</button></div>
     <div className={s.art} aria-hidden={revealed}>
       <div className={s.credit}>Exclusively created by</div>
       <div className={s.brand}>
-        <Image src="/images/millstadt-ems/crest.png" alt="Millstadt EMS" width={1024} height={1024} unoptimized priority/>
+        <Image src="/images/millstadt-ems/logo.png" alt="Millstadt EMS" width={1417} height={1417} unoptimized priority/>
       </div>
       <canvas ref={canvas} className={s.trace} aria-hidden="true"/>
 

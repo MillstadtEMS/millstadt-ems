@@ -219,7 +219,7 @@ export const advanced: Drill[] = [
     choices: ['Concordant ST elevation', 'Excessive discordant elevation', 'Expected discordance below the proportional criterion'],
     answer: 1,
     why: 'The ST segment moves opposite the main QRS. Elevation is 2.5 ÷ 8, about 31% of S depth. That exceeds the 25% criterion and the elevation is at least 1 mm.',
-    limit: 'Use the stated V2 measurement from the separate tracing. Lead II cannot supply that ratio. The finding increases concern for occlusion but does not prove coronary anatomy.',
+    limit: 'Use the reported V2 measurements. The displayed V1 strip cannot supply that ratio. The finding increases concern for occlusion but does not prove coronary anatomy.',
     source: 'https://litfl.com/sgarbossa-criteria-ecg-library/',
   },
 ];

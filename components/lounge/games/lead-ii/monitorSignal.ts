@@ -6,7 +6,7 @@ import { generateTwelveLeadPatternLiveSignal, TWELVE_LEAD_PATTERN_LIVE_GENERATOR
 import { projectToLead } from "@/lib/lounge/games/lead-ii/ecg/leadMorphology";
 import type { ECGLead } from "@/lib/lounge/games/lead-ii/ecg/leadTypes";
 import { ECG_PAPER_PX_PER_MM, LIVE_MONITOR_PX_PER_SECOND, isBeepableQrsEvent } from "@/lib/lounge/games/lead-ii/ecg/liveMonitorTiming";
-import { simulateMonitorWindow, syncMarkerEvents, syncRiskModeForRhythm, type MonitorInterventionScript } from "@/lib/lounge/games/lead-ii/ecg/monitorInterventions";
+import { shockTime, simulateMonitorWindow, syncMarkerEvents, syncRiskModeForRhythm, type MonitorInterventionScript } from "@/lib/lounge/games/lead-ii/ecg/monitorInterventions";
 import type { ECGPoint, ECGSettings, GeneratedECGSignal, RhythmId } from "@/lib/lounge/games/lead-ii/ecg/types";
 
 export type Strip = {
@@ -19,6 +19,8 @@ export type Source = {
   time: number; rhythm: RhythmId; rate: number; seed: number; sync: boolean; connected: boolean;
   spo2: number | null; rr: number; etco2: number; pulse: boolean; perfusion: number;
   script?: MonitorInterventionScript | null;
+  caseId?: string;
+  simLab?: boolean;
   connectedAt?: number;
   study?: Timing;
 };
@@ -106,16 +108,18 @@ export class SignalRing {
   private plateau = 0;
   private since = 0;
   private noisy = false;
+  private boundaryShock = 0;
 
   reset() {
     this.head = this.scheduled = -1;
     this.start = this.generated = this.since = this.breath = this.plateau = 0;
     this.key = "";
+    this.boundaryShock = 0;
     this.next = undefined;
     this.mechanical.length = this.beats.length = this.pulses.length = 0;
   }
 
-  private write(s: GeneratedECGSignal) {
+  private write(s: GeneratedECGSignal, p: Source) {
     const first = this.generated;
     this.generated += BLOCK;
     for (let i = first; i < this.generated; i++) {
@@ -133,18 +137,32 @@ export class SignalRing {
       const i = Math.min(this.generated - 1, Math.max(first, Math.floor(t * HZ + 1e-7)));
       this.flags[i % SIZE] |= mask;
     };
+    const mode = p.script?.kind === "movement-artifact" ? "off"
+      : syncRiskModeForRhythm(s.rhythmId, p.caseId && !p.simLab ? undefined : p.seed);
+    for (const e of syncMarkerEvents(s.events, mode)) annotate(e.tSec, SYNC);
+    this.flags[first % SIZE] |= this.boundaryShock;
+    this.boundaryShock = 0;
     for (const event of s.events) {
       if (isBeepableQrsEvent(event)) annotate(event.tSec, QRS | (event.kind === "pvc" ? PVC : 0));
       if (event.kind === "paced-spike") annotate(event.tSec, SPIKE | (event.meta?.external === true ? ANALOG_SPIKE : 0));
-      if (event.kind === "shock-artifact") annotate(event.tSec, SHOCK);
+      if (event.kind === "shock-artifact") {
+        // Never paint a discharge into a sample preceding its trigger. Move
+        // the sync glyph with it even when the next sample is in a new block.
+        const index = Math.ceil(event.tSec * HZ - 1e-7);
+        const prior = Math.floor(event.tSec * HZ + 1e-7);
+        this.flags[prior % SIZE] &= ~SYNC;
+        const mask = SHOCK | (event.meta?.synchronized ? SYNC : 0);
+        if (index === this.generated) this.boundaryShock = mask;
+        else this.flags[index % SIZE] = mask;
+      }
       // Detector false positives never drive mechanical activity.
       if (event.kind === "cpr-artifact" || event.kind === "motion-artifact") annotate(event.tSec, NOISE);
     }
-    for (const e of syncMarkerEvents(s.events, syncRiskModeForRhythm(s.rhythmId))) annotate(e.tSec, SYNC);
   }
 
   private detected(i: number) {
     const flags = this.flags[i % SIZE];
+    if (flags & SHOCK) return false;
     if (flags & QRS) return true;
     if (!(flags & NOISE)) return false;
     // Artifact can fool the detector but not during the refractory period
@@ -209,7 +227,7 @@ export class SignalRing {
       if (this.head >= 0) { cancel?.(); this.reset(); }
       if (!p.connected) return null;
     }
-    const key = [p.rhythm, p.rate, p.seed, lead, p.study && JSON.stringify(p.study), p.script && JSON.stringify(p.script)].join("/");
+    const key = [p.rhythm, p.rate, p.seed, p.caseId, p.simLab, lead, p.study && JSON.stringify(p.study), p.script && JSON.stringify(p.script)].join("/");
     const noisy = p.script?.kind === "cpr-artifact" || p.script?.kind === "movement-artifact";
     if (this.noisy && !noisy) {
       this.beats.length = 0;
@@ -229,17 +247,23 @@ export class SignalRing {
       }
       if (this.lead !== lead) this.start = this.head + 1;
       this.lead = lead;
+      this.boundaryShock = 0;
       this.generated = this.head + 1;
       this.scheduled = Math.max(this.head, end - 1);
       this.next = stream(p, lead);
     }
-    while (this.generated <= end + AUDIO_LOOKAHEAD + REFRACTORY) this.write(this.next!(this.generated));
+    while (this.generated <= end + AUDIO_LOOKAHEAD + REFRACTORY) this.write(this.next!(this.generated), p);
     // The player can discharge between the last visible sample and the
     // next 4 ms boundary. Preserve the delivered-shock marker and blank HR
     // even though the generator window starts just after the event.
-    if (changed && p.script?.kind.startsWith("defib-") &&
-        p.script.startSec >= this.head / HZ && p.script.startSec < (this.head + 1) / HZ) {
-      this.flags[(this.head + 1) % SIZE] |= SHOCK;
+    if (changed && p.script && p.script.startSec >= this.head / HZ && p.script.startSec < (this.head + 1) / HZ) {
+      const trigger = shockTime({
+        rhythmId: p.rhythm, heartRate: p.rate, sampleRateHz: HZ, variantSeed: p.seed, artifact: DEFAULT_ARTIFACT,
+      }, p.script);
+      if (trigger != null && trigger < (this.head + 1) / HZ) {
+        if (this.head >= 0) this.flags[this.head % SIZE] &= ~SYNC;
+        this.flags[(this.head + 1) % SIZE] = SHOCK | (p.script.kind.startsWith("sync-") ? SYNC : 0);
+      }
     }
     for (let i = this.head + 1; i <= end; i++) this.sample(i, p);
     this.head = end;
@@ -254,6 +278,10 @@ export class SignalRing {
     if (this.beats.length < 2) return null;
     return Math.round(60 * (this.beats.length - 1) / (this.since - this.beats[0]));
   }
+
+  // Clock values of the actual detections that contribute to displayed HR.
+  // Expose a copy only on request. The live loop never allocates a rate sheet.
+  recentQrs() { return [...this.beats]; }
 
   snapshot() {
     const copy = new SignalRing();

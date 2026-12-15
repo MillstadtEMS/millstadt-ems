@@ -24,7 +24,6 @@ export interface RhythmGeneratorKnobs {
   flutterAtrialRateBpm?: number;
   flutterConductionRatio?: number;
   flutterWaveAmplitudeMv?: number;
-  vtRateBpm?: Range;
   vfFrequenciesHz?: readonly number[];
   vfAmplitudesMv?: readonly number[];
 }
@@ -142,14 +141,13 @@ function vtFamilyProfile(id: RhythmId, urls: readonly string[], notes: readonly 
     id,
     sourceUrls: urls,
     rhythmClass: 'single-lead',
-    rateBpm: { min: 150, max: 250 },
+    rateBpm: id === 'vent.vtach-stable' ? { min: 120, max: 250 } : { min: 150, max: 250 },
     qrsMs: wideQrs,
     regularity: id === 'vent.polymorphic-vt' || id === 'vent.torsades' ? 'regularly-irregular' : 'regular',
     pWave: 'No consistent sinus P wave relationship is modeled.',
     qrs: 'Wide ventricular complexes; morphology depends on the VT subtype.',
     stT: 'Repolarization is secondary/discordant to wide ventricular depolarization.',
     modelNotes: notes,
-    generator: { vtRateBpm: { min: 150, max: 220 } },
   });
 }
 
@@ -783,28 +781,26 @@ export const LITFL_MORPHOLOGY_PROFILES = {
     rhythmClass: 'single-lead',
     qrsMs: narrowQrs,
     regularity: 'regular',
-    pWave: 'P waves still visible early.',
-    qrs: 'QRS remains narrow early.',
+    pWave: 'P waves precede the narrow complexes in this example.',
+    qrs: 'Each QRS is narrow.',
     stT: 'Tall narrow tented T waves dominate.',
-    modelNotes: ['Earliest classic model: exaggerated narrow T amplitude with preserved QRS.'],
+    modelNotes: ['Tall, tented T waves may persist despite improved conduction.'],
   }),
   'electrolyte.hyperk-progression': p({
     id: 'electrolyte.hyperk-progression',
     sourceUrls: [LITFL.hyperk],
     rhythmClass: 'single-lead',
-    prMs: { min: 200, max: 320 },
-    qrsMs: { min: 110, max: 180 },
+    qrsMs: { min: 192, max: 192 },
     regularity: 'regular',
-    pWave: 'P waves flatten or disappear as potassium rises.',
-    qrs: 'QRS widens progressively.',
-    stT: 'Peaked T persists while QRS begins to merge toward it.',
-    modelNotes: ['Middle-stage hyperkalemia should show PR prolongation/P loss plus QRS widening.'],
+    pWave: 'No clear P wave in this example.',
+    qrs: 'Sustained wide complexes, approximately 190 ms.',
+    stT: 'A separate peaked T wave follows each broad QRS.',
+    modelNotes: ['An ECG alone cannot establish potassium level or predict response to calcium.'],
   }),
   'electrolyte.hyperk-sine-wave': p({
     id: 'electrolyte.hyperk-sine-wave',
     sourceUrls: [LITFL.hyperk],
     rhythmClass: 'single-lead',
-    qrsMs: { min: 180, max: 320 },
     regularity: 'regular',
     pWave: 'P waves absent.',
     qrs: 'Very wide QRS merges with T wave into sine-wave morphology.',

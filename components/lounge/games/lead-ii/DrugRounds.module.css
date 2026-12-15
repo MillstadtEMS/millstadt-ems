@@ -1,0 +1,87 @@
+.page {
+  flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;
+  background:linear-gradient(160deg,#0c2230,#060f18 65%);
+}
+.content {
+  max-width:1080px;margin:auto;padding:clamp(11px,2.4cqmin,30px);
+  color:#d3e4ed;font-size:clamp(15px,1.24cqw,18px);overflow-wrap:anywhere;
+}
+.page h1 {font-size:clamp(30px,4cqw,48px);line-height:1.1;letter-spacing:-.04em;margin:15px 0 10px;color:var(--ink)}
+.page h2 {margin:12px 0;font-size:clamp(18px,2cqw,25px);line-height:1.2}
+.page h3 {margin-top:12px;font-size:19px}
+.page p {margin:10px 0;line-height:1.48}
+.page small {color:#b6d6e6}
+.page button {min-height:44px}
+.row {display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:8px 0}
+.page .primary {background:#80efbc;color:#012c1e}
+.list {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:22px}
+.list button {padding:20px 15px;font-size:18px;justify-content:space-between;text-align:left}
+.list button small {flex:none;font-size:14px}
+.pair {display:grid;gap:12px;grid-template-columns:repeat(2,minmax(0,1fr));margin:14px 0;align-items:start}
+.lane,.time,.stop {min-width:0;background:#0d1e2a;border-radius:12px;border:1px solid #385565;padding:clamp(10px,1.35cqw,16px)}
+.lane :is(h2,h3) {margin:0;color:#76ddf3}
+.lane:nth-child(2) :is(h2,h3) {color:#ffe087}
+.lane h3 {display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:4px}
+.lane h3 span {font-size:14px;color:#d7e7ec}
+.options {display:grid;gap:9px}
+.options button {font:inherit;text-align:left;justify-content:start;padding:15px}
+.result {outline:none}
+.verdict {font-size:21px;font-weight:750}
+.time {display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:0 12px;padding:7px 10px;background:#112735;box-shadow:0 4px 14px #02060c4d}
+.time .row {margin:0;gap:5px}
+.time input {display:block;grid-column:1/-1;min-width:0;width:100%;min-height:44px;accent-color:#71efad;cursor:ew-resize;margin:0}
+.time output {margin-left:auto;color:#a7f8d0;font-variant-numeric:tabular-nums}
+.time output span {font-size:14px;color:#c2d9e8}
+.steps {display:grid;gap:5px;grid-template-columns:1.2fr 1fr 1.3fr 1fr 1fr;grid-row:1;grid-column:2}
+.steps button {padding-inline:5px}
+.page .fine,.stop p {font-size:14px;color:#b7cedc;line-height:1.4}
+.stop {margin:12px 0;padding-block:5px}
+.stop legend {font-weight:700;color:#fce6aa}
+.stop p {margin-block:5px}
+.record {margin:8px 0 0}
+.scale {display:flex;justify-content:space-between;gap:4px;flex-wrap:wrap;color:#bad0db;font-size:13px;padding-bottom:4px}
+.record svg {display:block;width:100%;height:auto;border-radius:5px;overflow:hidden}
+.record figcaption {min-height:2.9em;font-weight:650;line-height:1.3;padding-top:5px;color:#f0fbff;font-size:15px}
+.page .phase {min-height:5.8em;font-size:14px;border-left:2px solid #6abfda;padding-left:8px}
+.phase[data-risk=true] {color:#ffd9a8;border-color:#f7b96b}
+.numbers {display:flex;justify-content:space-between;flex-wrap:wrap;gap:7px 12px;margin:8px 0}
+.numbers dt {font-size:12px;color:#bdd4e1}
+.numbers dd {margin:0;font-weight:750;color:var(--ink);font-size:clamp(18px,1.75cqw,24px)}
+.numbers div:first-child dd {color:#71f7aa}
+.numbers div:nth-child(2) dd {color:#89d3ff}
+.trends {padding:6px 10px 3px;background:#061118;border-radius:7px}
+.legend {display:flex;justify-content:space-between;gap:4px;flex-wrap:wrap;font-size:13px;font-weight:650;margin-bottom:4px}
+.legend span::before {content:"";display:inline-block;width:14px;border-top:2px solid currentColor;margin-right:4px;vertical-align:middle}
+.legend span+span::before {border-top-style:dashed}
+.trends svg {display:block;width:100%;height:auto;max-height:150px;fill:#c4d6df;font:600 12px system-ui,sans-serif}
+.page summary {cursor:pointer;line-height:1.25;min-height:44px;padding:13px 0;color:#acdfff}
+.page details a {margin:5px;overflow-wrap:anywhere;text-align:left;max-width:98%}
+@container simulator (min-height:540px) {
+  .time {position:sticky;top:0;z-index:1}
+  .page {scroll-padding-top:114px}
+}
+@container simulator (max-width:860px) {
+  .time {display:block;padding:6px}
+  .time .row {gap:4px}
+  .page {scroll-padding-top:154px}
+  .time button {padding-inline:6px;font-size:13px;gap:4px}
+}
+@container simulator (max-width:725px) {
+  .pair,.list {grid-template-columns:minmax(0,1fr)}
+  .row {gap:5px}
+  .row button {font-size:13px;padding-inline:8px}
+  .list button {font-size:16px}
+  .list button small {font-size:13px}
+  .page .fine {font-size:13px}
+  .record svg {max-width:490px;margin-inline:auto}
+}
+@container simulator (max-width:395px) {
+  .steps {gap:3px;grid-template-columns:minmax(54px,1.1fr) minmax(44px,1fr) minmax(62px,1.24fr) repeat(2,minmax(44px,1fr))}
+  .steps button {padding-inline:1px}
+  .steps svg,.time .primary svg {display:none}
+  .time .row button {padding-inline:4px}
+  .time output {display:grid;text-align:right;font-size:14px}
+  .time output span {font-size:12px}
+  .numbers {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+  .page .phase {min-height:7.4em}
+}

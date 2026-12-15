@@ -1,5 +1,6 @@
 "use client";
 
+import { answerFeedback, Verdict, choiceFeedback } from "./AnswerFeedback";
 import { useEffect, useRef, useState } from "react";
 import { BASICS_CONCEPTS, BASICS_QUESTIONS, BASICS_CONCEPT_BY_ID } from "@/lib/lounge/games/lead-ii/ecg/basics";
 import { BASICS_TOPICS, BASICS_TOPIC_LABELS, type BasicsTopic } from "@/lib/lounge/games/lead-ii/ecg/basicsTypes";
@@ -23,7 +24,7 @@ export default function Basics({ onExit }: { onExit: () => void }) {
   return (
     <section className={styles.page} aria-label="ECG Basics">
       <div className={styles.row}>
-        <h2>ECG Basics</h2>
+        <h2 data-focus tabIndex={-1}>ECG Basics</h2>
         <button onClick={onExit}>All modes</button>
       </div>
       <div className={styles.picker}>
@@ -83,9 +84,11 @@ function Practice({ questions, back }: { questions: BuiltBasicsQuestion[]; back:
   const { question, presentedChoices } = list[index];
   const correct = isBasicsAnswerCorrect(question.id, answer);
   function choose(id: string) {
-    if (answer) return;
+    if (answer || document.hidden) return;
+    const passed = isBasicsAnswerCorrect(question.id,id);
+    answerFeedback(passed,{inline:true});
     setAnswer(id);
-    if (!isBasicsAnswerCorrect(question.id, id)) setMisses([...misses, list[index]]);
+    if (!passed) setMisses([...misses, list[index]]);
   }
 
   return (
@@ -98,13 +101,14 @@ function Practice({ questions, back }: { questions: BuiltBasicsQuestion[]; back:
       <div className={styles.choices}>
         {presentedChoices.map(choice => (
           <button key={choice.id} onClick={() => choose(choice.id)}
+            className={choiceFeedback(answer === choice.id ? correct : undefined)}
             aria-pressed={answer === choice.id} disabled={!!answer}>{choice.text}</button>
         ))}
       </div>
       <div role="status">
         {answer && (
           <>
-            <h3>{correct ? "Correct" : "Review · " + question.choices.find(c => c.id === question.correctChoiceId)?.text}</h3>
+            <h3><Verdict passed={correct}/>{!correct && " · " + question.choices.find(c => c.id === question.correctChoiceId)?.text}</h3>
             <p>{question.explanation}</p>
             <small>{BASICS_CONCEPT_BY_ID.get(question.conceptId)?.title}</small>
           </>

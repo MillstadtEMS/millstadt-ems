@@ -13,26 +13,26 @@
 }
 .page {
   max-width: 800px;
-  padding: clamp(12px, 4vmin, 36px);
+  padding: clamp(12px, 4cqmin, 36px);
 }
 .play {
   display: grid;
-  padding-inline: 1.6vw;
+  padding-inline: 1.6cqw;
   margin-block: auto;
-  padding-block: clamp(4px, 1.5vmin, 14px);
+  padding-block: clamp(4px, 1.5cqmin, 14px);
   grid-template-rows: auto minmax(136px, 1fr) auto;
-  gap: clamp(4px, 1.5vmin, 14px);
+  gap: clamp(4px, 1.5cqmin, 14px);
 }
 .page h2, .play h2 {
   color: inherit;
   margin: 0;
-  font: 700 clamp(18px, 4.5vmin, 30px)/1.15 system-ui, sans-serif;
+  font: 700 clamp(18px, 4.5cqmin, 30px)/1.15 system-ui, sans-serif;
   letter-spacing: -.03em;
 }
 .page h3 {
   color: inherit;
   margin: 20px 0 12px;
-  font: 650 clamp(17px, 3vmin, 22px)/1.35 system-ui, sans-serif;
+  font: 650 clamp(17px, 3cqmin, 22px)/1.35 system-ui, sans-serif;
 }
 .page p, .play p, .page li {
   margin: .6em 0;
@@ -87,7 +87,7 @@
   text-align: left;
   padding: 18px;
 }
-.levels b { font-size: clamp(18px, 3.5vmin, 25px); }
+.levels b { font-size: clamp(18px, 3.5cqmin, 25px); }
 .levels span { color: #40dffa; font-size: 14px; }
 .levels small { grid-column: 1/-1; }
 .hud {
@@ -105,7 +105,7 @@
   color: #a6bdc9;
 }
 .hud b {
-  font-size: clamp(17px, 3.5vmin, 25px);
+  font-size: clamp(17px, 3.5cqmin, 25px);
   line-height: 1.2;
   letter-spacing: 0;
   color: #e8f2f8;
@@ -142,11 +142,11 @@
   gap: 8px;
 }
 .choices button { text-align: left; }
-.answers button { min-height: clamp(48px, 12vmin, 84px); }
+.answers button { min-height: clamp(48px, 12cqmin, 84px); }
 .answers b { color: #40dffa; margin-right: 10px; }
 .answers button[aria-disabled=true] { cursor: default; }
 .answers span { color: #ffb19f; }
-@media (max-width: 580px) {
+@container simulator (max-width: 580px) {
   .levels button { padding: 12px 10px; }
   .levels span { font-size: 12px; }
   .play { padding-inline: 0; }
@@ -157,7 +157,7 @@
   .picker { flex-direction: column; }
   .picker > * { width: 100%; }
 }
-@media (max-height: 520px) and (min-width: 540px) {
+@container simulator (max-height: 520px) and (min-width: 540px) {
   .play {
     grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
     grid-template-rows: auto minmax(136px, 1fr);
@@ -170,35 +170,143 @@
   .hud span { display: flex; align-items: center; gap: 8px; }
 }
 .library {
-  flex:1; min-height:0; display:grid; padding:clamp(6px,1.6vmin,26px) 2vw;
-  grid-template-rows:auto minmax(0,1fr) auto minmax(0,36dvh);
-  gap:clamp(6px,1.5vmin,20px);
+  flex:1; min-height:0; display:grid; padding:clamp(6px,1.6cqmin,26px) 2cqw;
+  grid-template-rows:auto minmax(0,1fr) auto minmax(0,36cqh);
+  gap:clamp(6px,1.5cqmin,20px);
 }
-.library h2 {font-size:clamp(17px,2.2vw,34px); letter-spacing:-.04em}
+.library h2 {font-size:clamp(17px,2.2cqw,34px); letter-spacing:-.04em}
 .library h2:focus {outline:none}
-.library select {max-width:48%; font-size:clamp(14px,1.2vw,22px)}
-.reading {max-height:19dvh; overflow:auto; font-size:clamp(14px,1.2vw,22px); color:#bdced8}
-.reading h3 {font-size:clamp(18px,1.8vw,36px); line-height:1.2; color:#ffdb83; letter-spacing:-.025em}
+.library select {max-width:48%; font-size:clamp(14px,1.2cqw,22px)}
+.reading {max-height:19cqh; overflow:auto; font-size:clamp(14px,1.2cqw,22px); color:#bdced8}
+.reading h3 {font-size:clamp(18px,1.8cqw,36px); line-height:1.2; color:#ffdb83; letter-spacing:-.025em}
 .reading small {display:block; margin:.2em 0; text-transform:capitalize; color:#a1bccc}
 .browse {display:flex; flex-direction:column; gap:10px; min-height:0}
 .browse .row {justify-content:start; color:#b7d3df; font-size:14px}
 .browse .row span {min-width:60px; text-align:center}
 .browse .row button:last-child {margin-left:auto}
-.rhythms {display:grid; grid-template-columns:repeat(auto-fit,minmax(min(22vw,275px),1fr)); gap:8px; overflow:auto; overscroll-behavior:contain; align-content:start}
-.library .rhythms button {min-height:clamp(48px,6.7dvh,86px); text-align:left; justify-content:start; font-size:clamp(14px,1.2vw,22px)}
-@media(max-width:760px) {
+.rhythms {display:grid; grid-template-columns:repeat(auto-fit,minmax(min(22cqw,275px),1fr)); gap:8px; overflow:auto; overscroll-behavior:contain; align-content:start}
+.library .rhythms button {min-height:clamp(48px,6.7cqh,86px); text-align:left; justify-content:start; font-size:clamp(14px,1.2cqw,22px)}
+@container simulator (max-width:760px) {
   .rhythms {grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px}
   .library .rhythms button {font-size:13px; padding:6px 8px}
   .library .row button {padding:6px 10px}
   .library .row {gap:3px}
   .browse .row span {min-width:48px}
 }
-@media(max-height:520px) and (orientation:landscape) {
+@container simulator (max-height:520px) and (min-width:540px) {
   .library {grid-template-columns:minmax(0,1.4fr) minmax(0,1fr); grid-template-rows:auto minmax(0,1fr) auto; padding:4px}
   .browse {grid-area:1/2/4/3}
   .library .row button {font-size:12px; padding:5px}
   .browse .row span {min-width:42px; font-size:12px}
-  .reading {max-height:25dvh; font-size:13px}
+  .reading {max-height:25cqh; font-size:13px}
   .reading h3 {font-size:16px}
   .rhythms {grid-template-columns:1fr}
+}
+.library, .play {min-width:0; grid-template-columns:minmax(0,1fr)}
+.library {overflow:auto; grid-template-rows:auto minmax(152px,1fr) auto minmax(108px,35cqh)}
+.library .row, .page .row {flex-wrap:wrap}
+.browse {min-width:0}
+.rhythms button, .answers button {overflow-wrap:anywhere}
+.reading {overscroll-behavior:contain}
+.answers {max-height:48cqh; overflow:auto; overscroll-behavior:contain}
+.answers strong {overflow-wrap:anywhere}
+.answers button {display:block; line-height:1.25}
+.answers b {margin-right:6px}
+.answers button[aria-disabled=true] {border-style:dashed}
+.toggle button[aria-pressed=true] {box-shadow:inset 0 -4px #0b8355}
+@container simulator (max-width:540px) {
+  .library {padding-inline:0; gap:5px}
+  .library .row, .reading, .rhythms {padding-inline:6px}
+  .library select {padding-inline:4px}
+  .library .trace {border-inline:none; border-radius:0}
+  .browse {gap:5px}
+  .answers strong {font-size:14px; padding-inline:6px}
+  .answers button {padding:6px; font-size:13px}
+}
+@container simulator (max-width:380px) {
+  .library .row button {padding:5px 7px; font-size:13px}
+  .browse .row span {font-size:13px}
+  .library .rhythms button {font-size:12px; padding:4px}
+}
+@container simulator (max-height:520px) and (min-width:540px) {
+  .play {grid-template-columns:minmax(0,1.25fr) minmax(0,1fr)}
+  .library {grid-template-columns:minmax(0,1.4fr) minmax(235px,1fr); grid-template-rows:auto minmax(140px,1fr) auto}
+  .library .row {gap:3px}
+  .library select {padding-inline:2px}
+  .library h2 {font-size:15px}
+  .answers {max-height:none}
+}
+
+/* Place study controls below the waveform, outside the calibrated field. */
+.trace {container: trace / inline-size}
+.scale {justify-content:space-between; gap:6px; padding:4px 8px; font-size:12px; background:#09161f}
+.scale .number {display:flex; align-items:center; gap:10px; margin-right:auto; font-variant-numeric:tabular-nums}
+.scale .number b {font-weight:750; font-size:17px; white-space:nowrap; margin:0}
+.scale button {min-height:44px; padding-inline:12px; font-size:13px}
+.scale button:last-child {background:#15332d; border-color:#356c59; color:#a2ffcd}
+@container trace (max-width:460px){
+  .library .number {flex-direction:column; align-items:flex-start; gap:0; font-size:11px; line-height:1.2}
+  .scale {gap:4px; padding-inline:6px}
+  .scale button {padding:5px 9px; font-size:12px}
+}
+@container trace (max-width:300px) {
+  .scale .number {gap:3px; font-size:11px}
+  .scale .number b {font-size:14px}
+  .scale button {padding-inline:5px}
+}
+.rate {color:#cbdbe3; max-width:85ch; margin:15px auto 0; display:grid; gap:12px; font-size:clamp(14px,1.3cqw,18px)}
+.rate h3 {color:var(--green); font-size:1.25em}
+.rate b {color:var(--ink)}
+.rate nav {display:flex; flex-wrap:wrap; gap:7px}
+.rate nav button[aria-pressed=true] {background:#9cf6c6; color:#022619}
+.rate a {justify-self:start; font-size:13px; text-decoration:underline; color:#9ce4f3}
+/* The ruler and controls have their own row. Give a standard 1.2 mV
+   upright deflection room even when the device is sideways. */
+.library {grid-template-rows:auto minmax(180px,1fr) auto minmax(108px,35cqh)}
+@container simulator (max-height:520px) and (min-width:540px) {
+  .library {grid-template-rows:auto minmax(174px,1fr) auto}
+  .library .reading {max-height:clamp(44px,calc(100cqh - 308px),26cqh)}
+}
+
+/* Active recall and comparison stay outside the calibrated trace. */
+.skillBar, .skillButtons {display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.skillBar b {color:#94f6ce;margin-right:auto;font-variant-numeric:tabular-nums}
+.skillBar button, .skillButtons button, .insight button {padding:6px 12px;min-height:44px;font-size:14px}
+.insight {display:flex;align-items:center;gap:10px;justify-content:space-between}
+.insight button {color:#a5ffda;white-space:nowrap;background:#133930;border-color:#387b69}
+.reading .point, .miss p, .teaching p {margin:5px 0;color:#d5e3ee;line-height:1.45}
+.reading .point b, .miss b, .teaching p b {color:#86e8ff;font-weight:670}
+.reading .point:first-of-type b {color:#83fcb3}
+.reading .point span {color:#a6bed0}
+.teaching {padding:6px clamp(8px,1.4cqw,22px) 10px;background:#10202d;border-radius:10px;scrollbar-gutter:stable}
+.teaching h3 {font-size:clamp(17px,2cqw,23px);font-weight:720;margin:3px 0 7px;line-height:1.23}
+.teaching .skillButtons button {min-height:44px;font-size:14px;padding:7px 12px}
+.teaching .choices {margin-top:10px}
+.miss {margin-top:12px;padding:12px 14px;background:#11212d;border:1px solid #364c5c;border-radius:10px}
+.miss button {margin-top:8px}
+.coached {grid-template-rows:auto minmax(135px,1fr) auto}
+.coached .teaching {min-height:min(220px,36cqh);max-height:46cqh}
+@container simulator (max-width:540px) {
+  .teaching, .miss {font-size:14px}
+  .skillBar {padding-inline:4px;gap:4px}
+  .skillBar b{font-size:13px}
+  .skillBar button,.insight button,.teaching .skillButtons button {padding-inline:7px;font-size:13px}
+  .reading .point {font-size:14px}
+  .insight {gap:5px}
+  .coached .teaching {max-height:49cqh}
+}
+@container simulator (max-height:520px) and (min-width:540px) {
+  .coached {grid-template-rows:auto minmax(135px,1fr)}
+  .coached .skillBar {grid-column:1/-1}
+  .coached .teaching {min-height:0;max-height:none;font-size:14px}
+  .coached .choices {grid-template-columns:1fr}
+  .insight {flex-wrap:wrap}
+}
+
+.insight h3 small {font-size:12px;letter-spacing:0;text-transform:none;font-weight:550;color:#b2cddc}
+.reading {max-height:24cqh;scrollbar-width:thin;scrollbar-color:#62869b #152531}
+.library .reading .point:first-of-type b, .teaching p:first-of-type b {color:#87f5b1}
+@container simulator (max-width:380px) {
+  .library .browse .row button {font-size:12px;padding-inline:5px}
+  .library .browse .row span {min-width:36px}
 }

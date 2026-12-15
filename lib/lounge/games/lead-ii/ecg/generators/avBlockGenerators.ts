@@ -8,7 +8,7 @@
  *  - High-Grade AV block: multiple consecutive non-conducted P waves with only occasional capture.
  *  - Third-degree (CHB): atrial pacemaker and ventricular escape march at independent rates.
  *  - AV dissociation: atrial and ventricular activity at similar rates running independently
- *    (NOT necessarily complete block — distinguishable from CHB by the rate gap).
+ *    (rate separation alone does not establish or exclude complete block).
  *
  * All return event metadata that makes the dropped-QRS / dissociation
  * structure assertable in tests without peak detection.
@@ -19,6 +19,7 @@ import type {
   ECGSettings,
   GeneratedECGSignal,
 } from '../types';
+import { AV_CLOCKS } from '../../clinical';
 import { resolveHrFor } from '../rhythmRateControl';
 import {
   evaluateAbsBeat,
@@ -31,11 +32,7 @@ import {
 //  First-degree AV block
 // ════════════════════════════════════════════════════════════════════
 
-// First-degree AV block: PR > 0.20 s. Used to be 0.24 (borderline). Bumped
-// to 0.30 s so the prolonged PR is unmistakable on a teaching strip — well
-// within physiologic range (clinical PRs up to ~0.5 s are seen) and reads
-// cleanly at standard 25 mm/s paper speed (7.5 small boxes).
-const FIRST_DEGREE_PR_SEC = 0.30;
+const FIRST_DEGREE_PR_SEC = AV_CLOCKS.FIRST_DEGREE_PR_SEC;
 const FIRST_DEGREE_BEAT = narrowBeatComponents(FIRST_DEGREE_PR_SEC);
 
 export function firstDegreeAvBlockGenerator(
@@ -95,9 +92,9 @@ export function firstDegreeAvBlockGenerator(
 // Slowed from 75 → 60 so the R-R intervals on conducted beats are clearly
 // wider on the grid (P-P ≈ 1.0 s = 5 big boxes). The progressive PR
 // lengthening reads more clearly when there's room between QRSes.
-const MOBITZ_I_ATRIAL_BPM = 60;
+const MOBITZ_I_ATRIAL_BPM = AV_CLOCKS.MOBITZ_I_ATRIAL_BPM;
 /** PR cycle: 3 beats conduct (with progressive PR) then 4th P drops. Repeat. */
-const MOBITZ_I_PR_PROGRESSION_SEC = [0.16, 0.22, 0.30, /* dropped */ null] as const;
+const MOBITZ_I_PR_PROGRESSION_SEC = AV_CLOCKS.MOBITZ_I_PR_PROGRESSION_SEC;
 
 export function mobitzIGenerator(
   settings: ECGSettings,
@@ -181,15 +178,13 @@ export function mobitzIGenerator(
 
 // Slowed from 70 → 55 so the R-R on conducted beats is ~1.1 s and the
 // dropped-beat pause stands out clearly against the wider baseline.
-const MOBITZ_II_ATRIAL_BPM = 55;
-const MOBITZ_II_PR_SEC = 0.18;
+const MOBITZ_II_ATRIAL_BPM = AV_CLOCKS.MOBITZ_II_ATRIAL_BPM;
+const MOBITZ_II_PR_SEC = AV_CLOCKS.MOBITZ_II_PR_SEC;
 /** 3:2 — every 3rd P doesn't conduct. */
-const MOBITZ_II_CYCLE_LENGTH = 3;
+const MOBITZ_II_CYCLE_LENGTH = AV_CLOCKS.MOBITZ_II_CYCLE_LENGTH;
 /**
- * Mobitz II QRS is wide because the block sits infranodal (His-Purkinje),
- * which is almost always co-located with a bundle-branch block. A narrow
- * QRS suggests the block is nodal and points back to Mobitz I, so the wide
- * QRS is a real diagnostic clue students need to see.
+ * This example has a wide QRS. Neither a wide nor a narrow QRS alone
+ * can determine the subtype of second-degree AV block.
  */
 const MOBITZ_II_BEAT = (() => {
   const c = narrowBeatComponents(MOBITZ_II_PR_SEC);
@@ -275,8 +270,8 @@ export function mobitzIIGenerator(
 // Slowed from 80 → 60 so ventricular response (every other P) is ~30 bpm
 // with a 2-second R-R — the "every other beat dropped" pattern is then
 // unmistakable on the grid (R-R = 10 big boxes between conducted beats).
-const TWO_TO_ONE_ATRIAL_BPM = 60;
-const TWO_TO_ONE_PR_SEC = 0.18;
+const TWO_TO_ONE_ATRIAL_BPM = AV_CLOCKS.TWO_TO_ONE_ATRIAL_BPM;
+const TWO_TO_ONE_PR_SEC = AV_CLOCKS.TWO_TO_ONE_PR_SEC;
 const TWO_TO_ONE_BEAT = narrowBeatComponents(TWO_TO_ONE_PR_SEC);
 
 /**
@@ -379,9 +374,9 @@ export function twoToOneAvBlockGenerator(
 // pattern doesn't reproduce cyclically over a short strip. The atrial Ps
 // are offset by ~0.27 s so they don't always land at the very start of the
 // trace — that earlier alignment let students perceive a fake "PR" sequence.
-const CHB_ATRIAL_BPM = 85;
-const CHB_VENTRICULAR_BPM = 30;
-const CHB_P_PHASE_OFFSET_SEC = 0.27;
+const CHB_ATRIAL_BPM = AV_CLOCKS.CHB_ATRIAL_BPM;
+const CHB_VENTRICULAR_BPM = AV_CLOCKS.CHB_VENTRICULAR_BPM;
+const CHB_P_PHASE_OFFSET_SEC = AV_CLOCKS.CHB_P_PHASE_OFFSET_SEC;
 
 /** Atrial activity uses a P-only template (no QRS contribution from atria). */
 function buildPOnlyBeat() {
@@ -475,11 +470,11 @@ export function thirdDegreeAvBlockGenerator(
 //  High-Grade AV Block (more drops than Mobitz II, but some conduction)
 // ════════════════════════════════════════════════════════════════════
 
-const HIGH_GRADE_ATRIAL_BPM = 80;
-const HIGH_GRADE_PR_SEC = 0.18;
+const HIGH_GRADE_ATRIAL_BPM = AV_CLOCKS.HIGH_GRADE_ATRIAL_BPM;
+const HIGH_GRADE_PR_SEC = AV_CLOCKS.HIGH_GRADE_PR_SEC;
 const HIGH_GRADE_BEAT = narrowBeatComponents(HIGH_GRADE_PR_SEC);
 /** 4:1 ratio — only every 4th P conducts. */
-const HIGH_GRADE_CYCLE = 4;
+const HIGH_GRADE_CYCLE = AV_CLOCKS.HIGH_GRADE_CYCLE;
 
 export function highGradeAvBlockGenerator(
   settings: ECGSettings,
@@ -564,8 +559,8 @@ export function highGradeAvBlockGenerator(
 // IMPORTANT: NOT synonymous with complete heart block. Distinguished from
 // `av-block.third-degree` by close (not disparate) atrial + ventricular rates.
 
-const DISSOC_ATRIAL_BPM = 70;
-const DISSOC_VENTRICULAR_BPM = 75;
+const DISSOC_ATRIAL_BPM = AV_CLOCKS.DISSOC_ATRIAL_BPM;
+const DISSOC_VENTRICULAR_BPM = AV_CLOCKS.DISSOC_VENTRICULAR_BPM;
 
 function buildPOnlyBeatDissoc() {
   const c = narrowBeatComponents(0.16);
@@ -609,7 +604,7 @@ export function avDissociationGenerator(
     }
     for (let v = firstVIdx; v <= lastVIdx; v++) {
       const vStart = v * vv;
-      if (Math.abs(t - vStart) > 0.4) continue;
+      if (Math.abs(t - vStart) > 0.7) continue;
       mv += evaluateAbsBeat(t, vStart, DISSOC_V_BEAT);
     }
     points[i] = { t, mv };

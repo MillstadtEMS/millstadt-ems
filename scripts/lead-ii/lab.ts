@@ -110,8 +110,8 @@ test("the title reveals the printed complexes in time with the two returning bea
   const beats = [3.94,4.69];
   const x = (t:number) => revealAt(t,3,beats);
   assert.equal(x(3),0.5);
-  assert.equal(x(beats[0]),0.63);
-  assert.equal(x(beats[1]),0.818);
+  assert.equal(x(beats[0]),967/1536);
+  assert.equal(x(beats[1]),1255/1536);
   assert.equal(x(5.49),1);
   for (let t=3; t<5.49; t+=0.01) assert.ok(x(t) <= x(t+0.01));
   assert.equal(revealAt(3,3,[]),1);

@@ -45,7 +45,7 @@
 }
 .scroller {
   overflow: auto;
-  max-height: min(62dvh, 740px);
+  max-height: min(62cqh, 740px);
   overscroll-behavior: contain;
 }
 .page {

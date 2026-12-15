@@ -124,7 +124,7 @@ function buildWapBeat(idx: number): AbsBeatComponents {
 
 const WAP_BEATS = WAP_P_VARIANTS.map((_, i) => buildWapBeat(i));
 
-const wapGrid = irregularGrid((i) => 0.85 + 0.30 * hashUnit(i));
+const wapGrid = irregularGrid((i) => 0.85 + 0.30 * hashUnit(i), true);
 
 export function wanderingAtrialPacemakerGenerator(
   settings: ECGSettings,
@@ -295,7 +295,9 @@ export function multifocalPvcGenerator(
  * to VT/VF — the teaching emphasis is recognition + risk.
  */
 const R_ON_T_INTERVAL = 6;
-const R_ON_T_COUPLING = 0.32; // PVC fires THIS late after sinus — overlaps T
+// Place the ectopic R landmark at the preceding sinus T peak. Template
+// origins differ between the beats, so the origin offset is not the RR.
+const R_ON_T_COUPLING = SINUS_BEAT.t.centerFraction - SINUS_BEAT.r.centerFraction;
 
 export function rOnTGenerator(
   settings: ECGSettings,
@@ -313,7 +315,7 @@ export function rOnTGenerator(
   for (const { time, index: slot } of grid) {
     plan.push({ kind: 'sinus', tBeat: time });
     if (slot > 0 && slot % R_ON_T_INTERVAL === 0) {
-      plan.push({ kind: 'pvc', tBeat: time + R_ON_T_COUPLING });
+      plan.push({ kind: 'pvc', tBeat: time + SINUS_BEAT.t.centerFraction - PVC_BEAT.r.centerFraction });
     }
   }
 

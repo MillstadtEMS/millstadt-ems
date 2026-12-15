@@ -18,9 +18,8 @@ import type { RhythmId } from '../ecg/types';
 import { RHYTHM_BY_ID } from '../ecg/rhythmCatalog';
 
 const OVERRIDES: Partial<Record<RhythmId, string>> = {
-  // We use the SVT generator for the visual but display it under the AVNRT
-  // label — AVNRT is the specific narrow-complex SVT the learn card explains.
-  'atrial.svt': 'AVNRT (AV Nodal Reentry Tachycardia)',
+  // Do not infer the re-entry circuit from one lead or response to adenosine.
+  'atrial.svt': 'Regular narrow SVT · mechanism unclear',
   'atrial.avnrt': 'AVNRT (AV Nodal Reentry Tachycardia)',
   'atrial.fib': 'Atrial Fibrillation',
   'atrial.flutter': 'Atrial Flutter',
@@ -32,7 +31,7 @@ const OVERRIDES: Partial<Record<RhythmId, string>> = {
   'av-block.second-mobitz-ii': 'Mobitz II',
   'av-block.third-degree': '3° (Complete) Heart Block',
   'av-block.2-1': '2:1 AV Block',
-  'av-block.dissociation': 'AV Dissociation',
+  'av-block.dissociation': 'AV dissociation · faster narrow QRS',
   'junctional.rhythm': 'Junctional Rhythm',
   'junctional.accelerated': 'Accelerated Junctional',
   'pacer.atrial': 'Atrial Paced',
@@ -41,15 +40,15 @@ const OVERRIDES: Partial<Record<RhythmId, string>> = {
   'sinus.normal': 'Normal Sinus Rhythm',
   'sinus.tachycardia': 'Sinus Tachycardia',
   'sinus.bradycardia': 'Sinus Bradycardia',
-  'sinus.arrest': 'Sinus Arrest',
+  'sinus.arrest': 'Pause in sinus activity',
   'vent.aivr': 'Accelerated Idioventricular (AIVR)',
   'vent.asystole': 'Asystole',
-  'vent.idioventricular': 'Ventricular Escape',
+  'vent.idioventricular': 'Slow ventricular escape · no P waves',
   'vent.pvc': 'PVCs',
   'vent.torsades': 'Torsades de Pointes',
   'vent.vfib': 'Ventricular Fibrillation (Coarse)',
   'vent.vfib-fine': 'Fine Ventricular Fibrillation',
-  'vent.vtach-stable': 'Ventricular Tachycardia',
+  'vent.vtach-stable': 'Monomorphic VT',
 };
 
 const PARENTHETICAL = /\s*\([^)]*\)\s*$/;

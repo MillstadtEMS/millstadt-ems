@@ -1,6 +1,7 @@
+import { answerFeedback, Verdict } from "./AnswerFeedback";
 import { useLayoutEffect, useRef, useState } from "react";
 import { ArrowLeft, ArrowRight, Check, ChevronRight, ExternalLink, Ruler } from "lucide-react";
-import { deck, drills, references, tiers, type Drill, type Tier } from "@/lib/lounge/games/lead-ii/advanced";
+import { deck, drills, presentDrill, references, tiers, type Drill, type Tier } from "@/lib/lounge/games/lead-ii/advanced";
 import { epEvidence, EP_CLUES, EP_NAMES, EP_RULE, LAB_TIMINGS, type Timing } from "@/lib/lounge/games/lead-ii/clinical";
 import { defaultSeed } from "@/lib/lounge/games/lead-ii/quiz/rng";
 import { Trace } from "./Quiz";
@@ -98,14 +99,20 @@ function TimingInfo({timing}:{timing:Timing}) {
   return <div className={s.timing}>
     <EpLadder timing={timing}/>
     <p>VA at His = HA − HV = <b>{va} ms</b>. AH/HA = <b>{ratio.toFixed(2)}</b>.</p>
-    <details><summary>How to classify the intervals</summary><p>{EP_RULE}</p></details>
+    <details><summary>How to classify the intervals</summary>
+      <p>{EP_RULE}</p><Reference href={references.limitations} label="Why the subgroups are debated"/>
+    </details>
   </div>;
 }
 
-function Study({card,position,paused,quit,back,save,next}: {
+export function Study({card: original,position,paused,quit,back,save,next}: {
   card?:Drill; position?:string; paused:boolean; quit():void; back():void; save?(right:boolean):void; next?():void;
 }) {
+  const [reportOpen, reveal] = useState(false);
+  const [replay, restart] = useState(0);
   const [selected, pick] = useState<number>();
+  const card = original && presentDrill(original, reportOpen);
+  const surfaceOnly = card?.nodalStudy && !reportOpen;
   const [index, switchTo] = useState(0);
   const [sheet, open] = useState<PaperSheet>();
   const [held, hold] = useState(false);
@@ -115,10 +122,9 @@ function Study({card,position,paused,quit,back,save,next}: {
     const region = findings.current;
     if (!region) return;
     region.scrollTop = 0;
-    if (card) region.focus({preventScroll:true});
-  },[card, selected, index]);
-  const timing = card ? card.timing : LAB_TIMINGS[index];
-  const study = card?.tier === "ep";
+    if (original) region.focus({preventScroll:true});
+  },[original, selected, index, reportOpen]);
+  const timing = original ? original.timing : LAB_TIMINGS[index];
   const name = card ? title(card.tier) : "AVNRT";
   return <main className={s.study}>
     <div className={s.tools}>
@@ -131,8 +137,8 @@ function Study({card,position,paused,quit,back,save,next}: {
       }}><Ruler size={16}/>Strip</button>
     </div>
     <div className={s.instrument}>
-      <Trace key={index} rhythm={card?.rhythm ?? "atrial.avnrt"} paused={paused || held || !!sheet}
-        timing={timing} scopeRef={scope}/>
+      <Trace key={index + "-" + replay} rhythm={card?.rhythm ?? "atrial.avnrt"} paused={paused || held || !!sheet}
+        timing={timing && epEvidence(timing).coherent ? timing : undefined} scopeRef={scope}/>
       {!card && <div className={s.variants}>{EP_NAMES.map((label,i) =>
         <button key={label} aria-pressed={index === i} onClick={() => {switchTo(i); hold(false);}}>
           {index === i && <Check size={16} aria-hidden/>}{label}
@@ -147,22 +153,28 @@ function Study({card,position,paused,quit,back,save,next}: {
         <Reference href={references.timing} label="ESC timing table"/>
       </> : card && selected === undefined ? <>
         <p>{card.observation}</p>
-        {timing && study && <EpLadder timing={timing}/>}
+        {card.nodalStudy && card.timing && <EpLadder timing={card.timing}/>}
         <h2>{card.question}</h2>
-        {card.choices.map((choice,i) => <button key={choice} onClick={() => {
-          pick(i); save?.(i === card.answer);
+        {card.choices.map((choice,i) => <button key={choice} disabled={paused} onClick={() => {
+          if (document.hidden || selected !== undefined) return;
+          answerFeedback(i === card.answer,{inline:true});
+          pick(i);
+          if (!surfaceOnly) save?.(i === card.answer);
         }}>{choice}</button>)}
       </> : card && selected != null && <div className={s.solution} key="review">
         <div role="status">
-          <strong>{card.answer === selected ? "Correct" : "Review this one"}</strong>
+          <strong><Verdict passed={card.answer === selected}>{card.answer === selected ? "Correct" : "Review this one"}</Verdict></strong>
           <h2>{card.choices[card.answer]}</h2>
           {card.answer !== selected && <p>Your answer was “{card.choices[selected]}”.</p>}
         </div>
         <p>{card.why}</p>
-        {timing && study && <TimingInfo timing={timing}/>}
-        <p>{card.limit}</p>
+        {card.nodalStudy && card.timing && <TimingInfo timing={card.timing}/>}
+        <p>{surfaceOnly ? "Reassess the same strip after opening the report. Only that second answer counts toward your practice record." : card.limit}</p>
         <div className={panel.row}>
-          <button className={panel.go} onClick={next}>Continue <ArrowRight size={17}/></button>
+          {surfaceOnly ? <button className={panel.go} onClick={() => {pick(undefined); reveal(true);}}>
+            Open EP report <ArrowRight size={17}/>
+          </button> : <button className={panel.go} onClick={next}>Continue <ArrowRight size={17}/></button>}
+          <button onClick={() => {hold(false); restart(r => r+1);}}>Replay strip</button>
           <Reference href={card.source} label="Read the source"/>
         </div>
       </div>}

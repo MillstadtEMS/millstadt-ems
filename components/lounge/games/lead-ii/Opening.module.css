@@ -1,24 +1,24 @@
 .scene {
   position:relative; isolation:isolate; flex:1; min-height:0; overflow:clip;
   display:flex; flex-direction:column; align-items:center; justify-content:center;
-  color:#f5f8ff; text-align:center; background:radial-gradient(ellipse at 50% 39%,#102a44 0,#071525 36%,#02070f 75%,#000307);
+  color:#f5f8ff; text-align:center; background:radial-gradient(ellipse at 50% 40%,#11303b 0,#071724 43%,#020912 80%,#000509);
 }
 .scene::before {
   content:""; position:absolute; inset:0; z-index:-1;
   background-image:linear-gradient(#679dc317 1px, transparent 1px),linear-gradient(90deg,#679dc317 1px,transparent 1px);
-  background-size:clamp(25px,3vw,45px) clamp(25px,3vw,45px);
+  background-size:24px 24px;
   mask-image:radial-gradient(ellipse 75% 44% at center,#000,transparent)
 }
 .top {position:absolute; right:10px; top:8px; display:flex; align-items:center; gap:6px; z-index:3}
 .top button {background:transparent; border:0; color:#acbcd2}
 .art {width:min(1150px,100%); position:relative; margin-top:1vh;}
-.credit {color:#d8dfea; font-size:clamp(11px,1.6vmin,16px); font-weight:620; letter-spacing:.32em; text-transform:uppercase; margin:0 0 1.6vh .32em;}
+.credit {color:#d5ede9; font-size:clamp(11px,1.6vmin,16px); font-weight:620; letter-spacing:.32em; text-transform:uppercase; margin:0 0 1.6vh .32em;}
 .brand {margin:auto; position:relative; width:min(44dvh,74vw,440px); aspect-ratio:1;}
-.brand::before {content:""; position:absolute; inset:-6%; border-radius:50%; background:radial-gradient(#1387fd22 0,#1c5fff0d 55%,transparent 71%)}
-.brand img {width:100%; height:100%; position:relative; object-fit:contain; filter:drop-shadow(0 8px 20px #01061188); animation:emerge 2.4s ease-out both;}
+.brand::before {content:""; position:absolute; inset:-6%; border-radius:50%; background:radial-gradient(ellipse,#82fbd529 0,transparent 70%)}
+.brand img {width:100%; height:100%; position:relative; object-fit:contain; filter:drop-shadow(0 5px 10px #010611af); animation:logoIn 2.4s ease-out both;}
 .scene[data-phase=charging] .brand img {animation:illuminate 2.75s ease-in-out both;}
 .scene[data-phase=return] .brand img,.scene[data-phase=shock] .brand img,.scene[data-phase=hold] .brand img {animation:none;}
-.trace {position:absolute; left:0; bottom:-5%; width:100%; height:min(21dvh,31vw); pointer-events:none; mask-image:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent);}
+.trace {position:absolute; left:0; bottom:-5%; width:100%; height:min(14dvh,25vw); pointer-events:none; mask-image:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent);}
 .scene[data-phase=ready] .trace {opacity:.75; animation:emerge 2s both; transform:translateX(26%)}
 .flash {position:absolute; inset:0; background:radial-gradient(ellipse,#d5fff3 0,#71ffc766 32%,transparent 70%); opacity:0; pointer-events:none;}
 .scene[data-phase=shock] .flash {animation:burst .31s ease-out;}
@@ -34,13 +34,14 @@
 .meter > div > div {transform:scaleX(0); transform-origin:left center; height:100%; background:currentColor; box-shadow:0 0 16px currentColor}
 .scene[data-phase=return] .meter {color:#65ffc4}
 .scene > small {position:absolute; bottom:1.4dvh; max-width:94%; color:#94a7bd; font-size:clamp(10px,1.4vmin,13px); line-height:1.2;}
+@keyframes logoIn {from {opacity:.52} to {opacity:1}}
 @keyframes emerge {from {opacity:0} to {opacity:1}}
-@keyframes illuminate {0%{opacity:.12} 90%,100%{opacity:1}}
+@keyframes illuminate {0%{opacity:.62} 90%,100%{opacity:1}}
 @keyframes burst {0%{opacity:.8}100%{opacity:0}}
 @media(max-width:550px) and (orientation:portrait) {
   .brand {width:min(85vw,42dvh)}
   .art {margin-top:0}
-  .trace {height:29vw; bottom:-2%}
+  .trace {height:min(24vw,13dvh); bottom:-5%}
   .credit {font-size:11px}
   .title {margin-top:4dvh}
   .title p {font-size:10px; letter-spacing:.22em}
@@ -50,7 +51,7 @@
   .art {grid-column:1; grid-row:1/3}
   .brand {width:62dvh}
   .credit {font-size:10px}
-  .trace {height:32dvh}
+  .trace {height:19dvh}
   .title {align-self:end; margin:0;}
   .title h1 {font-size:10vw}
   .title p {font-size:9px; letter-spacing:.17em}
@@ -73,7 +74,7 @@
   .launch {height:max(52px,6dvh); margin-top:3dvh}
   .launch button {height:100%; width:clamp(220px,20vw,360px); font-size:clamp(14px,1.85dvh,22px)}
   .launch .replay {width:44px;}
-  .trace {height:23dvh; bottom:-4%}
+  .trace {height:16dvh; bottom:-4%}
   .scene[data-phase=ready] .trace {transform:translateX(42.5%) scaleX(1.62)}
 }
 @media(max-height:680px) and (min-width:900px) and (min-height:521px) {
@@ -95,7 +96,7 @@
   mask-image:linear-gradient(#000,#000), linear-gradient(#000,#000);
   mask-position:top,left;
   mask-repeat:no-repeat;
-  mask-size:100% 85.2%,var(--edge,100%) 100%;
+  mask-size:100% 85.2%,var(--edge,50%) 100%;
 }
 .scene[data-phase=hold] .poster img {mask-image:none}
 .scene[data-revealed=true] .launch {margin-top:0; flex:none}
@@ -103,12 +104,35 @@
 .scene[data-revealed=true] .flash {background:radial-gradient(ellipse,#fff9b0,#ffd22e33 31%,transparent 65%)}
 @media(max-height:520px) and (orientation:landscape) {
   .scene[data-revealed=true] {display:grid; padding:4dvh 3vw 10dvh; grid-template-columns:65% 35%; grid-template-rows:minmax(0,1fr); gap:0}
-  .scene[data-revealed=true] .poster img {width:min(60vw,120dvh)}
+  .scene[data-revealed=true] .poster img {width:min(60vw,117dvh)}
   .scene[data-revealed=true] .launch {align-self:center; justify-self:center}
-  .scene[data-revealed=true] .launch button:not(.replay) {width:19vw}
+  .scene[data-revealed=true] .launch button:not(.replay) {width:min(19vw,calc(33vw - 98px)); min-width:86px}
   .scene[data-revealed=true] small {width:100%; left:3%}
   .scene[data-revealed=true] .meter > div {width:25vw}
 }
 @media(prefers-reduced-motion:reduce) {
   .scene[data-phase=shock] .flash {animation:none}
+}
+.scene[data-revealed=true] .top {left:12px; top:4px}
+.top > img {margin-right:auto}
+@container simulator (max-height:520px) and (min-width:540px) {
+  .scene[data-revealed=true] .top {left:64%}
+}
+
+/* The full agency wordmark stays legible through charging. After conversion
+   the compact original occupies its own space above the illustrated title. */
+.credit {position:relative; display:flex; gap:14px; justify-content:center; align-items:center; margin-bottom:0}
+.credit::before,.credit::after {content:""; height:1px; width:min(8vw,110px); background:linear-gradient(90deg,transparent,#76c0c3)}
+.credit::after {transform:rotate(180deg)}
+.scene[data-revealed=true] .top > img {width:64px; height:44px; transform:scale(1.12)}
+@media(max-width:400px) {
+  .credit {font-size:10px; letter-spacing:.2em; gap:8px}
+}
+@media(max-height:520px) and (orientation:landscape) {
+  .credit {font-size:9px; letter-spacing:.16em; gap:6px}
+  .credit::before,.credit::after {width:5vw}
+  .scene[data-revealed=true] .top > img {width:44px; height:40px}
+}
+@media(prefers-reduced-motion:reduce) {
+  .scene[data-phase=ready] .brand img {animation:none}
 }

@@ -11,7 +11,7 @@
  * - movement/lead artifact: chaotic VF/VT-looking noise over a perfusing rhythm
  * - transcutaneous pacing: spikes, artifact, capture threshold, and
  *   failure-to-capture when current is too low or the patient is hyperkalemic
- * - sync mode: visible QRS markers and delivery on the next reliable R wave
+ * - sync mode: delivery follows the displayed detector, including false locks
  *
  * Pure TypeScript. No React, RN, or Skia imports.
  */
@@ -23,6 +23,7 @@ import type {
   RhythmId,
 } from './types';
 import { MONITOR_RULES } from '../clinical';
+import { SHOCK_MODEL } from '../shockClinical';
 import { DEFAULT_ARTIFACT } from './artifacts';
 import { DEFAULT_SAMPLE_RATE_HZ } from './constants';
 import { simulateWindow, type SimulationResult } from './simulator';
@@ -58,6 +59,10 @@ export interface MonitorInterventionScript {
   /** Rhythm shown after the artifact/pause. Defaults to current settings. */
   postRhythmId?: RhythmId;
   postHeartRate?: number;
+  /** Explicit only in unranked practice. Scored and legacy scripts use QRS sensing. */
+  freeMonitorSeed?: number;
+  /** Total duration from discharge to return of electrical activity. */
+  shockPauseSec?: number;
   /** TCP controls. */
   pacingRateBpm?: number;
   pacingMilliamp?: number;
@@ -260,10 +265,18 @@ export function shockTime(settings: ECGSettings, script: MonitorInterventionScri
   if (script.kind.startsWith('defib-')) return script.startSec;
   if (!script.kind.startsWith('sync-')) return null;
   const pre = withSettings(settings, script.preRhythmId, script.preHeartRate);
-  if (syncRiskModeForRhythm(pre.rhythmId) === 'off') return null;
+  const mode = syncRiskModeForRhythm(pre.rhythmId, script.freeMonitorSeed);
+  if (mode === 'off') return null;
   const end = script.startSec + MONITOR_RULES.syncTimeoutSec;
   const events = simulateWindow(pre, script.startSec, end).signal?.events ?? [];
-  return syncMarkerEvents(events, 'r-wave')[0]?.tSec ?? null;
+  // Some diagnostic generators provide extra event context for drawing.
+  // A landmark predating confirmation can never trigger this request.
+  return syncMarkerEvents(events, mode)
+    .find(e => e.tSec >= script.startSec && e.tSec < end)?.tSec ?? null;
+}
+
+export function shockPauseSec(script: MonitorInterventionScript): number {
+  return Math.max(MONITOR_RULES.shockBlankSec, script.shockPauseSec ?? 0);
 }
 
 export function simulateMonitorWindow(
@@ -288,6 +301,7 @@ export function simulateMonitorWindow(
   let points: ECGPoint[];
   let events: ECGEvent[];
   let syncMarkers: readonly ECGEvent[] = [];
+  let rhythmId = post.rhythmId;
   if (motion || cpr) {
     const base = simulateWindow(settings, tStart, tEnd);
     if (!base.signal) return { ...base, syncMarkers, scriptEvents };
@@ -307,19 +321,25 @@ export function simulateMonitorWindow(
     const before = simulateWindow(pre, tStart, tEnd);
     const preEvents = before.signal?.events ?? [];
     if (sync) {
-      syncMarkers = syncMarkerEvents(preEvents, syncRiskModeForRhythm(pre.rhythmId))
-        .filter(e => onset === null || e.tSec <= onset);
+      syncMarkers = syncMarkerEvents(preEvents, syncRiskModeForRhythm(pre.rhythmId, script.freeMonitorSeed))
+        .filter(e => inWindow(e.tSec) && (onset === null || e.tSec <= onset));
     }
     if (onset === null || tEnd <= onset) return { ...before, syncMarkers, scriptEvents };
-    const resume = adenosine ? start + MONITOR_RULES.pauseEndSec : onset + MONITOR_RULES.shockBlankSec;
+    if (sync && tStart <= onset) rhythmId = pre.rhythmId;
+    const resume = adenosine ? start + MONITOR_RULES.pauseEndSec : onset + shockPauseSec(script);
     const after = tEnd > resume ? simulateWindow(post, tStart, tEnd) : null;
     if (!before.signal) return { ...before, syncMarkers, scriptEvents };
     points = before.samples.map(({ t, mv }, i) => {
       if (t < onset) return { t, mv };
       if (after && t >= resume) return { t, mv: atIndex(after.samples, i) };
+      if (!adenosine && t >= onset + MONITOR_RULES.shockBlankSec) {
+        // Electrical pause after amplifier recovery. No escape complexes
+        // or inferred pulse in this branch, just low-amplitude baseline.
+        return { t, mv: 0.015 * Math.sin(2 * Math.PI * (t - onset)) };
+      }
       return { t, mv: adenosine ? pauseMv(t, t - start, script.kind) : shockArtifactMv(t - onset) };
     });
-    // Retain the marked QRS itself, suppress all detections while blanked.
+    // Retain the detector target. A T marker never becomes a QRS event.
     events = preEvents.filter(e => e.tSec < onset || (sync && e.tSec === onset));
     events.push(...(after?.signal?.events ?? []).filter(e => e.tSec >= resume));
     if (adenosine) {
@@ -337,7 +357,8 @@ export function simulateMonitorWindow(
       }
     } else if (inWindow(onset)) {
       const converted = script.kind === 'defib-conversion' || script.kind === 'sync-cardioversion-conversion';
-      scriptEvents.push({ kind: 'shock-artifact', tSec: onset, meta: { synchronized: sync, converted } });
+      const marker = sync ? syncRiskModeForRhythm(pre.rhythmId, script.freeMonitorSeed) : 'off';
+      scriptEvents.push({ kind: 'shock-artifact', tSec: onset, meta: { synchronized: sync, converted, marker, resume } });
     }
   }
   events.push(...scriptEvents);
@@ -345,7 +366,7 @@ export function simulateMonitorWindow(
   return {
     samples: points,
     signal: {
-      rhythmId: post.rhythmId, windowStartSec: tStart, windowEndSec: tEnd,
+      rhythmId, windowStartSec: tStart, windowEndSec: tEnd,
       sampleRateHz: settings.sampleRateHz, points, events,
     },
     generated: true,
@@ -358,13 +379,18 @@ export function syncMarkerEvents(
   mode: SyncMarkerMode,
 ): readonly ECGEvent[] {
   if (mode === 'off') return [];
-  if (mode === 't-wave-risk') return events.filter((e) => e.kind === 't-wave');
-  const markers = events.filter(e => e.kind === 'qrs-narrow' || e.kind === 'qrs-wide' || e.kind === 'pvc');
+  const markers = events.filter(e => mode === 't-wave-risk'
+    ? e.kind === 't-wave'
+    : e.kind === 'qrs-narrow' || e.kind === 'qrs-wide' || e.kind === 'pvc');
   markers.sort((a, b) => a.tSec - b.tSec);
   // A single ectopic complex may emit both a PVC annotation and a wide QRS.
   return markers.filter((e, i) => i === 0 || markers[i - 1]!.tSec !== e.tSec);
 }
 
-export function syncRiskModeForRhythm(rhythmId: RhythmId): SyncMarkerMode {
-  return MONITOR_RULES.unreliableSync.some(id => id === rhythmId) ? 'off' : 'r-wave';
+export function syncRiskModeForRhythm(rhythmId: RhythmId, freeSeed?: number): SyncMarkerMode {
+  if (MONITOR_RULES.unreliableSync.some(id => id === rhythmId) ||
+      SHOCK_MODEL.noDiscreteTarget.some(id => id === rhythmId)) return 'off';
+  if (freeSeed != null && SHOCK_MODEL.prominentT.some(id => id === rhythmId) &&
+      SHOCK_MODEL.variants[(freeSeed >>> 0) % SHOCK_MODEL.variants.length].oversense) return 't-wave-risk';
+  return 'r-wave';
 }

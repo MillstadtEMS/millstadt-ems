@@ -1,0 +1,62 @@
+.frame {container:conference / size; flex:1; min-height:0; min-width:0; overflow:auto; overscroll-behavior:contain; background:radial-gradient(ellipse at 0 0,#0c2d37,transparent 62%)}
+.menu,.room {padding:clamp(12px,3cqw,48px); max-width:1700px; margin:auto; display:grid; grid-template-columns:minmax(0,1fr); gap:clamp(12px,2.4cqh,30px); font-size:clamp(15px,1.1cqw,20px)}
+.frame h1 {font-size:clamp(27px,4.2cqw,76px); letter-spacing:-.05em; line-height:1.04}
+.frame h2 {font-size:1.45em; line-height:1.13; letter-spacing:-.03em}
+.frame h3 {font-size:1.13em; line-height:1.24; margin-bottom:6px}
+.frame p {color:#c5d8e1; line-height:1.54; max-width:74ch}
+.frame svg {display:block; flex:none}
+.frame button {min-height:44px; min-width:44px; white-space:normal; line-height:1.27; font-size:clamp(14px,1.1cqw,19px); overflow-wrap:anywhere; text-align:left}
+.frame .primary {background:var(--green); color:#031e15; padding:12px 18px}
+.frame .retry {width:fit-content; color:var(--amber)}
+.frame summary {display:flex; align-items:center; cursor:pointer; min-height:44px; color:var(--cyan)}
+.frame summary::before {content:"+"; margin-right:.5em}
+.frame details[open] > summary::before {content:"−"}
+.frame a {margin:0 4px 5px 0; color:var(--cyan); text-align:left}
+.row {display:flex; align-items:center; gap:7px; flex-wrap:wrap}
+.row span {color:var(--muted); flex:1; font-size:.92em}
+.stations {display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,405px),1fr)); gap:14px}
+.stations section {padding:clamp(12px,1.65cqw,28px); background:#0b1c28; border:1px solid var(--line); border-radius:15px; display:flex; flex-direction:column; gap:12px}
+.stations section > button {padding:0; border:0; border-radius:3px; background:transparent; gap:12px; justify-content:space-between; text-align:left}
+.stations section > button strong {font-size:clamp(21px,1.7cqw,34px); flex:1; letter-spacing:-.035em}
+.stations section > button span {color:var(--green); font-family:ui-monospace,monospace}
+.stations .row {margin-top:auto}
+.stations .row button {flex:auto; padding-inline:8px}
+.stations svg {color:var(--green)}
+.layout,.board,.notes,.review,.scope,.options,.ruler {display:grid; gap:12px; grid-template-columns:minmax(0,1fr); align-content:start; min-width:0}
+.scope,.notes,.ladder,.ruler {background:#0d1c27; border:1px solid #294350; border-radius:13px; padding:clamp(10px,1.45cqw,25px)}
+.scope {gap:6px}
+.scope .row button {padding-inline:8px}
+.paper {overflow-x:auto; overscroll-behavior-x:contain; background:#041015; border-radius:6px}
+.paper svg {max-width:none; height:auto}
+.ruler label {display:grid; font-weight:700; color:var(--amber)}
+.ruler input {width:100%; min-height:44px; cursor:pointer; accent-color:var(--amber)}
+.ladder > div {position:relative; height:174px; margin-block:10px; background:repeating-linear-gradient(0deg,transparent 30px,#395464 30px 31px,transparent 31px 58px)}
+.ladder button {position:absolute; width:52px; height:50px; display:grid; gap:0; text-align:center; padding:3px}
+.ladder button:disabled {opacity:1}
+.ladder button small {font-size:13px}
+.options {gap:6px}
+.options button {justify-content:start; padding:12px; font-size:1em}
+.review .limit {padding-left:12px; border-left:3px solid var(--amber)}
+.review .missed {color:var(--amber)}
+.review h3 {color:var(--green)}
+.review + .row {margin-top:12px}
+@container conference (min-width:880px) {
+ .layout {grid-template-columns:minmax(0,1.25fr) minmax(0,1fr); align-items:start; gap:1.7cqw}
+ .room h1 {font-size:clamp(30px,3.2cqw,48px)}
+}
+@container conference (min-width:880px) and (min-height:780px) {
+ .board {position:sticky; top:12px}
+}
+@container conference (max-height:530px) {
+ .room {padding:7px; gap:8px}
+ .room h1 {font-size:23px}
+ .scope {gap:3px; padding:7px}
+}
+@container conference (max-width:450px){
+ .room {padding:6px}
+ .scope {padding:6px}
+ .scope .row {gap:4px}
+ .scope .row button {padding:4px}
+ .stations .row button {padding:5px}
+}
+@media (prefers-reduced-motion:reduce){.cursor{display:none}}

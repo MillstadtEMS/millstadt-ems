@@ -125,12 +125,12 @@ export const BASICS_CONCEPTS: readonly BasicsConcept[] = [
     topic: 'waves',
     title: 'QRS complex',
     summary:
-      'The QRS complex is ventricular depolarization — the combined Q, R, and S deflections. The adult tachyarrhythmia algorithm classifies a QRS of 0.12 s or more as wide. A wide QRS suggests bundle-branch block, ventricular ectopy/rhythm, hyperkalemia, or sodium-channel-blocker toxicity.',
+      'The QRS complex is ventricular depolarization — the combined Q, R, and S deflections. The 2025 AHA adult tachyarrhythmia algorithm classifies a QRS of 0.12 s or more as wide. A wide QRS suggests bundle-branch block, ventricular ectopy/rhythm, hyperkalemia, or sodium-channel-blocker toxicity.',
     keyPoints: [
       'QRS = ventricular depolarization.',
       'Not every complex has all three waves; naming follows what is present (QS, RS, qRs, etc.).',
       'A narrow QRS often suggests a supraventricular source.',
-      'Wide and bizarre = think ventricular until proven otherwise.',
+      'During a wide tachycardia, consider VT even when a pulse is present.',
     ],
   },
   {
@@ -141,10 +141,10 @@ export const BASICS_CONCEPTS: readonly BasicsConcept[] = [
       'The T wave is ventricular repolarization. Normally upright in most leads except aVR (and sometimes V1). Tall peaked Ts can mean hyperkalemia or hyperacute MI; deep inverted Ts can mean ischemia.',
     keyPoints: [
       'T wave = ventricular repolarization.',
-      'Normally asymmetric, broad, in the same direction as the QRS.',
-      'Symmetric, peaked, narrow → hyperkalemia.',
-      'Symmetric, deeply inverted → ischemia.',
-      'Always inverted in aVR; may be inverted in V1 and III as a normal variant.',
+      'Often asymmetric and broad. Compare with the QRS direction and prior tracing.',
+      'Tall, narrow, symmetric T waves can suggest potassium excess. Confirm with laboratory testing.',
+      'Deep symmetric T inversion has ischemic and nonischemic causes.',
+      'Usually inverted in aVR. Inversion can be normal in V1 and III.',
     ],
   },
   {
@@ -152,7 +152,7 @@ export const BASICS_CONCEPTS: readonly BasicsConcept[] = [
     topic: 'waves',
     title: 'U wave',
     summary:
-      'The U wave is a small, rounded deflection that sometimes follows the T wave. Its origin is debated (late repolarization of the Purkinje fibers or papillary muscles). When present, it is normally < 25% of the T-wave height and in the same direction.',
+      'The U wave is a small, rounded deflection that sometimes follows the T wave. Its origin is debated (late repolarization of the Purkinje fibers or papillary muscles). Usually it is smaller than the T wave and points in the same direction.',
     keyPoints: [
       'Comes AFTER the T wave; usually best seen in V2–V3.',
       'Often absent on a normal ECG — that\'s fine.',
@@ -168,7 +168,7 @@ export const BASICS_CONCEPTS: readonly BasicsConcept[] = [
       'A delta wave is a slurred upstroke at the START of the QRS, caused by ventricular pre-excitation through an accessory pathway (Wolff-Parkinson-White). The R wave loses its sharp onset because some ventricular tissue is depolarized early.',
     keyPoints: [
       'Found at the very beginning of the QRS — a slow, slurred upstroke.',
-      'Goes with a SHORT PR interval (< 0.12 s).',
+      'Often occurs with a short PR interval (< 0.12 s).',
       'Together: short PR + delta + wide QRS = WPW pattern.',
       'Direction of the delta varies by accessory pathway location.',
     ],
@@ -206,10 +206,10 @@ export const BASICS_CONCEPTS: readonly BasicsConcept[] = [
     topic: 'segments',
     title: 'TP segment',
     summary:
-      'The TP segment is the flat line from the END of the T wave to the START of the next P wave. The heart is electrically silent here — this is the resting baseline and the reference for "isoelectric" when measuring ST elevation or depression.',
+      'The TP segment is the flat line from the END of the T wave to the START of the next P wave. When clearly visible, it provides a resting reference for "isoelectric" when measuring ST elevation or depression.',
     keyPoints: [
       'From end of T to start of next P.',
-      'This IS the baseline / isoelectric line.',
+      'Use a stable TP segment as a reference when visible.',
       'Identify a stable reference. PR displacement can distort comparisons.',
       'Disappears at fast heart rates as the T crowds into the next P.',
     ],
@@ -219,9 +219,9 @@ export const BASICS_CONCEPTS: readonly BasicsConcept[] = [
     topic: 'segments',
     title: 'J point',
     summary:
-      'The J point is the JUNCTION between the end of the QRS and the start of the ST segment. It is the anatomic landmark used to decide whether the ST segment is elevated, depressed, or normal.',
+      'The J point is the JUNCTION between the end of the QRS and the start of the ST segment. It is the electrical landmark used to decide whether the ST segment is elevated, depressed, or normal.',
     keyPoints: [
-      'The exact "corner" where the QRS ends and the ST segment begins.',
+      'Find where the QRS ends and the ST segment begins. The transition can be subtle.',
       'STEMI criteria depend on J-point elevation and the leads involved.',
       'A notched J point with a concave ST segment can occur in early repolarization. Check symptoms and prior ECGs.',
       'A prominent dome-shaped J wave (Osborn wave) is classic for hypothermia.',
@@ -245,9 +245,9 @@ export const BASICS_CONCEPTS: readonly BasicsConcept[] = [
     topic: 'segments',
     title: 'Calibration pulse',
     summary:
-      'Every ECG begins with a square calibration mark: a 1 mV step lasting 0.2 s, drawn as a box 10 mm tall and 5 mm wide (10 small boxes by 5 small boxes). It confirms the gain and paper speed before you measure anything.',
+      'A common calibration mark is a 1 mV step lasting 0.2 s, drawn as a box 10 mm tall and 5 mm wide (10 small boxes by 5 small boxes). Check the printed speed and gain before measuring.',
     keyPoints: [
-      'Standard calibration pulse = 10 mm tall × 5 mm wide = 1 mV × 0.20 s.',
+      'At standard settings, a 1 mV, 0.20 s pulse is 10 mm tall and 5 mm wide.',
       'Standard gain = 10 mm/mV. Standard paper speed = 25 mm/s.',
       'Half-standard (5 mm/mV) is used when the QRS is too tall to fit (e.g., big LVH).',
       'Double-standard (20 mm/mV) is used when complexes are very small.',
@@ -265,7 +265,7 @@ export const BASICS_CONCEPTS: readonly BasicsConcept[] = [
       'P start → QRS start. Includes the P wave AND the PR segment.',
       'Normal PR: 0.12–0.20 s (3–5 small boxes).',
       'First-degree AV block requires a PR over 0.20 s and 1-to-1 conduction.',
-      '< 0.12 s with a delta wave = WPW.',
+      'A short PR with a delta wave suggests a pre-excitation pattern.',
     ],
   },
   {
@@ -275,10 +275,10 @@ export const BASICS_CONCEPTS: readonly BasicsConcept[] = [
     summary:
       'The QRS duration is the WIDTH of the QRS complex, measured from the start of the first deflection (Q or R) to the end of the last (S, J point). Width and shape both matter when evaluating conduction.',
     keyPoints: [
-      'The adult tachyarrhythmia algorithm uses 0.12 s (3 small boxes) as the boundary.',
+      'The 2025 AHA adult tachyarrhythmia algorithm uses 0.12 s (3 small boxes) as the boundary.',
       'Bundle-branch block requires characteristic QRS morphology.',
       'A wide complex (≥ 0.12 s) can result from bundle-branch block, ventricular rhythm, hyperkalemia or sodium channel blockade.',
-      'Measure in the lead where the QRS is widest.',
+      'On simultaneous leads, use the earliest QRS onset and latest offset. Check whether the printed columns share a clock.',
     ],
   },
   {
@@ -291,7 +291,7 @@ export const BASICS_CONCEPTS: readonly BasicsConcept[] = [
       'QRS start → end of T wave (where T returns to baseline).',
       'QT usually shortens with faster rates. Rate correction estimates QTc.',
       'Check the end of the T wave and the correction method. Very irregular rhythms make QTc estimates unreliable.',
-      'Drugs, hypoK, hypoMg, hypoCa, and congenital LQTS all prolong QT.',
+      'Review medication exposure, electrolytes and inherited causes if the corrected QT is prolonged.',
     ],
   },
   {
@@ -316,7 +316,7 @@ export const BASICS_CONCEPTS: readonly BasicsConcept[] = [
     keyPoints: [
       'P-peak to next P-peak.',
       'P–P = R–R in normal sinus.',
-      'In 3rd-degree AV block, regular P–P and regular R–R but at DIFFERENT rates.',
+      'With complete AV block, sinus P waves and escape beats often march at different rates. Check for absence of conduction.',
       'Compare P–P and R–R to spot AV dissociation.',
     ],
   },
@@ -340,9 +340,9 @@ export const BASICS_CONCEPTS: readonly BasicsConcept[] = [
     summary:
       'For irregular rhythms: count QRS complexes in a 6-second strip and multiply by 10. ECG paper usually marks every 3 seconds.',
     keyPoints: [
-      'Best method for irregular rhythms (e.g., AFib).',
-      '6-second strip × 10 = bpm.',
-      'Most rhythm strips have 3-second tick marks at the top.',
+      'A quick estimate for irregular rhythms. Longer samples better reflect variation.',
+      'Number of QRS complexes in six seconds × 10 ≈ beats/min.',
+      'Verify the marked duration. A narrow display may show less than six seconds.',
     ],
   },
   // ── Axis ──────────────────────────────────────────────────────────
@@ -367,9 +367,9 @@ export const BASICS_CONCEPTS: readonly BasicsConcept[] = [
     summary:
       'Always read in the same order: rate, rhythm, axis, intervals (PR, QRS, QT), P-wave morphology, QRS morphology, ST segments, T waves, then put it together in clinical context.',
     keyPoints: [
-      'Same order every time prevents missed findings.',
+      'A consistent order can reduce missed findings.',
       'Compare with the patient\'s prior ECG when available.',
-      'Treat the patient, not the strip.',
+      'Relate the tracing to the pulse, symptoms and perfusion.',
     ],
   },
 ];
@@ -466,7 +466,7 @@ export const BASICS_QUESTIONS: readonly BasicsQuestion[] = [
     conceptId: 'basics.leads.standard-12',
     topic: 'leads',
     difficulty: 'beginner',
-    prompt: 'Which limb lead is most commonly used for a continuous rhythm strip?',
+    prompt: 'Which standard limb lead runs from the right arm toward the left leg and is often used for rhythm strips?',
     choices: [
       { id: 'a', text: 'Lead I' },
       { id: 'b', text: 'Lead II' },
@@ -475,7 +475,7 @@ export const BASICS_QUESTIONS: readonly BasicsQuestion[] = [
     ],
     correctChoiceId: 'b',
     explanation:
-      "Lead II usually shows the largest, most upright P wave because it is roughly parallel to the heart's normal vector. That makes rhythm analysis easiest.",
+      "Lead II often shows clear upright sinus P waves. Compare another lead if atrial activity is hard to see.",
   },
   // ── Waves ─────────────────────────────────────────────────────────
   {
@@ -492,7 +492,7 @@ export const BASICS_QUESTIONS: readonly BasicsQuestion[] = [
     ],
     correctChoiceId: 'a',
     explanation:
-      'The P wave is atrial depolarization. Atrial repolarization is hidden inside the QRS. Ventricular depolarization is the QRS, and the T wave is ventricular repolarization.',
+      'The P wave is atrial depolarization. Atrial repolarization is usually obscured by the QRS. Ventricular depolarization is the QRS, and the T wave is ventricular repolarization.',
   },
   {
     id: 'q.waves.qrs-represents',
@@ -532,7 +532,7 @@ export const BASICS_QUESTIONS: readonly BasicsQuestion[] = [
     conceptId: 'basics.intervals.pr',
     topic: 'intervals',
     difficulty: 'beginner',
-    prompt: 'What is the normal range for the PR interval?',
+    prompt: 'What is the usual reference range for the adult PR interval?',
     choices: [
       { id: 'a', text: '0.06–0.10 seconds' },
       { id: 'b', text: '0.12–0.20 seconds' },
@@ -564,7 +564,7 @@ export const BASICS_QUESTIONS: readonly BasicsQuestion[] = [
     conceptId: 'basics.waves.qrs',
     topic: 'intervals',
     difficulty: 'beginner',
-    prompt: 'At what duration does the adult tachyarrhythmia algorithm classify a QRS as wide?',
+    prompt: 'At what duration does the 2025 AHA adult tachyarrhythmia algorithm classify a QRS as wide?',
     choices: [
       { id: 'a', text: '0.04 seconds' },
       { id: 'b', text: '0.08 seconds' },
@@ -582,7 +582,7 @@ export const BASICS_QUESTIONS: readonly BasicsQuestion[] = [
     topic: 'rate',
     difficulty: 'beginner',
     prompt:
-      'A regular rhythm has 3 large boxes between consecutive R waves. The rate is approximately:',
+      'At 25 mm/s, a regular rhythm has 3 large boxes between consecutive R waves. The rate is approximately:',
     choices: [
       { id: 'a', text: '60 bpm' },
       { id: 'b', text: '75 bpm' },
@@ -599,7 +599,7 @@ export const BASICS_QUESTIONS: readonly BasicsQuestion[] = [
     topic: 'rate',
     difficulty: 'beginner',
     prompt:
-      'You count 8 QRS complexes on a 6-second rhythm strip in an irregular rhythm. What is the heart rate?',
+      'You count 8 QRS complexes on a 6-second rhythm strip in an irregular rhythm. What is the estimated ventricular rate?',
     choices: [
       { id: 'a', text: '40 bpm' },
       { id: 'b', text: '60 bpm' },
@@ -608,14 +608,14 @@ export const BASICS_QUESTIONS: readonly BasicsQuestion[] = [
     ],
     correctChoiceId: 'c',
     explanation:
-      '8 × 10 = 80 bpm. Multiply complexes in a 6-second strip by 10. This is the preferred method for irregular rhythms like AFib.',
+      '8 × 10 = 80 bpm. Multiply complexes in a 6-second strip by 10. This gives a short-window estimate. Irregular rates can vary over time.',
   },
   {
     id: 'q.rate.regular-method',
     conceptId: 'basics.rate.300-method',
     topic: 'rate',
     difficulty: 'beginner',
-    prompt: 'Which rate-calculation method works ONLY for regular rhythms?',
+    prompt: 'Which method estimates the overall rate from just one R–R interval and therefore assumes regularity?',
     choices: [
       { id: 'a', text: 'The 300 (large-box) method' },
       { id: 'b', text: 'The 6-second strip method' },
@@ -624,7 +624,7 @@ export const BASICS_QUESTIONS: readonly BasicsQuestion[] = [
     ],
     correctChoiceId: 'a',
     explanation:
-      'The 300 method assumes the next R wave will come at the same interval — only valid for regular rhythms. For irregular rhythms, count complexes in 6 seconds and multiply by 10.',
+      'One R–R interval estimates an overall rate only when successive intervals are similar. For irregular rhythms, count complexes in 6 seconds and multiply by 10.',
   },
   // ── Axis ──────────────────────────────────────────────────────────
   {
@@ -668,9 +668,9 @@ export const BASICS_QUESTIONS: readonly BasicsQuestion[] = [
     topic: 'approach',
     difficulty: 'beginner',
     prompt:
-      'Before reading any 12-lead, what should you confirm at the very top of the strip?',
+      'Before measuring a diagnostic tracing, which recording details should you verify?',
     choices: [
-      { id: 'a', text: 'Patient ID, date/time, paper speed (25 mm/s) and gain (10 mm/mV)' },
+      { id: 'a', text: 'Patient ID, date/time, paper speed and gain' },
       { id: 'b', text: 'Whether the patient is awake' },
       { id: 'c', text: 'The cardiac axis' },
       { id: 'd', text: 'The QTc' },

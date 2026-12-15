@@ -1,0 +1,7 @@
+.crest {
+  display:block; flex:none; width:54px; height:44px; object-fit:contain;
+  transform:scale(1.15);
+}
+@container simulator (max-width:600px) or (max-height:520px) {
+  .crest {width:42px; height:40px; transform:scale(1.06)}
+}

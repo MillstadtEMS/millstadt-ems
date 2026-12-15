@@ -59,9 +59,11 @@ export function svtGenerator(
   for (let b = firstBeatIdx; b <= lastBeatIdx; b++) {
     const beatStart = b * rr;
     const rT = beatStart + beat.r.centerFraction;
+    const tT = beatStart + beat.t.centerFraction;
     if (rT >= tStart && rT < tEnd) {
       events.push({ kind: 'qrs-narrow', tSec: rT, meta: { hrBpm: hr } });
     }
+    if (tT >= tStart && tT < tEnd) events.push({ kind: 't-wave', tSec: tT });
   }
 
   return {
