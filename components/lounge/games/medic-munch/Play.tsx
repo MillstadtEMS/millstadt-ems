@@ -1,0 +1,108 @@
+"use client";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
+import { Pause, Volume2, VolumeX } from "lucide-react";
+import { step, type Dir } from "@/lib/lounge/games/medic-munch/engine";
+import Brand from "./Brand";
+import { script as s, fullTitle } from "@/lib/lounge/games/medic-munch/copy";
+import { steer } from "./controls";
+import { display, type Rival } from "./display";
+import type { Sound } from "./sound";
+import type { Locker, Run } from "./device";
+import styles from "./game.module.css";
+
+type Props = {
+  run:Run; box:Locker; sound:Sound; muted:boolean; resuming:boolean;
+  rivals:Rival[]; best:number; onStop:(over:boolean)=>void; onMute:()=>void;
+};
+
+export function AudioButton({muted,onMute}:Pick<Props,"muted"|"onMute">) {
+  return <button type="button" onClick={onMute} aria-pressed={!muted}>
+    {muted?<VolumeX size={19}/>:<Volume2 size={19}/>} {muted?s.muted:s.sound}
+  </button>;
+}
+
+export function Play({run,box,sound,muted,resuming,rivals,best,onStop,onMute}:Props) {
+  const stage=useRef<HTMLDivElement>(null);
+  const canvas=useRef<HTMLCanvasElement>(null);
+  const mute=useEffectEvent(onMute);
+  const stop=useEffectEvent(onStop);
+  const standings=useEffectEvent(()=>({rivals,best}));
+  const [announcement,announce]=useState("");
+  useEffect(()=>{
+    const el=stage.current!;
+    const draw=display(canvas.current!);
+    const reduced=matchMedia("(prefers-reduced-motion: reduce)");
+    const game=run.game;
+    let raf=0, prev=0, elapsed=0, countdown=resuming?180:0;
+    let dir:Dir|undefined, skip=false, done=false;
+    const root=document.documentElement;
+    const old=[root.style.overflow,root.style.overscrollBehavior,document.body.style.overflow];
+    root.style.overflow=document.body.style.overflow="hidden";
+    root.style.overscrollBehavior="none";
+    el.focus({preventScroll:true});
+    function leave() {
+      if(done) return;
+      done=true;
+      sound.silence();
+      if(game.phase!=="over") box.checkpoint(run);
+      stop(game.phase==="over");
+    }
+    function hide() { if(document.hidden) leave(); }
+    const release=steer(el,d=>{dir=d;},()=>{if(!countdown) skip=true;},leave,()=>mute());
+    window.addEventListener("blur",leave);
+    window.addEventListener("pagehide",leave);
+    document.addEventListener("visibilitychange",hide);
+    function frame(ms:number) {
+      if(done) return;
+      const delta=ms-prev;
+      prev=ms;
+      // Keep fractional ticks at high refresh rates. A long interruption
+      // drops wall time, never plays a backlog of unsafe turns.
+      elapsed+=delta>50?1000/60:delta;
+      let dirty=false;
+      while(elapsed>=1000/60-0.0001) {
+        elapsed-=1000/60;
+        dirty=true;
+        if(countdown) {
+          if(countdown%60===0) announce(String(countdown/60));
+          countdown--;
+          continue;
+        }
+        step(game,dir,skip);
+        skip=false;dir=undefined;
+        sound.tick(game);
+        if(game.phase==="over"){leave();return;}
+        if(game.ticks%60===0 || game.events.includes("caught")) box.checkpoint(run);
+        if(game.ticks%180===1 || game.events.includes("gulp")) {
+          announce([s.level,game.level,s.score,game.score,s.lives,game.lives].join(" "));
+        }
+      }
+      if(dirty) {
+        const board=standings();
+        draw(game,board.rivals,board.best,reduced.matches,Math.ceil(countdown/60));
+      }
+      raf=requestAnimationFrame(frame);
+    }
+    if(document.hidden) leave();
+    else raf=requestAnimationFrame(frame);
+    return ()=>{
+      cancelAnimationFrame(raf);
+      release();
+      window.removeEventListener("blur",leave);
+      window.removeEventListener("pagehide",leave);
+      document.removeEventListener("visibilitychange",hide);
+      if(!done) box.checkpoint(run);
+      [root.style.overflow,root.style.overscrollBehavior,document.body.style.overflow]=old;
+    };
+  },[box,run,sound,resuming]);
+  return <div className={styles.stage} ref={stage} tabIndex={-1} role="dialog" aria-modal="true" aria-label={fullTitle}>
+    <div className={styles.actions}>
+      <button type="button" onClick={()=>onStop(false)}><Pause fill="currentColor" size={18}/> {s.pause}</button>
+      <Brand/>
+      <AudioButton muted={muted} onMute={onMute}/>
+    </div>
+    <canvas ref={canvas} width={672} height={864} aria-label={s.how+" "+s.steer+" "+s.keys}/>
+    <div className={styles.hint}>{s.touch}</div>
+    <span className={styles.sr} role="status">{announcement}</span>
+  </div>;
+}

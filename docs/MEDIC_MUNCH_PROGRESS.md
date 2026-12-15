@@ -25,3 +25,10 @@ Base is 0452482 on an isolated local branch. No credentials, live scores or data
 
 - Added employee-bound requests, idempotent pending-run IDs, per-employee name reservations, server-side filtering on read and write, and Monday midnight Central filtering. Clinical games retain real names and level tabs. The staff-only game uses a separate response with no player identifiers unless the requesting employee is an administrator.
 - Route tests use a fictional directory and a database double. They do not exercise PostgreSQL or production credentials.
+
+## Lounge integration and branding
+
+- The authenticated page runs inside LoungeShell. During play the canvas and controls move above notifications, reload banner and mobile tabs. Pausing returns those controls. The login landing page retries pending summaries for the same employee.
+- Confirmed pause at 50 points, a reload and rotation to landscape, a three-second countdown and a return with all three lives. A refused name left the score in place and the suggested alternative could be accepted. These tests used local mocks.
+- Owner update supersedes the original generic-brand direction. The supplied Millstadt EMS file is used unchanged on the title, game, scoreboards, pause and end screens. The title and game card use “Millstadt EMS presents Medic Munch”.
+- In-app browser test on Apple M5 Pro, 390px-wide layout, fourfold DevTools CPU slowdown, 15 seconds after warm-up. The simulation and renderer presented 900 frame intervals in 14,999.9 ms (60.0 FPS). The 95th percentile script time was 1 ms. This sample excludes React menus, audio and recording.

@@ -2,6 +2,10 @@ import type { Person } from "./rules";
 
 // The cabinet, gameplay, and staff scoreboards share this script.
 export const title = "Medic Munch";
+export const agency = "Millstadt EMS";
+export const logo = "/lounge/games/medic-munch-logo.webp";
+export const presents = "presents";
+export const fullTitle = [agency,presents,title].join(" ");
 export const names: Record<Person, string> = {
   nurse: "Nurse", police: "Police officer", fire: "Firefighter", regular: "The Regular",
   doctor: "Doctor", supervisor: "Supervisor", student: "Student", dog: "The Dog",
