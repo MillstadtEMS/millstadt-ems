@@ -4,12 +4,14 @@ import { parts, prices, profile, purchase, Run, type Cue } from "../lib/games/si
 
 test("profile restores by route, dropping only invalid save fields", () => {
   assert.deepEqual(profile("{"), profile());
+  assert.equal(profile('{"coins":45}').stars, 45);
+  assert.equal(profile('{"coins":45,"stars":0}').stars, 0);
   assert.deepEqual(profile("null"), profile());
   const p = profile(
     JSON.stringify({
       route: 2,
       best: [222, 30, 150],
-      coins: 90,
+      stars: 90,
       levels: [1, 4, 3, 0],
       lights: false,
       muted: true,
@@ -20,7 +22,7 @@ test("profile restores by route, dropping only invalid save fields", () => {
   assert.deepEqual(
     profile(
       JSON.stringify({
-        coins: -9,
+        stars: -9,
         route: 3,
         levels: [2, 99, -1, "1"],
         best: [7, 1.5, -3],
@@ -36,18 +38,18 @@ test("garage debits each part once per level and cannot overspend or overlevel",
   const p = profile();
   for (let i = 0; i < parts.length; i++) {
     for (const [level, price] of prices.entries()) {
-      p.coins = price - 1;
+      p.stars = price - 1;
       assert.equal(purchase(p, i), false);
-      assert.equal(p.coins, price - 1);
+      assert.equal(p.stars, price - 1);
       assert.equal(p.levels[i], level);
-      p.coins++;
+      p.stars++;
       assert.equal(purchase(p, i), true);
-      assert.equal(p.coins, 0);
+      assert.equal(p.stars, 0);
       assert.equal(p.levels[i], level + 1);
     }
-    p.coins = 1_000;
+    p.stars = 1_000;
     assert.equal(purchase(p, i), false);
-    assert.equal(p.coins, 1_000);
+    assert.equal(p.stars, 1_000);
   }
   assert.deepEqual(
     p.levels,
@@ -65,7 +67,7 @@ test("idle and brake wait for the first throttle input", () => {
   assert.ok(game.started && game.time > 0 && game.fuel < 1);
 });
 
-test("reversing through a coin cluster cannot earn the same coins twice or erase distance", () => {
+test("reversing through a star cluster cannot earn the same stars twice or erase distance", () => {
   const game = new Run(profile(), () => {});
   for (let i = 0; i < 160; i++) game.tick(1, 0);
   for (let i = 0; i < 800; i++) game.tick(0, 1);
@@ -76,7 +78,7 @@ test("reversing through a coin cluster cannot earn the same coins twice or erase
   assert.ok(game.rig.x > 4);
   assert.equal(game.distance, farthest);
   assert.equal(game.earned, 5);
-  assert.equal(game.player.coins, 5);
+  assert.equal(game.player.stars, 5);
 });
 
 function assertFrozen(game: Run, events: Cue[]) {
@@ -128,14 +130,14 @@ function drive(route: number, level: number, balance: boolean) {
     assert.ok(game.items.length < 50, "old pickups should be discarded");
     assert.ok(Number.isFinite(r.x + r.y + r.vx + r.vy + r.angle + r.omega));
   }
-  assert.equal(game.earned, p.coins);
+  assert.equal(game.earned, p.stars);
   return { game, events };
 }
 
 test("the first run reaches fuel and earns a garage upgrade, then a rollover stops scoring", () => {
   const { game, events } = drive(0, 0, false);
   assert.ok(game.distance >= 130);
-  assert.ok(events.includes("fuel") && events.includes("coin"));
+  assert.ok(events.includes("fuel") && events.includes("star"));
   assert.equal(game.end, "Rolled over");
   assert.equal(events.at(-1), "crash");
   assertFrozen(game, events);
@@ -148,7 +150,7 @@ test("balancing the stock truck reaches two milestones and collects airtime bonu
   assert.ok(game.longest > 0.59 && events.includes("bonus"));
   assert.ok(events.filter((c) => c === "best").length >= 2);
   assert.ok(events.filter((c) => c === "fuel").length >= 4);
-  assert.ok(game.earned >= events.filter((c) => c === "coin").length + 50);
+  assert.ok(game.earned >= events.filter((c) => c === "star").length + 50);
 });
 
 test("both harder routes are playable stock and have reachable refills at speed", () => {

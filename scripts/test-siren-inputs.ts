@@ -126,7 +126,7 @@ test("controller menu edges, analog pedals, stick, pause and disconnect", (t) =>
   driver.dispose();
 });
 
-test("leaving saves coins and best but discards the run, ignoring a held controller button until released", (t) => {
+test("leaving saves stars and best but discards the run, ignoring a held controller button until released", (t) => {
   const { driver, pad, frame, doc, win, saved } = mount(t);
   pad.connected = true;
   pad.buttons[0].pressed = true;
@@ -139,7 +139,7 @@ test("leaving saves coins and best but discards the run, ignoring a held control
   const home = frame(6);
   assert.equal(home.mode, "home");
   assert.equal(home.distance, 0);
-  assert.equal(home.p.coins, current.earned);
+  assert.equal(home.p.stars, current.earned);
   assert.equal(home.p.best[0], current.distance);
   assert.deepEqual(JSON.parse(saved.get("mems.siren-run.v1")!), home.p);
   pad.buttons[0].pressed = false;

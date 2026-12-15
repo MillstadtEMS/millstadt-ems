@@ -3,7 +3,7 @@ import { drawTruck } from "./truck";
 import { road } from "./road";
 import type { Cue, Item, Run } from "@/lib/games/siren-run/run";
 
-type Particle = { x: number; y: number; vx: number; vy: number; life: number; gold: boolean };
+type Particle = { x: number; y: number; vx: number; vy: number; life: number; spark: boolean };
 function load(name: string) {
   const image = new Image();
   image.src = "/games/siren-run/" + name + ".webp";
@@ -46,7 +46,7 @@ export class World {
         y: item?.y ?? r.y - 0.82,
         vx: (Math.random() - 0.5) * 7 + r.vx * 0.43,
         vy: Math.random() * 5,
-        gold: !!item,
+        spark: !!item,
         life: 0.3 + Math.random() * 0.23,
       });
     }
@@ -172,8 +172,8 @@ export class World {
         c.rotate(-0.13);
         c.drawImage(this.art.fuel, -0.8, -0.8, 1.6, 1.6);
       } else {
-        const sx = calm ? 1 : 0.85 + 0.15 * Math.sin(this.elapsed * 5 + item.x * 0.41);
-        c.drawImage(this.art.coin, -0.55 * sx, -0.55, sx * 1.1, 1.1);
+        if (!calm) c.rotate(0.1 * Math.sin(this.elapsed * 3.8 + item.x * 0.42));
+        c.drawImage(this.art.star, -0.605, -0.605, 1.21, 1.21);
       }
       c.restore();
     }
@@ -192,7 +192,7 @@ export class World {
         vx: -Math.random() * 3,
         vy: 2.6,
         life: 0.49,
-        gold: false,
+        spark: false,
       });
     }
     for (let i = this.particles.length - 1; i >= 0; i--) {
@@ -206,8 +206,8 @@ export class World {
       p.y += p.vy * dt;
       p.vy -= dt * 7;
       c.globalAlpha = p.life * 1.65;
-      const size = p.gold ? 0.13 : 0.54 - p.life * 0.8;
-      oval(c, p.x, -p.y, size, size, p.gold ? "#fff972" : "#ffe299");
+      const size = p.spark ? 0.13 : 0.54 - p.life * 0.8;
+      oval(c, p.x, -p.y, size, size, p.spark ? "#a3f6ff" : "#ffe299");
     }
     c.globalAlpha = 1;
     c.translate(r.x, -r.y);

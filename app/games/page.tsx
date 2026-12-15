@@ -30,7 +30,7 @@ export default function GamesPage() {
           sizes="(max-width: 719px) 100vw, 426px" loading="eager" className="h-full w-full object-cover object-right" />
         <div>
           <h2>Siren Run</h2>
-          <p>Take M3935 past the water tower, through the orchards and out onto Route 158. Catch air, land on your wheels and upgrade the rig.</p>
+          <p>Take M3935 past the water tower, through the orchards and out onto Route 158. Collect Stars of Life to upgrade the rig.</p>
           <span><Play size={19} aria-hidden /> Play Siren Run</span>
           <small>Use the pedals, arrow keys or a controller. Your garage and route records stay on this device.</small>
         </div>

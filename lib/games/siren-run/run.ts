@@ -9,7 +9,7 @@ export const parts = [
 ] as const;
 export const prices = [30, 80, 160, 280];
 export type Profile = {
-  coins: number;
+  stars: number;
   levels: number[];
   best: number[];
   route: number;
@@ -17,7 +17,7 @@ export type Profile = {
   lights: boolean;
 };
 export function profile(raw?: string | null): Profile {
-  let source: Partial<Profile> | null = null;
+  let source: (Partial<Profile> & { coins?: number }) | null = null;
   try {
     source = JSON.parse(raw || "{}");
   } catch {
@@ -26,7 +26,7 @@ export function profile(raw?: string | null): Profile {
   const safe = (n: unknown, max = 1e9) =>
     typeof n === "number" && Number.isSafeInteger(n) && n >= 0 && n <= max ? n : 0;
   return {
-    coins: safe(source?.coins),
+    stars: safe(source?.stars ?? source?.coins),
     levels: parts.map((_, i) => safe(source?.levels?.[i], prices.length)),
     best: [0, 1, 2].map((i) => safe(source?.best?.[i])),
     route: safe(source?.route, 2),
@@ -37,14 +37,14 @@ export function profile(raw?: string | null): Profile {
 
 export function purchase(p: Profile, i: number) {
   const price = prices[p.levels[i]];
-  if (!price || p.coins < price) return false;
-  p.coins -= price;
+  if (!price || p.stars < price) return false;
+  p.stars -= price;
   p.levels[i]++;
   return true;
 }
 
 export type Item = { x: number; y: number; fuel: boolean; taken: boolean };
-export type Cue = "land" | "coin" | "fuel" | "low" | "bonus" | "crash" | "empty" | "best";
+export type Cue = "land" | "star" | "fuel" | "low" | "bonus" | "crash" | "empty" | "best";
 const dt = 1 / 120;
 const turn = 2 * Math.PI;
 export class Run {
@@ -113,7 +113,7 @@ export class Run {
 
   private award(amount: number) {
     this.earned += amount;
-    this.player.coins += amount;
+    this.player.stars += amount;
   }
 
   tick(gas: number, brake: number) {
@@ -172,7 +172,7 @@ export class Run {
         this.event("fuel", item);
       } else {
         this.award(1);
-        this.event("coin", item);
+        this.event("star", item);
       }
     }
     if (this.fuel === 0) {

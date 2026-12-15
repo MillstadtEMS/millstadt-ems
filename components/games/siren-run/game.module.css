@@ -188,23 +188,13 @@
   min-height: clamp(44px, 6.5vmin, 56px);
   gap: 0.5em;
 }
-.coin {
-  display: inline-grid;
-  place-items: center;
-  width: 1.24em;
-  height: 1.24em;
+.star {
+  display: inline-block;
+  width: 1.36em;
+  height: 1.36em;
   flex: none;
-  border-radius: 50%;
-  border: 0.13em solid #ffe875;
-  background: #ff9d04;
-  box-shadow:
-    0 2px 0 #b35800,
-    inset 0 2px #c9760b;
-  color: #fff898;
-}
-.coin svg {
-  width: 87%;
-  height: 87%;
+  background: url(/images/millstadt-ems/star-of-life.png) center / 138% no-repeat;
+  filter: drop-shadow(0 0 1px white) drop-shadow(0 0 3px #36d4ff99);
 }
 .launch {
   position: absolute;
@@ -778,6 +768,20 @@
   }
   .cover {
     background: linear-gradient(#248ef1, #53bafd 42%, #052141 75%, #061428);
+  }
+}
+@media (min-aspect-ratio: 3/5) and (max-aspect-ratio: 3/4) {
+  .cover::before {
+    background-size: 92vh auto;
+    background-position: 97% 52%;
+    mask-image: linear-gradient(transparent 25%, black 34%, black 64%, transparent 76%);
+  }
+  .title {
+    width: 34vh;
+    top: 19.5%;
+  }
+  .title b {
+    font-size: 1.32vh;
   }
 }
 @media (max-width: 680px) {

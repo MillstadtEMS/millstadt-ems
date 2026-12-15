@@ -139,24 +139,27 @@ function tree(c: C, orchard: boolean) {
     }
 }
 
-function coin(c: C) {
-  oval(c, 40, 42, 38, 38, "#643513");
-  oval(c, 40, 39, 37, 37, "#ffa30d");
-  oval(c, 40, 37, 35, 35, "#ffed62");
-  oval(c, 40, 38, 28, 28, "#c46c00");
-  const fill = c.createLinearGradient(0, 9, 0, 66);
-  fill.addColorStop(0, "#ff8c00");
-  fill.addColorStop(0.72, "#ffcc10");
-  fill.addColorStop(1, "#fff24b");
-  oval(c, 40, 41, 27, 26, fill);
-  const star = new Path2D("M40 15L47 31L65 32L51 44L55 61L40 52L25 61L29 44L15 32L33 31Z");
-  c.translate(0, 3);
-  c.fillStyle = "#be6500";
-  c.fill(star);
-  c.translate(0, -4);
-  c.fillStyle = "#fff58e";
-  c.fill(star);
-  line(c, 13, 20, 23, 11, 4, "#fff");
+// Keep a high-contrast outline over both the night sky and the village.
+function starOfLife(c: C) {
+  const outline = new Path2D(
+    "M31 6H49V24L65 15L74 31L58 40L74 49L65 65L49 56V74H31V56L15 65L6 49L22 40L6 31L15 15L31 24Z",
+  );
+  c.strokeStyle = "#09164f";
+  c.lineWidth = 10;
+  c.stroke(outline);
+  c.strokeStyle = "#ebffff";
+  c.lineWidth = 6;
+  c.stroke(outline);
+  c.fillStyle = "#003dce";
+  c.fill(outline);
+  // Draw a fallback while the same agency art used by the HUD loads.
+  line(c, 40, 15, 40, 66, 3, "white");
+  c.strokeStyle = "white";
+  c.lineWidth = 3;
+  c.stroke(new Path2D("M45 22 C30 21 29 30 40 35 S52 46 40 51 Q31 56 38 60"));
+  const image = new Image();
+  image.onload = () => c.drawImage(image, 100, 100, 600, 600, 4, 4, 72, 72);
+  image.src = "/images/millstadt-ems/star-of-life.png";
 }
 
 function fuel(c: C) {
@@ -180,7 +183,7 @@ export function illustrations() {
   return {
     tower: sprite(160, 320, tinMan),
     trees: [sprite(174, 218, (c) => tree(c, false)), sprite(174, 218, (c) => tree(c, true))],
-    coin: sprite(80, 80, coin),
+    star: sprite(80, 80, starOfLife),
     fuel: sprite(80, 80, fuel),
   };
 }

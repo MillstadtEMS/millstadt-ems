@@ -21,7 +21,6 @@ import {
   RotateCcw,
   Siren,
   SlidersVertical,
-  Star,
   Trophy,
   Volume2,
   VolumeX,
@@ -35,12 +34,8 @@ import { connect, initial, type Action } from "./controller";
 import { drawTruck, prepareTruck } from "./truck";
 import s from "./game.module.css";
 
-function StarCoin() {
-  return (
-    <i className={s.coin} aria-hidden>
-      <Star fill="currentColor" />
-    </i>
-  );
+function StarOfLife() {
+  return <i className={s.star} role="img" aria-label="Stars of Life" />;
 }
 
 function RigArt() {
@@ -109,10 +104,10 @@ export default function SirenRun() {
       {p.muted ? <VolumeX /> : <Volume2 />}
     </button>
   );
-  const coins = (
+  const stars = (
     <span className={s.balance}>
-      <StarCoin />
-      {p.coins.toLocaleString("en-US")}
+      <StarOfLife />
+      {p.stars.toLocaleString("en-US")}
     </span>
   );
   const garage = (
@@ -168,13 +163,13 @@ export default function SirenRun() {
               </span>
             </div>
             <span className={s.pickups}>
-              <StarCoin />
+              <StarOfLife />
               {view.earned}
             </span>
           </div>
         )}
         <div className={s.tools}>
-          {home && coins}
+          {home && stars}
           {home && (
             <button type="button" className={s.icon} onClick={doIt("help")} aria-label="How to play">
               <CircleHelp />
@@ -298,7 +293,7 @@ export default function SirenRun() {
                     <ArrowLeft />
                   </button>
                   <h2>Garage</h2>
-                  {coins}
+                  {stars}
                 </header>
                 <div className={s.shop}>
                   <div className={s.preview}>
@@ -324,13 +319,13 @@ export default function SirenRun() {
                           <button
                             type="button"
                             data-nav=""
-                            aria-label={price ? "Upgrade " + name + " for " + price + " coins" : name + " maxed"}
-                            disabled={!price || p.coins < price}
+                            aria-label={price ? "Upgrade " + name + " for " + price + " Stars of Life" : name + " maxed"}
+                            disabled={!price || p.stars < price}
                             onClick={doIt("buy", i)}
                           >
                             {price ? (
                               <>
-                                <StarCoin />
+                                <StarOfLife />
                                 {price}
                               </>
                             ) : (
@@ -357,8 +352,8 @@ export default function SirenRun() {
                   </button>
                 </header>
                 <p>
-                  Go as far as you can. Collect red cans to refuel and spend coins in the garage. Land jumps on your
-                  wheels for bonus coins.
+                  Collect blue Stars of Life to upgrade M3935 in the garage. Land jumps on your wheels for extra
+                  stars and pick up red cans to refuel.
                 </p>
                 <div className={s.keys}>
                   <b>Gas</b>
@@ -427,7 +422,7 @@ export default function SirenRun() {
                 </div>
                 <div className={s.stats}>
                   <span>
-                    <StarCoin /> +{view.earned}
+                    <StarOfLife /> +{view.earned}
                   </span>
                   <span>{view.peak} mph</span>
                   <span>{view.longest.toFixed(1)} s air</span>

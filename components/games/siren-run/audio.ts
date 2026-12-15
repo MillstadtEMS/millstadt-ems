@@ -7,7 +7,7 @@ const score = {
     [0.11, 0.2, 660, 440, 0.12],
     [0.23, 0.31, 880, 880, 0.12],
   ],
-  coin: [
+  star: [
     [0, 0.085, 880, 880, 0.115],
     [0.04, 0.17, 1320, 1320, 0.095],
   ],
@@ -220,7 +220,7 @@ export class Sound {
     if (since < (cue === "low" ? 1.8 : cue === "land" ? 0.16 : 0.04)) return;
     this.last[cue] = ctx.currentTime;
     const note = this.source(ctx, cue);
-    if (cue === "coin") {
+    if (cue === "star") {
       this.streak = since < 0.55 ? Math.min(this.streak + 1, 4) : 0;
       note.playbackRate.value = 2 ** ([0, 2, 4, 7, 9][this.streak] / 12);
     }

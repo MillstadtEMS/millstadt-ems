@@ -10,7 +10,7 @@ export const viewport: Viewport = {
 export const metadata = {
   title: "Siren Run",
   description:
-    "Jump the hills of Millstadt in M3935. Collect coins, keep the tank full and upgrade your ambulance across three routes.",
+    "Jump the hills of Millstadt in M3935. Collect Stars of Life, keep the tank full and upgrade your ambulance across three routes.",
   openGraph: null,
   twitter: null,
 };
