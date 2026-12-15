@@ -2,7 +2,7 @@ import { ENGINE_VERSION, GAME_NAME, GAME_PATH } from "../epi-route/config";
 import type { Tap } from "./sim/core";
 
 export type { Tap };
-export const RULES = 3;
+export const RULES = 4;
 export const titles = { "scene-safe": "Scene Safe", "stand-clear": "Stand Clear", "epi-route": GAME_NAME };
 // Only the original games use the aim/tap controller. Epi Route records a tape.
 export type Game = Exclude<keyof typeof titles, "epi-route">;

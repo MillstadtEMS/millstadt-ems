@@ -187,10 +187,13 @@ function flyer(a: Ink, s: Scene, v: View, x: number, y: number, ground: number, 
   }
   const boost = s.lastHit === "coffee" && age < 0.68;
   const hot = s.vx > 620;
-  const roll = !v.reduced && (s.lastHit === "house" || s.lastHit === "trampoline") ? clamp(age / 0.61) : 0;
-  const reaction = v.reduced || s.lastHit === "launch" ? 0 : Math.sin(age * 14) * clamp(1 - age / 0.48);
-  const angle = 0.91 - 0.74 * Math.atan2(s.vy, s.vx) + (boost ? -0.24 : 0.16) * reaction
-    + 2 * Math.PI * roll * roll * (3 - 2 * roll);
+  // The fists point up in the source art. Bank into the arc without turning
+  // feet first on a rebound. The pitch kick settles in under half a second.
+  const pitch = Math.max(-0.67, Math.min(0.76, Math.atan2(s.vy, s.vx) * 0.72));
+  const spring = s.lastHit === "trampoline" || s.lastHit === "house";
+  const kick = boost ? 0.21 : spring ? 0.28 : 0.11;
+  const reaction = v.reduced ? 0 : Math.sin(age * 15) * clamp(1 - age / 0.45) * kick;
+  const angle = Math.PI / 2 - 0.11 - pitch - reaction + beat * 0.008;
   a.push(x, y, size / 100);
   if (s.vx > 36 && !v.reduced) {
     a.push(-15, -43, 1, -Math.atan2(s.vy, s.vx));

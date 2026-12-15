@@ -56,14 +56,23 @@ function layRoad(s: Scene) {
   const previous = objects[objects.length - 1];
   let edge = previous ? previous.x + previous.width / 2 : 150;
   const roll = rng(s.seed + Math.imul(objects.length, 0x9e3779b9));
+  // Carry the cooldown across batches without consuming random numbers.
+  let springCooldown = 0;
+  for (let back = 1; back <= Math.min(5, objects.length); back++) {
+    if (objects[objects.length - back].kind === "trampoline") {
+      springCooldown = 6 - back;
+      break;
+    }
+  }
   for (let i = 0; i < 24; i++) {
-    edge += 18 + 18 * roll();
+    edge += 45 + 45 * roll();
     const stops = edge >= 1550 && s.consecutive < 2 && roll() < 0.15 + 0.24 * Math.min(1, edge / 8500);
     s.consecutive = stops ? s.consecutive + 1 : 0;
     const n = roll();
     const kind = stops
       ? n < 0.3 ? "mud" : n < 0.48 ? "pool" : n < 0.68 ? "paperwork" : n < 0.86 ? "stairs" : "dog"
-      : n < 0.3 ? "trampoline" : n < 0.48 ? "house" : n < 0.72 ? "skate" : n < 0.88 ? "cot" : "meal";
+      : n < 0.12 && !springCooldown ? "trampoline" : n < 0.32 ? "house" : n < 0.58 ? "skate" : n < 0.8 ? "cot" : "meal";
+    springCooldown = kind === "trampoline" ? 5 : Math.max(0, springCooldown - 1);
     const width = SCENE_WIDTHS[kind];
     objects.push({ kind, x: edge + width / 2, width });
     edge += width;
@@ -119,8 +128,8 @@ function floorContact(s: Scene, sliding: boolean) {
   if (s.bounces % 2 === 0) s.coffee = true;
   // All five pickups accelerate. The spring and roof make high arcs,
   // wheels skim low, and the meal sends the rider straight back up.
-  const kick = kind === "skate" ? 92 : kind === "cot" ? 82 : 65;
-  s.vx = Math.min(MAX_SPEED, s.vx + kick + 6 * Math.min(6, s.bounces - 1));
+  const kick = kind === "skate" ? 70 : kind === "cot" ? 65 : 48;
+  s.vx = Math.min(MAX_SPEED, s.vx + kick + 7 * Math.min(6, s.bounces - 1));
   switch (kind) {
     case "trampoline":
       s.vy = Math.min(352, 277 - 0.26 * s.vy);
@@ -156,7 +165,7 @@ function advance(s: Scene) {
     return;
   }
   if (sliding) {
-    s.vx = Math.max(0, s.vx - 115 / HZ);
+    s.vx = Math.max(0, s.vx - 92 / HZ);
   } else {
     s.y += (s.vy - 0.5 * GRAVITY / HZ) / HZ;
     s.vy -= GRAVITY / HZ;
@@ -177,13 +186,14 @@ export function stepScene(s: Scene, tap?: Tap): void {
     hit(s, "launch");
     const [forward, up] = DIRECTIONS[s.aim];
     const speed = 300 + s.power * 180;
-    s.vx = Math.max(155, forward * speed);
+    // Keep the vertical arc but leave room for a chain of pickups to build speed.
+    s.vx = Math.max(145, forward * speed * 0.8);
     s.vy = up * speed;
   } else if (tap && s.coffee && !s.ride) {
     hit(s, "coffee");
     s.coffee = false;
     s.vy = Math.min(390, Math.max(283, s.vy + 68));
-    s.vx = Math.min(MAX_SPEED, s.vx + 100);
+    s.vx = Math.min(MAX_SPEED, s.vx + 85);
   } else if (tap && canDive(s)) {
     hit(s, "dive");
     s.vy = Math.min(-340, s.vy - 100);
