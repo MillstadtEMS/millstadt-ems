@@ -59,3 +59,7 @@ The owner requested a complete form review without changing the original protect
 ## Road clearance follow-up
 
 a7379ce passed the required checks, build, security and seasonal HTTP tests. During visual verification the road came up empty even when vehicle decoding, position and preview choices were correct. The shared decoration-exclusion marker covered the whole image carousel, so the new lane guard interpreted the photograph as a control. Reserve its links and buttons individually, and use the actual visible stage plus suspension room. Keep yielding to forms and alerts. Add the measured 390px case to the permanent suite.
+
+## Application review follow-up
+
+4ce5161 passed the release checks, build, security, both Chicago boundaries and 48 seasonal and vehicle checks. The first browser retest left one unlabeled field on the employment application. Its explanatory paragraph separates the five-year goals prompt from the text box. Associate the label and the optional description independently.

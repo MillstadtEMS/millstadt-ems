@@ -41,10 +41,16 @@ export default function PublicFormGuide({ index = false }: { index?: boolean }) 
         if (field.name === "website" || field.type === "hidden" || field.type === "file" ||
             field.closest('[aria-hidden="true"], [aria-label="Security check"], label') ||
             field.labels?.length || field.hasAttribute("aria-label") || field.hasAttribute("aria-labelledby")) continue;
-        const previous = field.previousElementSibling;
+        const hint = field.previousElementSibling instanceof HTMLParagraphElement
+          ? field.previousElementSibling : null;
+        const previous = hint ? hint.previousElementSibling : field.previousElementSibling;
         if (previous instanceof HTMLLabelElement && !previous.control && !previous.htmlFor) {
           if (!field.id) field.id = prefix + "-field-" + (++serial.current);
           previous.htmlFor = field.id;
+          if (hint && !field.hasAttribute("aria-describedby")) {
+            if (!hint.id) hint.id = prefix + "-hint-" + (++serial.current);
+            field.setAttribute("aria-describedby", hint.id);
+          }
         } else if (Object.hasOwn(grouped, field.name)) {
           field.setAttribute("aria-label", grouped[field.name]);
         }
