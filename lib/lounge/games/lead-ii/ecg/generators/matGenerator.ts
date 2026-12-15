@@ -55,7 +55,7 @@ function buildMatBeat(pVariantIdx: number): AbsBeatComponents {
 /** Pre-build the four beat variants so the per-sample loop is cheap. */
 const MAT_BEATS: readonly AbsBeatComponents[] = P_VARIANTS.map((_, i) => buildMatBeat(i));
 
-const matGrid = irregularGrid((i) => 0.75 + 0.50 * hashUnit(i));
+const matGrid = irregularGrid((i) => 0.75 + 0.50 * hashUnit(i), true);
 
 export function matGenerator(
   settings: ECGSettings,

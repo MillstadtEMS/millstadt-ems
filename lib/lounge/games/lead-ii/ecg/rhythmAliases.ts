@@ -107,16 +107,13 @@ const ALIAS_MAP: ReadonlyMap<RhythmId, string> = new Map<RhythmId, string>([
   ['atrial.fib-rvr', 'g.atrial-fib'],
 
   // ── Atrial flutter (typical vs atypical) ────────────────────────────
-  // Both are atrial flutter; the distinction is direction of the reentry
+  // Both are atrial flutter. Variable AV conduction cannot identify the
   // circuit. For most quiz contexts they collapse to "atrial flutter".
   ['atrial.flutter', 'g.atrial-flutter'],
   ['atrial.flutter-atypical', 'g.atrial-flutter'],
 
-  // ── SVT == AVNRT ────────────────────────────────────────────────────
-  // AVNRT is the most common mechanism producing what bedside teaching
-  // calls "SVT". Per user directive: a narrow-regular-tachycardia that
-  // breaks with adenosine IS AVNRT. The legacy `atrial.svt` umbrella
-  // entry is now an alias of AVNRT — no quiz should ever offer both.
+  // An umbrella label and one possible mechanism must never be alternatives
+  // in the same question. This grouping is for distractor suppression only.
   ['atrial.svt', 'g.avnrt'],
   ['atrial.avnrt', 'g.avnrt'],
 

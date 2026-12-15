@@ -10,6 +10,7 @@
  * (regular sawtooth).
  */
 
+import { resolveHrFor } from '../rhythmRateControl';
 import { irregularGrid } from './beatGrid';
 import type {
   ECGEvent,
@@ -20,7 +21,6 @@ import { requireMorphologyProfile } from '../litflMorphologyProfiles';
 import { evaluateAbsBeat, narrowBeatComponents, sampleTimes } from './gaussianBeat';
 
 const AFIB_PROFILE = requireMorphologyProfile('atrial.fib');
-const BASE_HR_BPM = AFIB_PROFILE.generator?.afBaseRateBpm ?? 90;
 const RR_FRACTION = AFIB_PROFILE.generator?.afRrFraction ?? { min: 0.6, max: 1.3 };
 const MIN_RR_FRACTION = RR_FRACTION.min;
 const MAX_RR_FRACTION = RR_FRACTION.max;
@@ -44,7 +44,7 @@ function buildAfibBeat() {
 const AFIB_BEAT = buildAfibBeat();
 
 const afibGrid = irregularGrid(
-  (i) => MIN_RR_FRACTION + (MAX_RR_FRACTION - MIN_RR_FRACTION) * hashUnit(i),
+  (i) => MIN_RR_FRACTION + (MAX_RR_FRACTION - MIN_RR_FRACTION) * hashUnit(i), true,
 );
 
 /** Low-amplitude chaotic baseline (sums of phase-shifted sinusoids). */
@@ -121,7 +121,7 @@ export function atrialFibGenerator(
   tStart: number,
   tEnd: number,
 ): GeneratedECGSignal {
-  return generateAfibAtRate(settings, tStart, tEnd, BASE_HR_BPM);
+  return generateAfibAtRate(settings, tStart, tEnd, resolveHrFor('atrial.fib', settings.heartRate));
 }
 
 /** Atrial fibrillation with rapid ventricular response — ~ 130 bpm avg. */
@@ -130,5 +130,5 @@ export function atrialFibRvrGenerator(
   tStart: number,
   tEnd: number,
 ): GeneratedECGSignal {
-  return generateAfibAtRate(settings, tStart, tEnd, 130);
+  return generateAfibAtRate(settings, tStart, tEnd, resolveHrFor('atrial.fib-rvr', settings.heartRate));
 }

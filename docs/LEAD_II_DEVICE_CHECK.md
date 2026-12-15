@@ -15,7 +15,7 @@ Run once on each device or in parallel with three testers. Use a test build with
 | 6–7 min | In Free Monitor try a slow rhythm. Turn on pacing and increase current. Check the pulse and pressure, then try electrical capture without output. | Electrical spikes, captured complexes and a mechanical response are distinguishable. Changing settings calls for a new assessment. |
 | 7–8 min | Select an inferior pattern and acquire a 12-lead. Check the sheet in Fit and at paper scale. | Twelve lead labels, calibrated grid and usable calipers. No clipped close control. On a regular fast rhythm, also check that Sync markers track QRS complexes. |
 | 8–9 min | Enter Rhythm Lab. Compare four AVNRT examples. Miss one exercise, return to the tiers and retry it. | Same rate, changed timing diagram. The missed exercise is available for practice. Feedback appears from the top. Check VoiceOver focus on the explanation and Continue. |
-| 9–10 min | Test Quiz, Basics and Shift. Try the keyboard and screen reader. Quit mid-call. | Tab and Return reach controls. In play, keys 1–5 select Patient, Defib, Pacer, Drugs and Monitor. Key 6 selects Source in Free Monitor. Quiz keys 1–4 answer. Escape closes the top dialog or pauses. No diagnosis is announced in a live scored call. |
+| 9–10 min | Test Quiz, Basics and Shift. Try the keyboard and screen reader. Quit mid-call. | Tab and Return reach controls. Keys 1–5 select Patient, Defib, Pacer, Drugs and Monitor. Key 6 opens IV/IO during calls and Sim Lab. In Free Monitor, 6 opens Source and 7 opens IV/IO. Quiz keys 1–4 answer. Escape closes the top dialog or pauses. No diagnosis is announced in a live scored call. |
 
 **Hold for fixes** if sound continues in the background, a discharge is possible accidentally, the patient clock runs through a pause, controls are unreachable or a scored call reveals its diagnosis. Record clinical concerns separately on the [review sheet](LEAD_II_CLINICAL_REVIEW.md).
 
@@ -38,3 +38,59 @@ The browser received a 4× CPU throttling request before the run and was reset a
 The JavaScript heap sampled about once per second started at 7.50 MiB and peaked at 9.42 MiB. The primary ring holds 208,000 bytes. Mean measured patient and draw time was 0.102 ms, excluding compositing. The added load averaged 10.29 ms. The worst frame interval was 533.4 ms in the first minute. About 0.38% exceeded 33.34 ms.
 
 This run used the early production renderer before later capnography, paper, patient and learning changes. It excludes full application UI, audio, OS memory, thermal behavior and mobile hardware. A sustained final-build test on an actual mid-range phone remains open. The walkthroughs use browser viewports, a synthetic player and a stub score service. The demo score confirmations are local.
+
+## Handoff retest · 14 December 2026
+
+### Browser layout matrix
+
+Mac desktop Chrome, local score stubs, simulated player, build 94b2928. The browser resized the working game inside a same-origin test frame. These are logical pixels. The canvas dimensions are for Free Monitor with the Monitor panel selected. Tall phone layouts devote the full width to the trace. In short landscape the controls sit to its right.
+
+| Browser width × height | Canvas width × height | Browser checks |
+|---|---|---|
+| 320 × 568 | 320 × 227 | Pass |
+| 390 × 844 | 390 × 466 | Pass |
+| 844 × 390 | 458 × 268 | Pass |
+| 412 × 915 | 412 × 537 | Pass |
+| 768 × 1024 | 593 × 710 | Pass |
+| 820 × 1180 | 645 × 866 | Pass |
+| 1024 × 768 | 819 × 484 | Pass |
+| 1280 × 720 | 1020 × 443 | Pass |
+| 1366 × 768 | 1106 × 489 | Pass |
+| 1440 × 900 | 1166 × 602 | Pass |
+| 1920 × 1080 | 1555 × 753 | Pass |
+| 375 × 740 | 375 × 381 | Pass |
+| 640 × 360 | 302 × 238 | Pass |
+| 568 × 320 | 230 × 198 | Pass |
+
+The 8,116 assertions cover game and region overflow, accessible controls at least 44 × 44 CSS pixels, all six monitor banks and number keys, canvas allocation, AF in Learn, held EP comparison and timed question state across these sizes. Additional transitions exercised paper calipers at three widths, Pause, Basics, Shift and alarm controls. The script sent blur during charge, pagehide during confirmation and a timed question, audio interruption during pacing and freeze during CPR. The clock held until Resume. Charge and pending confirmation cleared. No automatic discharge. The same patient retained pacing or compressions. A real focus loss also stopped an earlier recording.
+
+Browser checks use the game components with a training identity and isolated score handlers. No live sign-in, public play, board writes or other games were exercised.
+
+## Browser retest · live practice before the rhythm coaching update
+
+The isolated training client used the same simulator components, engine, styles and images as the branch, with local score stubs and a preview-only recording hook. The build of the full site was checked separately. The matrix repeated all 14 browser widths and heights listed above. It passed 9,743 assertions for layout, inputs, retained state, focus and interruption handling. Separate runs covered a further 8,215 assertions.
+
+| Additional coverage | Checks passed |
+|---|---:|
+| Calcium, paired responses, Sim Lab and bedside behavior | 344 |
+| Opening and practice menu | 303 |
+| Guess the Vessel | 1,324 |
+| Rate checks and grid calibration | 442 |
+| Axis, ECG A–Z and Field rounds | 1,281 |
+| Strip workshop, Rhythm conference and Diagnostic desk | 4,521 |
+
+These are individual assertions across multiple runs. They are separate from the Node tests. Browser testing included the practice guide return, current IV checks, order gating, drug error response, graded feedback and rotating through the case displays. In the 80 bpm example the measured rates were 80.01 and 80.02 bpm. Measured screen scales in the checks were 25.00 and 24.99 mm/s, with gains of 9.98 and 9.92 mm/mV in CSS coordinates. Physical screen rulers and device display scaling were not tested.
+
+The final debrief audio fix followed the matrix. Both fresh recorded walkthroughs completed on that revision with the unblocked debrief. The tours show the powered opening, guided VF, pacing and pulse assessment, the 12-lead, four AVNRT patterns, pink paper, territory practice, a paired response and the IV/order workflow. Lead-II-Phone.mp4 is a 390 × 844 browser viewport. Lead-II-Desktop.mp4 is a 1280 × 800 browser viewport. Both have the application's audio track. They show a sample of the activities. The portable HTML also opened the Sim Lab picker independently.
+
+These checks do not establish physical iPhone, iPad or Android behavior, native Safari or Edge compatibility, assistive technology performance, haptic output, carrier interruptions or clinical validity. Actual hardware, external tablet keyboard, screen reader, device zoom, speaker and phone-lock checks remain open.
+
+### Renderer sample · 14 December
+
+The owner shortened the run. In 387.44 s, the preview rendered 35,588 animation callbacks, averaging 91.85/s with p95 interval 12 ms, maximum 118.8 ms, and 25 intervals above 33.34 ms. The simulation clock reached 387.43 s. The tab stayed visible. Sampled JS heap started at 13.79 MiB, peaked at 16.15 and ended at 9.53. The isolated three-channel 390 × 320 desktop Chromium panel used a 250 Hz signal, synthetic AF, 10 ms additional work per frame and no audio. No hardware emulation or CPU multiplier. This sample predates the final learning interface. It is not a 30-minute, physical-device or clinical validation.
+
+### Rhythm skill stations · 15 December
+
+On the integrated release candidate, the browser selected all 29 assessed rhythms, opened each comparison trace and returned to the original. Learn was checked for overall horizontal fit and control height at 320 × 568, 390 × 844, 844 × 390, 768 × 1024 and 1280 × 720, returning to 390 × 844. Played a full untimed nine-strip set and verified that only missed strips came back. The local training identity uses preview mode with no score writes. No real leaderboard entry was created.
+
+The browser completed a 90-second Expert quiz, recorded two distinct missed rhythms, opened Learn from the result, returned to the original score, retried only the misses and returned to the same result again. The first complete integrated Node suite passed 221 tests, including score separation and all three recognition pools.

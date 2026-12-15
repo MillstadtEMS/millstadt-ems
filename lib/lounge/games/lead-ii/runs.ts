@@ -48,7 +48,7 @@ export function dispatch(mode: RunMode, seed: number, id?:string, last?:string, 
 }
 
 export function completeRun(run:Run, p:Patient, history:History) {
-  if (!p.scenario || p.outcome === "playing" || run.patient.seed !== p.seed || run.patient.caseId !== p.caseId) {
+  if (p.simLab || !p.scenario || p.outcome === "playing" || run.patient.seed !== p.seed || run.patient.caseId !== p.caseId) {
     throw new Error("No matching finished call");
   }
   const { mode } = run;

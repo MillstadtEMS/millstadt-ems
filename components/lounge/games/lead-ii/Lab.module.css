@@ -1,15 +1,15 @@
-.menu {flex:1; min-height:0; overflow:auto; padding:clamp(18px,4.5vw,84px); background:radial-gradient(ellipse at 0 0,#0c2c36,transparent 54%)}
-.menu h1 {font-size:clamp(34px,5.7vw,106px); line-height:1.05; letter-spacing:-.062em; margin-bottom:14px}
+.menu {flex:1; min-height:0; overflow:auto; padding:clamp(18px,4.5cqw,84px); background:radial-gradient(ellipse at 0 0,#0c2c36,transparent 54%)}
+.menu h1 {font-size:clamp(34px,5.7cqw,106px); line-height:1.05; letter-spacing:-.062em; margin-bottom:14px}
 .menu h1:focus {outline:none}
-.menu p,.evidence p {font-size:clamp(15px,1.18vw,23px); line-height:1.48; color:#c5d8e1; max-width:76ch}
+.menu p,.evidence p {font-size:clamp(15px,1.18cqw,23px); line-height:1.48; color:#c5d8e1; max-width:76ch}
 .menu a,.evidence a {background:none; color:var(--cyan); border:0; padding-inline:0}
-.tiers {display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:1.6vw; margin-block:clamp(16px,4dvh,42px) 18px}
+.tiers {display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:1.6cqw; margin-block:clamp(16px,4cqh,42px) 18px}
 .tiers section {display:flex; flex-direction:column; background:#0d1c28; border:1px solid #284250; border-radius:13px; overflow:hidden;}
-.tiers section > button,.menu .compare {display:flex; text-align:left; gap:1vw; align-items:center; justify-content:space-between; border:0; color:var(--muted); font-weight:500; font-size:clamp(14px,1.13vw,21px); line-height:1.4; padding:clamp(18px,2.2vw,42px); border-radius:0; background:transparent;}
+.tiers section > button,.menu .compare {display:flex; text-align:left; gap:1cqw; align-items:center; justify-content:space-between; border:0; color:var(--muted); font-weight:500; font-size:clamp(14px,1.13cqw,21px); line-height:1.4; padding:clamp(18px,2.2cqw,42px); border-radius:0; background:transparent;}
 .tiers section > button {flex:1; align-items:start}
-.tiers small {font:700 clamp(13px,1.3vw,24px) monospace; color:var(--green); margin-top:.23em}
+.tiers small {font:700 clamp(13px,1.3cqw,24px) monospace; color:var(--green); margin-top:.23em}
 .menu svg {flex:none; color:var(--green)}
-.menu b {display:block; color:var(--ink); font-weight:760; font-size:clamp(20px,2vw,38px); letter-spacing:-.032em; line-height:1.1; margin-bottom:.45em}
+.menu b {display:block; color:var(--ink); font-weight:760; font-size:clamp(20px,2cqw,38px); letter-spacing:-.032em; line-height:1.1; margin-bottom:.45em}
 .track {display:flex; margin:0 5%; gap:4px}
 .track i {flex:1; height:6px; background:#29404f; transform:skew(-14deg)}
 .track i[data-hit=true] {background:var(--green)}
@@ -20,28 +20,28 @@
 .menu button:hover {background-color:#173142}
 .review {padding-left:22px}
 .review li {padding-block:12px}
-.study {flex:1; min-height:0; display:grid; padding:1.25vw; gap:1.25vw; grid-template-columns:minmax(0,1.25fr) minmax(0,1fr); grid-template-rows:auto minmax(0,1fr)}
+.study {flex:1; min-height:0; display:grid; padding:1.25cqw; gap:1.25cqw; grid-template-columns:minmax(0,1.25fr) minmax(0,1fr); grid-template-rows:auto minmax(0,1fr)}
 .tools {display:flex; align-items:center; gap:7px; grid-column:1/-1;}
-.tools strong {margin-right:auto; font-size:clamp(16px,1.6vw,27px); letter-spacing:-.02em}
+.tools strong {margin-right:auto; font-size:clamp(16px,1.6cqw,27px); letter-spacing:-.02em}
 .instrument {display:grid; grid-template-rows:minmax(0,1fr) auto; gap:10px; min-height:0;}
 .variants {display:grid; grid-template-columns:1fr 1fr; gap:6px;}
-.variants button {font-size:clamp(14px,1.25vw,21px); min-height:55px}
-.evidence,.solution,.timing {display:grid; align-content:start; gap:clamp(10px,1.6dvh,24px)}
-.evidence {padding:clamp(12px,1.8vw,40px); background:#0b1923; border:1px solid var(--line); border-radius:14px; overflow:auto; overscroll-behavior:contain; grid-template-columns:minmax(0,1fr)}
-.evidence h2 {font-size:clamp(20px,1.86vw,34px); letter-spacing:-.025em; line-height:1.2}
-.evidence > button {font-size:clamp(15px,1.2vw,22px); justify-content:start; text-align:left; padding:14px; line-height:1.3}
+.variants button {font-size:clamp(14px,1.25cqw,21px); min-height:55px}
+.evidence,.solution,.timing {display:grid; align-content:start; gap:clamp(10px,1.6cqh,24px)}
+.evidence {padding:clamp(12px,1.8cqw,40px); background:#0b1923; border:1px solid var(--line); border-radius:14px; overflow:auto; overscroll-behavior:contain; grid-template-columns:minmax(0,1fr)}
+.evidence h2 {font-size:clamp(20px,1.86cqw,34px); letter-spacing:-.025em; line-height:1.2}
+.evidence > button {font-size:clamp(15px,1.2cqw,22px); justify-content:start; text-align:left; padding:14px; line-height:1.3}
 .evidence summary {cursor:pointer; min-height:44px; padding:10px 0; color:var(--cyan)}
 .solution strong {display:block; margin-bottom:6px; color:var(--amber)}
 .timing p {color:var(--ink)}
-@media(max-width:950px) {
+@container simulator (max-width:950px) {
   .tiers {grid-template-columns:1fr; gap:10px}
   .tiers section > button,.menu .compare {gap:12px; padding:14px;}
   .tiers section > button span {flex:1}
   .marks {min-height:40px}
   .menu b {margin-bottom:5px}
 }
-@media(max-width:950px) and (orientation:portrait) {
-  .study {grid-template-columns:minmax(0,1fr); grid-template-rows:auto minmax(146px,32dvh) minmax(0,1fr); padding:4px 7px 8px; gap:6px}
+@container simulator ((max-width:950px) and (min-height:521px)) or (max-width:539px) {
+  .study {grid-template-columns:minmax(0,1fr); grid-template-rows:auto minmax(146px,32cqh) minmax(0,1fr); padding:4px 7px 8px; gap:6px}
   .tools button {font-size:13px; padding:5px}
   .tools strong {font-size:14px}
   .instrument {gap:5px;}
@@ -49,8 +49,31 @@
   .variants button {min-height:44px; font-size:12px; padding:4px}
   .evidence > button {padding:10px}
 }
-@media(max-height:520px) {
+@container simulator (max-height:520px) and (min-width:540px) {
   .study {grid-template-columns:minmax(0,1fr) minmax(0,1fr); padding:3px; gap:4px}
   .instrument,.variants {gap:3px}
   .variants button {font-size:12px; padding:4px; min-height:44px}
+}
+.study {min-width:0; overflow:auto}
+.study .instrument {min-width:0; grid-template-rows:minmax(148px,1fr) auto}
+.study .tools strong,.tiers button span,.marks {min-width:0; overflow-wrap:anywhere}
+.marks {gap:6px}
+.variants {grid-template-columns:repeat(2,minmax(0,1fr))}
+@container simulator ((max-width:950px) and (min-height:521px)) or (max-width:539px) {
+  .study {padding-inline:0; grid-template-rows:auto minmax(154px,32cqh) minmax(128px,1fr)}
+  .study:has(.variants) {grid-template-rows:auto minmax(250px,37cqh) minmax(128px,1fr)}
+  .tools {padding-inline:5px; gap:4px}
+  .evidence {border-radius:0; border-inline:0}
+}
+@container simulator (max-height:370px) and (min-width:540px) {
+  .study .instrument {grid-template-rows:minmax(115px,1fr) auto}
+  .tools button {font-size:13px; padding:4px}
+  .tools strong {font-size:14px}
+}
+@container simulator (max-width:355px) {
+  .tools button {font-size:12px; padding:3px}
+  .tools strong {font-size:12px}
+  .tiers section > button {gap:6px; padding:10px}
+  .menu .compare {padding:12px}
+  .menu b {font-size:18px}
 }

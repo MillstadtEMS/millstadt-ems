@@ -1,267 +1,106 @@
 /**
- * Hyperkalemia ECG patterns.
+ * Three sustained adult teaching examples. The patient engine selects the
+ * presentation. A strip's start time, length, seed or redraw never advances
+ * a disease stage. The historical "progression" ID is retained for callers.
  *
- *   - electrolyte.hyperk-peaked-t      Sinus rhythm with TALL, NARROW,
- *                                       symmetric peaked T waves. P waves
- *                                       still present, QRS narrow. (Stage 1.)
- *   - electrolyte.hyperk-progression   STAGED strip across the window:
- *                                       cycles through Stage 1 (peaked T) →
- *                                       Stage 2 (P-wave flattening) →
- *                                       Stage 3 (PR/QRS widening) every
- *                                       ~15 seconds. The stage is a function
- *                                       of `t` so any rendered window shows
- *                                       which stage it's currently in.
- *   - electrolyte.hyperk-sine-wave     Severe pre-arrest sine-wave pattern
- *                                       — very wide QRS merging into the T
- *                                       wave. Slow sinusoidal morphology
- *                                       distinct from VT (slower, smoother)
- *                                       and from VFib (organized, not chaotic).
+ * Morphology: https://litfl.com/hyperkalaemia-ecg-library/
+ * Stabilization and reassessment: UK Kidney Association, Management of
+ * Hyperkalaemia in Adults (2026), ECG changes and IV calcium sections.
+ * The waveform timings and amplitudes are fictional model parameters.
+ * Neither an ECG nor its response supplies a serum potassium concentration.
  */
-
-import type {
-  ECGEvent,
-  ECGSettings,
-  GeneratedECGSignal,
-} from '../types';
+import type { ECGEvent, ECGSettings, GeneratedECGSignal } from '../types';
 import { resolveHrFor } from '../rhythmRateControl';
-import {
-  type AbsBeatComponents,
-  evaluateAbsBeat,
-  narrowBeatComponents,
-  sampleTimes,
-} from './gaussianBeat';
+import { sampleTimes } from './gaussianBeat';
 
-// ════════════════════════════════════════════════════════════════════
-//  Hyperkalemia — peaked T (Stage 1)
-// ════════════════════════════════════════════════════════════════════
+// Common ventricular clock for untreated and responsive recordings. Maintaining
+// the same R peak when conduction improves prevents an extra or missing beat.
+const P = 0.025;
+const R = 0.190;
+const T = 0.420;
+const T_MV = 1.10;
+const WIDE = { half:0.096, flank:0.062, q:-0.30, r:1.30, s:-0.48 };
+const NARROW = { half:0.048, flank:0.030, q:-0.14, r:1.20, s:-0.27 };
 
-/** Tall, narrow, symmetric T: obvious "tented" hyperkalemia morphology. */
-function peakedTBeat(prSec = 0.16): AbsBeatComponents {
-  const c = narrowBeatComponents(prSec);
-  c.t = {
-    amplitudeMv: 1.15,
-    centerFraction: prSec + 0.260,
-    sigmaSec: 0.022,
-  };
-  return c;
+function smooth(from:number,to:number,x:number) {
+  return from + (to-from)*x*x*(3-2*x);
 }
 
-const PEAKED_T_BEAT = peakedTBeat(0.16);
-
-export function hyperkalemiaPeakedTGenerator(
-  settings: ECGSettings,
-  tStart: number,
-  tEnd: number,
-): GeneratedECGSignal {
-  const hr = resolveHrFor('electrolyte.hyperk-peaked-t', settings.heartRate);
-  const rr = 60 / hr;
-  const firstSlot = Math.floor((tStart - 0.10) / rr);
-  const lastSlot = Math.ceil((tEnd + 0.10) / rr);
-
-  const times = sampleTimes(tStart, tEnd, settings.sampleRateHz);
-  const points = new Array<{ t: number; mv: number }>(times.length);
-  for (let i = 0; i < times.length; i++) {
-    const t = times[i] as number;
-    let mv = 0;
-    for (let s = firstSlot; s <= lastSlot; s++) {
-      const beatStart = s * rr;
-      if (Math.abs(t - beatStart) > 0.7) continue;
-      mv += evaluateAbsBeat(t, beatStart, PEAKED_T_BEAT);
-    }
-    points[i] = { t, mv };
-  }
-
-  const events: ECGEvent[] = [];
-  for (let s = firstSlot; s <= lastSlot; s++) {
-    const beatStart = s * rr;
-    const pT = beatStart + PEAKED_T_BEAT.p.centerFraction;
-    const rT = beatStart + PEAKED_T_BEAT.r.centerFraction;
-    const tT = beatStart + PEAKED_T_BEAT.t.centerFraction;
-    if (pT >= tStart && pT < tEnd) events.push({ kind: 'p-wave', tSec: pT });
-    if (rT >= tStart && rT < tEnd) {
-      events.push({
-        kind: 'qrs-narrow',
-        tSec: rT,
-        meta: { hrBpm: hr, hyperkalemiaStage: 1, peakedT: true },
-      });
-    }
-    if (tT >= tStart && tT < tEnd) {
-      events.push({
-        kind: 't-wave',
-        tSec: tT,
-        meta: { peakedT: true, amplitudeMv: PEAKED_T_BEAT.t.amplitudeMv },
-      });
-    }
-  }
-
-  return baseSignal(settings, tStart, tEnd, points, events);
+// Finite support makes the start and end of depolarization measurable on
+// the actual trace. Smoothing retains distinct Q, R and S deflections.
+function qrs(offset:number,shape:typeof WIDE) {
+  const {half,flank,q,r,s}=shape;
+  const d=Math.abs(offset);
+  if(d>=half) return 0;
+  const trough=offset<0?q:s;
+  if(d<flank) return smooth(r,trough,d/flank);
+  return smooth(trough,0,(d-flank)/(half-flank));
 }
 
-// ════════════════════════════════════════════════════════════════════
-//  Hyperkalemia — staged progression
-// ════════════════════════════════════════════════════════════════════
-
-const STAGE_DURATION_SEC = 15;
-
-/** Stage 1 = peaked T; 2 = P flattening; 3 = QRS widening + PR long. */
-function stageAtSec(t: number): 1 | 2 | 3 {
-  const idx = Math.floor(t / STAGE_DURATION_SEC) % 3;
-  return (idx + 1) as 1 | 2 | 3;
+function bump(offset:number,radius:number) {
+  if(Math.abs(offset)>=radius)return 0;
+  return Math.cos(Math.PI*offset/(2*radius))**2;
 }
 
-function stageBeat(stage: 1 | 2 | 3): AbsBeatComponents {
-  if (stage === 1) {
-    // Stage 1 — peaked T, normal P, narrow QRS, normal PR
-    return peakedTBeat(0.16);
+function discrete(settings:ECGSettings,tStart:number,tEnd:number,wide:boolean):GeneratedECGSignal {
+  const id=wide?'electrolyte.hyperk-progression':'electrolyte.hyperk-peaked-t';
+  const hr=resolveHrFor(id,settings.heartRate);
+  const rr=60/hr;
+  const shape=wide?WIDE:NARROW;
+  const points=sampleTimes(tStart,tEnd,settings.sampleRateHz).map(t=>{
+    // Even at 100/min, the active beat fits from -23 to +510 ms. Start the
+    // interval in electrical silence so small streamed windows stitch exactly.
+    const local=t-Math.floor((t+0.040)/rr)*rr;
+    const p=wide?0:0.145*bump(local-P,0.048);
+    const peakedT=T_MV*bump(local-T,0.090)**2;
+    return {t,mv:p+qrs(local-R,shape)+peakedT};
+  });
+
+  const events:ECGEvent[]=[];
+  const last=Math.ceil(tEnd/rr);
+  for(let slot=Math.floor(tStart/rr)-1;slot<=last;slot++){
+    const beat=slot*rr;
+    const p=beat+P, r=beat+R, t=beat+T;
+    if(!wide && p>=tStart && p<tEnd)events.push({kind:'p-wave',tSec:p});
+    if(r>=tStart && r<tEnd)events.push({
+      kind:wide?'qrs-wide':'qrs-narrow',tSec:r,
+      meta:{hrBpm:hr,qrsApproxMs:2000*shape.half,peakedT:true},
+    });
+    if(t>=tStart && t<tEnd)events.push({
+      kind:'t-wave',tSec:t,meta:{peakedT:true,amplitudeMv:T_MV},
+    });
   }
-  if (stage === 2) {
-    // Stage 2 — P flattens / disappears, PR prolonged, QRS still narrow
-    const c = peakedTBeat(0.22);
-    c.p = { amplitudeMv: 0.04, centerFraction: 0.025, sigmaSec: 0.030 }; // tiny P
-    return c;
-  }
-  // Stage 3 — QRS widens, P essentially gone
-  const c = peakedTBeat(0.20);
-  c.p = { amplitudeMv: 0, centerFraction: 0, sigmaSec: 0.001 };
-  // Wide for real, not just a label: broad Q/R/S lobes visually stretch the
-  // complex beyond 160 ms before the peaked T begins to merge in.
-  c.q = { ...c.q, amplitudeMv: -0.28, sigmaSec: 0.052 };
-  c.r = { ...c.r, amplitudeMv: 1.25, sigmaSec: 0.080 };
-  c.s = { ...c.s, amplitudeMv: -0.45, sigmaSec: 0.058 };
-  c.t = {
-    ...c.t,
-    amplitudeMv: 0.95,
-    centerFraction: 0.50,
-    sigmaSec: 0.050,
-  };
-  return c;
+  return {rhythmId:settings.rhythmId,windowStartSec:tStart,windowEndSec:tEnd,
+    sampleRateHz:settings.sampleRateHz,points,events};
 }
 
-export function hyperkalemiaProgressionGenerator(
-  settings: ECGSettings,
-  tStart: number,
-  tEnd: number,
-): GeneratedECGSignal {
-  void settings.heartRate;
-  const rr = 60 / 60; // 60 bpm baseline (severe hyperK is bradycardic)
-  const firstSlot = Math.floor((tStart - 0.10) / rr);
-  const lastSlot = Math.ceil((tEnd + 0.10) / rr);
-
-  const times = sampleTimes(tStart, tEnd, settings.sampleRateHz);
-  const points = new Array<{ t: number; mv: number }>(times.length);
-  for (let i = 0; i < times.length; i++) {
-    const t = times[i] as number;
-    let mv = 0;
-    for (let s = firstSlot; s <= lastSlot; s++) {
-      const beatStart = s * rr;
-      if (Math.abs(t - beatStart) > 0.7) continue;
-      const stage = stageAtSec(beatStart);
-      mv += evaluateAbsBeat(t, beatStart, stageBeat(stage));
-    }
-    points[i] = { t, mv };
-  }
-
-  const events: ECGEvent[] = [];
-  for (let s = firstSlot; s <= lastSlot; s++) {
-    const beatStart = s * rr;
-    const stage = stageAtSec(beatStart);
-    const beat = stageBeat(stage);
-    const rT = beatStart + beat.r.centerFraction;
-    const tT = beatStart + beat.t.centerFraction;
-    // P-wave events emitted only if P amplitude is above visibility threshold.
-    if (beat.p.amplitudeMv > 0.05) {
-      const pT = beatStart + beat.p.centerFraction;
-      if (pT >= tStart && pT < tEnd) {
-        events.push({ kind: 'p-wave', tSec: pT, meta: { hyperkalemiaStage: stage } });
-      }
-    }
-    if (rT >= tStart && rT < tEnd) {
-      const isWide = beat.r.sigmaSec > 0.020;
-      events.push({
-        kind: isWide ? 'qrs-wide' : 'qrs-narrow',
-        tSec: rT,
-        meta: {
-          hyperkalemiaStage: stage,
-          qrsSigmaSec: beat.r.sigmaSec,
-          qrsApproxMs: isWide ? 190 : 90,
-        },
-      });
-    }
-    if (tT >= tStart && tT < tEnd) {
-      events.push({
-        kind: 't-wave',
-        tSec: tT,
-        meta: { hyperkalemiaStage: stage, peakedT: true },
-      });
-    }
-  }
-
-  return baseSignal(settings, tStart, tEnd, points, events);
+export function hyperkalemiaPeakedTGenerator(settings:ECGSettings,tStart:number,tEnd:number) {
+  return discrete(settings,tStart,tEnd,false);
 }
 
-// ════════════════════════════════════════════════════════════════════
-//  Hyperkalemia — sine-wave (terminal pattern)
-// ════════════════════════════════════════════════════════════════════
-
-const SINE_WAVE_FREQ_HZ = 0.8; // ~48 bpm sinusoidal cycles
-const SINE_WAVE_AMP_MV = 1.0;
+export function hyperkalemiaProgressionGenerator(settings:ECGSettings,tStart:number,tEnd:number) {
+  return discrete(settings,tStart,tEnd,true);
+}
 
 export function hyperkalemiaSineWaveGenerator(
-  settings: ECGSettings,
-  tStart: number,
-  tEnd: number,
-): GeneratedECGSignal {
-  void settings.heartRate;
-  const times = sampleTimes(tStart, tEnd, settings.sampleRateHz);
-  const points = new Array<{ t: number; mv: number }>(times.length);
-  for (let i = 0; i < times.length; i++) {
-    const t = times[i] as number;
-    // Slow sinusoidal "QRS-T merged" cycle. No discrete waves.
-    const mv = SINE_WAVE_AMP_MV * Math.sin(2 * Math.PI * SINE_WAVE_FREQ_HZ * t);
-    points[i] = { t, mv };
+  settings:ECGSettings,tStart:number,tEnd:number,
+):GeneratedECGSignal {
+  const hr=resolveHrFor('electrolyte.hyperk-sine-wave',settings.heartRate);
+  const rr=60/hr;
+  // The smooth, merged complex has no separately measurable T or QRS
+  // boundary. Mark one crest per cycle solely for the electrical clock.
+  const points=sampleTimes(tStart,tEnd,settings.sampleRateHz).map(t=>({
+    t,mv:Math.cos(2*Math.PI*(t-R)/rr),
+  }));
+  const events:ECGEvent[]=[];
+  const last=Math.ceil(tEnd/rr);
+  for(let slot=Math.floor(tStart/rr)-1;slot<=last;slot++){
+    const t=slot*rr+R;
+    if(t>=tStart && t<tEnd)events.push({
+      kind:'qrs-wide',tSec:t,
+      meta:{hrBpm:hr,mergedQrsT:true,sineWave:true,frequencyHz:1/rr},
+    });
   }
-
-  // Emit one "qrs-wide" event per sinusoid peak — these are not normal QRS
-  // events; the metadata flags the merged-QRS-T sine character explicitly.
-  const events: ECGEvent[] = [];
-  const periodSec = 1 / SINE_WAVE_FREQ_HZ;
-  // Peaks of sin(2π·f·t) occur at t = 0.25/f, 1.25/f, 2.25/f, …
-  const firstK = Math.floor(tStart / periodSec);
-  const lastK = Math.ceil(tEnd / periodSec) + 1;
-  for (let k = firstK; k <= lastK; k++) {
-    const peakT = (k + 0.25) * periodSec;
-    if (peakT >= tStart && peakT < tEnd) {
-      events.push({
-        kind: 'qrs-wide',
-        tSec: peakT,
-        meta: {
-          hyperkalemiaStage: 4,
-          mergedQrsT: true,
-          sineWave: true,
-          frequencyHz: SINE_WAVE_FREQ_HZ,
-        },
-      });
-    }
-  }
-
-  return baseSignal(settings, tStart, tEnd, points, events);
-}
-
-// ── Helper ──────────────────────────────────────────────────────────
-
-function baseSignal(
-  settings: ECGSettings,
-  tStart: number,
-  tEnd: number,
-  points: { t: number; mv: number }[],
-  events: ECGEvent[],
-): GeneratedECGSignal {
-  return {
-    rhythmId: settings.rhythmId,
-    windowStartSec: tStart,
-    windowEndSec: tEnd,
-    sampleRateHz: settings.sampleRateHz,
-    points,
-    events,
-  };
+  return {rhythmId:settings.rhythmId,windowStartSec:tStart,windowEndSec:tEnd,
+    sampleRateHz:settings.sampleRateHz,points,events};
 }

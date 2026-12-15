@@ -76,3 +76,26 @@ test("public practice cannot opt in to staff identity, boards or submissions", (
   assert.match(timed,/if \(localOnly\) \{[^}]+return; \}\s+void fetch/);
 });
 import "./lead-ii/guest";
+
+import "./lead-ii/device";
+import "./lead-ii/clinicalAudit";
+
+import "./lead-ii/measurement";
+import "./lead-ii/conference";
+import "./lead-ii/desk";
+import "./lead-ii/field";
+import "./lead-ii/axis";
+import "./lead-ii/inventory";
+import "./lead-ii/vessels";
+import "./lead-ii/feedback";
+import "./lead-ii/shockResponse";
+import "./lead-ii/medications";
+import "./lead-ii/drugRounds";
+import "./lead-ii/hyperkalemia";
+import "./lead-ii/chronology";
+import "./lead-ii/simLab";
+import "./lead-ii/simLabUI";
+import "./lead-ii/drugRoundsView";
+import "./lead-ii/support";
+import "./lead-ii/handoffReliability";
+import "./lead-ii/skills";

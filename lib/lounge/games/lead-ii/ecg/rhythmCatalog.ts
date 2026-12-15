@@ -6,6 +6,10 @@
  * blocks, pre-excitation, ischemia/STEMI, electrolyte/tox, channelopathies,
  * pacemaker, and miscellaneous patterns).
  *
+ * Adult session cross-check 2026-12-14. See clinical.ts and
+ * docs/LEAD_II_CLINICAL_REVIEW.md for sources and assumptions. Only the
+ * 81 live entries are in scope. Names describe fictional examples.
+ *
  * Hard contracts:
  *  - `id` is immutable. Never rename a shipped ID.
  *  - `implemented: false` is the default. Flip to `true` only when a real
@@ -51,9 +55,10 @@ export const RHYTHM_CATALOG: readonly RhythmDefinition[] = [
     implemented: true,
     confusableWith: ['sinus.normal', 'junctional.rhythm', 'av-block.first-degree', 'sinus.sa-exit-block'],
     tags: ['slow', 'regular'],
-    description: 'Sinus rhythm at a rate below 60 bpm with otherwise normal morphology.',
+    description:
+      'Sinus rhythm below 60/min by the descriptive convention. The adult acute algorithm typically considers rates below 50/min together with evidence of compromise.',
     learningNotes:
-      'Same morphology as NSR, just slower. Treat the patient, not the number — only intervene for symptomatic bradycardia.',
+      'Symptoms, perfusion and cause matter. A slow rate alone does not establish sinus node disease.',
     sourceReferenceLabel: 'ACLS rhythm recognition standards',
   }),
   r({
@@ -67,7 +72,7 @@ export const RHYTHM_CATALOG: readonly RhythmDefinition[] = [
     tags: ['fast', 'regular'],
     description: 'Sinus rhythm at a rate above 100 bpm.',
     learningNotes:
-      'Treat the underlying cause (pain, fever, hypovolemia, hypoxia, anxiety). Gradual onset and visible upright P waves separate it from SVT.',
+      'Look for gradual acceleration and a consistent sinus P wave. Rate alone cannot identify the cause.',
     sourceReferenceLabel: 'ACLS rhythm recognition standards',
   }),
   r({
@@ -80,23 +85,24 @@ export const RHYTHM_CATALOG: readonly RhythmDefinition[] = [
     confusableWith: ['sinus.normal', 'atrial.wandering-pacemaker', 'sinus.arrest'],
     tags: ['irregular', 'pediatric-common', 'benign'],
     description:
-      'Sinus rhythm with cyclic R–R variation, classically tied to respiration. Common and benign in young patients.',
+      'Sinus rhythm with cyclic changes in R–R, often related to breathing. Check for the same P shape before each QRS.',
     learningNotes:
       'P morphology stays consistent (separates from WAP). Rate quickens on inspiration, slows on expiration.',
     sourceReferenceLabel: 'EMS/nursing rhythm interpretation education',
   }),
   r({
     id: 'sinus.arrest',
-    displayName: 'Sinus Arrest / Pause',
+    displayName: 'Pause in Sinus Activity',
     family: 'sinus',
     difficulty: 'beginner',
     aliases: ['Sinus pause'],
     implemented: true,
     confusableWith: ['sinus.arrhythmia', 'sinus.sa-exit-block', 'av-block.second-mobitz-ii', 'av-block.high-grade'],
     tags: ['pause', 'irregular'],
-    description: 'Failure of SA node to fire, producing a dropped P-QRS-T cycle.',
+    description:
+      'P waves disappear for an interval longer than expected. Look for a hidden premature P and compare P–P intervals before proposing a mechanism.',
     learningNotes:
-      'Pause length is NOT an integer multiple of the underlying P–P (separates from SA exit block). Watch for symptomatic syncope.',
+      'A nonintegral gap is a clue. The surface ECG does not directly record sinus node discharge.',
     sourceReferenceLabel: 'LITFL ECG Library',
   }),
   r({
@@ -157,14 +163,14 @@ export const RHYTHM_CATALOG: readonly RhythmDefinition[] = [
     implemented: true,
     confusableWith: ['atrial.fib', 'atrial.svt', 'atrial.avnrt', 'sinus.tachycardia', 'conduction.irregular-wct'],
     tags: ['fast', 'irregular'],
-    description: 'Atrial fibrillation with ventricular response above ~110 bpm.',
-    learningNotes:
-      'Still irregularly irregular — most fast SVTs are regular. Cardiovert if hemodynamically unstable.',
+    description:
+      'Irregular ventricular activity at a fast average rate without consistent P waves. Rate varies between windows.',
+    learningNotes: 'Assess perfusion and whether the rate is driving instability. Check for pre-excitation.',
     sourceReferenceLabel: 'ACLS rhythm recognition standards',
   }),
   r({
     id: 'atrial.flutter',
-    displayName: 'Atrial Flutter (Typical)',
+    displayName: 'Atrial Flutter (3:1 conduction)',
     family: 'atrial',
     difficulty: 'intermediate',
     aliases: ['AFlutter', 'A-flutter', 'Type I flutter'],
@@ -172,7 +178,7 @@ export const RHYTHM_CATALOG: readonly RhythmDefinition[] = [
     confusableWith: ['atrial.fib', 'atrial.svt', 'sinus.tachycardia', 'atrial.flutter-atypical'],
     tags: ['sawtooth', 'macroreentrant'],
     description:
-      'Macro-reentrant atrial circuit producing sawtooth flutter waves at ~300 bpm with fixed or variable AV conduction.',
+      'In this example, the atria activate 300 times per minute. Every third impulse conducts, giving a ventricular rate of 100/min. Count the QRS complexes separately from flutter waves.',
     learningNotes:
       'Sawtooth pattern best seen in II/III/aVF. 2:1 conduction → 150 bpm is the classic mimic of sinus tach.',
     sourceReferenceLabel: 'LITFL ECG Library',
@@ -182,34 +188,29 @@ export const RHYTHM_CATALOG: readonly RhythmDefinition[] = [
     displayName: 'Atrial Flutter (Variable Conduction)',
     family: 'atrial',
     difficulty: 'intermediate',
-    aliases: ['Variable flutter', 'Flutter with variable conduction', 'Type II flutter'],
+    aliases: ['Variable flutter', 'Flutter with variable conduction'],
     implemented: true,
     confusableWith: ['atrial.flutter', 'atrial.focal-atrial-tach'],
     tags: ['macroreentrant'],
     description:
-      'Atrial flutter with a non-cavotricuspid-isthmus circuit; flutter waves do not match the classic inferior sawtooth.',
+      'Organized flutter waves continue while the number of waves per QRS varies. Variable conduction does not identify the atrial circuit.',
     learningNotes:
-      'Often post-ablation or post-cardiac surgery. Less responsive to typical flutter ablation; mapping required.',
+      'Separate atrial cadence from AV conduction. Mapping may be needed to establish the circuit.',
     sourceReferenceLabel: 'LITFL ECG Library',
   }),
   r({
     id: 'atrial.svt',
-    // Display name is AVNRT — what bedside teaching calls "SVT" is, in
-    // the vast majority of cases, AV-nodal reentrant tachycardia. Per
-    // user directive (2026-05-11): a regular narrow-complex tachycardia
-    // that breaks with adenosine is AVNRT. The legacy id is kept for
-    // backward-compat and is aliased to atrial.avnrt in rhythmAliases.
-    displayName: 'AVNRT',
+    displayName: 'Regular narrow SVT',
     family: 'atrial',
     difficulty: 'beginner',
-    aliases: ['AVNRT', 'SVT', 'PSVT'],
+    aliases: ['SVT', 'PSVT'],
     implemented: true,
     confusableWith: ['sinus.tachycardia', 'atrial.flutter', 'atrial.avrt', 'atrial.focal-atrial-tach', 'vent.vtach-stable'],
     tags: ['fast', 'narrow-complex', 'regular', 'reentrant'],
     description:
-      'AV-nodal reentrant tachycardia (AVNRT) — the most common form of supraventricular tachycardia. Regular narrow QRS at 150–220 bpm with P waves often buried in the QRS or appearing as a pseudo-R\' in V1.',
+      'Regular narrow tachycardia without clear preceding sinus P waves. AVNRT and orthodromic AVRT are possible. One strip cannot prove the circuit.',
     learningNotes:
-      'Sudden onset and offset. Vagal maneuvers first, then adenosine — both diagnostic and therapeutic. Synchronized cardioversion if unstable.',
+      'Even termination with adenosine cannot establish AVNRT. Compare onset, other leads and atrial timing.',
     sourceReferenceLabel: 'LITFL ECG Library',
   }),
   r({
@@ -222,9 +223,8 @@ export const RHYTHM_CATALOG: readonly RhythmDefinition[] = [
     confusableWith: ['atrial.svt', 'atrial.avrt', 'atrial.focal-atrial-tach', 'sinus.tachycardia'],
     tags: ['fast', 'narrow-complex', 'reentrant'],
     description:
-      'Most common SVT mechanism — re-entry within the AV node using slow and fast pathways. P waves often buried in the QRS or appear as a pseudo-R\' in V1.',
-    learningNotes:
-      'Adenosine is both diagnostic and therapeutic. Look for the pseudo-R\' in V1 disappearing with conversion.',
+      'A simulated nodal re-entry circuit. A retrograde P can fall within the QRS or appear just after it. A surface notch is a clue, not proof.',
+    learningNotes: 'Compare the tachycardia to the baseline QRS and use the separate EP report in Rhythm Lab.',
     sourceReferenceLabel: 'LITFL ECG Library',
   }),
   r({
@@ -237,7 +237,7 @@ export const RHYTHM_CATALOG: readonly RhythmDefinition[] = [
     confusableWith: ['atrial.avnrt', 'atrial.svt', 'conduction.wpw', 'conduction.irregular-wct'],
     tags: ['fast', 'narrow-complex', 'pre-excitation'],
     description:
-      'Re-entry circuit using both the AV node and an accessory pathway. Orthodromic = narrow QRS; antidromic = wide QRS.',
+      'An accessory pathway participates in re-entry. This orthodromic example has narrow complexes. Aberrancy can widen the QRS.',
     learningNotes:
       'Antidromic AVRT is a wide-complex SVT mimicking VT. Suspect in WPW patients with tachycardia.',
     sourceReferenceLabel: 'LITFL ECG Library',
@@ -282,9 +282,8 @@ export const RHYTHM_CATALOG: readonly RhythmDefinition[] = [
     confusableWith: ['vent.pvc', 'junctional.pjc', 'atrial.blocked-pac'],
     tags: ['ectopy', 'narrow-complex'],
     description:
-      'Early ectopic atrial beat with abnormal P-wave morphology and a narrow QRS.',
-    learningNotes:
-      'Differs from a PVC: narrow QRS preceded by an early (often abnormal) P. Usually benign.',
+      'An early, different P precedes a narrow QRS in this example. A premature atrial impulse can also conduct aberrantly or block.',
+    learningNotes: 'Compare the premature P and the timing of the next sinus beat with the baseline.',
     sourceReferenceLabel: 'EMS/nursing rhythm interpretation education',
   }),
   r({
@@ -327,9 +326,9 @@ export const RHYTHM_CATALOG: readonly RhythmDefinition[] = [
     confusableWith: ['atrial.fib', 'atrial.wandering-pacemaker', 'atrial.flutter'],
     tags: ['multifocal', 'fast', 'irregular'],
     description:
-      'Three or more distinct P-wave morphologies at a rate > 100 bpm. Strongly associated with COPD/hypoxia.',
+      'An irregular atrial rhythm over 100/min shows at least three P shapes in one lead with an isoelectric interval between them.',
     learningNotes:
-      'Treat the underlying lung disease/hypoxia. Cardioversion does not work — multiple foci.',
+      'Look for changing PR intervals. An irregular rhythm without discrete P waves suggests a different mechanism.',
     sourceReferenceLabel: 'LITFL ECG Library',
   }),
 
@@ -391,7 +390,7 @@ export const RHYTHM_CATALOG: readonly RhythmDefinition[] = [
     description:
       'Early narrow-complex beats originating in the AV junction with absent or inverted P waves.',
     learningNotes:
-      'Distinguish from PACs by P-wave morphology (inverted/absent) and from PVCs by narrow QRS.',
+      'An inverted P close to a narrow QRS can be retrograde. Low atrial ectopy can mimic this appearance.',
     sourceReferenceLabel: 'EMS/nursing rhythm interpretation education',
   }),
 
@@ -408,9 +407,8 @@ export const RHYTHM_CATALOG: readonly RhythmDefinition[] = [
     confusableWith: ['atrial.pac', 'junctional.pjc', 'vent.bigeminy', 'vent.pvc-multifocal'],
     tags: ['ectopy', 'wide-complex'],
     description:
-      'Early, wide (≥ 0.12 s) QRS complex of ventricular origin with no preceding P wave and an opposite-direction T wave.',
-    learningNotes:
-      'Wide and bizarre, T wave opposite to QRS, full compensatory pause. Significance depends on context.',
+      'An early ventricular beat usually has a broad QRS, no immediately preceding conducted P and a discordant T wave.',
+    learningNotes: 'A full compensatory pause is common. Compare morphology and timing with earlier beats.',
     sourceReferenceLabel: 'ACLS rhythm recognition standards',
   }),
   r({
@@ -452,9 +450,8 @@ export const RHYTHM_CATALOG: readonly RhythmDefinition[] = [
     confusableWith: ['vent.pvc-couplet', 'vent.vtach-stable', 'vent.nsvt'],
     tags: ['ectopy', 'wide-complex'],
     description:
-      'Three consecutive PVCs. By definition, ≥ 3 in a row at > 100 bpm meets criteria for non-sustained VT.',
-    learningNotes:
-      'Triplet = the threshold where ectopy crosses into non-sustained VT.',
+      'Three consecutive ventricular beats. A self-terminating triplet above 100/min is a very short run of VT.',
+    learningNotes: 'Check rate, duration and spontaneous termination before classifying the run.',
     sourceReferenceLabel: 'EMS/nursing rhythm interpretation education',
   }),
   r({
@@ -466,7 +463,7 @@ export const RHYTHM_CATALOG: readonly RhythmDefinition[] = [
     implemented: true,
     confusableWith: ['vent.trigeminy', 'vent.quadrigeminy', 'vent.pvc', 'atrial.fib'],
     tags: ['ectopy', 'pattern'],
-    description: 'Every other beat is a PVC.',
+    description: 'Every other beat is a PVC. In this example, the shorter interval and the pause together span two underlying sinus cycles.',
     learningNotes: 'Sinus → PVC → sinus → PVC pattern. Often regularly irregular.',
     sourceReferenceLabel: 'EMS/nursing rhythm interpretation education',
   }),
@@ -519,9 +516,9 @@ export const RHYTHM_CATALOG: readonly RhythmDefinition[] = [
     implemented: true,
     confusableWith: ['junctional.rhythm', 'vent.aivr', 'vent.vtach-stable', 'vent.ventricular-escape'],
     tags: ['wide-complex', 'slow', 'escape'],
-    description: 'Ventricular escape at 20–40 bpm with wide QRS and no P waves.',
-    learningNotes:
-      'Last-resort pacemaker. Often agonal. Atropine ineffective; consider pacing.',
+    description:
+      'Slow ventricular escape rhythm. Wide QRS complexes without visible P waves in this example.',
+    learningNotes: 'Check for independent atrial activity and confirm circulation separately.',
     sourceReferenceLabel: 'ACLS rhythm recognition standards',
   }),
   r({
@@ -534,9 +531,9 @@ export const RHYTHM_CATALOG: readonly RhythmDefinition[] = [
     confusableWith: ['vent.idioventricular', 'vent.vtach-stable'],
     tags: ['wide-complex', 'reperfusion'],
     description:
-      'Ventricular rhythm at 40–100 bpm — classically a reperfusion sign post-thrombolysis or post-PCI.',
+      'A ventricular focus temporarily outpaces the sinus node. In this example the rate is 55/min. Reperfusion is one possible setting.',
     learningNotes:
-      'Usually self-limited. Do NOT suppress with antiarrhythmics — it is the perfusing rhythm.',
+      'Compare onset and termination, fusion and competition with sinus beats. Diagnostic ranges overlap.',
     sourceReferenceLabel: 'LITFL ECG Library',
   }),
   r({
@@ -549,7 +546,7 @@ export const RHYTHM_CATALOG: readonly RhythmDefinition[] = [
     confusableWith: ['vent.pvc', 'vent.idioventricular'],
     tags: ['escape', 'wide-complex'],
     description:
-      'A single late wide-complex beat that emerges when a higher pacemaker fails to fire on time.',
+      'A series of late ventricular beats after loss of a faster pacemaker can form a slow, broad escape rhythm.',
     learningNotes:
       'LATE (vs PVC = early). Same morphology as a PVC but timing is escape, not premature.',
     sourceReferenceLabel: 'LITFL ECG Library',
@@ -571,7 +568,7 @@ export const RHYTHM_CATALOG: readonly RhythmDefinition[] = [
   }),
   r({
     id: 'vent.vtach-stable',
-    displayName: 'Stable Monomorphic VT',
+    displayName: 'Monomorphic VT',
     family: 'ventricular',
     difficulty: 'intermediate',
     aliases: ['Monomorphic VT (stable)', 'VT with a pulse'],
@@ -579,9 +576,9 @@ export const RHYTHM_CATALOG: readonly RhythmDefinition[] = [
     confusableWith: ['vent.vtach-unstable', 'atrial.svt', 'conduction.wide-complex-tach', 'vent.aivr', 'atrial.avrt'],
     tags: ['wide-complex', 'fast'],
     description:
-      'Monomorphic wide-complex tachycardia > 100 bpm in a hemodynamically stable patient with a pulse.',
+      'A fast ventricular rhythm with uniform QRS morphology. The appearance alone does not establish stability or a pulse.',
     learningNotes:
-      'Treat any wide-complex tachycardia as VT until proven otherwise. Antiarrhythmics first if stable.',
+      'Compare AV timing and look for capture or fusion on a longer tracing. Check the patient separately.',
     sourceReferenceLabel: 'ACLS rhythm recognition standards',
   }),
   r({
@@ -609,9 +606,8 @@ export const RHYTHM_CATALOG: readonly RhythmDefinition[] = [
     confusableWith: ['vent.torsades', 'vent.vfib', 'vent.vtach-unstable', 'vent.bidirectional-vt'],
     tags: ['polymorphic', 'wide-complex', 'lethal'],
     description:
-      'VT with continuously changing QRS morphology, generally NOT associated with QT prolongation.',
-    learningNotes:
-      'Often ischemic in origin (vs torsades = QT-related). Treat ischemia + defibrillate if pulseless.',
+      'QRS shape varies from beat to beat. Review the baseline QT outside the run before naming the subtype.',
+    learningNotes: 'Sustained polymorphic VT requires immediate unsynchronized shock under adult ALS guidance.',
     sourceReferenceLabel: 'LITFL ECG Library',
   }),
   r({
@@ -624,9 +620,9 @@ export const RHYTHM_CATALOG: readonly RhythmDefinition[] = [
     confusableWith: ['vent.polymorphic-vt', 'vent.vfib', 'conduction.long-qt'],
     tags: ['polymorphic', 'shockable', 'lethal'],
     description:
-      'Polymorphic VT with QRS complexes that twist around the isoelectric baseline. Associated with prolonged QT.',
+      'Twisting polymorphic VT with a prolonged baseline QT assumed for this illustration. The twisting shape alone is insufficient.',
     learningNotes:
-      'Magnesium sulfate, correct underlying QT prolongation, defibrillate if pulseless. Stop QT-prolonging drugs.',
+      'Review the preceding QT and reversible triggers. Sustained polymorphic VT requires immediate unsynchronized shock.',
     sourceReferenceLabel: 'LITFL ECG Library',
   }),
   r({
@@ -639,9 +635,8 @@ export const RHYTHM_CATALOG: readonly RhythmDefinition[] = [
     confusableWith: ['vent.polymorphic-vt', 'vent.torsades', 'vent.vtach-stable'],
     tags: ['wide-complex', 'fast', 'rare'],
     description:
-      'VT with beat-to-beat alternation of QRS axis (typically 180° flip).',
-    learningNotes:
-      'Classic for digoxin toxicity and CPVT. Treat the underlying cause (Digibind, beta-blockers).',
+      'Frontal QRS axis alternates between two directions. This lead illustrates alternation only. Confirm axis on multiple leads.',
+    learningNotes: 'Several inherited and acquired conditions can produce this pattern.',
     sourceReferenceLabel: 'LITFL ECG Library',
   }),
   r({
@@ -654,9 +649,8 @@ export const RHYTHM_CATALOG: readonly RhythmDefinition[] = [
     confusableWith: ['vent.vtach-stable', 'atrial.svt', 'conduction.wide-complex-tach'],
     tags: ['wide-complex', 'idiopathic'],
     description:
-      'Idiopathic VT originating from the left posterior fascicle. RBBB morphology with left axis deviation.',
-    learningNotes:
-      'Verapamil-sensitive. Occurs in structurally normal hearts. Often confused with SVT-with-aberrancy.',
+      'A ventricular tachycardia involving the fascicular system. A common left posterior form has right bundle morphology with a superior axis.',
+    learningNotes: 'Compare the full ECG and EP findings. A relatively narrow complex cannot exclude VT.',
     sourceReferenceLabel: 'LITFL ECG Library',
   }),
   r({
@@ -669,9 +663,8 @@ export const RHYTHM_CATALOG: readonly RhythmDefinition[] = [
     confusableWith: ['vent.vtach-stable', 'vent.fascicular-vt'],
     tags: ['wide-complex', 'idiopathic'],
     description:
-      'Idiopathic VT from the RV outflow tract. LBBB morphology with inferior axis (tall R in II/III/aVF).',
-    learningNotes:
-      'Adenosine-sensitive in some cases. Generally benign in structurally normal hearts.',
+      'An outflow-tract example. Left bundle morphology and an inferior axis may suggest an RV outflow origin. One lead cannot localize it.',
+    learningNotes: 'Compare right and left outflow sites and assess for structural disease.',
     sourceReferenceLabel: 'LITFL ECG Library',
   }),
   r({
@@ -685,8 +678,7 @@ export const RHYTHM_CATALOG: readonly RhythmDefinition[] = [
     tags: ['wide-complex', 'peri-arrest', 'lethal'],
     description:
       'Extremely rapid (~ 250–300 bpm) monomorphic wide-complex tachycardia with a sinusoidal appearance and no discernible discrete QRS/ST/T.',
-    learningNotes:
-      'Transitional rhythm between VT and VF. Pulseless — treat as shockable. Usually degenerates to VFib within seconds.',
+    learningNotes: 'The smooth, very rapid waveform obscures distinct complexes. The model assumes no pulse.',
     sourceReferenceLabel: 'LITFL ECG Library',
   }),
   r({
@@ -699,9 +691,9 @@ export const RHYTHM_CATALOG: readonly RhythmDefinition[] = [
     confusableWith: ['vent.vfib-fine', 'vent.torsades', 'vent.polymorphic-vt', 'vent.vtach-unstable'],
     tags: ['lethal', 'shockable', 'chaotic'],
     description:
-      'Chaotic, irregular ventricular activity with high amplitude (> 3 mm) and no identifiable QRS — pulseless.',
+      'Chaotic electrical activity without identifiable QRS complexes. This example has large oscillations.',
     learningNotes:
-      'Immediate defibrillation + high-quality CPR. Coarse responds better than fine.',
+      'Assess circulation and exclude artifact. Once VF is recognized, avoid delaying defibrillation for a voltage measurement.',
     sourceReferenceLabel: 'ACLS rhythm recognition standards',
   }),
   r({
@@ -714,9 +706,8 @@ export const RHYTHM_CATALOG: readonly RhythmDefinition[] = [
     confusableWith: ['vent.vfib', 'vent.asystole'],
     tags: ['lethal', 'shockable', 'low-amplitude'],
     description:
-      'Low-amplitude (< 3 mm) chaotic ventricular activity. Easily mistaken for asystole.',
-    learningNotes:
-      'Confirm in two leads, increase gain. Still defibrillate — but outcomes worse than coarse VF. CPR + epi to coarsen if possible.',
+      'Low-amplitude chaotic activity without identifiable QRS complexes. Check lead contact, gain and another lead.',
+    learningNotes: 'Differentiate fine VF from asystole and artifact without delaying arrest care.',
     sourceReferenceLabel: 'LITFL ECG Library',
   }),
   r({
@@ -728,7 +719,8 @@ export const RHYTHM_CATALOG: readonly RhythmDefinition[] = [
     implemented: true,
     confusableWith: ['vent.pea', 'vent.vfib-fine'],
     tags: ['lethal', 'non-shockable', 'flatline'],
-    description: 'Absence of all electrical activity.',
+    description:
+      'No discernible ventricular activity. Verify the signal and check another lead before interpreting a flat line.',
     learningNotes:
       'Confirm in two leads; rule out lead-off / disconnect / fine VF. CPR + epi; not shockable.',
     sourceReferenceLabel: 'ACLS rhythm recognition standards',
@@ -743,7 +735,7 @@ export const RHYTHM_CATALOG: readonly RhythmDefinition[] = [
     confusableWith: ['vent.asystole', 'vent.idioventricular'],
     tags: ['lethal', 'non-shockable'],
     description:
-      'Organized electrical activity on the monitor with no palpable pulse.',
+      'This simulation pairs an electrical rate of 30/min with no palpable pulse. A pulse examination is essential to identify PEA.',
     learningNotes:
       "Treat reversible causes — H's and T's. Diagnosis is clinical, not on the monitor.",
     sourceReferenceLabel: 'ACLS rhythm recognition standards',
@@ -791,9 +783,9 @@ export const RHYTHM_CATALOG: readonly RhythmDefinition[] = [
     confusableWith: ['av-block.second-mobitz-i', 'av-block.third-degree', 'av-block.high-grade', 'av-block.2-1'],
     tags: ['dropped-beat', 'pacing-likely'],
     description:
-      'Constant PR interval with intermittent non-conducted P waves. QRS often wide (infranodal block).',
+      'Regular sinus P waves. At least two consecutive beats conduct. An on-time P blocks, with the same PR before and after the gap.',
     learningNotes:
-      'Higher risk of progression to complete block. Pacing usually indicated.',
+      'Exclude sinus slowing, subtle PR changes and concealed ectopy. A broad QRS alone is insufficient.',
     sourceReferenceLabel: 'LITFL ECG Library',
   }),
   r({
@@ -806,9 +798,9 @@ export const RHYTHM_CATALOG: readonly RhythmDefinition[] = [
     confusableWith: ['av-block.second-mobitz-i', 'av-block.second-mobitz-ii', 'av-block.high-grade'],
     tags: ['dropped-beat'],
     description:
-      'Every other P wave is conducted. Cannot tell Mobitz I vs II from a 2:1 strip alone — look at adjacent intervals or QRS width.',
+      'Every other sinus impulse conducts. The fixed ratio alone cannot distinguish Mobitz I from Mobitz II.',
     learningNotes:
-      'Narrow QRS suggests nodal (often Mobitz I-equivalent); wide QRS suggests infranodal (Mobitz II–like). Pacing if symptomatic.',
+      'QRS width can suggest the site but cannot prove the subtype. Seek a longer record with other ratios.',
     sourceReferenceLabel: 'LITFL ECG Library',
   }),
   r({
@@ -821,9 +813,8 @@ export const RHYTHM_CATALOG: readonly RhythmDefinition[] = [
     confusableWith: ['av-block.second-mobitz-ii', 'av-block.third-degree', 'av-block.2-1'],
     tags: ['dropped-beat'],
     description:
-      'Two or more consecutive non-conducted P waves with some still conducting — between Mobitz II and complete block.',
-    learningNotes:
-      'Treat aggressively; high risk of complete block.',
+      'At least two successive sinus P waves fail to conduct. Other impulses show clear AV conduction.',
+    learningNotes: 'Check for intermittent conduction over a longer tracing and assess perfusion.',
     sourceReferenceLabel: 'LITFL ECG Library',
   }),
   r({
@@ -836,7 +827,7 @@ export const RHYTHM_CATALOG: readonly RhythmDefinition[] = [
     confusableWith: ['av-block.second-mobitz-ii', 'av-block.high-grade', 'vent.idioventricular', 'av-block.dissociation'],
     tags: ['av-dissociation', 'pacing-required'],
     description:
-      'No conducted impulses cross the AV node. P waves and QRS complexes march independently.',
+      'No atrial impulses reach the ventricles. Faster independent atrial activity and a slow, regular escape are illustrated here.',
     learningNotes:
       'P–P regular, R–R regular, no relationship between them. Escape rhythm sets the rate.',
     sourceReferenceLabel: 'ACLS rhythm recognition standards',
@@ -901,7 +892,8 @@ export const RHYTHM_CATALOG: readonly RhythmDefinition[] = [
     tags: ['pacing', 'spike'],
     description:
       'Pacing spike before P, another before QRS. Both chambers paced.',
-    learningNotes: 'Two spikes per cycle. Confirms dual-chamber device.',
+    learningNotes:
+      'In this recording, atrial and ventricular stimuli each precede the expected electrical response.',
     sourceReferenceLabel: 'EMS/nursing rhythm interpretation education',
   }),
   r({
@@ -927,7 +919,7 @@ export const RHYTHM_CATALOG: readonly RhythmDefinition[] = [
     implemented: true,
     confusableWith: ['pacer.failure-to-pace', 'pacer.failure-to-sense'],
     tags: ['pacing-malfunction', 'spike'],
-    description: 'Spike present but no resulting depolarization.',
+    description: 'Some stimuli produce no ventricular depolarization. Count the resulting QRS complexes separately from the pacing spikes.',
     learningNotes:
       'Spike with no P/QRS following. Causes: lead displacement, threshold rise, MI, electrolytes.',
     sourceReferenceLabel: 'LITFL ECG Library',
@@ -974,7 +966,7 @@ export const RHYTHM_CATALOG: readonly RhythmDefinition[] = [
     description:
       'Pacemaker fails to recognize intrinsic cardiac activity and delivers a stimulus when it should have been inhibited. Spikes appear inappropriately during or after intrinsic complexes.',
     learningNotes:
-      'Closely related to "Failure to Sense" — many texts use the terms interchangeably; some draw a distinction (undersensing = sensing-threshold problem, failure to sense = broader category). Both are quizzed and both are listed for clarity. Risk: spike landing on a T wave (R-on-T → polymorphic VT).',
+      'Compare device markers with native depolarizations. This overlaps with the failure-to-sense example.',
     sourceReferenceLabel: 'EMS/nursing rhythm interpretation education',
   }),
   r({
@@ -989,7 +981,7 @@ export const RHYTHM_CATALOG: readonly RhythmDefinition[] = [
     description:
       'Re-entrant tachycardia using a dual-chamber pacemaker as part of the circuit. Retrograde P sensed by atrial channel triggers a paced ventricular beat, repeating.',
     learningNotes:
-      'Magnet application terminates by reverting to asynchronous mode. Reprogram PVARP afterward.',
+      'Review retrograde activation and atrial tracking in device electrograms. Device programming affects magnet response.',
     sourceReferenceLabel: 'LITFL ECG Library',
   }),
   r({
@@ -1004,7 +996,7 @@ export const RHYTHM_CATALOG: readonly RhythmDefinition[] = [
     description:
       'Pacemaker fires at extreme rates due to circuit malfunction — historically more common with older devices.',
     learningNotes:
-      'Rare with modern devices but classic teaching point. Disable device with magnet, prepare for cardioversion if hemodynamically unstable.',
+      'A rapid paced rhythm needs expert device interrogation. A magnet cannot be assumed to turn off pacing.',
     sourceReferenceLabel: 'LITFL ECG Library',
   }),
 
@@ -1192,7 +1184,7 @@ export const RHYTHM_CATALOG: readonly RhythmDefinition[] = [
   }),
   r({
     id: 'conduction.wpw-type-a',
-    displayName: 'WPW Type A (Left-Sided Pathway)',
+    displayName: 'Pre-excitation · Type A pattern',
     family: 'conduction',
     difficulty: 'expert',
     aliases: ['WPW-A'],
@@ -1200,14 +1192,14 @@ export const RHYTHM_CATALOG: readonly RhythmDefinition[] = [
     confusableWith: ['conduction.wpw', 'conduction.wpw-type-b', 'conduction.rbbb'],
     tags: ['delta-wave', 'pre-excitation'],
     description:
-      'Pre-excitation via a left-sided accessory pathway. Positive delta and dominant R in V1 (mimics RBBB or posterior MI).',
+      'A predominantly positive V1 with pre-excitation can suggest a left-sided pathway. Surface localization is approximate.',
     learningNotes:
       'Positive QRS in V1 distinguishes from Type B.',
     sourceReferenceLabel: 'LITFL ECG Library',
   }),
   r({
     id: 'conduction.wpw-type-b',
-    displayName: 'WPW Type B (Right-Sided Pathway)',
+    displayName: 'Pre-excitation · Type B pattern',
     family: 'conduction',
     difficulty: 'expert',
     aliases: ['WPW-B'],
@@ -1215,7 +1207,7 @@ export const RHYTHM_CATALOG: readonly RhythmDefinition[] = [
     confusableWith: ['conduction.wpw', 'conduction.wpw-type-a', 'conduction.lbbb'],
     tags: ['delta-wave', 'pre-excitation'],
     description:
-      'Pre-excitation via a right-sided accessory pathway. Negative delta and dominant S in V1 (mimics LBBB).',
+      'A predominantly negative V1 with pre-excitation can suggest a right-sided pathway. Surface localization is approximate.',
     learningNotes:
       'Negative QRS in V1 distinguishes from Type A.',
     sourceReferenceLabel: 'LITFL ECG Library',
@@ -1281,9 +1273,8 @@ export const RHYTHM_CATALOG: readonly RhythmDefinition[] = [
     ],
     tags: ['channelopathy', 'sudden-cardiac-death', 'umbrella'],
     description:
-      'Umbrella term for the Brugada ECG morphologies (coved Type 1 and saddleback Type 2) seen in V1–V2 due to inherited dysfunction of cardiac sodium channels.',
-    learningNotes:
-      'The general teaching topic. Type 1 (coved) is the only diagnostic morphology; Type 2 (saddleback) is suggestive and may convert to Type 1 under sodium-channel-blocker challenge. See `special.brugada-type-1` and `special.brugada-type-2` for specific morphologies.',
+      'Inspect V1 and V2 for a coved or saddleback pattern. Review lead position, fever, medications and alternative causes.',
+    learningNotes: 'An ECG pattern alone cannot establish a genetic cause.',
     sourceReferenceLabel: 'LITFL ECG Library',
   }),
 
@@ -1292,14 +1283,15 @@ export const RHYTHM_CATALOG: readonly RhythmDefinition[] = [
   // ═══════════════════════════════════════════════════════════════════
   r({
     id: 'ischemia.st-depression',
-    displayName: 'ST Depression / Subendocardial Ischemia',
+    displayName: 'ST depression',
     family: 'ischemia-stemi',
     difficulty: 'intermediate',
     aliases: ['NSTEMI pattern', 'Subendocardial ischemia'],
     implemented: true,
     confusableWith: ['ischemia.posterior-stemi', 'ischemia.wellens', 'ischemia.lvh-strain'],
     tags: ['12-lead', 'ischemia'],
-    description: 'Horizontal or downsloping ST depression ≥ 0.5 mm.',
+    description:
+      'ST depression can reflect ischemia, reciprocal changes or secondary repolarization abnormalities. Compare contiguous leads.',
     learningNotes:
       'Reciprocal change vs primary ischemia — always check the opposite wall.',
     sourceReferenceLabel: 'LITFL ECG Library',
@@ -1351,7 +1343,7 @@ export const RHYTHM_CATALOG: readonly RhythmDefinition[] = [
   }),
   r({
     id: 'ischemia.inferior-stemi',
-    displayName: 'Inferior STEMI',
+    displayName: 'Inferior STEMI pattern',
     family: 'ischemia-stemi',
     difficulty: 'intermediate',
     aliases: ['Inferior MI'],
@@ -1359,13 +1351,12 @@ export const RHYTHM_CATALOG: readonly RhythmDefinition[] = [
     confusableWith: ['ischemia.rv-stemi', 'ischemia.posterior-stemi', 'ischemia.inferolateral-stemi'],
     tags: ['12-lead', 'stemi'],
     description: 'STE in II, III, aVF with reciprocal depression in I/aVL.',
-    learningNotes:
-      'Always get a right-sided ECG to evaluate RV involvement. Avoid nitrates if RV-MI.',
+    learningNotes: 'Assess for right ventricular involvement. Compare serial changes with the symptoms.',
     sourceReferenceLabel: 'LITFL ECG Library',
   }),
   r({
     id: 'ischemia.anterior-stemi',
-    displayName: 'Anterior STEMI',
+    displayName: 'Anterior STEMI pattern',
     family: 'ischemia-stemi',
     difficulty: 'intermediate',
     aliases: ['Anterior MI', 'LAD occlusion'],
@@ -1374,12 +1365,12 @@ export const RHYTHM_CATALOG: readonly RhythmDefinition[] = [
     tags: ['12-lead', 'stemi'],
     description: 'STE in V3–V4 ± neighboring precordials.',
     learningNotes:
-      'Large LAD territory; high mortality. Watch for cardiogenic shock.',
+      'Review adjacent leads and the age- and sex-specific V2–V3 thresholds. Monitor for shock.',
     sourceReferenceLabel: 'LITFL ECG Library',
   }),
   r({
     id: 'ischemia.lateral-stemi',
-    displayName: 'Lateral STEMI',
+    displayName: 'Lateral STEMI pattern',
     family: 'ischemia-stemi',
     difficulty: 'intermediate',
     aliases: ['Lateral MI'],
@@ -1387,7 +1378,7 @@ export const RHYTHM_CATALOG: readonly RhythmDefinition[] = [
     confusableWith: ['ischemia.anterolateral-stemi', 'ischemia.high-lateral-stemi', 'ischemia.inferolateral-stemi'],
     tags: ['12-lead', 'stemi'],
     description: 'STE in I, aVL, V5–V6.',
-    learningNotes: 'Often circumflex. Reciprocal depression inferiorly.',
+    learningNotes: 'Look for reciprocal inferior depression. Culprit anatomy can vary.',
     sourceReferenceLabel: 'LITFL ECG Library',
   }),
   r({
@@ -1406,7 +1397,7 @@ export const RHYTHM_CATALOG: readonly RhythmDefinition[] = [
   }),
   r({
     id: 'ischemia.anterolateral-stemi',
-    displayName: 'Anterolateral STEMI',
+    displayName: 'Anterolateral STEMI pattern',
     family: 'ischemia-stemi',
     difficulty: 'intermediate',
     aliases: ['Anterolateral MI'],
@@ -1414,7 +1405,7 @@ export const RHYTHM_CATALOG: readonly RhythmDefinition[] = [
     confusableWith: ['ischemia.anterior-stemi', 'ischemia.lateral-stemi', 'ischemia.high-lateral-stemi'],
     tags: ['12-lead', 'stemi'],
     description: 'STE across V3–V6, I, aVL.',
-    learningNotes: 'Large LAD territory + lateral wall.',
+    learningNotes: 'Localize the changes across leads. The tracing alone cannot prove a culprit artery.',
     sourceReferenceLabel: 'LITFL ECG Library',
   }),
   r({
@@ -1434,7 +1425,7 @@ export const RHYTHM_CATALOG: readonly RhythmDefinition[] = [
   }),
   r({
     id: 'ischemia.septal-stemi',
-    displayName: 'Septal STEMI',
+    displayName: 'Anterior ST elevation · V1–V2',
     family: 'ischemia-stemi',
     difficulty: 'expert',
     aliases: ['Septal MI'],
@@ -1442,14 +1433,13 @@ export const RHYTHM_CATALOG: readonly RhythmDefinition[] = [
     confusableWith: ['ischemia.anterior-stemi'],
     tags: ['12-lead', 'stemi'],
     description:
-      'STE in V1–V2 reflecting septal-wall infarction, often from proximal LAD or septal perforator occlusion.',
-    learningNotes:
-      'Proximal LAD or septal perforator. Frequently combined with anterior STEMI (anteroseptal pattern).',
+      'Elevation in V1 and V2. Check lead placement and neighboring leads. This distribution does not prove isolated septal infarction.',
+    learningNotes: 'Compare with a prior recording and the clinical presentation.',
     sourceReferenceLabel: 'LITFL ECG Library',
   }),
   r({
     id: 'ischemia.posterior-stemi',
-    displayName: 'Posterior STEMI',
+    displayName: 'Posterior STEMI pattern',
     family: 'ischemia-stemi',
     difficulty: 'expert',
     aliases: ['Posterior MI'],
@@ -1459,7 +1449,7 @@ export const RHYTHM_CATALOG: readonly RhythmDefinition[] = [
     description:
       'ST depression in V1–V3 with tall R waves — mirror image of posterior STEMI. Confirm with V7–V9.',
     learningNotes:
-      '"STEMI equivalent." Get posterior leads; treat as STEMI.',
+      'Horizontal anterior depression with tall R waves can indicate posterior injury. Additional posterior leads can help.',
     sourceReferenceLabel: 'LITFL ECG Library',
   }),
   r({
@@ -1502,7 +1492,7 @@ export const RHYTHM_CATALOG: readonly RhythmDefinition[] = [
     confusableWith: ['ischemia.modified-sgarbossa', 'conduction.lbbb', 'pacer.ventricular'],
     tags: ['12-lead', 'lbbb-mi'],
     description:
-      'Original criteria for diagnosing MI in the presence of LBBB or paced rhythm.',
+      'A weighted rule for suspected infarction in LBBB. Review concordant and excessive discordant changes on a full tracing.',
     learningNotes:
       'Concordant STE ≥ 1 mm, concordant ST depression in V1–V3, or discordant STE ≥ 5 mm.',
     sourceReferenceLabel: 'LITFL ECG Library',
@@ -1517,9 +1507,8 @@ export const RHYTHM_CATALOG: readonly RhythmDefinition[] = [
     confusableWith: ['ischemia.sgarbossa', 'conduction.lbbb'],
     tags: ['12-lead', 'lbbb-mi'],
     description:
-      'Replaces the third Sgarbossa criterion with the ST/S ratio (≤ −0.25).',
-    learningNotes:
-      'More sensitive than original Sgarbossa for occlusion MI in LBBB or V-paced rhythms.',
+      'In LBBB, excessive discordance requires at least 1 mm of J-point elevation and a signed ST/S ratio ≤ −0.25.',
+    learningNotes: 'Compare symptoms and serial changes. Failing the criterion cannot exclude occlusion.',
     sourceReferenceLabel: 'LITFL ECG Library',
   }),
   r({
@@ -1685,24 +1674,25 @@ export const RHYTHM_CATALOG: readonly RhythmDefinition[] = [
     implemented: true,
     confusableWith: ['electrolyte.hyperk-progression', 'ischemia.de-winter', 'ischemia.hyperacute-t'],
     tags: ['electrolyte', 'tall-t'],
-    description: 'Tall, narrow, symmetric peaked T waves — earliest hyperkalemia change.',
+    description:
+      'New, tall, narrow T waves can suggest potassium excess, but they are nonspecific and can be absent.',
     learningNotes:
-      'K ~5.5–6.5. Tented T waves, especially precordial. Narrow base (vs hyperacute T = broad base).',
+      'Compare prior ECGs and confirm with a lab. The trace cannot predict the potassium concentration.',
     sourceReferenceLabel: 'LITFL ECG Library',
   }),
   r({
     id: 'electrolyte.hyperk-progression',
-    displayName: 'Hyperkalemia — Advanced Progression',
+    displayName: 'Hyperkalemia — Sustained Wide QRS',
     family: 'electrolyte-tox',
     difficulty: 'expert',
-    aliases: ['Advanced hyperK'],
+    aliases: ['Advanced hyperK', 'Hyperkalemia — Advanced Progression'],
     implemented: true,
     confusableWith: ['electrolyte.hyperk-peaked-t', 'electrolyte.hyperk-sine-wave', 'av-block.first-degree', 'conduction.nicd'],
     tags: ['electrolyte', 'wide-complex'],
     description:
-      'Progression: peaked T → PR prolongation → P-wave flattening/loss → wide QRS → sine wave.',
+      'A regular wide QRS repeats with a tall, tented T wave and no clearly visible P wave. Each QRS and its T wave belong to one heartbeat.',
     learningNotes:
-      'Wide QRS in a dialysis patient is hyperK until proven otherwise. Calcium first.',
+      'Compare QRS duration over time. Calcium may temporarily narrow the QRS while tall T waves persist. Reassess clinically and check potassium separately.',
     sourceReferenceLabel: 'LITFL ECG Library',
   }),
   r({
@@ -1715,9 +1705,8 @@ export const RHYTHM_CATALOG: readonly RhythmDefinition[] = [
     confusableWith: ['electrolyte.hyperk-progression', 'vent.vtach-stable', 'vent.idioventricular'],
     tags: ['electrolyte', 'lethal'],
     description:
-      'Continuous sinusoidal pattern — terminal hyperkalemia, imminent VF/asystole.',
-    learningNotes:
-      'Calcium NOW. This patient is about to arrest.',
+      'Marked QRS widening can merge with repolarization into a dangerous sinusoidal pattern. Confirm the cause urgently.',
+    learningNotes: 'The shape cannot specify a potassium level or the time to arrest.',
     sourceReferenceLabel: 'LITFL ECG Library',
   }),
   r({
@@ -1964,9 +1953,8 @@ export const RHYTHM_CATALOG: readonly RhythmDefinition[] = [
     confusableWith: ['special.brugada-type-2', 'conduction.brugada-pattern', 'conduction.rbbb', 'ischemia.septal-stemi'],
     tags: ['channelopathy', 'sudden-cardiac-death'],
     description:
-      'Coved-type ST elevation ≥ 2 mm in V1–V2 followed by an inverted T wave. The diagnostic Brugada pattern.',
-    learningNotes:
-      'Type 1 is the only diagnostic morphology. Risk of polymorphic VT/SCD; consider ICD if symptomatic. See `conduction.brugada-pattern` for the umbrella teaching topic.',
+      'Coved ST elevation and T inversion in V1 or V2. Distinguish a spontaneous pattern from a provoked pattern and exclude mimics.',
+    learningNotes: 'The clinical history and other causes matter when assessing the syndrome.',
     sourceReferenceLabel: 'LITFL ECG Library',
   }),
   r({
@@ -2040,8 +2028,7 @@ export const RHYTHM_CATALOG: readonly RhythmDefinition[] = [
     tags: ['environmental', 'osborn'],
     description:
       'Osborn (J) waves — positive deflection at the J point, especially in lateral leads. Bradycardia, prolonged intervals, baseline tremor from shivering.',
-    learningNotes:
-      'Size of J wave correlates with degree of hypothermia. Rewarm before aggressive treatment.',
+    learningNotes: 'A prominent J wave is a clue. Verify temperature directly and consider mimics.',
     sourceReferenceLabel: 'LITFL ECG Library',
   }),
   r({

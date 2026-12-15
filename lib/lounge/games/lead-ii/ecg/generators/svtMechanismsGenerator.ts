@@ -1,21 +1,9 @@
 /**
- * AV-Nodal Reentrant Tachycardia (AVNRT) and Orthodromic AV Reentrant
- * Tachycardia (AVRT). Both are fast regular narrow-complex tachycardias and
- * both are distinct from generic SVT in the catalog so quizzes can teach the
- * mechanism difference.
- *
- * Phase-4 morphology distinction (single-lead approximation):
- *  - AVNRT: P is BURIED in or immediately after the QRS (very short RP).
- *           We render a tiny retrograde-P deflection ~30 ms after R, so the
- *           Q-wave region looks slightly notched. Metadata: pseudo-R'.
- *  - AVRT (orthodromic): P fires later in the cycle (longer RP) due to
- *           atrial activation via the accessory pathway. We render a small
- *           retrograde-P bump ~120 ms after R.
- *
- * Both share the bulk of their generator code; the helpers parameterize the
- * retrograde-P offset and amplitude.
+ * Two fictional regular narrow tachycardias. Atrial timing may suggest a
+ * mechanism, but short and long RP intervals overlap across mechanisms.
+ * Preserve ventricular repolarization independently of the atrial signal.
  */
-
+import { SVT_SURFACE } from '../../clinical';
 import type {
   ECGEvent,
   ECGSettings,
@@ -31,21 +19,21 @@ import {
 
 interface SvtVariant {
   rhythmId: 'atrial.avnrt' | 'atrial.avrt';
-  /** ms from R to retrograde P. Short = AVNRT, longer = AVRT. */
+  /** Simulated R to retrograde P peak in seconds. */
   retrogradePOffsetSec: number;
   /** Amplitude of the retrograde P (negative — downward in lead II). */
   retrogradePAmpMv: number;
   mechanismLabel: 'avnrt' | 'avrt';
 }
 
-function buildBeat(variant: SvtVariant): AbsBeatComponents {
+function buildBeat(variant: SvtVariant, rr: number): AbsBeatComponents {
   const c = narrowBeatComponents(0.10);
-  // Suppress sinus P
-  c.p = { amplitudeMv: 0, centerFraction: 0, sigmaSec: 0.001 };
-  // Repurpose the T-component slot as a small retrograde P after R.
-  // (T wave amplitude reduced because at high rates T is small/buried; this
-  // is a single-lead approximation — see header.)
+  const t = SVT_SURFACE.repolarization;
   c.t = {
+    amplitudeMv:t.amplitudeMv, centerFraction:c.r.centerFraction + rr * t.fractionOfCycle,
+    sigmaSec:t.sigmaSec,
+  };
+  c.p = {
     amplitudeMv: variant.retrogradePAmpMv,
     centerFraction: c.r.centerFraction + variant.retrogradePOffsetSec,
     sigmaSec: 0.020,
@@ -54,8 +42,6 @@ function buildBeat(variant: SvtVariant): AbsBeatComponents {
 }
 
 function svtMechanismGenerator(variant: SvtVariant) {
-  const beat = buildBeat(variant);
-
   return function generate(
     settings: ECGSettings,
     tStart: number,
@@ -63,6 +49,7 @@ function svtMechanismGenerator(variant: SvtVariant) {
   ): GeneratedECGSignal {
     const hr = resolveHrFor(variant.rhythmId, settings.heartRate);
     const rr = 60 / hr;
+    const beat = buildBeat(variant, rr);
     const firstSlot = Math.floor((tStart - 0.70) / rr);
     const lastSlot = Math.ceil((tEnd + 0.10) / rr);
 
@@ -73,7 +60,7 @@ function svtMechanismGenerator(variant: SvtVariant) {
       let mv = 0;
       for (let s = firstSlot; s <= lastSlot; s++) {
         const beatStart = s * rr;
-        if (Math.abs(t - beatStart) > 0.5) continue;
+        if (Math.abs(t - beatStart) > 0.7) continue;
         mv += evaluateAbsBeat(t, beatStart, beat);
       }
       points[i] = { t, mv };
@@ -83,7 +70,9 @@ function svtMechanismGenerator(variant: SvtVariant) {
     for (let s = firstSlot; s <= lastSlot; s++) {
       const beatStart = s * rr;
       const rT = beatStart + beat.r.centerFraction;
-      const retroPT = beatStart + beat.t.centerFraction;
+      const retroPT = beatStart + beat.p.centerFraction;
+      const tPeak = beatStart + beat.t.centerFraction;
+      if (tPeak >= tStart && tPeak < tEnd) events.push({ kind:'t-wave', tSec:tPeak });
       if (rT >= tStart && rT < tEnd) {
         events.push({
           kind: 'qrs-narrow',
@@ -110,22 +99,20 @@ function svtMechanismGenerator(variant: SvtVariant) {
       windowEndSec: tEnd,
       sampleRateHz: settings.sampleRateHz,
       points,
-      events,
+      events: events.sort((a,b) => a.tSec - b.tSec),
     };
   };
 }
 
 export const avnrtGenerator = svtMechanismGenerator({
   rhythmId: 'atrial.avnrt',
-  retrogradePOffsetSec: 0.030, // very short RP — buried/pseudo-R'
-  retrogradePAmpMv: -0.08,
+  ...SVT_SURFACE.nodal,
   mechanismLabel: 'avnrt',
 });
 
 export const avrtGenerator = svtMechanismGenerator({
   rhythmId: 'atrial.avrt',
-  retrogradePOffsetSec: 0.120, // longer RP — visible after QRS
-  retrogradePAmpMv: -0.10,
+  ...SVT_SURFACE.pathway,
   mechanismLabel: 'avrt',
 });
 

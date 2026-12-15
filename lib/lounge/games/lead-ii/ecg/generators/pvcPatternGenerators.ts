@@ -6,17 +6,10 @@
  *   - vent.bigeminy:     every other beat is a PVC
  *   - vent.trigeminy:    every third beat is a PVC
  *
- * All four share the slot-based scheduler: the underlying sinus rhythm runs
- * normally except at "PVC slots", where one or more wide ventricular beats
- * fire premature and replace their natural sinus impulse(s). Each individual
- * PVC keeps the same compensatory-pause property as the isolated PVC
- * generator: the next post-PVC sinus impulse fires `rr` after the LAST PVC
- * in the run, matching the "SA-on-schedule, PVC-refractory-masks-the-next"
- * model.
- *
- * For couplet / triplet runs, this means the run has its own internal R-R
- * (chosen as `rr * 0.55` to feel "fast" — roughly 145 bpm at base 80) and
- * the post-run sinus resumes one full `rr` after the LAST PVC fires.
+ * Single ectopic beats replace the corresponding sinus slot. The next
+ * sinus beat stays on schedule, giving a compensatory pause. In runs of
+ * two or three PVCs, the modeled sinus clock resumes after the run.
+ * https://litfl.com/premature-ventricular-complex-pvc-ecg-library/
  */
 
 import { slotsInWindow } from './beatGrid';
@@ -67,7 +60,7 @@ function pvcPatternGenerator(cfg: PvcPatternConfig) {
     const plan: Plan[] = [];
 
     const duration = (cfg.runLength - 1) * RUN_INTERNAL_RR_SEC;
-    const shift = duration - PREMATURE_OFFSET_SEC;
+    const shift = cfg.runLength === 1 ? 0 : duration - PREMATURE_OFFSET_SEC;
     const grid = slotsInWindow(tStart - duration, tEnd, rr, cfg.period, shift, cfg.firstEctopy + 1);
     for (const { time, index: slot } of grid) {
       if (slot >= cfg.firstEctopy && (slot - cfg.firstEctopy) % cfg.period === 0) {

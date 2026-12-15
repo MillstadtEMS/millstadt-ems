@@ -29,6 +29,7 @@ import type {
   ECGSettings,
   GeneratedECGSignal,
 } from '../types';
+import { SENSING_DEMO } from '../../clinical';
 import { resolveHrFor } from '../rhythmRateControl';
 import {
   type AbsBeatComponents,
@@ -174,7 +175,7 @@ export function avPacedGenerator(
       if (Math.abs(t - aSpikeT) <= 0.4) {
         mv += evaluateAbsBeat(t, aSpikeT, DDD_A_BEAT_PONLY);
       }
-      if (Math.abs(t - vSpikeT) <= 0.4) {
+      if (Math.abs(t - vSpikeT) <= 0.7) {
         mv += evaluateAbsBeat(t, vSpikeT, DDD_V_BEAT);
       }
     }
@@ -342,8 +343,21 @@ function failureToSenseLikeGenerator(
   malfunctionLabel: 'failure-to-sense' | 'undersensing',
 ) {
   void rhythmId; // identity is captured by the catalog; metadata uses malfunctionLabel
-  const intrinsicRrSec = 60 / 70;
-  const pacedRrSec = 60 / 65;
+  const intrinsicRrSec = 60 / SENSING_DEMO.sinusBpm;
+  const pacedRrSec = 60 / SENSING_DEMO.deviceBpm;
+  // Both clocks are slower than twice the exclusion window. Compare each
+  // activation with the preceding one on the other clock, even across chunks.
+  const delay = INTRINSIC_SINUS_BEAT.q.centerFraction;
+  const competes = (dt:number, period:number) => dt - period*Math.floor(dt/period) < SENSING_DEMO.separationSec;
+  const intrinsicConducts = (start:number) => !competes(start + delay, pacedRrSec);
+  const captures = (start:number) => !competes(start - delay, intrinsicRrSec);
+  const pOnly = {
+    p: INTRINSIC_SINUS_BEAT.p,
+    q: { ...INTRINSIC_SINUS_BEAT.q, amplitudeMv: 0 },
+    r: { ...INTRINSIC_SINUS_BEAT.r, amplitudeMv: 0 },
+    s: { ...INTRINSIC_SINUS_BEAT.s, amplitudeMv: 0 },
+    t: { ...INTRINSIC_SINUS_BEAT.t, amplitudeMv: 0 },
+  };
   return function generate(
     settings: ECGSettings,
     tStart: number,
@@ -363,11 +377,11 @@ function failureToSenseLikeGenerator(
       for (let s = firstISlot; s <= lastISlot; s++) {
         const beatStart = s * intrinsicRrSec;
         if (Math.abs(t - beatStart) > 0.7) continue;
-        mv += evaluateAbsBeat(t, beatStart, INTRINSIC_SINUS_BEAT);
+        mv += evaluateAbsBeat(t, beatStart, intrinsicConducts(beatStart) ? INTRINSIC_SINUS_BEAT : pOnly);
       }
       for (let s = firstPSlot; s <= lastPSlot; s++) {
         const spikeT = s * pacedRrSec;
-        if (Math.abs(t - spikeT) <= 0.7) {
+        if (Math.abs(t - spikeT) <= 0.7 && captures(spikeT)) {
           mv += evaluateAbsBeat(t, spikeT, V_PACED_BEAT);
         }
       }
@@ -381,6 +395,7 @@ function failureToSenseLikeGenerator(
       const rT = beatStart + INTRINSIC_SINUS_BEAT.r.centerFraction;
       const tT = beatStart + INTRINSIC_SINUS_BEAT.t.centerFraction;
       if (pT >= tStart && pT < tEnd) events.push({ kind: 'p-wave', tSec: pT, meta: { intrinsic: true } });
+      if (!intrinsicConducts(beatStart)) continue;
       if (rT >= tStart && rT < tEnd) events.push({ kind: 'qrs-narrow', tSec: rT, meta: { intrinsic: true } });
       if (tT >= tStart && tT < tEnd) events.push({ kind: 't-wave', tSec: tT });
     }
@@ -390,11 +405,11 @@ function failureToSenseLikeGenerator(
         events.push({
           kind: 'paced-spike',
           tSec: spikeT,
-          meta: { chamber: 'ventricular', malfunction: malfunctionLabel, inappropriate: true },
+          meta: { chamber: 'ventricular', malfunction: malfunctionLabel, inappropriate: true, captured: captures(spikeT) },
         });
       }
       const rT = spikeT + V_PACED_BEAT.r.centerFraction;
-      if (rT >= tStart && rT < tEnd) {
+      if (rT >= tStart && rT < tEnd && captures(spikeT)) {
         events.push({
           kind: 'qrs-wide',
           tSec: rT,

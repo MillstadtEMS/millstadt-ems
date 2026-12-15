@@ -3,7 +3,7 @@ import type { AlarmSeverity } from "@/lib/lounge/games/lead-ii/ecg/monitorAlarms
 /** One user-activated graph for Lead II. All timbres are synthesized here.
  * The older lounge games keep their own audio and preference. */
 const PREF = "lead-ii.muted";
-type Bus = "beat" | "charge" | "alarm" | "cue";
+type Bus = "beat" | "charge" | "alarm" | "cue" | "answer";
 let ctx: AudioContext | undefined;
 let muted: boolean | undefined;
 let enabled = false;
@@ -21,7 +21,18 @@ export function unlockAudio() {
   try {
     const Audio = window.AudioContext ?? (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
     if (!Audio) return;
-    if (!ctx || ctx.state === "closed") ctx = new Audio({ latencyHint: "interactive" });
+    if (!ctx || ctx.state === "closed") {
+      const graph = new Audio({ latencyHint: "interactive" });
+      ctx = graph;
+      graph.addEventListener?.("statechange", () => {
+        // WebKit may report an interrupted state during a phone call, even
+        // when the document stays visible. Ignore our own mute/suspend path.
+        if (ctx === graph && enabled && graph.state !== "running") {
+          stopAudio();
+          window.dispatchEvent(new Event("lead-ii-audio-interruption"));
+        }
+      });
+    }
     enabled = true;
     if (ctx.state !== "running") void ctx.resume().catch(() => {});
   } catch { enabled = false; } // The visual monitor remains usable without audio.
@@ -36,9 +47,16 @@ export function cancelSound(bus: Bus) {
   }
 }
 
+// A completed call plays its feedback in this same activation. Suspending
+// the graph here can make the pending statechange look like a phone call.
+export function endMonitorTones() {
+  for (const channel of ["beat", "charge", "alarm", "cue"] as const) cancelSound(channel);
+}
+
 export function stopAudio() {
   enabled = false;
-  for (const channel of ["beat", "charge", "alarm", "cue"] as const) cancelSound(channel);
+  stopAnswerCue();
+  endMonitorTones();
   if (ctx?.state === "running") void ctx.suspend().catch(() => {});
 }
 
@@ -95,8 +113,33 @@ export function charge(seconds: number) {
 export function printSound() {
   for (let i = 0; i < 7; i++) note("cue", 128 + i * 6, 0.04, i * 0.06, 88, "triangle");
 }
-export function ding() { note("cue", 660, 0.1); note("cue", 990, 0.18, 0.09); }
-export function buzzer() { note("cue", 220, 0.2, 0, 110, "triangle"); }
+export function ding() { note("answer", 660, 0.1); note("answer", 990, 0.18, 0.09); }
+export function buzzer() { note("answer", 220, 0.2, 0, 110, "triangle"); }
+
+let buzzing = false;
+export function stopAnswerCue() {
+  cancelSound("answer");
+  if (!buzzing) return;
+  buzzing = false;
+  try { navigator.vibrate?.(0); } catch { /* optional device API */ }
+}
+
+/** A single activation can unlock audio even in a silent practice station.
+ * Devices without Web Audio can still give tactile feedback and vice versa. */
+export function answerCue(passed:boolean) {
+  if (typeof document === "undefined" || document.hidden || isMuted()) return;
+  unlockAudio();
+  cancelSound("answer");
+  try {
+    if (passed) ding();
+    else buzzer();
+  } catch { /* A blocked audio graph must never prevent grading. */ }
+  try {
+    // A new Vibration API pattern replaces any pending one.
+    buzzing = navigator.vibrate?.(passed ? 20 : [28,40,28]) === true;
+  } catch { /* Unsupported or blocked by browser settings. */ }
+}
+
 export function chime() { note("cue", 392, 0.14); note("cue", 523, 0.14, 0.09); note("cue", 784, 0.17, 0.18); }
 
 /** Short monitor cue, distinct from the sustained opening effects. */
