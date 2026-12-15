@@ -1,3 +1,5 @@
+import Poster from "@/components/epi-route/Poster";
+import { GAME_NAME, GAME_PATH } from "@/lib/epi-route/config";
 import Brand from "@/components/ems-arcade/Brand";
 import Tiles from "@/components/ems-arcade/Tiles";
 import { titles } from "@/lib/ems-arcade/rules";
@@ -10,7 +12,7 @@ import { fullTitle, title } from "@/lib/games/medic-munch/copy";
 
 export const metadata = {
   title: "Games",
-  description: "Play " + titles["stand-clear"] + ", " + titles["scene-safe"] + " and " + fullTitle + ", try the Lead II cardiac monitor simulator or visit Kids Club for 68 family games.",
+  description: "Play " + GAME_NAME + ", " + titles["stand-clear"] + ", " + titles["scene-safe"] + " and " + fullTitle + ", try the Lead II cardiac monitor simulator or visit Kids Club for 68 family games.",
 };
 
 export default function GamesPage() {
@@ -21,6 +23,16 @@ export default function GamesPage() {
       <h1 className="mb-5 flex items-center gap-3 text-3xl font-black sm:text-4xl">
         <span className={styles.brand}><Brand /></span> EMS Arcade
       </h1>
+      <Link href={GAME_PATH} data-snow-own-click="" prefetch={false} aria-label={"Play " + GAME_NAME}
+        className={styles.scene}>
+        <Poster className={styles.routeArt} />
+        <div>
+          <h2>{GAME_NAME}</h2>
+          <p>Bees are loose in Millstadt. Ride with 3935, watch both sidewalks and spot the neighbors who need help.</p>
+          <span><Play size={19} aria-hidden /> Play {GAME_NAME}</span>
+          <small>Use touch, mouse, keyboard or controller. Choose Slower ride for more time. Your best stays on this device.</small>
+        </div>
+      </Link>
       <Link href="/games/stand-clear" data-snow-own-click="" prefetch={false} aria-label={"Play " + titles["stand-clear"]}
         className={styles.scene}>
         <Tiles game="stand-clear" initialWinter={winter} />

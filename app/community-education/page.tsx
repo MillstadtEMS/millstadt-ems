@@ -332,6 +332,9 @@ export default async function CommunityEducationPage({
               </details>
             ))}
           </div>
+          <Link href="/epi-route" data-snow-own-click="" className={`${styles.primary} mt-6`}>
+            Practice spotting anaphylaxis in Epi Route <ArrowRight size={18} aria-hidden />
+          </Link>
         </div>
       </section>
 
