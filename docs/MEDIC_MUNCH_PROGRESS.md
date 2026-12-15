@@ -48,3 +48,9 @@ Base is 0452482 on an isolated local branch. No credentials, live scores or data
 - The integrated build passed. The 23 tests include 1,000 deterministic simulated shifts, 2,536 idle-position trials, malformed saves, all levels, name moderation, route permissions, date boundaries, retries and a browser chunk scan. The repository has 36 existing lint warnings. No fingerprinted file was changed.
 - The two browser recordings use the deterministic first-level route, a pause checkpoint, a catch on the next floor and selected milestone scenes. They show the canvas with recording controls composed for each size. The QA entry points, level selector and session stubs are outside the project.
 - Remaining checks need physical iOS hardware and a nonproduction database. In particular, validate the audio in the crew room, Safari edge gestures and extended lock, simultaneous name reservations, and expired sessions through the real lounge. Weekly attribution follows server receipt. Local recovery requires browser storage.
+
+## Playback and catch captions
+
+- The first gesture starts the audio before the tab lock. Test sound and Unmute play a short chord. The control offers Retry audio when playback cannot run, and fresh steering gestures try to resume it.
+- Local browser checks used only the generated game signal. Confirmed opening, gameplay, mute, unmute, suspended playback, closed device recovery and silence after the run. Hardware volume and silent-mode behavior still need a physical-device check.
+- Both parts of each doctor or nurse exchange fit one line each. A successful gulp shares one row with its points. Reviewed all 24 exchanges at phone scale, including the ambulance driver comeback.

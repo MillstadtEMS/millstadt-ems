@@ -29,8 +29,9 @@ function sample(ctx: AudioContext, voice: Voice) {
       case "bass":
         // D2, played with a short pitch scoop and a muted string attack.
         phase += TAU * 73.416 * (1 + 0.25 * Math.exp(-120 * t)) / RATE;
-        v = 0.21 * (Math.sin(phase) + 0.55 * Math.sin(phase * 2)
-          + 0.38 * Math.sin(phase * 3) * Math.exp(-14 * t));
+        // Keep the groove audible on speakers that roll off the fundamental.
+        v = 0.18 * (Math.sin(phase) + 0.62 * Math.sin(phase * 2)
+          + 0.54 * Math.sin(phase * 3) + 0.34 * Math.sin(phase * 4) * Math.exp(-6 * t));
         break;
       case "keys":
         phase = TAU * 293.665 * t;
@@ -74,6 +75,7 @@ const coffee = [0, 7, 10, 7, 3, 5, 7, 3];
 
 export class Sound {
   private audio?: AudioContext;
+  private output?: GainNode;
   private bank = new Map<Voice, AudioBuffer>();
   private active = new Set<AudioBufferSourceNode>();
   private muted = false;
@@ -82,15 +84,58 @@ export class Sound {
   private shoe = 0;
   private foot = false;
 
-  /** Only call in response to a user gesture, including after locking a phone. */
+  constructor(private readonly onBlocked: (blocked: boolean) => void = () => {}) {}
+
+  // Run synchronously inside Start, Resume, a direction key or a touch.
+  // A suspended context can leave resume() pending until the next gesture.
   wake(): void {
-    if (this.muted || typeof AudioContext === "undefined") return;
+    if (this.muted || this.audio?.state === "running") return;
     try {
-      this.audio ??= new AudioContext({ latencyHint: "interactive" });
-      if (this.audio.state !== "running") void this.audio.resume().catch(() => {});
+      if (!this.audio || this.audio.state === "closed") {
+        this.dispose();
+        const Context = window.AudioContext ??
+          (window as Window & { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+        if (!Context) { this.onBlocked(true); return; }
+        const ctx = new Context();
+        this.audio = ctx;
+        const output = ctx.createGain();
+        output.gain.value = 1.7;
+        const limiter = ctx.createDynamicsCompressor();
+        limiter.threshold.value = -8;
+        limiter.knee.value = 6;
+        limiter.ratio.value = 8;
+        limiter.attack.value = 0.003;
+        limiter.release.value = 0.12;
+        output.connect(limiter);
+        limiter.connect(ctx.destination);
+        this.output = output;
+        ctx.onstatechange = () => {
+          if (this.audio === ctx) this.onBlocked(ctx.state !== "running");
+        };
+      }
+      const ctx = this.audio;
+      this.onBlocked(ctx.state !== "running");
+      if (ctx.state !== "running") {
+        void ctx.resume().then(() => {
+          if (this.audio === ctx) this.onBlocked(ctx.state !== "running");
+        }, () => {
+          if (this.audio === ctx) this.onBlocked(true);
+        });
+      }
     } catch {
-      // A browser may disallow sound entirely. The shift still plays normally.
+      // Leave the game playable and let the next gesture try a fresh device.
+      this.dispose();
+      this.onBlocked(true);
     }
+  }
+
+  /** A short chord gives immediate feedback on unmute, test and resume. */
+  preview(): void {
+    this.wake();
+    this.silence();
+    this.play("keys", 0);
+    this.play("keys", 7, 0.05);
+    this.play("bass", 12, 0.01);
   }
 
   mute(value: boolean): void {
@@ -110,13 +155,19 @@ export class Sound {
   dispose(): void {
     this.silence();
     this.bank.clear();
-    if (this.audio) void this.audio.close().catch(() => {});
+    const ctx = this.audio;
     this.audio = undefined;
+    this.output?.disconnect();
+    this.output = undefined;
+    if (ctx) {
+      ctx.onstatechange = null;
+      if (ctx.state !== "closed") void ctx.close().catch(() => {});
+    }
   }
 
   private play(voice: Voice, offset = 0, delay = 0) {
     const ctx = this.audio;
-    if (!ctx || this.muted) return;
+    if (!ctx || !this.output || ctx.state === "closed" || this.muted) return;
     let clip = this.bank.get(voice);
     if (!clip) {
       clip = sample(ctx, voice);
@@ -125,7 +176,7 @@ export class Sound {
     const note = ctx.createBufferSource();
     note.buffer = clip;
     note.playbackRate.value = 2 ** (offset / 12);
-    note.connect(ctx.destination);
+    note.connect(this.output);
     this.active.add(note);
     note.onended = () => {
       note.disconnect();

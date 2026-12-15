@@ -7,14 +7,17 @@ const directions: Record<string, Dir> = {
 
 // Keep document-level activity listeners working, including on a prolonged drag.
 export function steer(surface: HTMLElement, turn: (dir: Dir) => void, tap: () => void,
-  pause: () => void, mute: () => void) {
+  pause: () => void, mute: () => void, wake?: () => void) {
   let drag: { id: number; x: number; y: number; moved: boolean } | undefined;
   const abort = new AbortController();
   const opts = { signal: abort.signal };
   window.addEventListener("keydown", e => {
     if (e.altKey || e.ctrlKey || e.metaKey) return;
     const key = e.key.toLowerCase();
-    if (Object.hasOwn(directions, key)) turn(directions[key]);
+    if (Object.hasOwn(directions, key)) {
+      if (!e.repeat) wake?.();
+      turn(directions[key]);
+    }
     else if (key === "p" || key === "escape") { if (!e.repeat) pause(); }
     else if (key === "m") { if (!e.repeat) mute(); }
     else if ((key === " " || key === "enter") && !(e.target instanceof HTMLButtonElement)) {
@@ -42,6 +45,7 @@ export function steer(surface: HTMLElement, turn: (dir: Dir) => void, tap: () =>
   }, opts);
   surface.addEventListener("pointerup", e => {
     if (drag?.id !== e.pointerId) return;
+    wake?.();
     if (!drag.moved) tap();
     drag = undefined;
   }, opts);

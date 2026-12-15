@@ -11,17 +11,18 @@ import type { Locker, Run } from "./device";
 import styles from "./game.module.css";
 
 type Props = {
-  run:Run; box:Locker; sound:Sound; muted:boolean; resuming:boolean;
+  run:Run; box:Locker; sound:Sound; blocked:boolean; muted:boolean; resuming:boolean;
   rivals:Rival[]; best:number; onStop:(over:boolean)=>void; onMute:()=>void;
 };
 
-export function AudioButton({muted,onMute}:Pick<Props,"muted"|"onMute">) {
-  return <button type="button" onClick={onMute} aria-pressed={!muted}>
-    {muted?<VolumeX size={19}/>:<Volume2 size={19}/>} {muted?s.muted:s.sound}
+export function AudioButton({muted,blocked,onMute}:Pick<Props,"muted"|"blocked"|"onMute">) {
+  return <button type="button" onClick={onMute}>
+    {muted || blocked?<VolumeX size={19}/>:<Volume2 size={19}/>}
+    {muted?s.unmute:blocked?s.retrySound:s.mute}
   </button>;
 }
 
-export function Play({run,box,sound,muted,resuming,rivals,best,onStop,onMute}:Props) {
+export function Play({run,box,sound,blocked,muted,resuming,rivals,best,onStop,onMute}:Props) {
   const stage=useRef<HTMLDivElement>(null);
   const canvas=useRef<HTMLCanvasElement>(null);
   const mute=useEffectEvent(onMute);
@@ -57,7 +58,8 @@ export function Play({run,box,sound,muted,resuming,rivals,best,onStop,onMute}:Pr
       else if(document.activeElement===audio || !e.shiftKey) pause.focus();
       else audio.focus();
     }
-    const release=steer(el,d=>{dir=d;},()=>{if(!countdown) skip=true;},leave,()=>mute());
+    const recover=()=>sound.wake();
+    const release=steer(el,d=>{dir=d;},()=>{if(!countdown) skip=true;},leave,()=>mute(),recover);
     el.addEventListener("keydown",focusButtons);
     window.addEventListener("blur",leave);
     window.addEventListener("pagehide",leave);
@@ -121,7 +123,7 @@ export function Play({run,box,sound,muted,resuming,rivals,best,onStop,onMute}:Pr
     <div className={styles.actions}>
       <button type="button" onClick={()=>onStop(false)}><Pause fill="currentColor" size={18}/> {s.pause}</button>
       <Brand/>
-      <AudioButton muted={muted} onMute={onMute}/>
+      <AudioButton blocked={blocked} muted={muted} onMute={onMute}/>
     </div>
     <canvas ref={canvas} width={672} height={864} aria-label={s.how+" "+s.steer+" "+s.keys}/>
     <div className={styles.hint}>
