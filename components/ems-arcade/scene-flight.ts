@@ -1,7 +1,8 @@
 import { HZ } from "@/lib/ems-arcade/sim/core";
-import { GRAVITY, MAX_SPEED, isStopper, type Scene } from "@/lib/ems-arcade/sim/scene";
+import { MAX_SPEED, isStopper, stepScene, type Scene, type SceneKind, type SceneObject } from "@/lib/ems-arcade/sim/scene";
 import { drawCrew } from "./scene-crew";
 import type { Ink } from "./scene-ink";
+import { prop } from "./scene-objects";
 import type { View } from "./view";
 
 const clamp = (x: number) => Math.max(0, Math.min(1, x));
@@ -24,13 +25,48 @@ export function wind(a: Ink, v: View, s: Scene, ground: number) {
   a.pop();
 }
 
-// When the rider clears the frame the portrait follows their horizontal
-// position. Show altitude until the sprite drops back into view.
-export function skyMarker(a: Ink, v: View, s: Scene, x: number, y: number, size: number) {
-  if (s.done || v.reduced || y > size * 0.45) return;
+// Run the same no-input physics on a private road until the next actual
+// prop, including skips over asphalt and road that has not spawned yet.
+// The sim only appends objects. Coffee, dives and impacts update hitStep,
+// and a replay after late input starts with a new Scene.
+const forecasts = new WeakMap<Scene, { hitStep: number; item: SceneObject | null }>();
+export function nextLanding(s: Scene) {
+  if (!s.launched || s.done) return null;
+  const cached = forecasts.get(s);
+  if (cached?.hitStep === s.hitStep) return cached.item;
+  const future = { ...s, objects: s.objects.slice() };
+  while (!future.done && future.bounces === s.bounces) stepScene(future);
+  const touched = future.objects[future.next - 1];
+  // A timeout or a stopped slide ends on paperwork without touching a prop.
+  const item = touched?.x === future.hitX ? touched : null;
+  forecasts.set(s, { hitStep: s.hitStep, item });
+  return item;
+}
+
+// Center the existing prop art on the card despite different silhouettes.
+const baseline: Record<SceneKind, number> = {
+  mud: 8, pool: 12, paperwork: 20, stairs: 22, dog: 22,
+  trampoline: 10, house: 18, skate: 18, cot: 14, meal: 20,
+};
+
+// Follow the portrait out of the launch arc so the preview never masks
+// the flyer. The check and cross work even when the colors look alike.
+export function skyMarker(a: Ink, v: View, s: Scene, x: number, y: number, size: number, item: SceneObject | null) {
+  if (s.done) return;
   const p = a.p;
   const k = Math.max(0.82, Math.min(1.27, v.w / 430, v.h / 565));
-  const top = v.w < 580 ? Math.max(88, v.h * 0.135) : 49 * k;
+  const top = Math.max(62 + 43 * k, v.h * 0.175);
+  if (item) {
+    const bad = isStopper(item.kind);
+    const tone = bad ? p.melon : p.mint;
+    a.push(Math.min(x + 101 * k, v.w - 57 * k), top, k);
+    a.rect(-50, -28, 100, 56, p.dark, 16, tone, 3);
+    prop(a, item.kind, -20, baseline[item.kind], 42);
+    a.oval(23, 0, 17, 17, tone);
+    a.path(bad ? "M16 -7L30 7M30 -7L16 7" : "M14 0L20 6L32 -7", undefined, p.dark, 4.5);
+    a.pop();
+  }
+  if (v.reduced || y > size * 0.45) return;
   a.push(x, top, k);
   a.c.globalAlpha = clamp((size * 0.45 - y) / (size * 0.44));
   a.oval(0, 2, 27, 27, p.dark, p.navy, 4);
@@ -68,18 +104,10 @@ export function burst(a: Ink, v: View, s: Scene, x: number, ground: number, size
   a.pop();
 }
 
-// Predict the same discrete contact tick as the simulation. The marker
-// lets a player spend coffee to miss a hazard before it passes underneath.
-export function touchdown(a: Ink, v: View, s: Scene, focus: number, ground: number, ft: number) {
-  if (s.ride || s.done || s.y <= 0 || s.vy >= 0) return;
-  const dt = (s.vy + Math.sqrt(s.vy * s.vy + 2 * GRAVITY * s.y)) / GRAVITY;
-  const hit = s.x + s.vx * Math.ceil(dt * HZ) / HZ;
-  const at = focus + (hit - s.x) * ft;
+// Point at the very same object once it enters the viewport.
+export function touchdown(a: Ink, v: View, s: Scene, focus: number, ground: number, ft: number, item: SceneObject) {
+  const at = focus + (item.x - s.x) * ft;
   if (at > v.w + 18) return;
-  let index = s.next;
-  while (index < s.objects.length && hit > s.objects[index].x + s.objects[index].width / 2 + 3) index++;
-  const item = s.objects[index];
-  if (!item || hit < item.x - item.width / 2 - 3) return;
   const p = a.p;
   const bad = isStopper(item.kind);
   const color = bad ? p.melon : p.mint;

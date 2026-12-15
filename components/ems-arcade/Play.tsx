@@ -19,6 +19,7 @@ import { sceneText } from "./copy";
 import { blank, controller, read, save, type Controls, type Result } from "./controller";
 import { looks } from "./audio";
 import { words as w } from "./copy";
+import { BoardButton, PostScore } from "./BoardAccess";
 import Brand from "./Brand";
 import css from "./play.module.css";
 
@@ -39,7 +40,7 @@ function Crew({ i, winter }: { i: number; winter: boolean }) {
   return <canvas width={168} height={152} aria-hidden ref={el} />;
 }
 
-function Report({ r, again }: { r: Result; again: (normal?: boolean) => void }) {
+function Report({ r, again, boards }: { r: Result; boards: boolean; again: (normal?: boolean) => void }) {
   const scene = r.run.game === "scene-safe";
   const unit = scene ? w.ft : r.score === 1 ? w.snowman : w.snowmen;
   return (
@@ -60,7 +61,7 @@ function Report({ r, again }: { r: Result; again: (normal?: boolean) => void }) 
               " " +
               w.short}
       </strong>
-      {!scene && <div>{w.streak} {r.longest}</div>}
+      {!scene && <div>{w.misses} {r.misses} of 3 · {w.streak} {r.longest}</div>}
       {r.flight && (
         <div className={css.stats}>
           <span><b>{r.flight.hits}</b>{r.flight.hits === 1 ? "Hit" : "Hits"}</span>
@@ -80,11 +81,12 @@ function Report({ r, again }: { r: Result; again: (normal?: boolean) => void }) 
         </button>
       )}
       <small>{r.practice ? w.practiceOnly : w.device}</small>
+      {boards && !r.practice && r.score > 0 && <PostScore run={r.run} score={r.score} />}
     </section>
   );
 }
 
-export default function Play({ game, winter }: { game: Game; winter: boolean }) {
+export default function Play({ game, winter, boards }: { game: Game; winter: boolean; boards: boolean }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const score = useRef<HTMLSpanElement>(null);
   const meter = useRef<HTMLDivElement>(null);
@@ -136,7 +138,7 @@ export default function Play({ game, winter }: { game: Game; winter: boolean }) 
       data-game={game}
       style={{ "--panel": theme.panel, "--ink": theme.ink, "--trim": theme.trim } as CSSProperties}
     >
-      <canvas ref={canvas} className={css.world} aria-label={titles[game] + ". " + hint} />
+      <canvas ref={canvas} className={css.world} aria-label={titles[game] + ". " + hint + (scene ? " A check marks a boost. An X means a stop." : "")} />
       <header className={css.head}>
         <Link href="/games" aria-label={w.home} className={css.logo}>
           <ChevronLeft />
@@ -152,9 +154,10 @@ export default function Play({ game, winter }: { game: Game; winter: boolean }) 
           ) : null}
           <small>
             {active && !scene && !result ? (
-              <>
-                {w.streak} {ui.longest} · {ui.misses}/3 {w.misses}
-              </>
+              <strong className={css.misses} data-last={ui.misses >= 2} role="status">
+                {w.misses} {ui.misses} of 3
+                <span className={css.streak}>{w.streak} {ui.longest}</span>
+              </strong>
             ) : (
               <>
                 {w.best} {best.toLocaleString("en-US")} {unit}
@@ -163,6 +166,7 @@ export default function Play({ game, winter }: { game: Game; winter: boolean }) 
           </small>
         </div>
         <div className={css.tools}>
+          {boards && (!active || result) && !paused && <BoardButton game={game} />}
           <button onClick={toggle} aria-label={sound} title={sound}>
             {muted ? <VolumeX /> : <Volume2 />}
           </button>
@@ -305,7 +309,7 @@ export default function Play({ game, winter }: { game: Game; winter: boolean }) 
           </section>
         </div>
       )}
-      {result && <Report r={result} again={(normal) => ctrl.current?.again(normal)} />}
+      {result && <Report boards={boards} r={result} again={(normal) => ctrl.current?.again(normal)} />}
     </div>
   );
 }

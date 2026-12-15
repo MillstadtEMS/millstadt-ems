@@ -1,0 +1,174 @@
+.board {
+  overscroll-behavior: contain;
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  margin-top: max(12dvh, calc(env(safe-area-inset-top) + 70px));
+  max-height: calc(85dvh - env(safe-area-inset-bottom) - 36px);
+  width: min(95%, 428px);
+  overflow: auto;
+  touch-action: pan-y;
+  padding: 14px;
+  border-radius: 20px;
+  color: var(--ink);
+  background: var(--panel);
+  border: 2px solid #cec9a1;
+  box-shadow: 0 5px var(--deep);
+}
+.board::backdrop {
+  background: #06142c66;
+}
+.tabs,
+.offer > div,
+.board li {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  justify-content: space-between;
+}
+.tabs {
+  font-size: 21px;
+  margin-bottom: 8px;
+}
+.tabs button[aria-pressed] {
+  flex: 1;
+  font-size: 15px;
+}
+.tabs button[aria-pressed="true"],
+.offer [data-post] {
+  background: var(--gold);
+  color: var(--deep);
+}
+.board ol {
+  margin: 0;
+  padding: 0;
+  font-size: clamp(13px, 2.2vmin, 17px);
+}
+.board li {
+  border-top: 1px solid #ffffff33;
+  padding: 9px 4px;
+}
+.board li:first-child,
+.board b {
+  color: #ffe195;
+}
+.board li span {
+  width: 22px;
+}
+.board li strong {
+  flex: 1;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.offer {
+  margin-top: 11px;
+  border-top: 1px dashed #fff7df55;
+  padding-top: 8px;
+  font-size: 14px;
+}
+.offer small {
+  font-size: 12px;
+  font-weight: 600;
+  display: block;
+  text-align: left;
+}
+.offer > div {
+  margin-top: 5px;
+}
+.offer input {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  background: var(--ink);
+  color: var(--deep);
+  font-size: 16px;
+  padding: 10px;
+  border-radius: 10px;
+  user-select: text;
+  touch-action: auto;
+}
+.offer input::placeholder {
+  color: #324565;
+  opacity: 1;
+}
+.offer button {
+  padding-inline: 12px;
+}
+.offer > div:last-child button {
+  background: none;
+  border: none;
+  box-shadow: none;
+  text-decoration: underline;
+  font-size: 13px;
+  white-space: nowrap;
+  margin-left: auto;
+}
+.offer .changeName {
+  width: 100%;
+  margin-top: 8px;
+  font-size: 13px;
+}
+
+/* The route's newspaper and the arcade share these controls, but use different page palettes. */
+.board[data-epi],
+.offer[data-epi] {
+  --ink: #fffdf4;
+  --deep: #0b1c39;
+  --panel: #173253;
+  --gold: #ffcf48;
+  border-radius: 16px;
+  background: var(--panel);
+  color: var(--ink);
+  padding: 14px;
+  font: 700 16px/1.3 system-ui, sans-serif;
+}
+.board[data-epi] button,
+.offer[data-epi] button {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 6px 10px;
+  border-radius: 10px;
+  border: 1px solid #ffffff55;
+  color: var(--ink);
+  background: var(--deep);
+  cursor: pointer;
+  font-weight: 800;
+}
+.board[data-epi] button[aria-pressed="true"],
+.offer[data-epi] button[data-post] {
+  background: var(--gold);
+  color: var(--deep);
+}
+.offer[data-epi] input {
+  flex-basis: min(100%, 175px);
+  box-sizing: border-box;
+  width: 0;
+  min-height: 44px;
+  padding-inline: 7px;
+  font: 700 16px/1 system-ui, sans-serif;
+  border: 1px solid transparent;
+  background: var(--ink);
+  color: var(--deep);
+}
+.offer[data-epi] > div {
+  flex-wrap: wrap;
+}
+
+.board {
+  position: fixed;
+  margin: auto;
+  max-height: min(88dvh, calc(100dvh - 36px - env(safe-area-inset-bottom) - env(safe-area-inset-top)));
+  text-align: left;
+  font-variant-numeric: tabular-nums;
+}
+.board .tabs button { min-height: 44px; }
+.board li b { white-space: nowrap; }
+.offer > div { flex-wrap: wrap; }
+.offer > div:last-child small { flex: 1 1 135px; }
+.offer > div > strong { overflow-wrap: anywhere; }
+.offer input { width: 0; min-height: 44px; }
+.offer [data-post] { flex: none; padding-inline: 14px; }
+.offer button { touch-action: manipulation; }

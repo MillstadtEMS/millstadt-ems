@@ -29,6 +29,7 @@ export type Result = {
   score: number;
   previous: number;
   longest: number;
+  misses: number;
   line: string;
   flight?: { hits: number; mph: number; height: number };
 };
@@ -98,6 +99,7 @@ export function controller(
   let selectedAt = 0;
   let line: Timeline;
   let waiting = !scene;
+  let firstStart = true;
   let last: Display = { ...blank, best };
   let lastEffect = -1,
     round = 0,
@@ -149,12 +151,6 @@ export function controller(
   // alive in the back/forward cache. Discard the run before leaving and
   // start a new meter on return. The foreground Pause button is separate.
   function leave() {
-    if (!scene) {
-      pause();
-      resumeAt = 0;
-      sound.sleep();
-      return;
-    }
     if (away) return;
     away = true;
     cancelAnimationFrame(frame);
@@ -166,10 +162,6 @@ export function controller(
   }
   function enter(event?: PageTransitionEvent) {
     if (document.hidden) return;
-    if (!scene) {
-      if (frozen >= 0) resume();
-      return;
-    }
     if (!away && event?.persisted) leave();
     if (!away) return;
     away = false;
@@ -193,6 +185,13 @@ export function controller(
       waiting = false;
       zero = time;
       canvas.dataset.zero = String(zero);
+      // Use the same clock as resume, so music, scoring and replay all
+      // start on beat zero and no inputs from the countdown can leak in.
+      if (firstStart) {
+        firstStart = false;
+        frozen = time;
+        resumeAt = time + 3000;
+      }
       return;
     }
     const step = eventStep(time - zero);
@@ -215,6 +214,7 @@ export function controller(
     }
   }
   function keys(e: KeyboardEvent) {
+    if (e.target instanceof Element && e.target.closest("dialog[open]")) return;
     if (away || e.altKey || e.ctrlKey || e.metaKey || e.target instanceof HTMLInputElement) return;
     if (e.key === "Escape" || e.code === "KeyP") {
       if (!e.repeat) {
@@ -293,7 +293,7 @@ export function controller(
       frozen = -1;
       resumeAt = 0;
     }
-    const paused = frozen < 0 ? 0 : resumeAt ? Math.ceil((resumeAt - now) / 1000) : -1;
+    const paused = frozen < 0 ? 0 : resumeAt ? Math.min(3, Math.ceil((resumeAt - now) / 1000)) : -1;
     currentTime = Math.max(0, (frozen < 0 ? now : frozen) - zero);
     if (scene && options.crew !== loaded) {
       selectedAt = currentTime;
@@ -333,6 +333,7 @@ export function controller(
         practice: line.practice,
         score: s.score,
         run: line.run,
+        misses: "misses" in s ? s.misses : 0,
         longest: "longest" in s ? s.longest : 0,
         flight: "bounces" in s ? {
           hits: s.bounces,

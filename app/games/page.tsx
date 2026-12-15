@@ -2,6 +2,7 @@ import Poster from "@/components/epi-route/Poster";
 import { GAME_NAME, GAME_PATH } from "@/lib/epi-route/config";
 import Brand from "@/components/ems-arcade/Brand";
 import Tiles from "@/components/ems-arcade/Tiles";
+import { extra } from "@/components/ems-arcade/copy";
 import { titles } from "@/lib/ems-arcade/rules";
 import { getSeasonalThemePublicConfig } from "@/lib/seasonal/themes";
 import styles from "./arcade.module.css";
@@ -38,9 +39,9 @@ export default function GamesPage() {
         <Tiles game="stand-clear" initialWinter={winter} />
         <div>
           <h2>{titles["stand-clear"]}</h2>
-          <p>The plow flattened the snowmen! Race downhill on a runaway cot and put them back together. Skip the ones still waving.</p>
+          <p>{extra.stand}</p>
           <span><Play size={19} aria-hidden /> Play {titles["stand-clear"]}</span>
-          <small>Tap a snowman when it glows gold, or press the left or right arrow. Try Expert practice for the fastest runs.</small>
+          <small>Tap left or right as the snowman hits the ring, or use the arrow keys. Try Expert practice for the fastest runs.</small>
         </div>
       </Link>
       <Link href="/games/scene-safe" data-snow-own-click="" prefetch={false} aria-label={"Play " + titles[game]}
@@ -48,7 +49,7 @@ export default function GamesPage() {
         <Tiles game={game} initialWinter={winter} />
         <div>
           <h2>{titles[game]}</h2>
-          <p>The rig’s in the shop. Pick your crew, aim the air cannon and see how far one coffee can take you across Millstadt.</p>
+          <p>{extra.scene}</p>
           <span><Play size={19} aria-hidden /> Play {titles[game]}</span>
           <small>Drag to aim and tap to launch, or use the arrow keys and space bar. Your best stays on this device.</small>
         </div>

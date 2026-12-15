@@ -4,13 +4,19 @@ import type { Tap } from "./sim/core";
 export type { Tap };
 export const RULES = 4;
 export const titles = { "scene-safe": "Scene Safe", "stand-clear": "Stand Clear", "epi-route": GAME_NAME };
-// Only the original games use the aim/tap controller. Epi Route records a tape.
-export type Game = Exclude<keyof typeof titles, "epi-route">;
+export type BoardGame = keyof typeof titles;
+// The original arcade controller only handles the two games with aim / tap traces.
+export type Game = Exclude<BoardGame, "epi-route">;
 type Header = { rules: number; week: string; runId: string };
 export type Run = Header & { game: Game; aim: number; taps: Tap[] };
 export type EpiRun = Header & { game: "epi-route"; tape: number[] };
+export type BoardRun = Run | EpiRun;
 
-export function rulesFor(game: keyof typeof titles) {
+export function isBoardGame(value: unknown): value is BoardGame {
+  return typeof value === "string" && Object.hasOwn(titles, value);
+}
+
+export function rulesFor(game: BoardGame) {
   return game === "epi-route" ? ENGINE_VERSION : RULES;
 }
 
@@ -33,7 +39,7 @@ export function weekKey(now = new Date()) {
   return d.toISOString().slice(0, 10);
 }
 
-export function seedFor({ game, rules, week, runId }: Header & { game: keyof typeof titles }) {
+export function seedFor({ game, rules, week, runId }: Header & { game: BoardGame }) {
   let hash = 2166136261;
   for (const ch of [game, rules, week, runId].join("/")) {
     hash = Math.imul(hash ^ ch.charCodeAt(0), 16777619);

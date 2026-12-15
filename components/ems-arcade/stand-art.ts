@@ -9,6 +9,12 @@ import { standText as text } from "./copy";
 const lane = 0.55;
 const look = (winter: boolean) => (winter ? standLooks.winter : standLooks.normal);
 
+// The touch judge subtracts 60 ms. Lighting a ring any earlier makes a
+// quick tap on the first gold frame spend a charge without a rescue.
+function lit(s: Stand, m: Snowman) {
+  return s.step >= s.readyStep && inReach(s, m) && s.x - s.speed * 0.06 >= m.x - radius(s, m);
+}
+
 function cue(c: Ctx, p: Look, half: number, side: number, active: boolean, skip: boolean) {
   const unit = Math.min(1.35, half / 200);
   const color = skip ? p.teal : p.sun;
@@ -87,7 +93,7 @@ type RoadView = {
   reduced: boolean;
   headroom: number;
 };
-function target(c: Ctx, p: Look, v: RoadView, m: Snowman, step: number) {
+function target(c: Ctx, p: Look, v: RoadView, m: Snowman, step: number, teach?: boolean) {
   const { w, h, half, unit, time, reduced } = v;
   const z = (m.at - step) / HZ,
     since = (step - m.resolvedStep) / HZ;
@@ -135,7 +141,7 @@ function target(c: Ctx, p: Look, v: RoadView, m: Snowman, step: number) {
   at(c, x, y - jump * height * 28, height, denied ? 0.18 : 0);
   snow(c, p, {
     id: m.id,
-    wave: m.fine && !reduced ? 0.9 + Math.sin(time * 10) : 0,
+    wave: m.fine ? (reduced ? 1.8 : 0.9 + Math.sin(time * 10)) : 0,
     split,
     pads: hit && since < 0.22,
     gag: progress > 0.48 ? m.variant : -1,
@@ -168,9 +174,17 @@ function target(c: Ctx, p: Look, v: RoadView, m: Snowman, step: number) {
   } else if (m.result === null) {
     const band = Math.max(0.56, Math.min(1.2, height));
     const ty = y - (91 - split * 26) * height;
-    at(c, x, ty, band);
-    trace(c, p, m.fine);
-    c.restore();
+    if (m.fine || split === 1) {
+      at(c, x, ty, band);
+      trace(c, p, m.fine);
+      c.restore();
+    }
+    // Preview the side, then give the actual command only on a playable frame.
+    if (teach !== undefined && !m.fine && split === 1 && (z >= 0 || teach)) {
+      const prompt = m.side < 0 ? (teach ? "Tap left" : "Left") : (teach ? "Tap right" : "Right");
+      const size = Math.max(15, Math.min(h * 0.05, font + 2));
+      ticket(c, p, x, ty - 15 * band - size - 3, prompt, teach ? p.sun : p.ice, size, w);
+    }
     if (m.fine && lead > 0.18) ticket(c, p, x, ty - 16 * band - font, text.fine, p.teal, font, w);
     if (!m.fine && !reduced && lead > 0 && lead < 0.32) {
       at(c, x, y - height * 21);
@@ -191,7 +205,6 @@ function highway(c: Ctx, p: Look, s: Stand, v: RoadView, intensity: number) {
   const entry = Math.min(w * 0.13, h * 0.2);
   const middle = w / 2;
   const size = Math.min(unit, h / (w > h ? 630 : 800));
-  const active = s.step >= s.readyStep;
   const reach = s.targets[s.next];
 
   // Persistent inset rails and a fixed contact line never strobe. Only the
@@ -282,9 +295,7 @@ function highway(c: Ctx, p: Look, s: Stand, v: RoadView, intensity: number) {
     const shoulder = limit(-travel / 0.26);
     const x = middle + m.side * (entry + Math.max(0, travel) * (exit - entry) + shoulder * size * 70);
     const y = top + (goal - top) * travel;
-    // Only light the interval that also accepts a zero-latency touch.
-    // A touch stamped right now is scored 60 ms earlier than this frame.
-    const chosen = m === reach && active && inReach(s, m) && s.x - s.speed * 0.06 >= m.x - radius(s, m);
+    const chosen = m === reach && lit(s, m);
     const split = m.fine ? 0 : limit((plowLead - remaining) / 0.07);
     // Near-vertical phone lanes need extra clearance between two mittens.
     // Move the rhythm to the upper shoulder only on close same-side pairs.
@@ -316,9 +327,11 @@ function highway(c: Ctx, p: Look, s: Stand, v: RoadView, intensity: number) {
     const band = Math.max(0.43, scale * 0.8);
     const ty = y - scale * (close ? 77 - 24 * split : 90 - 32 * split);
     const tx = x + (close ? m.side * scale * 46 : 0);
-    at(c, Math.max(band * 37, Math.min(w - band * 37, tx)), ty, band);
-    trace(c, p, m.fine);
-    c.restore();
+    if (m.fine || split === 1) {
+      at(c, Math.max(band * 37, Math.min(w - band * 37, tx)), ty, band);
+      trace(c, p, m.fine);
+      c.restore();
+    }
     if (m.fine && remaining < 1) {
       ticket(c, p, x + m.side * (scale * 40 + 24), y - scale * 32, text.fine, color, 11, w);
     }
@@ -378,8 +391,7 @@ export function drawStand(c: Ctx, s: Stand, v: View) {
   at(c, w * 0.5, ahead, truckScale);
   plow(c, p, apology);
   c.restore();
-  const ready = s.step >= s.readyStep;
-  const reach = near && inReach(s, near);
+  const reach = near && lit(s, near);
   const age = (s.step - s.actionStep) / HZ;
   if (!s.done && !fast) {
     for (const side of [-1, 1]) {
@@ -389,7 +401,7 @@ export function drawStand(c: Ctx, s: Stand, v: View) {
         p,
         half,
         side,
-        title ? side === -1 : ready && reach && near.side === side,
+        title ? side === -1 : reach && near.side === side,
         !!near?.fine && !title,
       );
       c.restore();
@@ -431,10 +443,24 @@ export function drawStand(c: Ctx, s: Stand, v: View) {
       const next = s.targets[i + 1];
       // A quick pair takes priority over the preceding celebration.
       road.headroom = next && next.side === m.side ? (next.at - m.resolvedStep) / HZ : 1.06;
-      target(c, p, road, m, s.step);
+      target(c, p, road, m, s.step, m === near && m.id < 3 ? reach : undefined);
     }
     if (s.lastAction === "empty" && age < 0.42) {
       ticket(c, p, w * 0.5 + s.actionSide * half * lane, h * 0.757, text.empty, p.cream, 13, w);
+    }
+  }
+  if (!title && !s.done && s.misses) {
+    // Keep the feedback visible above the lane even after the pieces slide
+    // off-screen or a second input arrives. Only inspect the last few beats.
+    for (let i = s.next - 1; i >= Math.max(0, s.next - 4); i--) {
+      const m = s.targets[i];
+      if (s.step - m.resolvedStep > HZ * 0.62) break;
+      if (m.result !== "miss") continue;
+      // Stay off the next snowman and his instruction on short screens.
+      const x = w * 0.5 + m.side * (h < 480 ? w * 0.36 : half * lane);
+      const size = Math.max(15, Math.min(22, w * 0.04, h * 0.05));
+      ticket(c, p, x, Math.max(80, h * 0.21), "Missed", p.cheek, size, w);
+      break;
     }
   }
   c.restore();
