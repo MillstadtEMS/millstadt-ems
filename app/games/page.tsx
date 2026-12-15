@@ -12,7 +12,7 @@ import { fullTitle, title } from "@/lib/games/medic-munch/copy";
 
 export const metadata = {
   title: "Games",
-  description: "Play " + GAME_NAME + ", " + titles["scene-safe"] + " and " + fullTitle + ", try the Lead II cardiac monitor simulator or visit Kids Club for 68 family games.",
+  description: "Play " + GAME_NAME + ", " + titles["stand-clear"] + ", " + titles["scene-safe"] + " and " + fullTitle + ", try the Lead II cardiac monitor simulator or visit Kids Club for 68 family games.",
 };
 
 export default function GamesPage() {
@@ -31,6 +31,16 @@ export default function GamesPage() {
           <p>Bees are loose in Millstadt. Ride with 3935, watch both sidewalks and spot the neighbors who need help.</p>
           <span><Play size={19} aria-hidden /> Play {GAME_NAME}</span>
           <small>Use touch, mouse, keyboard or controller. Choose Slower ride for more time. Your best stays on this device.</small>
+        </div>
+      </Link>
+      <Link href="/games/stand-clear" data-snow-own-click="" prefetch={false} aria-label={"Play " + titles["stand-clear"]}
+        className={styles.scene}>
+        <Tiles game="stand-clear" initialWinter={winter} />
+        <div>
+          <h2>{titles["stand-clear"]}</h2>
+          <p>The plow flattened the snowmen! Race downhill on a runaway cot and put them back together. Skip the ones still waving.</p>
+          <span><Play size={19} aria-hidden /> Play {titles["stand-clear"]}</span>
+          <small>Tap a snowman when it glows gold, or press the left or right arrow. Try Expert practice for the fastest runs.</small>
         </div>
       </Link>
       <Link href="/games/scene-safe" data-snow-own-click="" prefetch={false} aria-label={"Play " + titles[game]}

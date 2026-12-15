@@ -1,0 +1,97 @@
+.frame {
+  container:simulation / size;
+  flex:1; min-height:0; min-width:0; overflow:auto; overscroll-behavior:contain;
+  background:radial-gradient(ellipse at 20% 0,#0d2934,transparent 66%);
+}
+.chart {container:chart / inline-size}
+.page,.stack,.panel,.calls,.columns,.choices {
+  display:grid; gap:12px; grid-template-columns:minmax(0,1fr); align-content:start; min-width:0;
+}
+.page,.chart>.stack {
+  max-width:1500px; margin-inline:auto;
+  font-size:clamp(15px,1.17cqw,20px); line-height:1.48; overflow-wrap:anywhere;
+}
+.page {padding:clamp(12px,3cqw,48px); gap:clamp(12px,1.45cqw,24px)}
+.page h1 {font-size:clamp(42px,5cqw,83px); letter-spacing:-.05em; line-height:1.03}
+.page .caseTitle {font-size:clamp(26px,4cqw,58px)}
+.page h2,.chart h2 {font-size:clamp(20px,1.7cqw,30px); letter-spacing:-.025em; line-height:1.22; scroll-margin-top:14px}
+.page h3,.chart h3 {font-size:1.03em; margin-top:.4em}
+.page p,.chart p {color:#c0d5e1; max-width:78ch}
+.page strong,.chart strong {color:var(--ink)}
+.page svg,.chart svg {display:block; flex:none}
+.page button,.chart button,.page a,.page summary,.chart summary {
+  font-size:clamp(14px,1.08cqw,19px); text-align:left; min-height:44px; min-width:44px;
+  white-space:normal; line-height:1.28; overflow-wrap:anywhere;
+}
+.page summary,.chart summary {display:flex; align-items:center; gap:8px; cursor:pointer; font-weight:720; color:var(--cyan)}
+.page summary::after,.chart summary::after {content:"+"; margin-left:auto; font-size:1.25em}
+.page details[open]>summary::after,.chart details[open]>summary::after {content:"−"}
+.page details[open]>summary,.chart details[open]>summary {margin-bottom:7px}
+.page :is(ul,ol,dl,dd),.chart :is(ul,ol,dl,dd) {margin:0; padding:0; list-style:none}
+.nav,.actions,.intro,.label,.panel h2,.nav time,.calls b {
+  display:flex; gap:9px; align-items:center;
+}
+.nav,.actions,.intro {flex-wrap:wrap}
+.nav,.intro {justify-content:space-between;color:var(--muted)}
+.nav span {font-size:.92em}
+.nav h2,.intro h1 {color:var(--ink)}
+.nav time,.events time,.drugs time,.label {font-family:ui-monospace,monospace}
+.intro p {max-width:58ch}
+.label {font-size:.87em; letter-spacing:.09em; text-transform:uppercase; color:var(--cyan); font-weight:700}
+.calls {grid-template-columns:repeat(auto-fit,minmax(min(100%,370px),1fr)); gap:clamp(10px,1.4cqw,22px)}
+.calls button,.panel,.hint,.record {
+  border-radius:14px; border:1px solid #304552; background:#0e1e2a;
+  padding:clamp(14px,1.65cqw,28px);
+}
+.calls button {
+  flex-direction:column; gap:.65em; align-items:start; justify-content:start;
+  font-size:1em; line-height:1.45; color:#bfd2de; font-weight:500;
+  background:linear-gradient(148deg,#122c3a,#0b1925);
+}
+.calls strong {font-size:1.43em; letter-spacing:-.035em; line-height:1.15}
+.calls b {margin-top:auto; color:var(--green); padding-top:8px; font-size:.94em}
+.hint,.record {padding-block:3px}
+.hint[open],.record[open] {padding-bottom:15px}
+.panel h2>svg,.focus>strong {color:var(--green)}
+.focus {border-left:3px solid var(--green); padding-left:12px}
+.actions button {padding:10px 14px}
+.actions .primary {background:var(--green); color:#031e15; border-color:transparent; font-weight:780}
+.actions .stop {color:var(--amber)}
+.actions a {color:var(--cyan)}
+.page .pending,.chart .pending {color:var(--amber)}
+.page .columns,.chart .columns {grid-template-columns:repeat(auto-fit,minmax(min(100%,354px),1fr)); align-items:start}
+.facts>div,.sbar>div,.drugs li,.events li,.checks li {border-top:1px solid var(--line); padding-block:10px}
+.facts>div:first-child,.sbar>div:first-child {border-top:0; padding-top:0}
+.facts dt,.sbar dt {font-weight:750; color:var(--cyan); margin-bottom:3px}
+.facts dd,.sbar dd,.events li {color:#d5e3ea}
+.events li,.checks li {display:flex; align-items:baseline; gap:10px}
+.events time {color:var(--muted)}
+.rechecks {min-width:0}
+.rechecks h3 {margin:0 0 6px}
+.pairs {display:grid; gap:8px; min-width:0}
+.pairs>div {border-left:2px solid var(--line); padding:5px 0 5px 10px}
+.pairs time {font-variant-numeric:tabular-nums; color:var(--cyan); margin-right:5px; white-space:nowrap}
+.pairs small {color:var(--muted)}
+.pairs .latest {color:var(--ink); font-weight:650}
+.drugs [data-risk=true] strong,.checks [data-done=false] :is(svg,strong) {color:var(--amber)}
+.checks [data-done=true] :is(svg,strong) {color:var(--green)}
+.checks svg {align-self:flex-start; margin-top:.2em}
+.choices button {justify-content:start; gap:14px; font-size:1em; padding:12px; line-height:1.4}
+.choices b {font:700 1em ui-monospace,monospace; color:var(--cyan)}
+@container simulation (max-height:500px) {
+  .page {padding:8px 14px; gap:10px}
+  .intro h1 {font-size:32px}
+  .intro {flex-wrap:nowrap; align-items:flex-end}
+  .intro div {flex:none}
+  .intro p {font-size:14px}
+  .calls {grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))}
+}
+@container simulation (max-width:420px) {
+  .intro {flex-wrap:wrap}
+  .panel {padding:12px}
+  .page .actions button {flex:auto}
+}
+@container chart (max-width:430px) {
+  .actions button {width:100%}
+  .panel {padding:11px}
+}

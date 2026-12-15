@@ -1,17 +1,26 @@
 "use client";
 
 import Image from "next/image";
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { Activity, ArrowLeft, ArrowRight, BookOpen, MonitorPlay, ScanLine, ChartNoAxesColumn, ChevronRight, GraduationCap, HeartPulse, Pause, Play, Radio, RotateCcw, Timer, Trophy, X } from "lucide-react";
+import dynamic from "next/dynamic";
+import type { RhythmId } from "@/lib/lounge/games/lead-ii/ecg/types";
+import type { Station } from "@/lib/lounge/games/lead-ii/topics";
+import { flushSync } from "react-dom";
+import { onInterruption } from "./interruption";
+import { Activity, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { Compass, Library, Ruler, PanelsTopLeft, Waypoints, Stethoscope, ArrowLeft, ArrowRight, BookOpen, MonitorPlay, ScanLine, ChartNoAxesColumn, ChevronRight, GraduationCap, HeartPulse, Pause, Play, Radio, RotateCcw, Timer, Trophy, X } from "lucide-react";
 import { advance, CALLS, createPatient, DRAFT, type Patient } from "@/lib/lounge/games/lead-ii/patient";
 import { blank, completeRun, dispatch, readHistory, type History, type Run, type RunMode } from "@/lib/lounge/games/lead-ii/runs";
 import type { LevelId } from "@/lib/lounge/games/lead-ii/levels/levelRhythms";
 import { defaultSeed } from "@/lib/lounge/games/lead-ii/quiz/rng";
 import { stopAudio, unlockAudio } from "./MonitorAudio";
-import Console, { type Result } from "./Console";
-import Debrief from "./Debrief";
+import {createSimPatient} from "@/lib/lounge/games/lead-ii/simLab";
+import {SimLabMenu, SimLabReview} from "./SimLab";
+import Console, { callPanels, type Result } from "./Console";
+import Debrief, {RecordedStrips} from "./Debrief";
 import TitleSequence from "./TitleSequence";
+import Crest from "./Crest";
 import Sound from "./Sound";
+import AnswerFeedback, {answerFeedback} from "./AnswerFeedback";
 import RecordPanel from "./RecordPanel";
 import Quiz, { Learn } from "./Quiz";
 import RhythmLab from "./RhythmLab";
@@ -22,7 +31,17 @@ import Layer from "./Layer";
 import s from "./Panel.module.css";
 import m from "./Missions.module.css";
 
-type Screen = "intro" | "home" | "calls" | "scores" | "lab" | "learn" | "quiz" | "basics" | "dispatch" | "play" | "debrief";
+function Loading() {return <p className={m.loading} role="status">Opening practice…</p>;}
+const TopicGuide=dynamic(()=>import("./TopicGuide"),{loading:Loading});
+const DrugRounds=dynamic(()=>import("./DrugRounds"),{loading:Loading});
+const Vessels=dynamic(()=>import("./Vessels"),{loading:Loading});
+const Axis=dynamic(()=>import("./Axis"),{loading:Loading});
+const Measurement=dynamic(()=>import("./Measurement"),{loading:Loading});
+const Conference=dynamic(()=>import("./Conference"),{loading:Loading});
+const FieldRounds=dynamic(()=>import("./FieldRounds"),{loading:Loading});
+const DiagnosticDesk=dynamic(()=>import("./DiagnosticDesk"),{loading:Loading});
+
+type Screen = "sim" | "handover" | "DrugRounds" | "Vessels" | "guide" | "Axis" | "FieldRounds" | "Conference" | "DiagnosticDesk" | "Measurement" | "intro" | "home" | "calls" | "scores" | "lab" | "learn" | "quiz" | "basics" | "dispatch" | "play" | "debrief";
 const difficulty = ["","Foundation","Intermediate","Advanced"];
 
 export default function LeadIIApp({ playerName, initialLevel, playerKey = playerName, access = "public" }: {
@@ -31,6 +50,10 @@ export default function LeadIIApp({ playerName, initialLevel, playerKey = player
   const localOnly = access !== "staff";
   const root = useRef<HTMLDialogElement>(null);
   const [screen, navigate] = useState<Screen>(initialLevel ? "quiz" : "intro");
+  const [example, showExample]=useState<RhythmId>();
+  const [related, setRelated] = useState<Station>();
+  // Keep only this visit's guide while its own unranked station is open.
+  const linkedPractice = related === screen;
   const [run, setRun] = useState<Run>();
   const [free, setFree] = useState<Patient>();
   const [result, setResult] = useState<Result>();
@@ -39,7 +62,8 @@ export default function LeadIIApp({ playerName, initialLevel, playerKey = player
   const [publicScore, offer] = useState<ReturnType<typeof completeRun>["submission"]>(null);
   const [posting, report] = useState("");
   const storage = "lead-ii.adult.v1." + playerKey;
-  const live = screen === "play" || screen === "quiz" || screen === "learn" || screen === "lab";
+  const live = ["sim","handover","DrugRounds","Vessels","Axis", "guide", "FieldRounds", "Conference", "DiagnosticDesk", "Measurement",
+    "play", "quiz", "learn", "basics", "lab"].includes(screen);
   useLayoutEffect(() => {
     const el = root.current!;
     const original = document.documentElement.style.overflow;
@@ -55,39 +79,65 @@ export default function LeadIIApp({ playerName, initialLevel, playerKey = player
     try { setHistory(readHistory(localStorage.getItem(storage))); } catch { /* Private storage disabled. */ }
   }, [storage]);
   useLayoutEffect(() => {
-    root.current?.querySelector<HTMLElement>("[data-focus]")?.focus({preventScroll:true});
-  }, [screen]);
+    const source = screen === "guide" && related
+      ? root.current?.querySelector<HTMLButtonElement>(`[data-practice-station="${related}"]`)
+      : undefined;
+    (source ?? root.current?.querySelector<HTMLElement>("[data-focus]"))?.focus({preventScroll:true});
+  }, [screen, related]);
   const home = useCallback(() => {
     stopAudio();
     pause(false);
     setResult(undefined);
     setRun(undefined);
     setFree(undefined);
+    showExample(undefined);
+    setRelated(undefined);
     navigate("home");
   }, []);
+  function returnToGuide() {
+    stopAudio();
+    showExample(undefined);
+    navigate("guide");
+  }
+  const stationBack = linkedPractice ? returnToGuide : home;
   const suspend = useCallback(() => { stopAudio(); pause(true); }, []);
-  function resume() { unlockAudio(); pause(false); }
-  useEffect(() => {
-    if (!live) return;
-    function hide() { if (document.hidden) suspend(); }
-    document.addEventListener("visibilitychange", hide);
-    window.addEventListener("pagehide", suspend);
-    window.addEventListener("blur", suspend);
-    return () => {
-      document.removeEventListener("visibilitychange", hide);
-      window.removeEventListener("pagehide", suspend);
-      window.removeEventListener("blur", suspend);
-    };
-  }, [live, suspend]);
+  function resume() {
+    if (document.hidden) return;
+    unlockAudio();
+    pause(false);
+  }
+  useLayoutEffect(() => {
+    if (!live || paused) return;
+    if (document.hidden) { suspend(); return; }
+    // Browser lifecycle events can freeze this task immediately. Commit the
+    // pause and clean up active clocks before another frame can be delivered.
+    return onInterruption(() => flushSync(suspend));
+  }, [live, paused, suspend]);
 
   function prepare(mode:RunMode, id?:string, prior?:Run) {
     unlockAudio();
     setResult(undefined);
+    pause(false);
     setRun(dispatch(mode,defaultSeed(),id,history.last,prior));
     navigate("dispatch");
   }
+  function enterLab(id:string,seed=defaultSeed()) {
+    unlockAudio();
+    setResult(undefined);
+    setRun(undefined);
+    setFree(createSimPatient(id,seed));
+    navigate("play");
+  }
   const finish = useCallback((r:Result) => {
+    if (r.patient.simLab) {
+      setResult(r);
+      setFree(undefined);
+      navigate("handover");
+      return;
+    }
     if (!run) return;
+    pause(false);
+    answerFeedback(r.patient.outcome==="won",{inline:true});
     const {completed, history:updated, submission} = completeRun(run,r.patient,history);
     setRun(completed);
     setHistory(updated);
@@ -118,7 +168,14 @@ export default function LeadIIApp({ playerName, initialLevel, playerKey = player
     onCancel={e => { e.preventDefault(); if (live) suspend(); else home(); }}>
     {screen === "intro" ? <TitleSequence enter={home}/> : <>
       <header className={s.header}>
-        <Activity size={26} aria-hidden/><strong>Lead II</strong>
+        {linkedPractice ? <div style={{display:"flex", alignItems:"center", gridRow:"1 / 3", gap:3}}>
+          <Crest/>
+          <button onClick={returnToGuide} aria-label="Back to ECG A–Z" title="Back to ECG A–Z"
+            style={{paddingInline:2, gap:2, color:"var(--cyan)", fontSize:12}}>
+            <ArrowLeft size={14} aria-hidden/>A–Z
+          </button>
+        </div> : <Crest/>}
+        <AnswerFeedback paused={paused}/>
         <span>{DRAFT}</span>
         <Sound/>
         {live && <button onClick={suspend} aria-label="Pause"><Pause size={18}/></button>}
@@ -148,10 +205,24 @@ export default function LeadIIApp({ playerName, initialLevel, playerKey = player
           <button onClick={() => {unlockAudio(); setFree(advance(createPatient(defaultSeed()),12)); navigate("play");}}>
             <HeartPulse/><b>Free Monitor</b><span>Try all 81 rhythms</span></button>
           <button onClick={() => prepare("shift")}><Timer/><b>Shift</b><span>{history.longestShift ? "Longest run · "+history.longestShift+(history.longestShift===1 ? " call" : " calls") : "How many calls can you clear?"}</span></button>
-          <button onClick={() => { unlockAudio(); navigate("quiz"); }}><GraduationCap/><b>Rhythm Quiz</b><span>Beat the clock</span></button>
+          <button onClick={() => { unlockAudio(); navigate("quiz"); }}><GraduationCap/><b>Rhythm Quiz</b><span>Practice or beat the clock</span></button>
           <button onClick={() => navigate("basics")}><BookOpen/><b>ECG Basics</b><span>27 lessons · 18 questions</span></button>
           <button onClick={() => {unlockAudio(); navigate("lab");}}><ScanLine/><b>Rhythm Lab</b><span>Field to EP · Compare AVNRT</span></button>
         </div>
+        <section aria-label="Practice stations" className={m.stations}>
+          <h2>Practice stations</h2><p>Fictional adults · No leaderboard</p>
+          <div className={m.tiles}>
+            <button onClick={() => navigate("sim")}><Stethoscope aria-hidden/><b>Sim Lab</b><span>Run a live EMS or ED case from assessment through handoff</span></button>
+            <button onClick={() => navigate("guide")}><Library aria-hidden/><b>ECG A–Z</b><span>Search topics, reveal evidence and open related strips</span></button>
+            <button onClick={() => {unlockAudio(); navigate("DrugRounds");}}><Stethoscope aria-hidden/><b>Drug response</b><span>Compare two patients before and after treatment</span></button>
+            <button onClick={() => {unlockAudio(); navigate("Vessels");}}><HeartPulse aria-hidden/><b>Guess the Vessel</b><span>Locate the injury and predict the culprit artery</span></button>
+            <button onClick={() => navigate("Measurement")}><Ruler aria-hidden/><b>Strip workshop</b><span>Mark beats, measure intervals and trace a pause</span></button>
+            <button onClick={() => navigate("DiagnosticDesk")}><PanelsTopLeft aria-hidden/><b>Diagnostic desk</b><span>Review 12 leads, signal quality, labs and exposures</span></button>
+            <button onClick={() => navigate("Axis")}><Compass aria-hidden/><b>Axis and voltage</b><span>Plot direction and measure voltage across leads</span></button>
+            <button onClick={() => navigate("Conference")}><Waypoints aria-hidden/><b>Rhythm conference</b><span>Compare irregular, narrow and wide rhythms, then test EP mechanisms</span></button>
+            <button onClick={() => navigate("FieldRounds")}><Stethoscope aria-hidden/><b>Field rounds</b><span>Match pulses, check pacers and manage a changing scene</span></button>
+          </div>
+        </section>
         <div className={m.foot}>
           <div className={s.row}>{access === "preview" ? <span>Preview · Local scores only</span> : <button onClick={() => navigate("scores")}><Trophy size={16}/>Leaderboards</button>}
           <button onClick={() => navigate("intro")}><RotateCcw size={16}/>Replay opening</button></div>
@@ -175,7 +246,7 @@ export default function LeadIIApp({ playerName, initialLevel, playerKey = player
           "Use Impression to log what you see. Check the patient again after treatment."}</p>
         {shift && <p>One missed call ends your shift.</p>}
         <button className={s.go} onClick={() => {unlockAudio(); navigate("play");}}>Enter scene <ArrowRight size={18}/></button>
-        <p className={m.note}>Time starts when you enter. Keys 1–5 switch panels. Esc pauses.</p>
+        <p className={m.note}>Time starts when you enter. Keys 1–{callPanels.length} switch panels. Press {callPanels.indexOf("IV/IO") + 1} for IV/IO, fluids and pressors. Esc closes a dialog or pauses the call.</p>
       </section></main>}
       {screen === "play" && patient && <Console initial={patient} paused={paused} guided={guided} finish={finish} quit={home}/>}
       {screen === "debrief" && result && run && <Debrief result={result} quit={home}
@@ -188,14 +259,36 @@ export default function LeadIIApp({ playerName, initialLevel, playerKey = player
           {!guided && <RecordPanel history={history} compact/>}
         </div>
         {publicScore && <ShareScore summary={publicScore}/>}</>}/>}
-      {screen === "learn" && <Learn level="beginner" paused={paused} back={home}/>}
+      {screen === "learn" && <Learn level="beginner" paused={paused} rhythm={example} fullLibrary={!!example} back={example ? returnToGuide : home}/>}
+      {screen === "sim" && <SimLabMenu back={home} launch={enterLab}/>}
+      {screen === "handover" && result?.patient.simLab && <SimLabReview p={result.patient}
+        retry={()=>enterLab(result.patient.caseId!,result.patient.seed)}
+        back={()=>{setResult(undefined);navigate("sim");}}>
+        <RecordedStrips sheets={result.sheets}/>
+      </SimLabReview>}
+      {screen === "DrugRounds" && <DrugRounds back={home} playerKey={playerKey} paused={paused}/>}
+      {screen === "Vessels" && <Vessels back={stationBack} playerKey={playerKey} paused={paused}/>}
+      {screen === "Axis" && <Axis back={stationBack} playerKey={playerKey} paused={paused}/>}
       {screen === "quiz" && <Quiz localOnly={localOnly} publicPlay={access === "public"} playerName={playerKey} initialLevel={initialLevel} paused={paused} onExit={home}/>}
       {screen === "lab" && <RhythmLab player={playerKey} paused={paused} quit={home}/>}
+      {screen === "Measurement" && <Measurement back={stationBack} playerKey={playerKey} paused={paused}/>}
+      {screen === "DiagnosticDesk" && <DiagnosticDesk back={stationBack} playerKey={playerKey} paused={paused}/>}
+      {screen === "Conference" && <Conference back={stationBack} playerKey={playerKey} paused={paused}/>}
+      {screen === "FieldRounds" && <FieldRounds back={home} playerKey={playerKey} paused={paused}/>}
       {access === "public" && screen === "scores" && <PublicBoard/>}
       {!localOnly && screen === "scores" && <Scores playerKey={playerKey}/>}
       {screen === "basics" && <Basics onExit={home}/>}
-      {paused && <Layer title="Paused" quit={home} close={resume}>
-        <button className={s.go} onClick={resume}><Play size={18}/>Resume</button>
+      {(screen==="guide" || (screen==="learn" && example) || linkedPractice) &&
+        <Activity mode={screen==="guide"?"visible":"hidden"}>
+          <TopicGuide back={home}
+            study={id=>{setRelated(undefined);showExample(id);unlockAudio();navigate("learn");}}
+            practice={station=>{setRelated(station);navigate(station);}}/>
+        </Activity>}
+      {live && paused && <Layer title="Paused" quit={home}>
+        {screen === "play" && <p>Time is stopped. Any undelivered charge was canceled. Recheck the patient and settings after resuming.</p>}
+        <button className={s.go} onClick={resume} onKeyDown={e => {
+          if (e.repeat && (e.key === "Enter" || e.key === " ")) e.preventDefault();
+        }}><Play size={18}/>Resume</button>
       </Layer>}
     </>}
   </dialog>;

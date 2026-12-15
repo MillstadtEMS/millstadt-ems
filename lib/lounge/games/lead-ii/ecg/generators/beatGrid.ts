@@ -29,7 +29,7 @@ export function slotsInWindow(
  * across the wrap. A lookup costs O(log N + visible beats), regardless of
  * elapsed time. Intervals are expressed as multiples of the base RR.
  */
-export function irregularGrid(interval: (index: number) => number) {
+export function irregularGrid(interval: (index: number) => number, normalizeMean = false) {
   const offsets = new Float64Array(512);
   let duration = 0;
   for (let i = 0; i < offsets.length; i++) {
@@ -37,6 +37,14 @@ export function irregularGrid(interval: (index: number) => number) {
     duration += interval(i);
   }
 
+  // A finite train of random RR multipliers can drift away from the
+  // requested mean. Normalize the entire loop once, preserving variability
+  // and reproducibility. Never rescale an integer flutter conduction ratio.
+  if (normalizeMean) {
+    const factor = offsets.length / duration;
+    for (let i = 1; i < offsets.length; i++) offsets[i] *= factor;
+    duration = offsets.length;
+  }
   return (start: number, end: number, rr: number): Slot[] => {
     const from = Math.max(0, (start - 1) / rr);
     let cycle = Math.floor(from / duration);

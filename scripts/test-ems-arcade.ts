@@ -5,6 +5,7 @@ import { readFileSync } from "node:fs";
 import { RULES, isGameStage, weekKey, type Run } from "../lib/ems-arcade/rules";
 import { Timeline, eventStep } from "../lib/ems-arcade/timeline";
 import "./test-arcade-scene";
+import "./test-arcade-stand";
 
 test("changing simulation code needs a new rules number and reviewed fixtures", () => {
   const files = ["core", "angles", "scene", "stand"];
@@ -27,7 +28,8 @@ test("Chicago week including DST, exact stage boundaries", () => {
   for (const path of ["/games", "/games/scene-safe/extra", "/games/stand-clearance"])
     assert.equal(isGameStage(path), false);
   assert.ok(isGameStage("/games/scene-safe"));
-  assert.equal(isGameStage("/games/stand-clear"), false);
+  assert.ok(isGameStage("/games/stand-clear"));
+  assert.equal(isGameStage("/games/stand-clear/extra"), false);
 });
 
 function play(fps: number, stall: boolean) {
@@ -110,9 +112,22 @@ test("Scene Safe has a self-contained stage and a local best without public scor
   assert.match(controller, /localStorage\.setItem/);
 });
 
+test("the phone header and homepage offer the games menu independently of Lead II", () => {
+  const home = readFileSync("app/page.tsx", "utf8");
+  const header = readFileSync("components/nav/NavigationBar.tsx", "utf8");
+  const bottom = readFileSync("components/nav/MobileBottomNav.tsx", "utf8");
+  const menu = header.match(/<Link href="\/games"[\s\S]*?<\/Link>/)?.[0] ?? "";
+  assert.match(menu, />Games<\/span>/);
+  assert.doesNotMatch(menu.split(">")[0], /\bhidden\b/);
+  assert.match(bottom, /href: "\/games", label: "Games"/);
+  assert.match(home, /<Link [^>]*href="\/games"[^>]*>[\s\S]*?<span>All games<\/span>\s*<\/Link>/);
+  assert.match(home, /<Link [^>]*href="\/games\/lead-ii"[^>]*aria-label="Play Lead II"/);
+  assert.doesNotMatch(home, /Games · Play Lead II/);
+});
+
 test("the public Games page preserves its games and keeps winter taps out of the snowball fight", () => {
   const hub = readFileSync("app/games/page.tsx", "utf8");
-  for (const link of ["/games/medic-munch", "/games/lead-ii", "/games/scene-safe", "/kids-club"]) {
+  for (const link of ["/games/medic-munch", "/games/lead-ii", "/games/scene-safe", "/games/stand-clear", "/kids-club"]) {
     assert.ok(
       hub
         .split("<Link")
@@ -194,4 +209,94 @@ test("leaving discards a run or a paused countdown, preserves best and starts on
     }
   }
   assert.equal(frames.size, 0);
+});
+
+test("two fingers on one step and late delivery preserve the downhill run", () => {
+  function downhill(fps: number, stall: boolean) {
+    const line = new Timeline({
+      game: "stand-clear",
+      aim: 0,
+      runId: "53ad1241-53e2-42b8-8360-c9b56811464c",
+      week: "2026-12-14",
+      rules: RULES,
+      taps: [],
+    });
+    assert.ok("targets" in line.state);
+    const times = line.state.targets.slice(0, 3).flatMap((m) =>
+      [m.side, m.side === 1 ? (-1 as const) : (1 as const)].map((side) => ({
+        step: m.at + 7,
+        side,
+        input: "touch" as const,
+      })),
+    );
+    for (let i = 0; i < fps * 20 && !line.state.done; i++) {
+      const now = (i * 1000) / fps;
+      if (stall && now > 1650 && now < 2940) continue;
+      line.advance(eventStep(now));
+      while (times.length && times[0].step <= eventStep(now)) line.record(times.shift()!);
+    }
+    assert.equal(line.state.score, 3);
+    assert.ok(line.state.done);
+    return line.state;
+  }
+  const saved = downhill(120, false);
+  for (const fps of [30, 60, 120])
+    for (const stall of [true, false]) assert.deepEqual(downhill(fps, stall), saved);
+});
+
+import { standLooks } from "../components/ems-arcade/stand-style";
+test("Stand Clear skins have identical keys, the same 110 bpm tune and just one engine", () => {
+  assert.deepEqual(Object.keys(standLooks.normal), Object.keys(standLooks.winter));
+  assert.equal(looks.normal.sound.swing, 110);
+  assert.deepEqual(looks.normal.sound.tune, looks.winter.sound.tune);
+  const runs = Object.values(standLooks).map(() => {
+    const line = new Timeline({
+      game: "stand-clear",
+      aim: 0,
+      runId: "53ad1241-53e2-42b8-8360-c9b56811464c",
+      week: "2026-12-14",
+      rules: RULES,
+      taps: [{ step: 246, side: 1, input: "touch" }],
+    });
+    return line.advance(72000);
+  });
+  assert.deepEqual(runs[0], runs[1]);
+});
+
+test("practice survives a delayed touch, has no public mode flag and cannot be replayed as ranked", () => {
+  const run: Run = {
+    game: "stand-clear",
+    runId: randomUUID(),
+    week: weekKey(),
+    rules: RULES,
+    aim: 0,
+    taps: [],
+  };
+  const line = new Timeline(run, true);
+  assert.ok("expert" in line.state && line.state.expert);
+  const targets = line.state.targets.slice(0, 4);
+  for (const m of targets) {
+    const step = m.at + 7;
+    line.advance(step + 2);
+    line.record({ step, input: "touch", side: m.side });
+    const current = line.advance(step + 4);
+    assert.ok("expert" in current && current.expert);
+    assert.equal(current.score, m.id + 1);
+  }
+  assert.equal("practice" in run, false);
+  assert.equal(replay({ ...run, ...{ practice: true } }), null);
+  const regular = new Timeline(run);
+  assert.ok("expert" in regular.state && !regular.state.expert);
+  assert.notEqual(replay(run), line.state.score);
+});
+
+test("Stand Clear opens the seasonal stage with touch controls and a separate practice best", () => {
+  const page = readFileSync("app/games/stand-clear/page.tsx", "utf8");
+  assert.ok(page.includes('const game = "stand-clear"'));
+  assert.ok(page.includes('viewportFit: "cover"'));
+  const play = readFileSync("components/ems-arcade/Play.tsx", "utf8");
+  assert.ok(play.includes("ctrl.current?.expert(e.timeStamp)"));
+  assert.ok(play.includes("ctrl.current?.tap(e.timeStamp, side,"));
+  assert.ok(play.includes("r.practice ? w.practiceOnly : w.device"));
+  assert.ok(play.includes("again(true)"));
 });

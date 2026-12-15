@@ -15,7 +15,7 @@ export function rulesFor(game: keyof typeof titles) {
 }
 
 export function isGameStage(path: string) {
-  return path === GAME_PATH || path === "/games/scene-safe";
+  return path === GAME_PATH || path === "/games/scene-safe" || path === "/games/stand-clear";
 }
 
 // Work in calendar days after resolving the Chicago date. UTC day arithmetic

@@ -2,7 +2,7 @@
  * Monomorphic Ventricular Tachycardia.
  *
  *  - All beats are wide, regular, uniform (monomorphic) ventricular QRS
- *  - HR is user-adjustable; default ~170 bpm.
+ *  - HR is user-adjustable; default 150 bpm.
  *  - No P waves.
  *
  *  Morphology: classic "M-shape" / notched-R with deep wide S — the
@@ -33,11 +33,11 @@ import type {
   GeneratedECGSignal,
 } from '../types';
 import { resolveHrFor } from '../rhythmRateControl';
-import { requireMorphologyProfile } from '../litflMorphologyProfiles';
 import { gaussian, sampleTimes } from './gaussianBeat';
 import { vtMorphologyVariant } from '../rhythmVariants';
 
-const VT_PROFILE = requireMorphologyProfile('vent.vtach-stable');
+// Share the recovery component between the trace and simulated shock timing.
+const VT_RECOVERY_CENTER_SEC = 0.240;
 
 /**
  * Sum of 5 gaussians that produce the M-shaped VT complex described above.
@@ -66,7 +66,7 @@ function evaluateVtBeat(
   // Deep wide S — the dominant downward deflection after the M
   mv += gaussian(local, 0.140, 0.028 * wScale, -1.05 * pol * aScale);
   // Small terminal bump near baseline (partial T / recovery)
-  mv += gaussian(local, 0.240, 0.045 * wScale, 0.18 * pol);
+  mv += gaussian(local, VT_RECOVERY_CENTER_SEC, 0.045 * wScale, 0.18 * pol);
   return mv;
 }
 
@@ -75,9 +75,8 @@ export function vtachGenerator(
   tStart: number,
   tEnd: number,
 ): GeneratedECGSignal {
-  const modelBand = VT_PROFILE.generator?.vtRateBpm;
-  const resolved = resolveHrFor('vent.vtach-stable', settings.heartRate);
-  const hr = modelBand ? Math.min(modelBand.max, Math.max(modelBand.min, resolved)) : resolved;
+  // The rate control already enforces the limits for this example.
+  const hr = resolveHrFor('vent.vtach-stable', settings.heartRate);
   const variant = vtMorphologyVariant(settings.variantSeed);
   const pol: 1 | -1 = variant.polarity;
   const aScale = variant.ampScale;
@@ -105,6 +104,7 @@ export function vtachGenerator(
     const beatStart = b * rr;
     // R event sits between the two peaks for stability across the strip.
     const rT = beatStart + 0.060;
+    const tT = beatStart + VT_RECOVERY_CENTER_SEC;
     if (rT >= tStart && rT < tEnd) {
       events.push({
         kind: 'qrs-wide',
@@ -116,6 +116,7 @@ export function vtachGenerator(
         },
       });
     }
+    if (tT >= tStart && tT < tEnd) events.push({ kind: 't-wave', tSec: tT });
   }
 
   return {

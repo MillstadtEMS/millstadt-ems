@@ -1,11 +1,14 @@
 .app {
   --ink:#e8f2f8; --muted:#a6bdc9; --line:#2a3b47; --plate:#13222e; --green:#51f598; --cyan:#40dffa; --amber:#ffcf59;
+  /* A fixed top-layer dialog owns the safe viewport. Everything below
+     adapts to its content box, including split windows and zoomed tabs. */
+  container: simulator / size;
   color-scheme: dark;
   font: 500 15px/1.4 system-ui, -apple-system, sans-serif;
   font-variant-numeric: tabular-nums;
   color:var(--ink);
   background:#050b10;
-  position:fixed; inset:0; margin:0; width:100%; max-width:none; height:100dvh; max-height:none;
+  position:fixed; inset:0; margin:0; width:100%; max-width:none; height:100vh; height:100dvh; max-height:none;
   overflow:hidden; border:0;
   padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
 }
@@ -46,7 +49,7 @@
 .status > span {color:var(--amber); line-height:1.2;}
 .status button {margin-left:auto}
 .status button[aria-pressed=true] {color:var(--amber)}
-.display {min-height:0; display:grid; grid-template-columns:minmax(0,1fr) clamp(175px,20vw,295px); background:#030b0e}
+.display {min-height:0; display:grid; grid-template-columns:minmax(0,1fr) clamp(175px,20cqw,295px); background:#030b0e}
 .scope {min-height:0; position:relative; min-width:0}
 .disconnected {position:absolute; inset:0; display:grid; place-items:center;}
 .vitals {display:grid; min-height:0; grid-template-rows:repeat(5,minmax(0,1fr)); border-left:1px solid #22343b; font-weight:700}
@@ -54,10 +57,10 @@
 .vitals div:nth-child(1) {color:var(--green)}
 .vitals div:nth-child(2) {color:var(--cyan)}
 .vitals div:nth-child(3), .vitals div:nth-child(4) {color:var(--amber)}
-.vitals span {font-size:clamp(13px,1.35vw,20px)}
+.vitals span {font-size:clamp(13px,1.35cqw,20px)}
 .vitals small {display:block; font-size:11px; font-weight:550; opacity:.85; margin-top:3px}
-.vitals b {font-size:clamp(28px,min(7dvh,5.45vw),92px); line-height:1; letter-spacing:-.045em; font-weight:620}
-.vitals div:last-child b {font-size:clamp(22px,3vw,42px)}
+.vitals b {font-size:clamp(28px,min(7cqh,5.45cqw),92px); line-height:1; letter-spacing:-.045em; font-weight:620}
+.vitals div:last-child b {font-size:clamp(22px,3cqw,42px)}
 .report {display:flex; align-items:center; justify-content:space-between; gap:12px; padding:8px 16px; font-size:15px; line-height:1.32; background:#10232e; border-block:1px solid #28404d; min-height:44px}
 .report strong {color:var(--cyan); font-weight:600}
 .dock {background:#0b151e; padding:6px max(12px,calc((100% - 1200px)/2)) 12px}
@@ -65,7 +68,7 @@
 .tabs button {flex:1; background:transparent; color:#9bb4c4; border:0; border-bottom:2px solid #223340; border-radius:0;}
 .app button[aria-pressed=true] {color:var(--green); border-color:var(--green); background:#112e2a}
 .buttons {display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:8px; min-height:74px; align-content:stretch}
-.buttons > * {min-height:56px; width:100%; font-size:clamp(13px,1.25vw,17px); padding-inline:6px;}
+.buttons > * {min-height:56px; width:100%; font-size:clamp(13px,1.25cqw,17px); padding-inline:6px;}
 .buttons[data-bank=Source] {grid-template-columns:1.55fr 1.6fr 1fr 1fr;}
 .buttons[data-bank=Pacer] {grid-template-columns:1.6fr 1.6fr repeat(3,1fr)}
 .buttons[data-bank=Monitor] {grid-template-columns:repeat(8,minmax(0,1fr))}
@@ -80,10 +83,11 @@
 .bar i {display:block; height:100%; background:var(--cyan)}
 .lock {display:grid; place-items:center; font-size:14px; color:var(--muted)}
 .modal {
-  position:fixed; inset:0; margin:auto; padding:0; width:min(440px,94vw); max-width:94vw; max-height:90dvh;
+  position:fixed; inset:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  margin:auto; padding:0; width:min(440px,94cqw); max-width:94cqw; max-height:90cqh;
   color:var(--ink); background:#101c26; border:1px solid #3c5566; border-radius:14px; overflow:auto; overscroll-behavior:contain;
 }
-.modal[data-wide=true] {width:96vw; max-width:96vw;}
+.modal[data-wide=true] {width:96cqw; max-width:96cqw;}
 .modal::backdrop {background:#000b}
 .modalTop {background:#101c26; padding-block:5px; position:sticky; top:0; z-index:4}
 .modalTop strong {margin-right:auto}
@@ -91,10 +95,10 @@
 .stack {display:grid; gap:10px}
 .stack .step {min-height:58px}
 .scroll {min-height:0; flex:1; overflow:auto; overscroll-behavior:contain;}
-.home {display:grid; gap:18px; max-width:760px; margin:auto; padding:6vh 20px}
-.home h1 {font-size:clamp(48px,9vw,112px); line-height:1; letter-spacing:-.065em}
+.home {display:grid; gap:18px; max-width:760px; margin:auto; padding:6cqh 20px}
+.home h1 {font-size:clamp(48px,9cqw,112px); line-height:1; letter-spacing:-.065em}
 .kicker {color:var(--green); font-size:12px; text-transform:uppercase; font-weight:750; letter-spacing:.16em;}
-@media(max-width:1020px) {
+@container simulator (max-width:1020px) {
  .buttons {grid-template-columns:repeat(3,minmax(0,1fr)); min-height:104px; gap:6px}
  .buttons > * {min-height:48px}
  .buttons[data-bank=Monitor] {grid-template-columns:repeat(4,minmax(0,1fr))}
@@ -103,14 +107,14 @@
  .buttons[data-bank=Pacer] button {grid-column:span 2}
  .vitals div {padding-inline:7%}
 }
-@media(max-width:680px) and (orientation:portrait) {
+@container simulator (max-width:680px) {
  .display {grid-template-columns:1fr; grid-template-rows:minmax(0,1fr) 76px}
  .vitals {grid-template-rows:1fr; grid-template-columns:.9fr 1fr 1fr .8fr 1.45fr; border-top:1px solid #203540; border-left:none}
  .vitals div {flex-direction:column; justify-content:center; align-items:center; padding:0; gap:5px;}
  .vitals span {font-size:11px}
  .vitals small {display:inline; font-size:9px}
- .vitals b {font-size:clamp(25px,8vw,42px)}
- .vitals div:last-child b {font-size:clamp(19px,5.7vw,32px)}
+ .vitals b {font-size:clamp(25px,8cqw,42px)}
+ .vitals div:last-child b {font-size:clamp(19px,5.7cqw,32px)}
  .report {flex-direction:column; align-items:start; justify-content:center; gap:3px; padding:6px 9px; font-size:13px;}
  .buttons[data-bank=Source] {grid-template-columns:minmax(0,1fr) minmax(0,1fr);}
  .buttons[data-bank=Source] > * {grid-column:span 1}
@@ -132,12 +136,12 @@
  .header strong {font-size:16px}
  .header >svg {display:none}
 }
-@media(max-height:520px) and (orientation:landscape) {
+@container simulator (max-height:520px) and (min-width:540px) {
  .app .header {padding:0 8px; gap:5px; position:relative; z-index:1; width:100%;}
  .header strong {font-size:16px}
  .header span {max-width:110px; font-size:10px;}
  .console {grid-template-columns:minmax(0,1fr) 264px; grid-template-rows:auto 1fr auto}
- .display {grid-column:1; grid-row:2; grid-template-columns:minmax(0,1fr) 116px;}
+ .display {grid-column:1; grid-row:2; grid-template-rows:minmax(0,1fr); grid-template-columns:minmax(0,1fr) 116px;}
  .status {grid-column:1; font-size:11px; gap:5px; padding:0 5px;}
  .status time {font-size:12px}
  .status button span {display:none}
@@ -151,14 +155,17 @@
  .buttons[data-bank=Pacer] button {grid-column:span 1}
  .step label {font-size:11px}
  .step strong {font-size:13px}
- .vitals div {padding-inline:5px}
+ .vitals {grid-template-rows:repeat(5,minmax(0,1fr)); grid-template-columns:1fr; border:0; border-left:1px solid #22343b}
+ .vitals div {flex-direction:row; justify-content:space-between; padding-inline:5px; gap:2px}
+ .vitals small {display:block}
+ .report {flex-direction:row; align-items:center; justify-content:space-between}
  .vitals span {font-size:11px}
  .vitals b {font-size:25px}
  .vitals div:last-child b {font-size:17px}
  .vitals small {font-size:9px}
 }
 
-@media(max-width:380px) and (orientation:portrait) {
+@container simulator (max-width:380px) {
   .step button {min-width:44px}
   .step strong {font-size:11px}
   .step label {font-size:10px}
@@ -166,13 +173,13 @@
   .modalTop {gap:2px; padding:4px}
   .modalTop strong {font-size:14px}
 }
-.review {margin:auto; width:100%; padding:clamp(14px,3.5vw,42px); display:grid; grid-template-columns:minmax(0,1fr); gap:18px;}
+.review {margin:auto; width:100%; padding:clamp(14px,3.5cqw,42px); display:grid; grid-template-columns:minmax(0,1fr); gap:18px;}
 .outcome, .row, .review h2 {display:flex; align-items:center; gap:10px; flex-wrap:wrap}
 .outcome {justify-content:space-between; border-bottom:1px solid var(--line); padding-bottom:18px}
-.outcome h1 {margin:6px 0 0; font-size:clamp(24px,4vw,42px); letter-spacing:-.045em; line-height:1.08}
-.outcome >strong {font-size:clamp(30px,4vw,50px); font-weight:750; color:var(--green); line-height:1}
+.outcome h1 {margin:6px 0 0; font-size:clamp(24px,4cqw,42px); letter-spacing:-.045em; line-height:1.08}
+.outcome >strong {font-size:clamp(30px,4cqw,50px); font-weight:750; color:var(--green); line-height:1}
 .outcome small {font-size:18px; color:var(--muted)}
-.review > p {line-height:1.6; font-size:clamp(15px,1.5vw,18px)}
+.review > p {line-height:1.6; font-size:clamp(15px,1.5cqw,18px)}
 .columns {display:grid; grid-template-columns:1fr 1fr; gap:16px}
 .columns section {background:var(--plate); border:1px solid var(--line); border-radius:12px; padding:16px;}
 .review h2 {font-size:18px; font-weight:720}
@@ -184,34 +191,146 @@
 .timeline li {display:grid; grid-template-columns:66px 1fr 2fr; gap:8px; padding:12px 0; font-size:14px; border-bottom:1px solid var(--line)}
 .timeline time {color:var(--cyan); font:600 14px/1.5 ui-monospace,monospace}
 .timeline strong {color:var(--muted)}
-@media(max-width:600px) {
+@container simulator (max-width:600px) {
  .columns {grid-template-columns:1fr;gap:8px}
  .timeline li {grid-template-columns:54px minmax(0,1fr); gap:4px;}
  .timeline span {grid-column:2;}
  .row {gap:6px}
  .row button {font-size:13px; padding-inline:9px}
 }
-@media(min-width:1200px) {
- .dock {padding:8px 1.6vw 1.3dvh}
- .tabs button {font-size:clamp(15px,1.12vw,22px); min-height:clamp(44px,5.5dvh,75px)}
- .buttons {min-height:clamp(68px,9dvh,124px); gap:clamp(8px,.75vw,16px)}
- .buttons > *, .buttons[data-bank=Monitor] > * {font-size:clamp(15px,1.1vw,22px)}
- .step button {min-width:clamp(44px,3.75vw,72px)}
- .step strong,.report {font-size:clamp(16px,1.13vw,22px)}
- .step label,.header span {font-size:clamp(13px,.92vw,17px)}
- .status {font-size:clamp(14px,1vw,22px)}
- .display {grid-template-columns:minmax(0,1fr) max(260px,19vw)}
- .vitals b {font-size:min(7.5dvh,5.25vw)}
- .vitals div:last-child b {font-size:min(5dvh,2.88vw)}
- .vitals span {font-size:clamp(17px,1.25vw,30px)}
- .vitals small {font-size:clamp(12px,.86vw,20px)}
+@container simulator (min-width:1200px) and (min-height:521px) {
+ .dock {padding:8px 1.6cqw 1.3cqh}
+ .tabs button {font-size:clamp(15px,1.12cqw,22px); min-height:clamp(44px,5.5cqh,75px)}
+ .buttons {min-height:clamp(68px,9cqh,124px); gap:clamp(8px,.75cqw,16px)}
+ .buttons > *, .buttons[data-bank=Monitor] > * {font-size:clamp(15px,1.1cqw,22px)}
+ .step button {min-width:clamp(44px,3.75cqw,72px)}
+ .step strong,.report {font-size:clamp(16px,1.13cqw,22px)}
+ .step label,.header span {font-size:clamp(13px,.92cqw,17px)}
+ .status {font-size:clamp(14px,1cqw,22px)}
+ .display {grid-template-columns:minmax(0,1fr) max(260px,19cqw)}
+ .vitals b {font-size:min(7.5cqh,5.25cqw)}
+ .vitals div:last-child b {font-size:min(5cqh,2.88cqw)}
+ .vitals span {font-size:clamp(17px,1.25cqw,30px)}
+ .vitals small {font-size:clamp(12px,.86cqw,20px)}
 }
 .logline {display:flex; background:#10232e; align-items:center;}
 .logline .report {flex:1; border:0}
 .logline > button {border-color:#365766; color:#c6e7f9; margin-right:5px; background:#132e3e;}
-@media(max-width:680px),(max-height:520px) {
+@container simulator (max-width:680px) or (max-height:520px) {
   .logline > button {font-size:12px; padding:5px}
 }
-@media(max-height:520px) and (orientation:landscape) {
+@container simulator (max-height:520px) and (min-width:540px) {
  .logline {grid-column:1;}
+}
+
+/* Keep the waveform legible even when an explanation is long. The message
+   and control banks can scroll independently in unusually short windows. */
+.console {min-width:0; grid-template-columns:minmax(0,1fr); overflow:auto; overscroll-behavior:contain}
+.console:focus-visible {outline:none}
+.display {min-height:190px}
+.logline {min-width:0}
+.logline .report {min-width:0; max-height:clamp(60px,13cqh,130px); overflow:auto; overscroll-behavior:contain}
+.report > * {min-width:0; overflow-wrap:anywhere; flex-shrink:1}
+.logline > button {flex:none}
+.tabs button[aria-pressed=true] {box-shadow:inset 0 -3px currentColor}
+.tabs button[aria-pressed=true]::before {content:""; width:5px; height:5px; border-radius:50%; background:currentColor; flex:none}
+.buttons {min-width:0}
+.buttons button, .lock {overflow-wrap:anywhere}
+.buttons select {width:100%; max-width:100%}
+.step label {min-width:44px; min-height:44px}
+.modalTop + .inner > p {margin-bottom:14px; color:var(--muted)}
+.modalTop > button {flex:none}
+.modalTop strong {overflow-wrap:anywhere}
+.modalTop strong:focus {outline:none}
+.stack > button {min-height:48px}
+.stack > .shock {margin-top:12px}
+.app :is(.modal,.scroll,.report) {scroll-padding-block:56px 12px}
+@media (any-pointer:coarse) {
+  .app select {font-size:16px}
+  .app :is(button,a,select,input[type=range]) {min-height:44px; min-width:44px}
+}
+@container simulator (max-width:680px) {
+  .display {min-height:254px}
+  .tabs button {gap:3px}
+  .header button {flex:none}
+  .status > span {min-width:0; max-height:4.8em; overflow:auto}
+  .status > strong {flex-shrink:0; max-width:33%}
+  .status > button {flex:none}
+  .report > * {flex:none}
+  .report {justify-content:safe center}
+  .buttons select {padding-inline:3px}
+}
+@container simulator (max-width:380px) {
+  .tabs button[aria-pressed=true]::before {display:none}
+  .display {grid-template-rows:minmax(0,1fr) 57px; min-height:235px}
+  .vitals small {display:none}
+  .vitals b {font-size:22px}
+  .vitals div:last-child b {font-size:17px}
+  .header button {padding-inline:4px}
+  .buttons > *, .buttons[data-bank=Monitor] > * {font-size:12px; gap:2px; padding-inline:3px}
+  .buttons[data-bank=Drugs] > button {font-size:11px; padding:3px}
+}
+@container simulator (max-height:600px) and (max-width:539px) {
+  .dock {padding-block:2px 4px}
+  .buttons {min-height:92px; gap:4px}
+  .buttons > * {min-height:44px}
+  .tabs {margin-bottom:4px}
+  .logline .report {max-height:62px; padding:3px 6px; font-size:12px}
+  .display {grid-template-rows:minmax(0,1fr) 57px; min-height:235px}
+}
+@container simulator (max-height:520px) and (min-width:540px) {
+  .console {grid-template-columns:minmax(0,1fr) clamp(244px,32cqw,380px); grid-template-rows:auto minmax(168px,1fr) auto}
+  .display {min-height:168px}
+  .logline .report {max-height:clamp(54px,18cqh,80px); justify-content:safe center}
+  .report > * {flex:1}
+  .tabs {gap:2px}
+  .tabs button {gap:4px}
+  .status strong {letter-spacing:0}
+  .status > span {max-height:3.6em; overflow:auto}
+  .vitals small {margin-top:0}
+  .vitals b {font-size:clamp(20px,6.4cqh,30px)}
+  .vitals div:last-child b {font-size:17px}
+  .dock {padding-inline:4px}
+  .buttons[data-bank=Monitor] svg {display:none}
+}
+@container simulator (max-height:520px) and (min-width:540px) and (max-width:700px) {
+  .vitals small {display:none}
+  .display {grid-template-columns:minmax(0,1fr) 94px}
+  .vitals div {padding-inline:3px}
+  .vitals b {font-size:21px}
+  .vitals div:last-child b {font-size:15px}
+  .tabs button[aria-pressed=true]::before {display:none}
+  .status {font-size:10px}
+  .status strong {max-width:32%}
+  .logline .report {display:block}
+  .report > * {display:block}
+}
+@container simulator (min-height:521px) and (max-height:640px) and (min-width:681px) {
+  .buttons {min-height:54px; gap:4px}
+  .buttons > * {min-height:44px}
+  .dock {padding-block:3px 6px}
+  .tabs {margin-bottom:4px}
+  .logline .report {font-size:13px; max-height:66px}
+}
+@container simulator (max-width:440px) {
+  .header {display:grid; grid-template-columns:auto minmax(0,1fr) auto auto auto; grid-template-rows:auto auto; column-gap:3px; row-gap:0}
+  .header > :is(img, button, a) {grid-row:1/3}
+  .header strong {grid-column:2;grid-row:1;align-self:end;line-height:1.1}
+  .header span {grid-column:2;grid-row:2;align-self:start;padding:0;line-height:1.12}
+}
+
+.careEntry {padding:12px 14px;background:#10212b;border-left:3px solid var(--cyan);border-radius:6px;display:grid;gap:6px}
+.careEntry[data-risk=true] {border-color:var(--amber)}
+.careEntry[data-risk=true] strong {color:var(--amber)}
+.stack {overflow-wrap:anywhere;grid-template-columns:minmax(0,1fr)}
+.stack select {width:100%}
+.tabs[data-free=true] button {padding-inline:2px}
+@container simulator (max-width:425px) {
+  .tabs[data-free=true] {gap:0;margin-inline:-6px}
+  .tabs[data-free=true] button {padding:0;font-size:11px}
+  .tabs[data-free=true] button::before {display:none!important}
+}
+@container simulator (min-width:540px) and (max-height:520px) {
+  .tabs[data-free=true] {grid-template-columns:repeat(4,minmax(0,1fr))}
+  .tabs[data-free=true] button::before {display:none!important}
 }

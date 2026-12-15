@@ -1,27 +1,34 @@
 import type { ECGSettings, RhythmId } from './ecg/types';
+import { SIM_LAB } from './simLabClinical';
+import { initialSupport, SUPPORT_MODEL, type SupportState } from './supportClinical';
+import { accessFailure, nextSupportEvent, orderAvailable, performSupport, requestSupportOrder,
+  settleSupport, supportControls, type SupportAction } from './support';
+import { calciumResponseDelay, drugActive, type DrugExposure, type MedicationId } from './medicationClinical';
+import { calciumOrderText, recordMedication, nextMedicationEvent, runningInfusion, settleMedication, stopMedication } from './medications';
 import { DEFAULT_ARTIFACT } from './ecg/artifacts';
 import { DEFAULT_SAMPLE_RATE_HZ } from './ecg/constants';
 import { resolveHrFor } from './ecg/rhythmRateControl';
 import { hasTwelveLeadPattern } from './ecg/twelveLeadRegistry';
-import { shockTime, tcpHasMechanicalCapture, type MonitorInterventionScript } from './ecg/monitorInterventions';
+import { tcpHasMechanicalCapture, type MonitorInterventionScript } from './ecg/monitorInterventions';
+import { planShock } from './shockResponse';
 import {
   ALS, CASES, MONITOR_RULES, MODEL, SETTINGS, type Scenario, capture, arrest,
-  assessment, physiology, pulseCheck, shockResponse, adenosineResponse,
-  initialRate, cycleResponse, completion, drugAllowed, dispatchFor, untreatedCourse,
+  assessment, physiology, pulseCheck, adenosineResponse,
+  initialRate, cycleResponse, completion, dispatchFor, untreatedCourse,
   atropineResponse, infusionResponse, targetLabel, IMPRESSIONS, initialPriority,
 } from './clinical';
 
 export { SETTINGS, DRAFT, IMPRESSIONS } from './clinical';
 export const CALLS = CASES.map(({ id, title, difficulty, dispatch }) => ({ id, title, difficulty, dispatch }));
 
-export type Action = 'connect' | 'assess' | 'pulse' | 'oxygen' | 'cpr' | 'cycle' | 'leads' | 'vagal' | 'consult' | 'pci'
+export type Action = SupportAction | 'connect' | 'assess' | 'pulse' | 'oxygen' | 'cpr' | 'cycle' | 'leads' | 'vagal' | 'consult' | 'pci'
   | 'sync' | 'charge' | 'shock' | 'pace' | 'bp' | 'twelve' | 'motion' | 'noOutput'
-  | 'epi' | 'adenosine' | 'amiodarone' | 'atropine' | 'aspirin' | 'calcium'
+  | 'epi' | 'adenosine' | 'amiodarone' | 'atropine' | 'aspirin' | 'calcium' | 'lidocaine' | 'stopInfusion'
   | 'reviewed' | 'impression' | 'pacerRate' | 'current' | 'energy' | 'rate' | 'rhythm';
 export type Control = {
   id: Action;
   label: string;
-  group: 'care' | 'drugs' | 'monitor' | 'therapy' | 'free';
+  group: 'support' | 'care' | 'drugs' | 'monitor' | 'therapy' | 'free';
   disabled: boolean;
 };
 export type LogEntry = {
@@ -34,8 +41,10 @@ type Effect = {
   trigger: number;
   end: number;
   unsafe?: string;
+  shockReview?: string;
 };
 export type Patient = {
+  observations?: Partial<Record<"survey" | "pulse" | "cuff", { at: number; text: string }[]>>;
   seed: number;
   time: number;
   caseId?: string;
@@ -57,12 +66,21 @@ export type Patient = {
   oxygen: boolean;
   sync: boolean;
   pacing: boolean;
+  pacingChangedAt?: number;
   pacerRate: number;
   current: number;
   energy: number;
   charge: 'off' | 'charging' | 'ready' | 'pending';
   chargeAt: number;
   nibp: string;
+  /** A successful cuff reading is a timestamped sample, not live pressure. */
+  nibpAt?: number;
+  nibpStale?: boolean;
+  baselineRhythm: RhythmId;
+  support: SupportState;
+  simLab: boolean;
+  assessedAt?:number;
+  pciAt?:number;
   bpAt: number;
   twelveAt: number;
   twelve: boolean;
@@ -73,6 +91,7 @@ export type Patient = {
   scenario?: Scenario;
   events: LogEntry[];
   unsafe: string[];
+  drugs: readonly DrugExposure[];
   treatmentAt?: number;
   initialPulseAt?: number;
   impression?: number;
@@ -86,6 +105,7 @@ export type Patient = {
   pci: boolean;
   aspirin: boolean;
   calciumAt?: number;
+  calciumResponseAt?: number;
   infusionAt?: number;
   adenosine: number;
   atropine: number;
@@ -107,6 +127,10 @@ export type Patient = {
   interruption: number;
   firstCpr?: number;
   shockAt?: number;
+  /** All deliveries, independent of graded treatment credit. */
+  lastShockAt?: number;
+  shockCount?: number;
+  shockReview?: string;
   postShockCycle?: boolean;
   standbyAt?: number;
   pressureAt?: number;
@@ -122,6 +146,7 @@ export function ecgSettings(p: Patient): ECGSettings {
 }
 
 function change(p: Patient, rhythm: RhythmId, requested = NaN) {
+  if (p.nibpAt!=null) p.nibpStale=true;
   p.rhythm = rhythm;
   p.pattern = hasTwelveLeadPattern(rhythm) ? rhythm : undefined;
   p.rate = resolveHrFor(rhythm, requested);
@@ -131,19 +156,22 @@ function change(p: Patient, rhythm: RhythmId, requested = NaN) {
  * reads Date.now, location, browser APIs or Math.random in this model. */
 export function createPatient(seed: number, caseId?: string, freeRhythm: RhythmId = 'sinus.normal'): Patient {
   seed = seed >>> 0;
-  const scenario = CASES.find(c => c.id === caseId);
+  const lab=SIM_LAB.find(c=>c.id===caseId);
+  const scenario = lab ?? CASES.find(c => c.id === caseId);
   if (caseId && !scenario) throw new Error('Unknown practice call');
   const motion = scenario?.goal === 'repair';
   const p: Patient = {
     seed, time: 0, caseId, scenario,
     dispatch: scenario ? dispatchFor(scenario, seed) : '',
     connected: !scenario, rhythm: scenario?.rhythm ?? freeRhythm, rate: 0,
+    baselineRhythm:scenario?.rhythm ?? freeRhythm,simLab:!!lab,
+    support:initialSupport(!!lab,caseId==='02'),
     spo2: 0, etco2: 0, rr: 0, perfusion: 0, pulse: false,
     motion, noOutput: false, motionAt: 0, cpr: false, cycleLeft: 0, oxygen: false,
     sync: false, pacing: false, pacerRate: MONITOR_RULES.pacingRateBpm, pacerAt: 0, current: 0,
     energy: ALS.defibJ, charge: 'off', chargeAt: 0, nibp: '—', bpAt: 0,
     twelveAt: 0, twelve: false, message: scenario ? 'On scene. Assess and connect.' : 'Monitor connected.',
-    outcome: 'playing', events: [], unsafe: [], assessed: false,
+    outcome: 'playing', events: [], unsafe: [], drugs: [], assessed: false,
     revisions: 0, reviewed: false, consulted: false, vagal: false, pci: false, aspirin: false, adenosine: 0,
     atropine: 0, compressed: 0, interruption: 0, reason: '',
   };
@@ -153,10 +181,25 @@ export function createPatient(seed: number, caseId?: string, freeRhythm: RhythmI
   return p;
 }
 
+// Live consoles and all new cases enforce vascular access. Older recorded
+// exercises without an explicit line action assume simulated existing access.
+export function requireVascularAccess(p:Patient):Patient {
+  return p.support.required ? p : {...p,support:{...p.support,required:true}};
+}
+
 // State is copy-on-write. A renderer may safely hold an earlier frame or
 // replay recorded inputs without its snapshot changing underneath it.
 function note(p: Patient, label: string) {
   p.events = [...p.events.slice(1 - MODEL.maxTimeline), { at: p.time, label, rhythm: p.rhythm }];
+}
+
+// Preserve only findings released by actual learner actions. The first
+// reading stays available during long cases. The rest are a bounded history.
+function observe(p: Patient, kind: "survey" | "pulse" | "cuff", text: string) {
+  if (!p.simLab) return;
+  const prior = p.observations?.[kind] ?? [];
+  const retained = prior.length < 8 ? prior : [prior[0], ...prior.slice(-6)];
+  p.observations = { ...p.observations, [kind]: [...retained, { at:p.time, text }] };
 }
 function say(p: Patient, label: string) {
   p.message = label;
@@ -185,6 +228,12 @@ function project(p: Patient) {
     p.reassessAt = undefined;
   }
   const vitals = physiology(p);
+  if (!vitals.pulse && p.nibpAt!=null) {
+    p.nibp='—';
+    p.nibpAt=undefined;
+    p.pressureAt=undefined;
+    p.nibpStale=true;
+  }
   p.pulse = vitals.pulse;
   p.perfusion = vitals.perfusion;
   p.spo2 = vitals.spo2;
@@ -205,8 +254,8 @@ export function controls(p: Patient): Control[] {
   add('care', 'cpr', p.cpr ? 'Stop CPR' : 'Start CPR', p.pacing || p.charge === 'pending');
   if (p.cpr && p.cycleLeft > 0) add('care', 'cycle', 'Finish CPR cycle', busy || p.charge !== 'off');
   add('care', 'leads', 'Reseat leads', !p.connected);
-  add('care', 'vagal', 'Vagal maneuver', busy);
-  add('care', 'consult', 'Medical control', p.consulted);
+  add('care', 'vagal', 'Vagal maneuver', busy || (p.simLab && p.recoveredAt!=null));
+  add('care', 'consult', 'Medical control', p.consulted && !orderAvailable(p));
   add('care', 'pci', 'Alert PCI center', p.pci);
   add('monitor', 'bp', 'NIBP', !p.connected || !!p.bpAt);
   add('monitor', 'twelve', '12-lead', !p.connected || !!p.twelveAt || busy);
@@ -214,17 +263,20 @@ export function controls(p: Patient): Control[] {
   add('therapy', 'charge', p.charge === 'off' ? 'Charge' : 'Disarm', !p.connected || p.pacing || !!p.effect && p.charge !== 'pending');
   add('therapy', 'shock', 'Shock', p.charge !== 'ready' || p.cpr || busy);
   add('therapy', 'pace', p.pacing ? 'Stop pacing' : 'Start pacing', !p.connected || p.cpr || p.charge !== 'off' || busy);
+  const infusion=runningInfusion(p);
+  if (infusion) add('drugs', 'stopInfusion', 'Stop infusion');
   add('drugs', 'epi', 'Epinephrine ' + ALS.epiMg + ' mg IV/IO', busy || (p.lastEpi != null && p.time - p.lastEpi < ALS.repeatMinSec));
-  add('drugs', 'adenosine', 'Adenosine ' + (ALS.adenosineMg[p.adenosine] ?? ALS.adenosineMg[1]) + ' mg rapid IV + flush', busy || p.charge !== 'off' || p.pacing || p.adenosine >= ALS.adenosineMg.length);
+  add('drugs', 'adenosine', 'Adenosine ' + (ALS.adenosineMg[p.adenosine] ?? ALS.adenosineMg[1]) + ' mg rapid IV + flush', busy || p.charge !== 'off' || p.pacing || p.adenosine >= ALS.adenosineMg.length || drugActive(p,'adenosineBronchospasm'));
   add('drugs', 'atropine', 'Atropine ' + ALS.atropineMg + ' mg IV', busy || p.atropine >= ALS.atropineMaxMg || (p.lastAtropine != null && p.time - p.lastAtropine < ALS.repeatMinSec));
-  add('drugs', 'amiodarone', 'Amiodarone ' + ALS.infusionMg + ' mg IV over ' + ALS.infusionMin + ' min', busy || p.infusionAt != null);
+  add('drugs', 'amiodarone', 'Amiodarone ' + ALS.infusionMg + ' mg IV over ' + ALS.infusionMin + ' min', busy || !!infusion || p.infusionAt != null);
   add('drugs', 'aspirin', 'Aspirin ' + ALS.aspirinMg + ' mg PO · screen & chew', busy || p.aspirin);
   add('drugs', 'calcium', 'Calcium IV · per order', busy || p.calciumAt != null);
   if (!p.scenario) {
+    add('drugs','lidocaine','Lidocaine IV · maintenance',busy || !!infusion || p.drugs.some(d=>d.id==='lidocaine'));
     add('free', 'motion', p.motion ? 'Stop movement' : 'Add movement', busy || p.cpr || p.pacing);
     add('free', 'noOutput', p.noOutput ? 'Allow mechanical capture' : 'Electrical capture only');
   }
-  return menu;
+  return [...menu,...supportControls(p)];
 }
 
 function disarm(p: Patient) {
@@ -234,29 +286,23 @@ function disarm(p: Patient) {
   p.standbyAt = undefined;
 }
 function shock(p: Patient) {
-  const response = shockResponse(p);
-  const script: MonitorInterventionScript = {
-    kind: p.sync ? response.success ? 'sync-cardioversion-conversion' : 'sync-cardioversion-no-conversion'
-      : response.success ? 'defib-conversion' : 'defib-no-conversion',
-    startSec: p.time, preRhythmId: p.rhythm, preHeartRate: p.rate,
-    postRhythmId: response.rhythm,
-    postHeartRate: response.rhythm === p.rhythm ? p.rate : resolveHrFor(response.rhythm, NaN),
-  };
-  const trigger = shockTime(ecgSettings(p), script);
-  if (trigger == null) {
+  const effect = planShock(p, ecgSettings(p));
+  if (!effect) {
     p.charge = 'pending';
     p.chargeAt = p.time + MONITOR_RULES.syncTimeoutSec;
     say(p, 'Waiting for a reliable R wave.');
     return;
   }
-  p.effect = { script, trigger, end: trigger + MONITOR_RULES.shockBlankSec, unsafe: response.unsafe };
+  p.effect = effect;
   p.charge = 'pending';
-  p.chargeAt = trigger;
-  say(p, p.sync ? 'Waiting for R wave.' : 'Clear.');
+  p.chargeAt = effect.trigger;
+  say(p, p.sync ? 'Waiting for sync marker.' : 'Clear.');
 }
 function adenosine(p: Patient) {
   const response = adenosineResponse(p);
-  if (!response.allowed) return unsafe(p, 'Team held the dose. Recheck the indication before giving this drug.');
+  const dose=recordMedication(p,'adenosine');
+  if ('held' in dose) return unsafe(p,dose.held);
+  if (dose.warning) unsafe(p,dose.warning);
   if (response.diagnosticTrial) {
     // AV nodal block does not suppress the ventricular complexes.
     p.adenosine++;
@@ -272,7 +318,7 @@ function adenosine(p: Patient) {
   p.adenosine++;
   if (p.scenario?.goal === 'svt') p.treatmentAt ??= p.time;
   say(p, response.freeReveal ? 'Demonstration only. This is not a recommended treatment for this tracing.'
-    : 'Rapid IV dose and saline flush given.');
+    : dose.warning ?? 'Rapid IV dose and saline flush given.');
 }
 
 function startCycle(p: Patient) {
@@ -293,6 +339,16 @@ function cpr(p: Patient) {
   }
 }
 
+function recordPacingChange(p: Patient) {
+  if (!p.simLab) return;
+  p.pacingChangedAt = p.time;
+  if (p.nibpAt != null) p.nibpStale = true;
+  // Several inputs can share one animation frame. Keep earlier checks
+  // in the timeline without crediting them for a later device setting.
+  if (p.assessedAt === p.time) p.assessedAt = undefined;
+  if (p.pulseAt === p.time) p.pulseAt = undefined;
+}
+
 function setValue(p: Patient, id: Action, n: number) {
   if (!Number.isFinite(n)) return;
   if (id === 'energy' && p.charge === 'off' && SETTINGS.energies.some(v => v === n)) p.energy = n;
@@ -302,6 +358,7 @@ function setValue(p: Patient, id: Action, n: number) {
     if (p[id] === setting) return;
     p[id] = setting;
     if (p.pacing) {
+      recordPacingChange(p);
       if (id === 'pacerRate') {
         // Prior pulse and pressure belong to the old pacing rate.
         p.pacerAt = p.time;
@@ -314,40 +371,39 @@ function setValue(p: Patient, id: Action, n: number) {
   if (id === 'rate' && !p.scenario && !p.effect) p.rate = resolveHrFor(p.rhythm, n);
 }
 
-function treat(p: Patient, id: 'epi' | 'amiodarone' | 'atropine' | 'aspirin' | 'calcium') {
-  if (!drugAllowed(p, id)) {
-    unsafe(p, id === 'calcium' && !p.consulted ? 'Order required. Contact medical control.'
-      : 'Partner held the medication. Reassess indication and timing.');
-    return;
-  }
+function treat(p:Patient,id:Exclude<MedicationId,'oxygen'|'adenosine'>) {
+  const dose=recordMedication(p,id);
+  if ('held' in dose) return unsafe(p,dose.held);
+  if (dose.warning) unsafe(p,dose.warning);
+  const indicated=dose.exposure.expected;
   switch (id) {
     case 'epi':
       p.lastEpi = p.time;
-      p.treatmentAt ??= p.time;
-      say(p, 'Epinephrine given. Continue resuscitation and address reversible causes.');
+      if (indicated) p.treatmentAt ??= p.time;
       break;
     case 'aspirin':
       p.aspirin = true;
-      say(p, 'Screen negative. Patient chewed aspirin.');
       break;
     case 'atropine':
       p.atropine += ALS.atropineMg;
       p.lastAtropine = p.time;
-      p.atropineCheck = p.time + MODEL.atropineDelay;
-      say(p, 'Atropine given. Monitor response.');
+      if (indicated) p.atropineCheck = p.time + MODEL.atropineDelay;
       break;
     case 'calcium':
       p.calciumAt = p.time;
-      p.treatmentAt ??= p.time;
-      say(p, 'Ordered dose given. Continue monitoring and arrange definitive care.');
+      p.calciumResponseAt=p.time+calciumResponseDelay(p.time,p.rate);
+      if (indicated) p.treatmentAt ??= p.time;
       break;
     case 'amiodarone':
-      p.infusionAt = p.time;
+      if (indicated) {
+        p.infusionAt = p.time;
+        p.treatmentAt ??= p.time;
+      }
       p.infusionEnd = p.time + ALS.infusionMin * 60;
-      p.treatmentAt ??= p.time;
-      say(p, 'Infusion started. Monitor pressure and consult medical control.');
       break;
+    case 'lidocaine': break;
   }
+  if (!dose.warning) say(p,dose.exposure.steps[0].observation);
 }
 
 function cancelAcquisition(p: Patient) {
@@ -363,6 +419,18 @@ export function act(previous: Patient, action: Action, value?: number | RhythmId
   if (control?.disabled) return previous;
   if (!control && !['impression', 'reviewed', 'pacerRate', 'current', 'energy', 'rate', 'rhythm'].includes(action)) return previous;
   if (control) note(p, control.label);
+  if (control?.group==='support') {
+    performSupport(p,action as SupportAction,{say});
+    settle(p);
+    return p;
+  }
+  if (p.support.required) {
+    const missing=accessFailure(p,action);
+    if (missing) {
+      say(p,missing);
+      return p;
+    }
+  }
   if (p.twelveAt && (control?.group === 'drugs' ||
     ['cpr','motion','pace','current','pacerRate','rate','shock','leads','vagal'].includes(action))) cancelAcquisition(p);
   switch (action) {
@@ -387,36 +455,51 @@ export function act(previous: Patient, action: Action, value?: number | RhythmId
       break;
     case 'assess':
       p.assessed = true;
+      p.assessedAt=p.time;
       say(p, assessment(p));
+      observe(p, "survey", p.message);
       break;
     case 'pulse':
       p.pulseAt = p.time;
       p.initialPulseAt ??= p.time;
       say(p, pulseCheck(p));
+      observe(p, "pulse", p.message);
       break;
     case 'cpr': cpr(p); break;
     case 'cycle': return advance(p, p.cycleLeft);
-    case 'oxygen':
+    case 'oxygen': {
       p.oxygen = !p.oxygen;
       p.oxygenAt = p.oxygen ? p.time : undefined;
-      say(p, !p.oxygen ? 'Oxygen off.' : p.pulse ? 'Supplemental oxygen applied.' : 'Partner supports ventilation with oxygen.');
+      if (!p.oxygen) {
+        const oxygen=p.drugs.find(d=>d.id==='oxygen' && d.stoppedAt==null);
+        if (oxygen) stopMedication(p,oxygen);
+        say(p,'Oxygen off. Reassess breathing and saturation.');
+      } else {
+        const dose=recordMedication(p,'oxygen');
+        if ('exposure' in dose) say(p,dose.exposure.steps[0].observation);
+      }
       break;
+    }
     case 'leads':
       if (p.motion) p.treatmentAt ??= p.time;
       p.motion = false;
       say(p, 'Electrodes reseated. Compare signal with the patient.');
       break;
-    case 'consult':
+    case 'consult': {
       p.consulted = true;
+      const pressor=requestSupportOrder(p);
       if (p.scenario?.goal === 'consult') p.treatmentAt ??= p.time;
-      say(p, p.scenario?.goal === 'calcium' ? 'Lab confirmed critical potassium. Order available. Expedite transport.'
-        : 'Medical control contacted. Arrange monitored transport and reassessment.');
+      say(p, [calciumOrderText(p),pressor].filter(Boolean).join(' ') || (!p.scenario && p.rhythm==='vent.vtach-stable'
+          ? 'Consult confirms recurrent ventricular arrhythmia and prior loading. Maintenance lidocaine ordered with continuous monitoring.'
+          : 'Medical control contacted. Arrange monitored transport and reassessment.'));
       break;
+    }
     case 'pci':
       if (p.twelveDone == null || !p.reviewed) say(p, 'Receiving team requests a tracing.');
       else if (p.scenario && p.scenario.goal !== 'pci') unsafe(p, 'Alert questioned. Reassess the tracing and symptoms.');
       else {
         p.pci = true;
+        p.pciAt=p.time;
         p.treatmentAt ??= p.time;
         say(p, 'Receiving center alerted. Continue care during transport.');
       }
@@ -445,6 +528,7 @@ export function act(previous: Patient, action: Action, value?: number | RhythmId
     case 'shock': shock(p); break;
     case 'pace':
       p.pacing = !p.pacing;
+      recordPacingChange(p);
       p.pacerAt = p.time;
       p.sync = false;
       if (!p.pacing) p.current = 0;
@@ -464,10 +548,22 @@ export function act(previous: Patient, action: Action, value?: number | RhythmId
     case 'motion': p.motion = !p.motion; p.motionAt = p.time; break;
     case 'noOutput': p.noOutput = !p.noOutput; break;
     case 'adenosine': adenosine(p); break;
-    case 'epi': case 'aspirin': case 'amiodarone': case 'calcium': case 'atropine': treat(p, action); break;
+    case 'epi': case 'aspirin': case 'amiodarone': case 'calcium': case 'atropine': case 'lidocaine': treat(p, action); break;
+    case 'stopInfusion': {
+      const infusion=runningInfusion(p);
+      if (!infusion) return previous;
+      stopMedication(p,infusion);
+      if (infusion.id==='amiodarone') {
+        p.infusionAt=undefined;
+        p.infusionEnd=undefined;
+      }
+      say(p,'Infusion stopped. Effects can persist. Reassess ECG, pressure, breathing and responsiveness.');
+      break;
+    }
     case 'rhythm': {
       if (p.scenario || typeof value !== 'string') return previous;
-      return { ...createPatient(p.seed, undefined, value), time: p.time };
+      const fresh={ ...createPatient(p.seed, undefined, value), time: p.time };
+      return p.support.required?requireVascularAccess(fresh):fresh;
     }
     default: if (typeof value === 'number') setValue(p, action, value);
   }
@@ -475,12 +571,12 @@ export function act(previous: Patient, action: Action, value?: number | RhythmId
   return p;
 }
 
-function recover(p: Patient, rhythm: RhythmId) {
+function recover(p: Patient, rhythm: RhythmId, rate = NaN) {
   p.recoveredAt = p.time;
-  change(p, rhythm);
+  change(p, rhythm, rate);
   p.cycleAt = undefined;
   if (p.twelveAt) cancelAcquisition(p);
-  say(p, 'Trace changed. Reassess circulation.');
+  if (rhythm!==MODEL.calciumResponse) say(p, 'Trace changed. Reassess circulation.');
 }
 function settle(p: Patient) {
   if (p.charge !== 'off' && p.chargeAt <= p.time) {
@@ -498,6 +594,9 @@ function settle(p: Patient) {
       disarm(p);
       say(p, (p.sync ? 'Synchronized ' : '') + p.energy + ' J delivered.');
       p.sync = false;
+      p.lastShockAt = p.time;
+      p.shockCount = (p.shockCount ?? 0) + 1;
+      p.shockReview = undefined;
       if (effect.unsafe) unsafe(p, effect.unsafe);
       else {
         p.treatmentAt ??= p.time;
@@ -516,21 +615,27 @@ function settle(p: Patient) {
     }
   }
   if (p.effect && p.time >= p.effect.end) {
-    const { script } = p.effect;
+    const { script, shockReview } = p.effect;
     p.effect = undefined;
     if (script.postRhythmId && p.rhythm !== script.postRhythmId) {
       if (script.postRhythmId === MODEL.shockResponse) recover(p, script.postRhythmId);
       else {
         change(p, script.postRhythmId);
+        if (shockReview) p.recoveredAt = undefined;
         note(p, 'Post-shock tracing');
-        if (p.scenario && p.rhythm === MODEL.inducedArrest) {
+        if (!p.simLab && p.scenario && p.rhythm === MODEL.inducedArrest) {
           p.outcome = 'lost';
           p.reason = 'Patient lost circulation after an unsynchronized shock.';
         }
       }
     }
+    if (shockReview) {
+      p.shockReview = shockReview;
+      // Keep the interpretation out of the active Sim Lab chart.
+      if (!p.simLab) note(p, shockReview);
+    }
   }
-  if (p.scenario && p.time >= MODEL.untreatedChange) {
+  if (!p.simLab && p.scenario && p.time >= MODEL.untreatedChange) {
     const deteriorated = untreatedCourse(p);
     if (deteriorated) {
       change(p, deteriorated);
@@ -538,6 +643,7 @@ function settle(p: Patient) {
       say(p, 'Trace changed. Reassess the patient.');
     }
   }
+  settleMedication(p,{change,say,interruptRecording:cancelAcquisition});
   if (p.atropineCheck != null && p.time >= p.atropineCheck) {
     p.atropineCheck = undefined;
     if (atropineResponse(p)) recover(p, MODEL.shockResponse);
@@ -545,7 +651,13 @@ function settle(p: Patient) {
   }
   if (p.infusionEnd != null && p.time >= p.infusionEnd) {
     p.infusionEnd = undefined;
-    if (infusionResponse(p)) recover(p, MODEL.shockResponse);
+    const infusion=runningInfusion(p);
+    if (infusion?.id==='amiodarone') {
+      const converts=infusionResponse(p);
+      stopMedication(p,infusion);
+      if (converts) recover(p, MODEL.shockResponse);
+      else say(p,'Infusion complete. Reassess rhythm and perfusion.');
+    }
   }
   if (p.reassessAt != null && p.time >= p.reassessAt) {
     p.reassessAt = undefined;
@@ -559,13 +671,29 @@ function settle(p: Patient) {
       say(p, 'Cycle complete. Check rhythm. Minimize interruptions.');
     }
   }
-  if (p.calciumAt != null && p.time >= p.calciumAt + MODEL.calciumDelay && p.recoveredAt == null &&
-      p.rhythm.startsWith('electrolyte.hyperk')) recover(p, MODEL.calciumResponse);
+  if (p.calciumResponseAt != null && p.time >= p.calciumResponseAt && p.recoveredAt == null &&
+      p.rhythm.startsWith('electrolyte.hyperk') && drugActive(p,'calcium')) {
+    // The treatment changes conduction. Keep the same ventricular clock.
+    recover(p, MODEL.calciumResponse, p.rate);
+  }
+  project(p);
+  settleSupport(p,{say});
+  const compromisedInfusion=p.support.siteRisk && runningInfusion(p);
+  if (compromisedInfusion) {
+    stopMedication(p,compromisedInfusion);
+    p.infusionAt=undefined;
+    p.infusionEnd=undefined;
+    say(p,'Infusion interrupted at a compromised site. Reassess the patient and obtain urgent tissue assessment.');
+  }
   project(p);
   if (p.bpAt && p.time >= p.bpAt) {
     p.bpAt = 0;
     p.nibp = physiology(p).pressure;
-    if (p.nibp !== 'Failed') p.pressureAt = p.time;
+    p.nibpAt=p.nibp==='Failed'?undefined:p.time;
+    p.nibpStale=false;
+    p.pressureAt=p.nibpAt;
+    observe(p, "cuff", p.nibpAt == null ? "No reading" : p.nibp + " mmHg");
+    if (p.support.norepiLevel && p.nibpAt!=null) p.support={...p.support,repeatDue:p.time+SUPPORT_MODEL.pressureReviewSec};
     say(p, 'NIBP ' + p.nibp);
   }
   if (p.twelveAt && p.time >= p.twelveAt) {
@@ -574,8 +702,8 @@ function settle(p: Patient) {
     p.twelveDone = p.time;
     say(p, '12-lead ready.');
   }
-  if (p.scenario && p.outcome === 'playing') {
-    if (physiology(p).perfusing && ['pace','block'].includes(p.scenario.goal)) p.treatmentAt ??= p.time;
+  if (p.scenario && ['pace','block'].includes(p.scenario.goal) && physiology(p).perfusing) p.treatmentAt ??= p.time;
+  if (!p.simLab && p.scenario && p.outcome === 'playing') {
     if (completion(p)) {
       p.outcome = 'won';
       p.reason = 'Care objective reached.';
@@ -595,9 +723,9 @@ export function advance(previous: Patient, dt: number): Patient {
   const end = p.time + dt;
   while (p.time < end && p.outcome === 'playing') {
     let next = end;
-    for (const at of [p.chargeAt, p.standbyAt, p.bpAt, p.twelveAt, p.effect?.trigger, p.effect?.end,
+    for (const at of [nextSupportEvent(p),nextMedicationEvent(p),p.chargeAt, p.standbyAt, p.bpAt, p.twelveAt, p.effect?.trigger, p.effect?.end,
       p.atropineCheck, p.infusionEnd, p.reassessAt, MODEL.untreatedChange,
-      p.cycleAt, p.scenario?.deadline, p.calciumAt != null ? p.calciumAt + MODEL.calciumDelay : undefined,
+      p.cycleAt, p.scenario?.deadline, p.calciumResponseAt,
       p.infusionAt != null ? p.infusionAt + MODEL.infusionCheck : undefined,
     ]) {
       if (at != null && at > p.time && at < next) next = at;
@@ -639,7 +767,7 @@ export function guide(p: Patient) {
 export function debrief(p: Patient) {
   const good: string[] = [];
   const late: string[] = [];
-  if (p.outcome === 'playing' || !p.scenario) {
+  if (p.simLab || p.outcome === 'playing' || !p.scenario) {
     return { title: 'Exercise in progress', score: 0, good, late, why: '', events: [] as LogEntry[] };
   }
   const passed = p.outcome === 'won';

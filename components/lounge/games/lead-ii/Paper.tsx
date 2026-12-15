@@ -21,8 +21,8 @@ const Graph = memo(function Graph({ sheet }: { sheet: PaperSheet }) {
       <defs>
         <pattern id={id} width="5" height="5" patternUnits="userSpaceOnUse">
           <path d="M0 1H5 M0 2H5 M0 3H5 M0 4H5 M1 0V5 M2 0V5 M3 0V5 M4 0V5"
-            stroke="#ecc6c2" strokeWidth=".11" />
-          <rect width="5" height="5" fill="none" stroke="#de8d8e" strokeWidth=".21" />
+            stroke="#e7aba9" strokeWidth=".14" />
+          <rect width="5" height="5" fill="none" stroke="#cc7478" strokeWidth=".24" />
         </pattern>
       </defs>
       <rect width="100%" height="100%" fill={`url(#${id})`} />
@@ -54,11 +54,11 @@ const Graph = memo(function Graph({ sheet }: { sheet: PaperSheet }) {
   );
 });
 
-export default function Paper({ sheet }: { sheet: PaperSheet }) {
+export default function Paper({ sheet, initialMarks, cycles = false }: { sheet: PaperSheet; initialMarks?: number[]; cycles?: boolean }) {
   const [zoom, setZoom] = useState(0);
-  const [measuring, setMeasuring] = useState(false);
+  const [measuring, setMeasuring] = useState(!!initialMarks);
   const [active, setActive] = useState(0);
-  const [marks, setMarks] = useState([Math.round(sheet.duration * 100), Math.round(sheet.duration * 200)]);
+  const [marks, setMarks] = useState(initialMarks ?? [Math.round(sheet.duration * 100), Math.round(sheet.duration * 200)]);
   const page = useRef<HTMLDivElement>(null);
   const limit = Math.round(1000 * sheet.duration);
   const delta = Math.abs(marks[1] - marks[0]);
@@ -104,11 +104,11 @@ export default function Paper({ sheet }: { sheet: PaperSheet }) {
             <button type="button" aria-label="Move earlier by one millisecond" onClick={() => move(active, marks[active] - 1)}>−</button>
             <button type="button" aria-label="Move later by one millisecond" onClick={() => move(active, marks[active] + 1)}>+</button>
           </div>
-          <output>{delta} ms{delta > 0 && ` · If R–R, ${Math.round(60000 / delta)} bpm`}</output>
+          <output>{delta} ms{delta > 0 && ` · If ${cycles ? "one cycle" : "R–R"}, ${Math.round(60000 / delta)} ${cycles ? "cycles/min" : "bpm"}`}</output>
         </div>
       )}
-      <div className={styles.scroller} tabIndex={0} role="region" aria-label="ECG paper. Scroll when enlarged.">
-        <div className={styles.page} style={{ width: zoom ? width * ECG_PAPER_PX_PER_MM * zoom : "100%", maxWidth: zoom ? 2 * width * ECG_PAPER_PX_PER_MM : `min(${width * ECG_PAPER_PX_PER_MM * 2}px, ${Math.min(62 * width / (sheet.kind === "12-lead" ? 150 : 60), 185)}dvh)` }}
+      <div className={styles.scroller} tabIndex={0} role="region" aria-label={caption + ". " + sheet.traces.map(t => t.lead).join(", ") + ". Scroll when enlarged."}>
+        <div className={styles.page} style={{ width: zoom ? width * ECG_PAPER_PX_PER_MM * zoom : "100%", maxWidth: zoom ? 2 * width * ECG_PAPER_PX_PER_MM : `min(${width * ECG_PAPER_PX_PER_MM * 2}px, ${Math.min(62 * width / (sheet.kind === "12-lead" ? 150 : 60), 185)}cqh)` }}
           ref={page} aria-hidden="true" onClick={event => {
             if (measuring) {
               place(active, event.clientX);
@@ -132,7 +132,7 @@ export default function Paper({ sheet }: { sheet: PaperSheet }) {
           ))}
         </div>
       </div>
-      {measuring && <small>Tap to place {markerNames[active]} or drag a line. Use − and + for fine adjustment.</small>}
+      {measuring && <small>Tap to place {markerNames[active]} or drag a line. Use − and + or arrow keys to refine. Shift + arrow moves one small box.</small>}
     </section>
   );
 }

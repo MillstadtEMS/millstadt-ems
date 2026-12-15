@@ -7,6 +7,7 @@
  * 12-lead output instead of hiding the pattern from the rhythm selector.
  */
 
+import { PATTERN_BASE_RANGE } from '../../clinical';
 import type { ECGLead } from '../leadTypes';
 import { ECG_LEADS } from '../leadTypes';
 import { projectToLead } from '../leadMorphology';
@@ -27,7 +28,7 @@ type LiveWaveformGenerator = (
   tEnd: number,
 ) => GeneratedECGSignal;
 
-const patternBaseGenerator = makeSinusGenerator({ minBpm: 40, maxBpm: 160 }, 2);
+const patternBaseGenerator = makeSinusGenerator(PATTERN_BASE_RANGE, 2);
 
 const LIVE_PATTERN_DISPLAY_LEADS: Partial<Record<RhythmId, ECGLead>> = {
   'conduction.rbbb': 'V1',

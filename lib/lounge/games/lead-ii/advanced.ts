@@ -1,4 +1,4 @@
-import { epEvidence, EP_NAMES, EP_CLUES, LAB_TIMINGS, type Timing } from "./clinical";
+import { classifyNodalReport, epEvidence, EP_NAMES, EP_CLUES, INSUFFICIENT_EP, LAB_TIMINGS, type Timing } from "./clinical";
 import type { RhythmId } from "./ecg/types";
 import { advanced } from "./interpretation";
 import { createRng, shuffle } from "./quiz/rng";
@@ -8,6 +8,8 @@ export type Drill = {
   id: string; tier: Tier; family: string; rhythm: RhythmId;
   observation: string; question: string; choices: string[]; answer: number;
   why: string; limit: string; source: string; timing?: Timing;
+  /** Report evidence is independent of the signal used for drawing. */
+  nodalStudy?: boolean; confirmed?: boolean;
 };
 
 // Adult interpretation exercises. Fictional supplemental findings, reviewed
@@ -17,22 +19,44 @@ export const references = {
   node: "https://litfl.com/supraventricular-tachycardia-svt-ecg-library/",
   pathway: "https://litfl.com/pre-excitation-syndromes-ecg-library/",
   timing: "https://academic.oup.com/view-large/570754508",
+  limitations: "https://pubmed.ncbi.nlm.nih.gov/23612728/",
   longRP: "https://pmc.ncbi.nlm.nih.gov/articles/PMC7192137/",
   reset: "https://pmc.ncbi.nlm.nih.gov/articles/PMC10848616/",
   entrainment: "https://pmc.ncbi.nlm.nih.gov/articles/PMC8648137/",
 };
-const nodal: Drill[] = LAB_TIMINGS.map((timing,i) => {
-  const {va,ratio,label} = epEvidence(timing);
-  return {
-    id:"timing-"+i, tier:"ep", family:"EP intervals", rhythm:"atrial.avnrt", timing,
-    observation:"The lab has confirmed nodal re-entry independently. Use the simulated His recording to classify the timing.",
-    question:"Which timing pattern fits? Compare AH and HA, then calculate VA.",
-    choices:[...EP_NAMES], answer:EP_NAMES.findIndex(name => name === label),
-    why:"VA = HA − HV = "+va+" ms. AH/HA = "+ratio.toFixed(2)+". "+EP_CLUES[i],
-    limit:"The intervals describe this recording. They do not prove the circuit or specify treatment.",
-    source:references.timing,
-  };
-});
+// The same trace is shown at both stages. Only the revealed report may
+// establish AVNRT. Recompute the key from the evidence actually presented,
+// including when the report is incomplete, contradictory or unconfirmed.
+export function presentDrill(card: Drill, reportOpen: boolean): Drill {
+  if (!card.nodalStudy) return card;
+  const timing = reportOpen ? card.timing : undefined;
+  const confirmed = reportOpen && card.confirmed === true;
+  const label = classifyNodalReport({confirmed, timing});
+  const answer = card.choices.indexOf(label);
+  if (answer < 0) throw new Error("Missing timing response option");
+  const observation = !reportOpen
+    ? "Lead II only. A regular narrow tachycardia is recorded. No EP study is available yet."
+    : (confirmed ? "A separate EP study confirms AV nodal re-entry." : "The circuit has not been confirmed.")
+      + (timing ? " These are simulated His recordings." : " The His recording is missing.");
+  const question = reportOpen
+    ? "Which AVNRT timing pattern can you support using ESC Table 12 and its traditional subgroups?"
+    : "Which AVNRT subtype can this surface strip establish?";
+  const why = !confirmed
+    ? "Surface P-wave timing can suggest a mechanism. Neither the strip nor a set of intervals alone proves nodal re-entry."
+    : !timing ? "Even when the circuit is known, one lead cannot provide AH, HA and VA at His."
+    : label === INSUFFICIENT_EP ? "The supplied intervals are inconsistent or do not meet a full set of criteria. Check the recording before assigning a pattern."
+    : "VA at His = HA − HV = " + epEvidence(timing).va + " ms. AH/HA = "
+       + epEvidence(timing).ratio.toFixed(2) + ". " + EP_CLUES[EP_NAMES.indexOf(label)];
+  return { ...card, timing, confirmed, answer, observation, question, why };
+}
+
+const nodal: Drill[] = LAB_TIMINGS.map((timing,i) => presentDrill({
+  id:"timing-"+i, tier:"ep", family:"EP intervals", rhythm:"atrial.avnrt", timing,
+  nodalStudy:true, confirmed:true, observation:"", question:"", why:"", answer:-1,
+  choices:[...EP_NAMES, INSUFFICIENT_EP],
+  limit:"Atypical subgroups describe timing by one convention. They do not prove pathway anatomy or guide treatment.",
+  source:references.timing,
+}, true));
 const additional: Drill[] = [
   {
     id:"abrupt", tier:"field", family:"Regular rhythm", rhythm:"atrial.avnrt",
@@ -73,8 +97,8 @@ const additional: Drill[] = [
   {
     id:"bystander", tier:"ep", family:"Circuit testing", rhythm:"atrial.avrt",
     observation:"In a separate EP recording a ventricular premature beat delivered during His refractoriness reproducibly advances the next atrial signal. There is no direct atrial capture.",
-    question:"What has the lab demonstrated?",
-    choices:["An accessory connection exists","That connection is essential to re-entry","Nodal re-entry is excluded"],answer:0,
+    question:"What does the result best support?",
+    choices:["An accessory connection is supported","That connection is essential to re-entry","Nodal re-entry is excluded"],answer:0,
     why:"A ventricular impulse reached the atrium despite His refractoriness. This supports an accessory connection, which may be a bystander.",
     limit:"A concealed nodoventricular connection can reset AVNRT. More than one observation may be needed to establish participation.",
     source:references.reset,

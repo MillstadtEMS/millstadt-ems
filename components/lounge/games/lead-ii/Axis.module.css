@@ -1,0 +1,37 @@
+.menu,.layout {min-width:0;min-height:0;flex:1;overflow:auto;background:radial-gradient(ellipse at top left,#0e3038,transparent 62%)}
+.menu {padding:clamp(14px,4cqw,76px)}
+.menu h1 {font-size:clamp(30px,5cqw,86px); letter-spacing:-.055em; line-height:1.15; margin:16px 0}
+.menu p,.layout p {line-height:1.46;color:#c9dfe8;max-width:72ch;font-size:clamp(15px,1.15cqw,21px)}
+.menu p {margin-block:12px}
+.cards {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-block:22px}
+.cards section,.review {padding:clamp(14px,1.6cqw,36px);border:1px solid var(--line);background:#0d1c28;border-radius:12px}
+.menu h2,.review h2 {font-size:clamp(19px,1.76cqw,32px);line-height:1.16;letter-spacing:-.025em}
+.layout {display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);gap:1.2cqw;padding:1.2cqw}
+.top {grid-column:1/-1;display:flex;align-items:center;gap:8px}
+.top h1 {margin-right:auto;font-size:clamp(15px,1.65cqw,28px);line-height:1.15}
+.cards section,.review,.signals {display:grid;align-content:start;grid-template-columns:minmax(0,1fr);grid-auto-rows:max-content;gap:clamp(8px,1.4cqh,18px)}
+.signals,.review {overflow:auto;min-height:0;overscroll-behavior:contain}
+.signals {padding-right:4px}
+.layout small {font-size:clamp(13px,1cqw,18px); color:var(--muted)}
+.layout strong {color:var(--green);font-size:clamp(15px,1.2cqw,22px)}
+.paper {background:#fff7f4;overflow-x:auto;color-scheme:light;border-radius:6px}
+.paper svg {display:block; width:100%;height:auto;margin:auto}
+.wheel {display:block; width:clamp(166px,27cqh,310px);margin:auto;cursor:crosshair;touch-action:manipulation}
+.slider {display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px}
+.slider input {display:block;width:100%;min-height:44px;margin:0;accent-color:var(--cyan)}
+.signals summary {cursor:pointer;min-height:44px;padding:11px 0;color:var(--cyan)}
+.review button,.cards button {font-size:clamp(15px,1.1cqw,21px);line-height:1.3;padding:10px 12px}
+.review a {background:none;border:0;color:var(--cyan);justify-content:start;text-align:left}
+@container simulator (max-width:920px){
+ .cards {grid-template-columns:1fr}
+ .layout {padding:5px;gap:5px}
+ .top button {padding-inline:6px}
+ .review {padding:12px}
+}
+@container simulator ((max-width:920px) and (min-height:521px)) or (max-width:560px){
+ .layout {grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1.25fr) minmax(0,1fr)}
+ .signals {padding:0}
+}
+@container simulator (max-height:520px){
+ .layout {gap:4px;padding:4px}
+}

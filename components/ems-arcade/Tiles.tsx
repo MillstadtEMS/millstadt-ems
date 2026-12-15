@@ -15,7 +15,7 @@ export default function Tiles({ game, initialWinter }: { game: Game; initialWint
       if (!ctx) return;
       const view = {
         winter,
-        t: 1,
+        t: game === "scene-safe" ? 1 : -1,
         w: 520,
         h: 352,
         endTime: 0,
@@ -33,6 +33,14 @@ export default function Tiles({ game, initialWinter }: { game: Game; initialWint
         if (stale) return;
         ctx.setTransform(2, 0, 0, 2, 0, 0);
         drawScene(ctx, createScene(480, 40), view);
+      } else {
+        const [{ drawStand }, { createStand }] = await Promise.all([
+          import("./stand-art"),
+          import("@/lib/ems-arcade/sim/stand"),
+        ]);
+        if (stale) return;
+        ctx.setTransform(2, 0, 0, 2, 0, 0);
+        drawStand(ctx, createStand(480), view);
       }
     }
     void paint().catch(() => {

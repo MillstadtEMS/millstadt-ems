@@ -1,0 +1,18 @@
+.brand { position:relative }
+.accent, .notice { position:absolute; pointer-events:none }
+.accent { inset:auto 0 -4px; height:3px; border-radius:3px; background:currentColor }
+.notice {
+  inset:0; display:grid; place-content:center; white-space:nowrap;
+  font:800 11px/1.2 system-ui,sans-serif; letter-spacing:-.02em;
+}
+.notice:not(:empty) {background:#0e1922}
+.notice .verdict {padding:0; margin:0; font-size:10px}
+.verdict[data-grade], .accent[data-tone] {color:var(--green,#51f598)}
+.verdict[data-grade=miss], .accent[data-tone=miss] {color:#ffad9d}
+.verdict[data-grade] {font-weight:800}
+.verdict[data-grade] > svg {display:inline-block;vertical-align:-.13em;margin-right:.2em}
+button.hit.hit, button.hit.hit:disabled, button.miss.miss, button.miss.miss:disabled {
+  color:#042316; background:#51f598; border:1px solid #a6ffcc; opacity:1;
+}
+button.miss.miss, button.miss.miss:disabled {color:#ffcdc4; background:#451d20; border-color:#ff9280}
+button.hit.hit b, button.miss.miss :is(b,span) {color:inherit}

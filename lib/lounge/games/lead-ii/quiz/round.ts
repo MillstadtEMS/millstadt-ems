@@ -1,3 +1,4 @@
+import { QUIZ_REPORTS } from '../clinical';
 import { RHYTHM_CATALOG } from '../ecg/rhythmCatalog';
 import type { RhythmId } from '../ecg/types';
 import { rhythmsForLevel, tierForRhythm, type LevelId } from '../levels/levelRhythms';
@@ -15,20 +16,24 @@ function draw(level: LevelId, seed: number, bag: RhythmId[], previous?: RhythmId
   const current = deck[0];
 
   // Avoid asking players to infer pulse, hemodynamic stability or other
-  // non-strip diagnoses. Complete block also shows AV dissociation.
+  // non-strip diagnoses. Complete block and competing junctional rhythms
+  // may both show AV dissociation. Never present those as mutually exclusive.
+  const overlaps = (id: RhythmId) => id === 'av-block.third-degree' || id === 'junctional.accelerated' || id === 'junctional.rhythm';
   const choices = generateAnswerChoices({
     correctRhythmId: current,
     rhythmCatalog: RHYTHM_CATALOG.filter(({ id }) => pool.includes(id) &&
-      !(id === 'av-block.dissociation' && current === 'av-block.third-degree') &&
-      !(id === 'av-block.third-degree' && current === 'av-block.dissociation')),
+      !(id === 'av-block.dissociation' && overlaps(current)) &&
+      !(overlaps(id) && current === 'av-block.dissociation')),
     quizMode: 'live',
     difficultyMode: tierForRhythm(current) ?? level,
     maxChoices: 4,
     seed: rng.nextInt(0x7fffffff),
   }).choices;
 
+  const observation = QUIZ_REPORTS[current];
+  if (!observation) throw new Error('Missing supporting rhythm observations');
   return {
-    current, choices, bag: deck.slice(1), seed: rng.nextInt(0x7fffffff),
+    current, choices, observation, bag: deck.slice(1), seed: rng.nextInt(0x7fffffff),
     locked: [] as RhythmId[], advanceAt: 0, feedback: '',
   };
 }
@@ -38,6 +43,7 @@ export function startRound(level: LevelId, seed: number) {
     ...draw(level, seed, []),
     level, secondsLeft: Number(ROUND_SECONDS[level]), questionAt: 0,
     correct: 0, wrong: 0, score: 0, streak: 0, bestStreak: 0, missed: [] as RhythmId[],
+    review: [] as {target:RhythmId; picked:RhythmId; observation:string}[],
   };
 }
 
@@ -58,6 +64,7 @@ export function tickRound(round: Round, ms: number): Round {
 }
 
 export function selectAnswer(round: Round, ms: number, picked: RhythmId): Round {
+  if (!round.observation || round.observation !== QUIZ_REPORTS[round.current]) return round;
   if (!round.secondsLeft || ms >= ROUND_SECONDS[round.level] * 1000 ||
       round.advanceAt || round.locked.includes(picked) ||
       !round.choices.some(option => option.rhythmId === picked)) return round;
@@ -78,8 +85,9 @@ export function selectAnswer(round: Round, ms: number, picked: RhythmId): Round 
   return {
     ...round, locked, advanceAt, streak: 0, wrong: round.wrong + 1,
     score: Math.max(0, round.score + scoreWrong(round.locked.length)),
+    review: round.missed.includes(round.current) ? round.review : [...round.review,{target:round.current,picked,observation:round.observation}],
     missed: round.missed.includes(round.current) ? round.missed : [...round.missed, round.current],
-    feedback: advanceAt ? 'Out of attempts' : 'Try again · ' + locked.length + ' missed',
+    feedback: advanceAt ? 'Review · ' + round.choices.find(c => c.rhythmId === round.current)!.label : 'Try again · ' + locked.length + ' missed',
   };
 }
 
@@ -87,4 +95,12 @@ export function selectAnswer(round: Round, ms: number, picked: RhythmId): Round 
 // rhythm, player name or answer history belongs in the request.
 export function quizSummary({ level, correct, wrong, score }: Round) {
   return { level, score, questionsAnswered: correct + wrong, correct, wrong, durationMs: ROUND_SECONDS[level] * 1000 };
+}
+
+// Untimed work draws from the identical assessed pool and ambiguity filters.
+// A one-card bag deliberately selects the target. It never submits a score.
+export function practiceItem(level:LevelId, id:RhythmId, seed:number) {
+  if (!rhythmsForLevel(level).includes(id)) throw new Error("Rhythm outside this skill set");
+  const { current, observation, choices } = draw(level, seed, [id]);
+  return { current, observation, choices };
 }

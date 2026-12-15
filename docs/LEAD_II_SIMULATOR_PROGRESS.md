@@ -97,3 +97,48 @@ The owner added a public leaderboard requirement after the guest version passed 
 The five public top-25 files contain only numbered display names and points. Storage uses the existing Blob service with conditional updates and bounded retries. Staff scores still require the lounge session. Local tests use memory, with no production test posts or database writes.
 
 Integrated the new Games tab from main (43be2aa) and listed Lead II alongside Medic Munch. Both games retain their standalone views. During testing an invalid array was converted to valid text by the test itself. The test now sends each invalid value in its original type and still checks every approved nickname.
+
+## Continuation plan • 14 December 2026
+
+Copied lead-ii-simulator at f943a9f, checked and applied the binary diff and copied both untracked files. The source checkout remains unchanged. Restore the supplied title art and synchronize its peaks. Audit call safety, responsive behavior and interruptions. Inventory the live A–Z, add independent unranked adult practice, then exercise the isolated preview, checks and production build. No sign-in, live submissions, push or deployment.
+
+### Opening
+
+Restored the original PNG with no edits. Green trace begins at y=873 on the two printed R peaks, centered at x≈967 and 1255. Hold Power until image load, retain Skip and fall back to Continue on image failure. Test the normalized sweep against those pixel positions. Next type generation passed before tsc.
+
+### Adaptive instruments, agency identity and diagnostic evidence
+
+Opening batch 283d90e passed all checks including 60 simulator tests and build. Added persistent Millstadt EMS crest in the common header, the conversion title and each modal. Checked 14 virtual sizes, incl. 11 requested, using a loopback-only fixture. Initial matrix passed 7,850 assertions, then 7,990 with three practice stations and the crest. Coverage includes rotation while frozen, sizing and keyboard, artificial interruptions during CPR, pacing, charging, discharge confirmation and a timed quiz. Escape cannot resume a paused call. An undelivered charge is discarded, active CPR and pacing persist. Off-scale markers distinguish clipping from a flat segment of ECG.
+
+Adult sources, observations, preset clocks and revised AVNRT report logic are in clinical.ts and LEAD_II_CLINICAL_REVIEW.md. No new score modes, authentication changes or clinical approvals.
+
+The first staging dry run accidentally included the new tests without their implementation. Typecheck and build correctly failed. The full candidate passed all seven commands with 70 tests. A further masked review of the existing timed, Lab and call prompts prompted corrections to repolarization, distractors and ACS context. The following check uses the exact staged tree with those changes.
+
+### Learning expansion
+
+9b62e6d passed all six commands and production build with 73 tests. ESLint retained the 36 baseline warnings. The full A–Z audit links 170 positions to 144 targets. The in-game index covers aliases and evidence recall. It opens exact Learn examples or unranked activities. Dedicated coverage is documented in LEAD_II_AZ.md. Clinical banks are exposed through clinical.ts, with item evidence and limitations in the companion sheets.
+
+Added 15 measurement strips, 11 axis and voltage strips, 24 diagnostic cases, 24 conference cases and 11 field encounters. This includes worked examples and transfer cases. They have no route to the boards. Each bank has a local retry path. Held strips and feedback remain accessible across layout changes. All content remains draft.
+
+During development, a combined test ran before updated targets for the 24-case Desk were written. The old 12-case expectation correctly failed. Original tests have been retained and extended to new cases. Browser checks found a short landscape paper region, a 320 px overflow in Field rounds and an empty-query bug in the guide. Corrected all three and retested. A real loss of focus deliberately paused a walkthrough and an intermediate diagnostic check. The Chrome diagnostic run then passed 2,178 checks. Recordings and device results are documented separately.
+
+### Live practice and handoff reliability · continuation from 94b2928
+
+Recovered the existing branch and the work in progress in an isolated local checkout. The earlier work and its uncommitted files remain in the source checkout. The local branch includes the named artwork, standard agency PNG, event-based grid and rate work, pink paper option, variable shock response, medication effects and adverse-event examples. The reference index separates 75 practice targets, 7 illustrations, 14 partial targets, 46 with recall prompts only and two pediatric exclusions.
+
+Added the 15 Guess the Vessel cases, 8 drug comparisons and 6 live Sim Lab encounters to the practice review. The simulation uses an IV/IO workflow, crystalloid trials and an ordered pressor with site monitoring. See LEAD_II_REVIEW_INDEX.md for review sheets and LEAD_II_SIM_LAB.md for scenario-specific limits. The simulation models selected authored responses. It has no comprehensive drug, shock probability, outcome or organ injury model. Advanced refractory arrest medication pathways and final clinical and EP review remain outside this build.
+
+The completion review found and corrected several issues.
+
+- A new cuff measurement no longer renews a stale infusion site check. Early measurements cannot stand in for a later pump response. Pacing changes invalidate outdated examinations without restarting the waveform when capture persists.
+- Fluid exhaustion after a warning no longer counts as a deliberate stop. The report and review retain outstanding reassessments and reflect completed actions.
+- Medication warnings in Free Monitor reflect the selectable patient. The keyboard guide distinguishes the Source and IV/IO panels. Following practice links preserves the active ECG A–Z study session on return.
+- The phone recording exposed an audio suspension race. Finishing a call now ends beat, charge, alarm and device cues while the answer sound can finish. Live interruptions still stop audio and require deliberate resume. Replayed both tours through the debrief. An initial regression assertion counted the newly added test beat as active after cancellation. The corrected test verifies each frequency and checks for an unexpected graph suspension.
+
+### Rhythm skills and site integration · 15 December 2026
+
+The owner subsequently requested a web release, prioritizing untimed teaching and rhythm identification. The release is based on the live site's 2cebdd3 revision with existing public guest practice, opt-in approved nicknames, the protected staff route and the preview-only score restriction preserved. The public route is /games/lead-ii. Only the simulator, its tests and its documentation changed.
+
+Learn now matches the assessed tier and report for every timed rhythm. Each clue has a different strip to compare. Untimed practice uses the same choice generator, exclusion rules, report and 9/19/29 pools as the timed round. Feedback waits for the learner to move on. The practice deck can replay just the misses. Timed results keep the first incorrect choice for each distinct missed rhythm in memory, so reviewing one card no longer clears the others. No selected answer, case ID or trace enters a submitted score. The new mode never submits a score.
+
+The original handoff branch did not include the subsequently published guest and public ranking changes. Those were integrated into the release checkout before verification. An intermediate build of the old checkout saw a new test before the new practice function was present. Both are in the integrated checkout. The website's fingerprint guard rejected a version-only change to the protected package files. Restored the unchanged release files and left the guard intact. The commit revision identifies the release.

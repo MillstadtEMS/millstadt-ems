@@ -1,4 +1,4 @@
-import type { Timing } from "@/lib/lounge/games/lead-ii/clinical";
+import { epEvidence, type Timing } from "@/lib/lounge/games/lead-ii/clinical";
 
 const green = "#51f598";
 const cyan = "#40dffa";
@@ -11,8 +11,8 @@ const row = 72;
  * Horizontal brackets indicate elapsed time without specifying conduction. */
 export default function EpLadder({ timing }: { timing: Timing }) {
   const { cycle, ah, ha, hv } = timing;
-  if (![cycle, ah, ha, hv].every(n => Number.isSafeInteger(n) && n > 0) || ah + ha !== cycle) {
-    return <p role="status">Check the example intervals. AH plus HA must equal the cycle length.</p>;
+  if (!epEvidence(timing).coherent) {
+    return <p role="status">Check the simulated intervals. Each must be positive, AH plus HA must equal the cycle length and HV must be shorter than one cycle.</p>;
   }
 
   // The first V can fall before, at, or after the second A. Never wrap V to
