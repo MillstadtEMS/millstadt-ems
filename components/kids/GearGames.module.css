@@ -1,0 +1,248 @@
+.game {
+  --ink: #122957;
+  --gap: clamp(8px, 2cqi, 16px);
+  container-type: inline-size;
+  color: var(--ink);
+  line-height: 1.18;
+  text-align: center;
+  font-weight: 850;
+  padding-bottom: 5px;
+}
+
+.game button {
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.game button[aria-disabled="true"] { cursor: default; }
+
+.dispatch {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  background: #effaff;
+  border-radius: 20px;
+  border: 2px solid var(--ink);
+}
+
+.scene {
+  display: grid;
+  align-items: end;
+  justify-items: center;
+  border-radius: 18px 0 0 18px;
+  background:
+    radial-gradient(circle at 90% 18%, #ffe074 5%, transparent 5.5%),
+    linear-gradient(transparent 86%, #7083a5 86%),
+    radial-gradient(ellipse 60% 25% at 100% 95%, #34bda6 99%, transparent),
+    radial-gradient(ellipse 90% 26% at 0 95%, #93dd8c 99%, transparent),
+    linear-gradient(#72d6ff, #d9faff);
+}
+
+.truck { width: 96%; }
+
+.clue {
+  display: grid;
+  align-content: center;
+  gap: 8px;
+  padding: 12px clamp(12px, 2.5cqi, 25px);
+  text-align: left;
+}
+
+.clueTop, .bar, .levels, .tip, .hint {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.clueTop, .bar {
+  justify-content: space-between;
+  min-height: 44px;
+}
+
+.score {
+  font-size: clamp(.85rem, 2.5cqi, 1.1rem);
+  color: #164d80;
+  font-variant-numeric: tabular-nums;
+}
+
+.game .hint, .levels button {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 44px;
+  padding: 6px clamp(10px, 2cqi, 18px);
+  border: 2px solid var(--ink);
+  border-radius: 18px;
+  background: white;
+  box-shadow: 0 2px var(--ink);
+  font-weight: 900;
+  font-size: clamp(.88rem, 2.6cqi, 1.1rem);
+}
+
+.game .hint, .levels [aria-pressed="true"] { background: #ffda52; }
+
+.question, .message {
+  font-size: clamp(1.06rem, 3cqi, 1.45rem);
+  font-weight: 900;
+  text-wrap: balance;
+  min-height: 2.36em;
+}
+
+.tip {
+  color: #27597e;
+  font-weight: 730;
+  font-size: clamp(.875rem, 2.3cqi, 1rem);
+  min-height: 44px;
+  margin-top: 4px;
+}
+
+.tip strong { color: #03624c; font-weight: 900; }
+.preview { flex: none; width: 42px; }
+
+.shelf, .board {
+  display: grid;
+  gap: var(--gap);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin: var(--gap) auto 0;
+}
+
+.game .choice, .game .card {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  border: clamp(2px, .48cqi, 3px) solid var(--ink);
+  border-radius: clamp(13px, 3cqi, 24px);
+  box-shadow: 0 4px var(--ink);
+  font-weight: 900;
+  background: #f5f9ff;
+}
+
+.game .choice {
+  flex-direction: column;
+  gap: 3px;
+  padding: clamp(5px, 1.4cqi, 12px) 1px;
+  font-size: clamp(.72rem, 4cqi, 1.1rem);
+  letter-spacing: -.015em;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+
+.gear { width: clamp(53px, 19cqi, 90px); }
+.choice:nth-child(3n+1) { background: #fff5d5; }
+.choice:nth-child(3n+2) { background: #f0ebff; }
+.choice:nth-child(3n) { background: #dcf7ff; }
+.choice[data-state="miss"] { background: #ffe1cd; border-color: #ba3e26; }
+
+.game [data-state="done"] {
+  border-color: #116553;
+  background: #d5ffe9;
+  box-shadow: 0 3px #116553;
+}
+
+.tick {
+  position: absolute;
+  right: 3px;
+  top: 3px;
+  color: white;
+  background: #04785a;
+  border-radius: 50%;
+  width: clamp(18px, 5cqi, 29px);
+  height: auto;
+  padding: 3px;
+}
+
+.bar, .board { max-width: 608px; }
+.bar { margin: auto; flex-wrap: wrap; }
+.levels { gap: clamp(6px, 1.8cqi, 14px); }
+.message {
+  display: grid;
+  align-items: center;
+  margin: 8px auto 0;
+  font-size: clamp(1rem, 3.5cqi, 1.25rem);
+}
+
+.board {
+  margin-top: 6px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: clamp(8px, 1.8cqi, 14px);
+}
+
+.board[data-pairs="3"] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.board[data-pairs="8"] { max-width: 495px; }
+
+.game .card {
+  padding: 0;
+  height: clamp(60px, 23cqi, 119px);
+}
+
+.board[data-pairs="3"] .card { height: clamp(84px, 30cqi, 160px); }
+.board[data-pairs="8"] .card { height: clamp(60px, 22cqi, 90px); }
+
+.card[data-state="ready"] {
+  background: repeating-linear-gradient(-45deg, #147bd7 0 10px, #146bc8 10px 20px);
+  box-shadow: inset 0 0 0 3px #7ddfff, 0 4px var(--ink);
+}
+
+.card span {
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  height: 67%;
+  aspect-ratio: 1;
+  color: white;
+  text-shadow: 0 3px var(--ink);
+  background: #13539f;
+  font-size: clamp(1.75rem, 8cqi, 3rem);
+  line-height: 1;
+}
+
+.face { width: 90%; height: 90%; }
+
+@container (max-width: 619px) {
+  .dispatch { grid-template-columns: minmax(0, 1fr); }
+  .scene { border-radius: 18px 18px 0 0; }
+  .truck { max-width: 272px; }
+  .clue { gap: 4px; padding-block: 6px; }
+  .tip { margin: 0; }
+  .shelf { --gap: 8px; }
+  .game .choice { padding-block: 5px; }
+  .gear { width: clamp(53px, 19cqi, 67px); }
+}
+
+@container (max-width: 415px) {
+  .bar { justify-content: center; flex-direction: column; gap: 10px; }
+  .levels { width: 100%; }
+  .levels button { flex: 1; padding-inline: 4px; }
+  .choice { min-height: 94px; }
+}
+
+@media (hover: hover) {
+  .game button:not([aria-disabled="true"]):hover { filter: brightness(1.06); }
+  .game .choice[data-state="ready"]:hover { background: #ffdd75; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .game button:not([aria-disabled="true"]):active { transform: translateY(2px); }
+  .load, .tick { transform-box: fill-box; transform-origin: center; animation: pop 350ms ease-out; }
+  .face { animation: turn 210ms ease-out; }
+  .choice[data-state="miss"] { animation: wobble 240ms ease-in-out; }
+}
+
+@keyframes pop {
+  from { transform: scale(.5) rotate(20deg); }
+  55% { transform: scale(1.15) rotate(-8deg); }
+  to { transform: none; }
+}
+
+@keyframes turn {
+  from { transform: rotateY(80deg); }
+  to { transform: none; }
+}
+
+@keyframes wobble {
+  25% { transform: rotate(2deg); }
+  75% { transform: rotate(-2deg); }
+}
