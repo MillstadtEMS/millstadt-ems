@@ -75,8 +75,11 @@ function Street({ pan, t }: { pan: number; t: number }) {
         <path d="M-123 -260H123V5Q100 -4 87 -9Q60 -18 38 -11T-6 3Q-31 -4 -53 -5T-123 7Z"/>
       </clipPath>
       <g clipPath="url(#joyHedge)">
-        <g transform={transform(-5*emphasis,181*(1-ease(t,32.84,33.59))-8*emphasis)+" "+spin(-3-3*emphasis+1.2*Math.sin(t*13))}>
-          <use href={`#joyThief${gesture}`} x="-92" y="-166" data-joy-actor={grinch} data-pose="peek" data-frame={gesture}/>
+        {/* Scale the visitor and his entire rise together, behind the round hedge by the garage. */}
+        <g transform={transform(42,-11,.42)}>
+          <g transform={transform(-5*emphasis,181*(1-ease(t,32.84,33.59))-8*emphasis)+" "+spin(-3-3*emphasis+1.2*Math.sin(t*13))}>
+            <use href={`#joyThief${gesture}`} x="-92" y="-166" data-joy-actor={grinch} data-pose="peek" data-frame={gesture}/>
+          </g>
         </g>
       </g>
     </g>}
@@ -296,9 +299,9 @@ function Dialogue({t}:{t:number}) {
   const mid=words.reduce((best,_,i)=>Math.abs(words.slice(0,i).join(" ").length-line.text.length/2)<Math.abs(words.slice(0,best).join(" ").length-line.text.length/2)?i:best,1);
   const rows=last ? ["I’m going to get you,", "and your little ambulance too!"] : line.text.length<22?[line.text]:[words.slice(0,mid).join(" "),words.slice(mid).join(" ")];
   const width=Math.max(...rows.map(row=>row.length))*(shout?34:27)+83;
-  const x=last?549:t<2.4?316:t<5?969:t<7.25?942:t<10.54?982:police?(line.id===lead?321:929):
+  const x=last?640:t<2.4?316:t<5?969:t<7.25?942:t<10.54?982:police?(line.id===lead?321:929):
     t<12.56?465:t<15?872:shout?742:line.id===3?771:501;
-  const y=30;
+  const y=last?88:30;
   const h=rows.length===1?92:144, left=x-width/2;
   const tail=last?x+157:t<2.4?x+111:t<5?x+60:t<7.3?x-152:t<10.6?x-48:police?(line.id===lead?x-167:x+111):crew?x-132:x+26;
   const who=crew?"CREW":police?"OFFICER":line.by.toUpperCase();
@@ -310,8 +313,8 @@ function Dialogue({t}:{t:number}) {
     <rect x={left} y={y} width={width} height={h} rx="37" fill="#fff8df" stroke="#1e2031" strokeWidth="6"/>
     <path d={"M"+(tail-24)+" "+(y+h-3)+"l32 34 17 -34"} fill="#fff8df" stroke="#1e2031" strokeWidth="6"/>
     <rect x={tail-23} y={y+h-10} width="50" height="10" fill="#fff8df"/>
-    <rect x={left+40} y="10" width={tag} height="36" rx="13" fill={accent} stroke="#fff4cf" strokeWidth="3"/>
-    <text x={left+40+tag/2} y="36" fill="white" textAnchor="middle" fontSize="22" letterSpacing=".55">{who}</text>
+    <rect x={left+40} y={y-20} width={tag} height="36" rx="13" fill={accent} stroke="#fff4cf" strokeWidth="3"/>
+    <text x={left+40+tag/2} y={y+6} fill="white" textAnchor="middle" fontSize="22" letterSpacing=".55">{who}</text>
     {rows.map((row,j)=><text key={row} textAnchor="middle" x={x} y={y+65+52*j} fill={shout?"#a0182b":"#132238"}
       fontFamily="Arial Black, Arial, sans-serif" fontSize={shout?46:43} letterSpacing="-.8">{row}</text>)}
   </g>;
