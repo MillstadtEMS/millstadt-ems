@@ -58,6 +58,12 @@
   -webkit-mask: var(--lens) 0 0 / 100% 100% no-repeat;
   mask: var(--lens) 0 0 / 100% 100% no-repeat;
 }
+/* The original masks group adjacent lenses. Keep the grille and corner
+   flashes and let the individually colored lenses handle the roof bar. */
+.beacons[data-unit="driveby-chaos"] i { clip-path: inset(20% 0 0); }
+.beacons[data-unit="3925"] i {
+  clip-path: polygon(0 0, 34% 0, 34% 12%, 44% 12%, 44% 0, 100% 0, 100% 100%, 0 100%);
+}
 .red { background: #ff2d22; }
 .blue { background: #2a6cff; }
 /* The lit lens: a hot centre fading to the colour, painted only through the lens mask. */
@@ -72,14 +78,14 @@
 }
 
 /* The lens and bloom share one pulse, with the opposite colour half a cycle behind. */
-.beacons[data-on="true"] :is(.red, .blue) { animation: beacon 1.6s ease-in-out infinite; }
-.beacons[data-on="true"] .blue { animation-delay: -.8s; }
+.beacons[data-on="true"] :is(.red, .blue, [data-flash]) { animation: beacon 1.6s ease-in-out infinite; }
+.beacons[data-on="true"] :is(.blue, [data-flash="blue"]) { animation-delay: -.8s; }
 @keyframes beacon {
   0%, 100% { opacity: .18; }
   14%, 23% { opacity: 1; }
   48%, 95% { opacity: .18; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .beacons[data-on="true"] .red, .beacons[data-on="true"] .blue { animation: none; opacity: .9; }
+  .beacons[data-on="true"] :is(.red, .blue, [data-flash]) { animation: none; opacity: .9; }
 }
 @media print { .beacons { display: none; } }

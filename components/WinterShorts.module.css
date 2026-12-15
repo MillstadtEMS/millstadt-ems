@@ -77,7 +77,9 @@
 .joyArt {
   position: absolute;
   width: 40%;
-  inset: 8% auto 0 -6%;
+  inset: 54% auto auto -6%;
+  aspect-ratio: 3/2;
+  translate: 0 -50%;
   z-index: -1;
   background: right center / 100% auto no-repeat url('/images/winter/driveby/cartoon-ambo.webp');
   transform: rotate(-9deg);

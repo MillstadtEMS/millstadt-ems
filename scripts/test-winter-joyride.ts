@@ -52,3 +52,19 @@ test("front and back flips each open for a planted landing", () => {
     assert.equal(pose(1).lift,0);
   }
 });
+
+test("Joyride keeps fixed alternating lenses when the opposite bank brightens", () => {
+  const sample = (time: number) => {
+    const frame = renderToStaticMarkup(createElement(JoyScene, { time }));
+    const lamps = Array.from(frame.matchAll(/data-lens="(red|blue)"/g), m => m[1]);
+    const pulses = Array.from(frame.matchAll(/data-flash="(red|blue)" opacity="([^"]+)"/g));
+    assert.deepEqual(lamps, ["red", "blue", "red", "blue", "red", "blue"]);
+    assert.deepEqual(pulses.map(m => m[1]), lamps);
+    return pulses.map(m => Number(m[2]));
+  };
+  const red = sample(10);
+  const blue = sample(10.8);
+  for (let i = 0; i < red.length; i++) {
+    assert.ok(i % 2 === 0 ? red[i] > blue[i] : red[i] < blue[i]);
+  }
+});

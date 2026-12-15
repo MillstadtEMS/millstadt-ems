@@ -1,4 +1,5 @@
 import type { CSSProperties } from "react";
+import { AmbulanceBar } from "./AmbulanceBar";
 import styles from "./EmergencyLights.module.css";
 
 // Only the parked village vehicles have switches. Keep the full-size light
@@ -22,13 +23,15 @@ export default function EmergencyLights({ unit, on }: { unit: string; on: boolea
   const lens = (color: "red" | "blue") =>
     ({ "--lens": `url("/images/winter/fleet/beacons/${unit}-${color}.webp")` }) as CSSProperties;
   return (
-    <span className={styles.beacons} data-on={on} aria-hidden="true">
+    <span className={styles.beacons} data-on={on} data-unit={unit} aria-hidden="true">
       <span className={styles.bloom}>
         <i className={styles.red} style={lens("red")} />
         <i className={styles.blue} style={lens("blue")} />
       </span>
       <i className={`${styles.red} ${styles.lens}`} style={lens("red")} />
       <i className={`${styles.blue} ${styles.lens}`} style={lens("blue")} />
+      {unit === "driveby-chaos" && <AmbulanceBar art="chaos" />}
+      {unit === "3925" && <AmbulanceBar art="3925" />}
     </span>
   );
 }

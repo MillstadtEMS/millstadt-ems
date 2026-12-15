@@ -21,7 +21,10 @@ test("only the four village roof lights get a named, keyboard-operable toggle", 
   const previous = load.extensions[".css"];
   load.extensions[".css"] = module => { module.exports = {}; };
   try {
-    const { VehicleLightButton } = load("../components/EmergencyLights.tsx") as typeof import("../components/EmergencyLights");
+    const { VehicleLightButton, default: EmergencyLights } = load("../components/EmergencyLights.tsx") as typeof import("../components/EmergencyLights");
+    const bar = renderToStaticMarkup(createElement(EmergencyLights, { unit: "3925", on: true }));
+    assert.deepEqual(Array.from(bar.matchAll(/data-lens="(red|blue)"/g), m => m[1]),
+      ["blue", "red", "blue", "red", "blue"]);
     for (const unit of ["3925", "3935", "3926", "fire-engine"] as const) {
       for (const on of [false, true]) {
         const html = renderToStaticMarkup(createElement(VehicleLightButton, { unit, on, label: "Emergency lights", onClick() {} }));

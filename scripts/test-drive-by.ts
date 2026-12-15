@@ -126,6 +126,10 @@ for (const pin of previews) {
         }
         if (variant === "classic") ordered(html, "cartoon-ambo.webp", "snowStages", 'data-hit="truck"');
         if (variant === "classic" || variant === "chaos") {
+          const lamps = Array.from(html.matchAll(/data-lens="(red|blue)"/g), m => m[1]);
+          const flashes = Array.from(html.matchAll(/data-flash="(red|blue)"/g), m => m[1]);
+          assert.deepEqual(lamps, ["red", "blue", "red", "blue", "red", "blue", ...(variant === "chaos" ? ["red"] : [])]);
+          assert.deepEqual(flashes, lamps);
           const cab = variant === "classic" ? "cartoon" : "chaos";
           assert.equal(html.includes("mylie-drive-" + cab), seat === "drive");
           if (seat === "drive") ordered(html, "cabWindow", "driverSmile", "driverWave", "driverHand", "cab-glass-" + cab, "snowStages");

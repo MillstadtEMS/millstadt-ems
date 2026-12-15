@@ -1,4 +1,5 @@
 import { memo, type ComponentProps } from "react";
+import { AmbulanceLenses } from "../AmbulanceBar";
 import { JoyActor } from "./JoyActor";
 import { JoyFace } from "./JoyFaces";
 import { PolicePickup, Wrecker } from "./JoyTrucks";
@@ -109,6 +110,7 @@ function Ambulance({ t, motion:m }: { t:number; motion:Motion }) {
     <g transform={spin(pitch,374,229)}>
       <clipPath id="joyWheelbase"><rect width="420" height="236"/></clipPath>
       <use href="#joyUnit" clipPath="url(#joyWheelbase)"/>
+      <g transform={`scale(${420/1152})`}><AmbulanceLenses art="classic" time={t}/></g>
       {[[158,199,22,29],[371,207,8,14]].map(([x,y,w,h])=>
         <g key={x} transform={transform(x,y)+" scale("+(w/h)+" 1) "+spin((road-365)*57/(h*1.35))}>
           {Array.from({length:8},(_,n)=><circle key={n} transform={spin(n*45)} cy={-h*.65} r={h*.071} fill="#192135"/>)}
@@ -128,11 +130,11 @@ function Ambulance({ t, motion:m }: { t:number; motion:Motion }) {
       {roof.map(([x,y],i)=>t<exits[i+1]&&<g key={i} transform={transform(x,y-2+23*ease(t,3.31,3.56),.62)}>
         <JoyActor id={cast[i+1]} pose={t<3.35?"ride":"sit"} step={8*t+i} mood={t<3.35?"grin":"shocked"} blink={blink(t,cast[i+1])} talk={talk(t,cast[i+1])}/>
       </g>)}
-      <path d="M126 58Q214 76 303 33Q357 81 408 78" stroke="#11302b" strokeWidth="4" fill="none"/>
+      <path d="M126 58Q214 76 303 54Q355.5 101 408 105" stroke="#11302b" strokeWidth="4" fill="none"/>
       {Array.from({length:15},(_,i)=>{
         const u=(i%9)/8;
         const v=(i-8)/6;
-        return <circle key={i} cx={i<=8?126+177*u:303+105*v} cy={i<=8?58+36*u-61*u*u:33+96*v-51*v*v}
+        return <circle key={i} cx={i<=8?126+177*u:303+105*v} cy={i<=8?58+36*u-40*u*u:54+94*v-43*v*v}
           r="4" fill={["#ffd760","#ff4662","#53ffb7","#f6fdff"][i%4]} stroke="#272339" strokeWidth=".8"/>;
       })}
     </g>

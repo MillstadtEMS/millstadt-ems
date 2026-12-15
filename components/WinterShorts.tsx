@@ -6,6 +6,7 @@ import { Pause, Play, RotateCcw, Volume2, VolumeX, X } from "lucide-react";
 import { playCue } from "@/lib/seasonal/chimneySound";
 import { useSnowballTimeout } from "@/lib/seasonal/snowballTimeout";
 import type Scene from "./WinterGabbyGag";
+import { AmbulanceBar } from "./AmbulanceBar";
 import JoyCinema from "./joyride/JoyCinema";
 import styles from "./WinterShorts.module.css";
 
@@ -146,7 +147,7 @@ export default function WinterShorts() {
           <span><small>Play the short</small>Santa’s stuck!</span><Play size={18} fill="currentColor" />
         </button>
         <button type="button" id="christmas-joyride" className={styles.joyButton} aria-haspopup="dialog" onClick={() => setOpen("joyride")}>
-          <span className={styles.joyArt} aria-hidden="true" />
+          <span className={styles.joyArt} aria-hidden="true"><AmbulanceBar art="classic" /></span>
           <span><small>Play the short</small>The Christmas Joyride</span><Play size={18} fill="currentColor" />
         </button>
         <button type="button" disabled={timeout} onClick={() => {

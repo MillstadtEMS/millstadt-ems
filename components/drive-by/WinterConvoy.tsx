@@ -1,6 +1,7 @@
 import Image from "next/image";
 import { useEffect, useRef, useState, type CSSProperties, type RefObject } from "react";
 import { createMotionLoop, useDeviceProfile } from "@/lib/motion";
+import { AmbulanceBar } from "../AmbulanceBar";
 import EmergencyLights from "../EmergencyLights";
 import NaughtyList from "./NaughtyList";
 import { driveRun } from "./effects";
@@ -336,6 +337,7 @@ function ClassicConvoy({ drive, ambulanceRef, sleighRef, snowRef, onArt, stage, 
       <span ref={ambulanceRef} className={styles.ambulance} data-classic="" style={place(CLASSIC.art, stage)}>
         <Image className={styles.layerArt} src={vehicle.art} alt="" fill unoptimized
           sizes="(max-width: 767px) 155px, 220px" loading="eager" draggable={false} onLoad={onArt} onError={onArt} />
+        <AmbulanceBar art="classic" />
         {mylie === "drive" && <MylieDriver cab={CARTOON_CAB} frame={CLASSIC.art} seed={seed} />}
         <SnowStages vehicle={vehicle} drive={drive} snowRef={snowRef} />
         <Hit kind="truck" box={[30, 60, 1520, 900]} frame={CLASSIC.art} />
