@@ -45,3 +45,4 @@ test("homepage Games is a link to the staff gate only, with no public simulator 
     assert.match(route,/status: 401/);
   }
 });
+import "./lead-ii/lab";

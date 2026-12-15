@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { Activity, ArrowLeft, ArrowRight, BookOpen, MonitorPlay, ChartNoAxesColumn, ChevronRight, GraduationCap, HeartPulse, Pause, Play, Radio, RotateCcw, Timer, Trophy, X } from "lucide-react";
+import { Activity, ArrowLeft, ArrowRight, BookOpen, MonitorPlay, ScanLine, ChartNoAxesColumn, ChevronRight, GraduationCap, HeartPulse, Pause, Play, Radio, RotateCcw, Timer, Trophy, X } from "lucide-react";
 import { advance, CALLS, createPatient, DRAFT, type Patient } from "@/lib/lounge/games/lead-ii/patient";
 import { blank, completeRun, dispatch, readHistory, type History, type Run, type RunMode } from "@/lib/lounge/games/lead-ii/runs";
 import type { LevelId } from "@/lib/lounge/games/lead-ii/levels/levelRhythms";
@@ -13,13 +13,14 @@ import TitleSequence from "./TitleSequence";
 import Sound from "./Sound";
 import RecordPanel from "./RecordPanel";
 import Quiz, { Learn } from "./Quiz";
+import RhythmLab from "./RhythmLab";
 import Scores from "./Scores";
 import Basics from "./Basics";
 import Layer from "./Layer";
 import s from "./Panel.module.css";
 import m from "./Missions.module.css";
 
-type Screen = "intro" | "home" | "calls" | "scores" | "learn" | "quiz" | "basics" | "dispatch" | "play" | "debrief";
+type Screen = "intro" | "home" | "calls" | "scores" | "lab" | "learn" | "quiz" | "basics" | "dispatch" | "play" | "debrief";
 const difficulty = ["","Foundation","Intermediate","Advanced"];
 
 export default function LeadIIApp({ playerName, initialLevel, playerKey = playerName }: {
@@ -34,7 +35,7 @@ export default function LeadIIApp({ playerName, initialLevel, playerKey = player
   const [history, setHistory] = useState<History>(blank);
   const [posting, report] = useState("");
   const storage = "lead-ii.adult.v1." + playerKey;
-  const live = screen === "play" || screen === "quiz" || screen === "learn";
+  const live = screen === "play" || screen === "quiz" || screen === "learn" || screen === "lab";
   useLayoutEffect(() => {
     const el = root.current!;
     const original = document.documentElement.style.overflow;
@@ -139,10 +140,11 @@ export default function LeadIIApp({ playerName, initialLevel, playerKey = player
           <button onClick={() => prepare("shift")}><Timer/><b>Shift</b><span>{history.longestShift ? "Longest run · "+history.longestShift+(history.longestShift===1 ? " call" : " calls") : "How many calls can you clear?"}</span></button>
           <button onClick={() => { unlockAudio(); navigate("quiz"); }}><GraduationCap/><b>Rhythm Quiz</b><span>Beat the clock</span></button>
           <button onClick={() => navigate("basics")}><BookOpen/><b>ECG Basics</b><span>27 lessons · 18 questions</span></button>
-          <button onClick={() => navigate("scores")}><Trophy/><b>Leaderboards</b><span>Staff high scores</span></button>
+          <button onClick={() => {unlockAudio(); navigate("lab");}}><ScanLine/><b>Rhythm Lab</b><span>Field to EP · Compare AVNRT</span></button>
         </div>
         <div className={m.foot}>
-          <button onClick={() => navigate("intro")}><RotateCcw size={16}/>Replay opening</button>
+          <div className={s.row}><button onClick={() => navigate("scores")}><Trophy size={16}/>Leaderboards</button>
+          <button onClick={() => navigate("intro")}><RotateCcw size={16}/>Replay opening</button></div>
           <p className={m.note}>Training simulation only. This is not a medical device or a substitute for protocol. All patients are fictional.</p>
         </div>
       </div></main>}
@@ -177,6 +179,7 @@ export default function LeadIIApp({ playerName, initialLevel, playerKey = player
         </div>}/>}
       {screen === "learn" && <Learn level="beginner" paused={paused} back={home}/>}
       {screen === "quiz" && <Quiz playerName={playerKey} initialLevel={initialLevel} paused={paused} onExit={home}/>}
+      {screen === "lab" && <RhythmLab player={playerKey} paused={paused} quit={home}/>}
       {screen === "scores" && <Scores playerKey={playerKey}/>}
       {screen === "basics" && <Basics onExit={home}/>}
       {paused && <Layer title="Paused" quit={home} close={resume}>

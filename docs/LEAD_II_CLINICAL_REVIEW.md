@@ -33,6 +33,21 @@
 - [ACC/AHA and partners, 2025 ACS guideline](https://doi.org/10.1161/CIR.0000000000001309), Table 3 and §§3, 4.1, 4.3.1.
 - [KDIGO, 2020, Fig. 3](https://kdigo.org/wp-content/uploads/2018/04/KDIGO-Acute-Hyperkalemia-conf-report-FINAL.pdf) for emergency department hyperkalemia context. [Doukky et al., 2003](https://pmc.ncbi.nlm.nih.gov/articles/PMC6376978/) for variable pacing thresholds.
 
+## Rhythm Lab • separate teaching review
+
+☐ Review all 31 adult exercises, especially the written findings supplied in addition to the visible strip. Check the [coverage and omissions](LEAD_II_RHYTHM_COVERAGE.md) against the [LITFL index](https://litfl.com/ecg-library/diagnosis/). Exercise results never certify clinical competence.
+
+☐ For the four AVNRT comparisons, the fictional lab has established the circuit separately. All examples share a 360 ms cycle and a 45 ms HV. Check the illustrated activation sequence against [ESC Table 12](https://academic.oup.com/view-large/570754508) and the [limits of traditional subtyping](https://doi.org/10.1093/europace/eut100). All intervals below are synthetic, in milliseconds.
+
+| Example | AH | HA | VA at His |
+|---|---:|---:|---:|
+| Typical slow–fast | 295 | 65 | 20 |
+| Atypical fast–slow | 110 | 250 | 205 |
+| Atypical slow–slow | 215 | 145 | 100 |
+| Atypical, indeterminate subgroup | 180 | 180 | 135 |
+
+The surface peaks approximate the timing for comparison. AH and HA require intracardiac evidence. Confirm the assumptions in the concealed pathway, entrainment, device and bystander cases with an EP reviewer. The model supplies a written report for these findings and does not simulate catheter maneuvers.
+
 **Reviewer and credentials** ____________________  **Date** __________  **Build** __________
 
 **Decision** ☐ Revise and retest   ☐ Approve checked cases for training   **Exceptions** ____________________

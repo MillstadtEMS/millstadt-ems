@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useRef, useState, type MouseEvent } from "react";
+import { useEffect, useRef, useState, type MouseEvent, type RefObject } from "react";
 import { listLiveMonitorRhythms } from "@/lib/lounge/games/lead-ii/ecg/rhythmSelectors";
+import type { Timing } from "@/lib/lounge/games/lead-ii/clinical";
 import { RHYTHM_BY_ID } from "@/lib/lounge/games/lead-ii/ecg/rhythmCatalog";
 import type { RhythmId } from "@/lib/lounge/games/lead-ii/ecg/types";
 import { ECG_GRID_STANDARD as grid } from "@/lib/lounge/games/lead-ii/ecg/ecgMeasurementStandards";
@@ -80,13 +81,16 @@ export default function Quiz({ initialLevel, playerName, paused, onExit }: QuizP
   );
 }
 
-function Trace({ rhythm, paused }: { rhythm: RhythmId; paused: boolean }) {
-  const scope = useRef<SweepHandle>(null);
+export function Trace({ rhythm, paused, timing, scopeRef }: {
+  rhythm: RhythmId; paused: boolean; timing?: Timing; scopeRef?: RefObject<SweepHandle|null>;
+}) {
+  const local = useRef<SweepHandle>(null);
+  const scope = scopeRef ?? local;
   const elapsed = useRef(0);
   const [hr, setHr] = useState<number | null>(null);
   useEffect(() => {
     if (paused) return;
-    const patient = createPatient(1, undefined, rhythm);
+    const patient = { ...createPatient(1, undefined, rhythm), study:timing };
     let frame = 0;
     let prior = performance.now();
     let displayed: number | null = null;
@@ -105,7 +109,7 @@ function Trace({ rhythm, paused }: { rhythm: RhythmId; paused: boolean }) {
     }
     frame = requestAnimationFrame(draw);
     return () => { cancelAnimationFrame(frame); cancelSound("beat"); };
-  }, [rhythm, paused]);
+  }, [rhythm, paused, scope, timing]);
   return (
     <div className={styles.trace}>
       <div className={styles.scope}><Sweep ref={scope} mode="ecg" /></div>

@@ -128,3 +128,29 @@ export const avrtGenerator = svtMechanismGenerator({
   retrogradePAmpMv: -0.10,
   mechanismLabel: 'avrt',
 });
+
+/** Lead II companion to the fictional EP timing diagram. Keep a separate
+ * T wave, since retrograde atrial activity may overlap repolarization.
+ * Equal illustrative onset-to-peak offsets make the separation of the
+ * drawn peaks approximate the supplied VA. Do not infer VA from a strip. */
+export function teachingSvt(timing: import('../../clinical').Timing) {
+  const rr = timing.cycle / 1000;
+  const offset = (timing.ha - timing.hv) / 1000;
+  const beat = narrowBeatComponents(0.10);
+  beat.p = { amplitudeMv:-0.16, centerFraction:beat.r.centerFraction + offset, sigmaSec:0.019 };
+  beat.t = { amplitudeMv:0.12, centerFraction:beat.r.centerFraction + rr * 0.48, sigmaSec:0.043 };
+  return function generate(settings: ECGSettings, tStart: number, tEnd: number): GeneratedECGSignal {
+    const points = sampleTimes(tStart,tEnd,settings.sampleRateHz).map(t => ({t,mv:0}));
+    const events: ECGEvent[] = [];
+    for (let n = Math.floor((tStart - 0.7) / rr); n <= Math.ceil((tEnd+0.05) / rr); n++) {
+      const origin = n * rr;
+      const r = origin + beat.r.centerFraction;
+      const a = origin + beat.p.centerFraction;
+      if (r >= tStart && r < tEnd) events.push({kind:'qrs-narrow',tSec:r});
+      if (a >= tStart && a < tEnd) events.push({kind:'p-wave',tSec:a,meta:{retrograde:true}});
+      for (const point of points) point.mv += evaluateAbsBeat(point.t,origin,beat);
+    }
+    return {windowStartSec:tStart,windowEndSec:tEnd,sampleRateHz:settings.sampleRateHz,
+      rhythmId:settings.rhythmId,points,events};
+  };
+}

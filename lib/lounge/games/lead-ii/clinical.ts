@@ -4,6 +4,14 @@
  * Simulator settings are illustrative unless explicitly sourced to a guideline.
  * They carry no local protocol or device authority.
  */
+// Fixed synthetic ventricular rates. Counts over a minute of the inherited
+// flutter and AV block generators, verified 2026-12-14. Grouped beats have
+// variable instantaneous HR. These presets never override the QRS counter.
+export const FIXED_RATES = {
+  flutter: 100, flutterRatio: '3:1', twoToOne: 30, completeBlock: 30,
+  wenckebach: 45, mobitzII: 37,
+} as const;
+
 export const MONITOR_RULES = {
   // Fictional instrument presets, 2026-12-14. Alarms cue assessment only.
   // Synthetic detector averaging, pleth response and graph scale (same date).
@@ -207,7 +215,7 @@ export const CASES: Scenario[] = [
     alternate: 'An adult is drifting in and out of consciousness after a brief faint.',
     appearance: 'Barely responsive, cool and clammy. IV and IO access not yet available.',
     diagnosis: 'Complete heart block',
-    rhythm: 'av-block.third-degree', goal: 'block', initial: [35,66,40,93,21,24], deadline: 155,
+    rhythm: 'av-block.third-degree', goal: 'block', initial: [FIXED_RATES.completeBlock,66,40,93,21,24], deadline: 155,
     why: 'Atrial and ventricular activity are independent. In unstable high-grade block without IV or IO access, consider prompt pacing. Reassess the pulse and pressure after capture, arrange expert care and address discomfort if feasible.',
   },
   // AHA 2025 ALS Part 9. Sustained polymorphic VT cannot be reliably
@@ -483,3 +491,37 @@ export function initialPriority(scenario: Scenario) {
   const goal = scenario.goal;
   return priorities[goal === 'pace' || goal === 'block' ? 'brady' : goal];
 }
+
+// Adult EP study examples. Fictional timing values, in ms (2026-12-14).
+// LITFL SVT, 2020-08-01, surface findings only.
+// https://litfl.com/supraventricular-tachycardia-svt-ecg-library/
+// ESC SVT (2019), Table 12. The circuit is independently established in
+// these examples. VA here uses ventricular onset and the next atrial
+// activation in the His recording. Surface R–P is not a substitute.
+// https://academic.oup.com/view-large/570754508
+// Katritsis & Josephson, Europace 2013. Intermediate examples exist.
+// https://doi.org/10.1093/europace/eut100
+export type Timing = { cycle:number; ah:number; ha:number; hv:number };
+export const LAB_TIMINGS: Timing[] = [
+  {cycle:360, ah:295, ha:65, hv:45},
+  {cycle:360, ah:110, ha:250, hv:45},
+  {cycle:360, ah:215, ha:145, hv:45},
+  {cycle:360, ah:180, ha:180, hv:45},
+];
+export const EP_NAMES = ["Typical · slow–fast","Atypical · fast–slow","Atypical · slow–slow","Atypical · unclassified"] as const;
+export const EP_CLUES = [
+  "The returning atrial signal overlaps the ventricular complex. A tiny terminal notch may be the only surface clue.",
+  "Atrial activation comes back late. The negative deflection may blend into the T wave. The H-to-A interval is longer than A-to-H.",
+  "Both directions take time. A-to-H is longer than H-to-A. A retrograde P may look like it belongs to the next beat.",
+  "The two intervals are equal. The timing is atypical, but a fast–slow or slow–slow label would overstate what we know.",
+];
+export function epEvidence(t:Timing) {
+  const va = t.ha - t.hv;
+  const ratio = t.ah / t.ha;
+  const label = t.ha <= 70 && va <= 60 && ratio > 1 ? EP_NAMES[0]
+    : t.ha <= 70 || va <= 60 ? undefined
+    : ratio < 1 && t.ah < 200 ? EP_NAMES[1]
+    : ratio > 1 && t.ah > 200 ? EP_NAMES[2] : EP_NAMES[3];
+  return { label, va, ratio };
+}
+export const EP_RULE = "For established AVNRT, typical timing has HA ≤70 ms, VA at His ≤60 ms and AH longer than HA. With both return intervals above those cutoffs, the traditional fast–slow pattern has AH under 200 ms and shorter than HA. Slow–slow has AH over 200 ms and longer than HA. Some examples fit neither subgroup.";

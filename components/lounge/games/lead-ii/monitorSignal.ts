@@ -1,4 +1,5 @@
-import { MONITOR_RULES as RULES } from "@/lib/lounge/games/lead-ii/clinical";
+import { teachingSvt } from "@/lib/lounge/games/lead-ii/ecg/generators/svtMechanismsGenerator";
+import { MONITOR_RULES as RULES, type Timing } from "@/lib/lounge/games/lead-ii/clinical";
 import { DEFAULT_ARTIFACT } from "@/lib/lounge/games/lead-ii/ecg/artifacts";
 import { DEFAULT_SAMPLE_RATE_HZ, PAPER_GAIN_MM_PER_MV } from "@/lib/lounge/games/lead-ii/ecg/constants";
 import { generateTwelveLeadPatternLiveSignal, TWELVE_LEAD_PATTERN_LIVE_GENERATORS } from "@/lib/lounge/games/lead-ii/ecg/generators/twelveLeadPatternLiveGenerator";
@@ -19,6 +20,7 @@ export type Source = {
   spo2: number | null; rr: number; etco2: number; pulse: boolean; perfusion: number;
   script?: MonitorInterventionScript | null;
   connectedAt?: number;
+  study?: Timing;
 };
 
 export const HZ = DEFAULT_SAMPLE_RATE_HZ;
@@ -39,6 +41,10 @@ function stream(p: Source, lead: ECGLead) {
     rhythmId: p.rhythm, heartRate: p.rate, sampleRateHz: HZ,
     variantSeed: p.seed, artifact: DEFAULT_ARTIFACT,
   };
+  if (p.study && lead === "II" && p.rhythm === "atrial.avnrt" && !p.script) {
+    const generate = teachingSvt(p.study);
+    return (t:number) => generate(settings,t / HZ,(t + BLOCK) / HZ);
+  }
   const pattern = TWELVE_LEAD_PATTERN_LIVE_GENERATORS[p.rhythm];
   const script = p.script;
   const get = (t: number) => simulateMonitorWindow(settings, t / HZ, (t + BLOCK) / HZ, script).signal!;
@@ -203,7 +209,7 @@ export class SignalRing {
       if (this.head >= 0) { cancel?.(); this.reset(); }
       if (!p.connected) return null;
     }
-    const key = [p.rhythm, p.rate, p.seed, lead, p.script && JSON.stringify(p.script)].join("/");
+    const key = [p.rhythm, p.rate, p.seed, lead, p.study && JSON.stringify(p.study), p.script && JSON.stringify(p.script)].join("/");
     const noisy = p.script?.kind === "cpr-artifact" || p.script?.kind === "movement-artifact";
     if (this.noisy && !noisy) {
       this.beats.length = 0;

@@ -67,3 +67,13 @@ Verified the tab in an isolated copy of the shortcut row. All six checks passed 
 The phone walkthrough exposed a small vertical step when the numeric EtCO₂ changed in mid-exhalation. The waveform now holds the plateau amplitude for that breath. Added a regression test and a short original discharge cue tied to actual delivery. The 13-call clinical review sheet records local decisions and simulator assumptions.
 
 The owner requested deeper interpretation tiers. The next step extends the existing SVT generator for timing examples and separates surface ECG findings from additional EP observations. The original quiz pools and scoring stay unchanged.
+
+## Rhythm Lab • 14 December
+
+Added 31 adult exercises with synthetic strips, explanations, source links and private missed-case review. The three tiers contain 6 Field recognition, 10 Advanced ECG and 15 Electrophysiology exercises. These are untimed and unranked. The 81-setting monitor and original timed boards retain their existing pools. An A–Z crosswalk records gaps in the simulation.
+
+Compared slow–fast, fast–slow, slow–slow and indeterminate atypical AVNRT on the same 360 ms clock. Added a second, explicitly simulated intracardiac timing display. Confirmed that changing cases and answering brings the findings panel back to the top. Checked the live examples and feedback at phone and desktop dimensions and reviewed the comparison on a tablet viewport.
+
+Minute-long QRS counts exposed inherited nominal rates that did not describe the generated rhythm. Corrected fixed flutter, 2:1 and complete block plus the two grouped block presets. The complete block scenario now starts at the actual escape rate. Variable HR continues to be measured from events.
+
+All six checks including 59 simulator tests and the production build passed. ESLint retained 36 baseline warnings. Score submissions in local browser runs went only to the temporary stub.
