@@ -105,7 +105,7 @@
       outline: 3px solid var(--application-focus);
       outline-offset: 3px;
     }
-    & :is(button, a, input.w-full, textarea, select, label.cursor-pointer, label.cursor-pointer input, [role="alert"]) {
+    & :is(a, label.cursor-pointer, [role="alert"]) {
       scroll-margin-block: calc(var(--public-header-height, 132px) + 3rem) calc(5.75rem + env(safe-area-inset-bottom));
     }
 

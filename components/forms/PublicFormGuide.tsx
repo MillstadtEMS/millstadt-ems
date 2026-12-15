@@ -64,7 +64,32 @@ export default function PublicFormGuide({ index = false }: { index?: boolean }) 
           node.querySelector("form, input, textarea, select"))))) connect();
     });
     observer.observe(main, { childList: true, subtree: true });
-    return () => observer.disconnect();
+    // A partly visible field may receive focus without native scrolling.
+    // Only compensate when the fixed navigation would cover the field.
+    let frame = 0;
+    function reveal(event: FocusEvent) {
+      const field = event.target;
+      if (!(field instanceof HTMLElement) || !field.matches("textarea[name], select[name], input[name]:not([type=hidden],[type=file],[name=website])") ||
+          !field.closest('form:has(> [aria-label="Security check"])') ||
+          field.closest('[aria-hidden="true"], [aria-label="Security check"]')) return;
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        if (!field.isConnected || document.activeElement !== field) return;
+        const rect = field.getBoundingClientRect();
+        const header = document.querySelector(".mems-nav-bar")?.getBoundingClientRect().bottom ?? 0;
+        const top = Math.max(header, parseFloat(document.documentElement.style.getPropertyValue("--public-header-height")) || 0) + 12;
+        const bottom = Math.min(window.innerHeight, document.querySelector("[data-menu-tabs]")?.getBoundingClientRect().top || window.innerHeight) - 12;
+        if (!rect.height || rect.height > bottom - top) return;
+        const delta = Math.min(0, rect.top - top) || Math.max(0, rect.bottom - bottom);
+        if (delta) window.scrollBy({ top: delta, behavior: "instant" });
+      });
+    }
+    main.addEventListener("focusin", reveal);
+    return () => {
+      observer.disconnect();
+      cancelAnimationFrame(frame);
+      main.removeEventListener("focusin", reveal);
+    };
   }, [index, pathname, prefix]);
 
   if (!index || titles.length < 2) return null;

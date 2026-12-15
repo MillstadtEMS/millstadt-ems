@@ -71,3 +71,7 @@ ce0cd63 passed all release checks and both seasonal test sets. The owner expande
 ## Wall and Messenger
 
 be55567 passed all gates with six navigation checks. The final name association reached 273 of 273 controls at both widths. A partially obscured desktop textarea still needs review. Improve Wall and Messenger draft recovery, saved and search views, thread integrity, mobile and keyboard interaction, and failure feedback. Include four Wall tests and five Messenger tests with fictional data. See LOUNGE_WALL.md and LOUNGE_MESSENGER.md for the limits of the existing services.
+
+## Field visibility
+
+8cdc25a passed all required checks, 15 lounge checks and the build. Resolve the remaining desktop focus finding by measuring the header and bottom tabs after focus. Only adjust the scroll position when a field fits in the usable space and sits beyond it. No form data or events are intercepted.
