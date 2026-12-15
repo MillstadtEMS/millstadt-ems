@@ -3,11 +3,12 @@
  *
  * Year-to-date call statistics for the public stats page + homepage
  * summary. Aggregate counts/percentages only — no patient detail, no
- * age bands (those stay back-office). Mirrors the grouping the admin
- * reports use so the public and internal numbers always agree.
+ * age bands (those stay back-office). Use the same grouping as staff reports,
+ * excluding tagged prealerts from public totals and percentages.
  */
 import { NextResponse } from "next/server";
 import { sql } from "@/lib/neon";
+import { PREALERT_NATURE_PATTERN } from "@/lib/cad/prealert";
 import { ensureCadStructuredSchema } from "@/lib/cad/structured";
 import { monthlyPeaks } from "@/lib/cad/stats";
 import { publicNatureText } from "@/lib/cad/public-feed";
@@ -35,6 +36,7 @@ export async function GET() {
   const rows = (await db`
     SELECT category, classification, dispatch_date, dispatch_time, dispatch_nature, dispatch_datetime
     FROM cad_calls WHERE source_year = ${year}
+      AND dispatch_nature !~* ${PREALERT_NATURE_PATTERN}
     ORDER BY dispatch_datetime DESC
   `) as unknown as Row[];
 

@@ -10,6 +10,8 @@
  * Everything else (address, cross streets, units, notes) is discarded.
  */
 
+import { isPrealertEmail } from "./prealert";
+
 const MONTH_NAMES = "January|February|March|April|May|June|July|August|September|October|November|December";
 
 // ── Configuration — update these patterns once real emails arrive ──────────
@@ -373,8 +375,7 @@ export function isCloseoutEmail(subject: string, body: string): boolean {
  */
 export function isStatusUpdateEmail(subject: string, body: string): boolean {
   // A prealert can look like a full dispatch, even with Status: Dispatched.
-  // Match the subject tag only. The actual [39 EMS CAD] may quote the alert.
-  if (/\[\s*39\s+EMS\s+Pre[\s-]*alert\s*\]/i.test(subject)) return true;
+  if (isPrealertEmail(subject, body)) return true;
 
   // cfmsg Event Report with Status: Enroute / On Scene / Cleared (not Dispatched)
   const statusMatch = body.match(/\bstatus\s*[:\-]\s*(\w+)/i);

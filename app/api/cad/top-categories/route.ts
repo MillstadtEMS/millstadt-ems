@@ -8,6 +8,7 @@
  */
 import { NextRequest, NextResponse } from "next/server";
 import { sql } from "@/lib/neon";
+import { PREALERT_NATURE_PATTERN } from "@/lib/cad/prealert";
 import { ensureCadStructuredSchema } from "@/lib/cad/structured";
 
 export const runtime = "nodejs";
@@ -27,6 +28,7 @@ export async function GET(req: NextRequest) {
     SELECT category, COUNT(*)::int AS n
     FROM cad_calls
     WHERE dispatch_datetime >= ${start} AND dispatch_datetime < ${end}
+      AND dispatch_nature !~* ${PREALERT_NATURE_PATTERN}
       AND category IS NOT NULL AND category <> ''
     GROUP BY category
     ORDER BY n DESC, category ASC
@@ -36,6 +38,7 @@ export async function GET(req: NextRequest) {
     SELECT COUNT(*)::int AS n
     FROM cad_calls
     WHERE dispatch_datetime >= ${start} AND dispatch_datetime < ${end}
+      AND dispatch_nature !~* ${PREALERT_NATURE_PATTERN}
   `) as unknown as { n: number }[];
   const total = totalRow[0]?.n ?? 0;
 

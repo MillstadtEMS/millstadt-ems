@@ -7,6 +7,7 @@
  */
 
 import { NextResponse } from "next/server";
+import { isPrealertNature } from "@/lib/cad/prealert";
 import { getCallsForCurrentYear } from "@/lib/cad/db";
 import { DEFAULT_HOVER_SETTINGS } from "@/lib/cad/hoverSettings";
 import { readPublicDevelopmentFeed, shouldReadPublicDevelopmentFeed } from "@/lib/cad/public-development-feed";
@@ -20,7 +21,7 @@ export async function GET() {
   if (shouldReadPublicDevelopmentFeed(process.env)) {
     try {
       const calls = await readPublicDevelopmentFeed();
-      const safe = calls.map((call) =>
+      const safe = calls.filter(call => !isPrealertNature(call.dispatchNature)).map((call) =>
         typeof call.dispatchNature === "string"
           ? toPublicCall(call as PublicCallSource, DEFAULT_HOVER_SETTINGS)
           : call,
@@ -31,5 +32,6 @@ export async function GET() {
     }
   }
   const [calls, settings] = await Promise.all([getCallsForCurrentYear(), getPublicFeedSettings()]);
-  return NextResponse.json(calls.map((call) => toPublicCall(call, settings)), { headers: { "Cache-Control": "no-store" } });
+  const publicCalls = calls.filter(call => !isPrealertNature(call.dispatchNature));
+  return NextResponse.json(publicCalls.map((call) => toPublicCall(call, settings)), { headers: { "Cache-Control": "no-store" } });
 }

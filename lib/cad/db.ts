@@ -4,6 +4,7 @@
  */
 
 import { sql } from "@/lib/neon";
+import { PREALERT_NATURE_PATTERN } from "./prealert";
 
 // ── Types ──────────────────────────────────────────────────────────────────
 
@@ -221,7 +222,8 @@ export async function markCallComplete(
 export async function isEventNumberDuplicate(eventNumber: string): Promise<boolean> {
   await ensureSchema();
   const db = sql();
-  const rows = await db`SELECT 1 FROM cad_calls WHERE event_number = ${eventNumber} LIMIT 1`;
+  const rows = await db`SELECT 1 FROM cad_calls WHERE event_number = ${eventNumber}
+    AND dispatch_nature !~* ${PREALERT_NATURE_PATTERN} LIMIT 1`;
   return rows.length > 0;
 }
 
@@ -272,6 +274,7 @@ export async function getLatestCalls(limit = 3): Promise<Call[]> {
   const db = sql();
   const rows = await db`
     SELECT * FROM cad_calls
+    WHERE dispatch_nature !~* ${PREALERT_NATURE_PATTERN}
     ORDER BY dispatch_datetime DESC
     LIMIT ${limit}
   `;
