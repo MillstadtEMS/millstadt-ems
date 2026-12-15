@@ -1,6 +1,6 @@
-import type { Game } from "@/lib/lounge/games/medic-munch/engine";
-import { TOTAL } from "@/lib/lounge/games/medic-munch/maze";
-import { INTERVAL } from "@/lib/lounge/games/medic-munch/rules";
+import type { Game } from "@/lib/games/medic-munch/engine";
+import { TOTAL } from "@/lib/games/medic-munch/maze";
+import { INTERVAL } from "@/lib/games/medic-munch/rules";
 
 // A short scale of rounded, percussive sounds. Build the samples in memory
 // once, so a long run only needs a source per note and no audio fetches.

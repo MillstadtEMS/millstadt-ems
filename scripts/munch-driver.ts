@@ -5,8 +5,8 @@
  * Use inputs[i] before step i, counting from newGame(), without skipping waits.
  * This never modifies simulated state by hand or imports the UI.
  */
-import { type Game, newGame, step, tile } from "../lib/lounge/games/medic-munch/engine";
-import { type Dir, opposite, distance, exits, nextTile, TOTAL } from "../lib/lounge/games/medic-munch/maze";
+import { type Game, newGame, step, tile } from "../lib/games/medic-munch/engine";
+import { type Dir, opposite, distance, exits, nextTile, TOTAL } from "../lib/games/medic-munch/maze";
 
 interface Turn {
   frame: number;

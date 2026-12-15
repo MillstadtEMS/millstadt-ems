@@ -2,8 +2,6 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import Brand from "./games/medic-munch/Brand";
-import { script, title, fullTitle } from "@/lib/lounge/games/medic-munch/copy";
 
 interface ScoreRow {
   id: string;
@@ -14,8 +12,7 @@ interface ScoreRow {
   details: Record<string, unknown>;
 }
 
-type NamedScore = { name: string; me: boolean; score: number };
-type LevelId = "beginner" | "intermediate" | "expert" | "week" | "all";
+type LevelId = "beginner" | "intermediate" | "expert";
 
 const LEVELS: { id: LevelId; label: string; color: string }[] = [
   { id: "beginner",     label: "Beginner",     color: "#2ff587" },
@@ -25,7 +22,6 @@ const LEVELS: { id: LevelId; label: string; color: string }[] = [
 
 interface GameDef {
   key: string;
-  tabs: typeof LEVELS;
   href: string;
   title: string;
   iconSrc: string;
@@ -39,7 +35,6 @@ interface GameDef {
 const GAMES: GameDef[] = [
   {
     key: "lead-ii",
-    tabs: LEVELS,
     href: "/lounge/games/lead-ii",
     title: "Lead II",
     iconSrc: "/lounge/games/lead-ii-icon.png",
@@ -51,7 +46,6 @@ const GAMES: GameDef[] = [
   },
   {
     key: "abg-sim",
-    tabs: LEVELS,
     href: "/lounge/games/abg-sim",
     title: "ABG Simulator",
     iconSrc: "/lounge/games/abg-sim-icon.png",
@@ -60,21 +54,6 @@ const GAMES: GameDef[] = [
     borderColor: "rgba(220,38,38,0.45)",
     shadow: "0 18px 40px rgba(220,38,38,0.18)",
     captionColor: "#fca5a5",
-  },
-  {
-    key: "medic-munch",
-    tabs: [
-      { id: "week", label: script.week, color: "#f0b429" },
-      { id: "all", label: script.all, color: "#7dd3fc" },
-    ],
-    href: "/lounge/games/medic-munch",
-    title,
-    iconSrc: "/lounge/games/medic-munch-icon.png",
-    alt: fullTitle,
-    apiBase: "/api/lounge/games/medic-munch",
-    borderColor: "rgba(240,180,41,0.45)",
-    shadow: "0 18px 40px rgba(240,180,41,0.18)",
-    captionColor: "#ffdf88",
   },
 ];
 
@@ -98,30 +77,22 @@ export default function GamesLanding({ meId }: { meId: string }) {
 }
 
 function GameSection({ game, meId }: { game: GameDef; meId: string }) {
-  const [level, setLevel] = useState<LevelId>(game.tabs[0].id);
-  const [scores, setScores] = useState<(ScoreRow | NamedScore)[]>([]);
+  const [level, setLevel] = useState<LevelId>("beginner");
+  const [scores, setScores] = useState<ScoreRow[]>([]);
   const [myBest, setMyBest] = useState(0);
   const [loading, setLoading] = useState(true);
   const [expanded, setExpanded] = useState(false);
 
   useEffect(() => {
-    let stale = false;
     setLoading(true);
     fetch(`${game.apiBase}/leaderboard?level=${level}`)
       .then((r) => r.ok ? r.json() : { scores: [], myBest: 0 })
       .then((d) => {
-        if (stale) return;
         setScores(Array.isArray(d.scores) ? d.scores : []);
         setMyBest(typeof d.myBest === "number" ? d.myBest : 0);
         setLoading(false);
       })
-      .catch(() => {
-        if (stale) return;
-        setScores([]);
-        setMyBest(0);
-        setLoading(false);
-      });
-    return () => { stale = true; };
+      .catch(() => setLoading(false));
   }, [level, game.apiBase]);
 
   return (
@@ -168,16 +139,15 @@ function GameSection({ game, meId }: { game: GameDef; meId: string }) {
       }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 10, marginBottom: 10 }}>
           <div>
-            {game.key === "medic-munch" && <Brand />}
             <div style={{ color: "#94a3b8", fontSize: 10.5, fontWeight: 800, letterSpacing: "0.18em", textTransform: "uppercase" }}>
               Leaderboard — {game.title}
             </div>
             <h3 style={{ margin: "4px 0 0", color: "white", fontSize: 16, fontWeight: 900 }}>
-              Your best ({game.tabs.find((l) => l.id === level)?.label}): <span style={{ color: "#86efac", fontFamily: "ui-monospace, SFMono-Regular, monospace" }}>{myBest}</span>
+              Your best ({LEVELS.find((l) => l.id === level)?.label}): <span style={{ color: "#86efac", fontFamily: "ui-monospace, SFMono-Regular, monospace" }}>{myBest}</span>
             </h3>
           </div>
-          <div role="group" aria-label={`${game.title} ${game.tabs === LEVELS ? "difficulty" : "period"}`} style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
-            {game.tabs.map((l) => (
+          <div role="group" aria-label={`${game.title} difficulty`} style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
+            {LEVELS.map((l) => (
               <button
                 key={l.id}
                 type="button"
@@ -206,9 +176,9 @@ function GameSection({ game, meId }: { game: GameDef; meId: string }) {
           <>
             <ol style={{ listStyle: "none", margin: 0, padding: 0, display: "grid", gap: 6 }}>
               {scores.slice(0, expanded ? 10 : 3).map((s, i) => {
-                const isMe = "me" in s ? s.me : s.player.id === meId;
+                const isMe = s.player.id === meId;
                 return (
-                  <li key={"name" in s ? s.name : s.id} style={{
+                  <li key={s.id} style={{
                     display: "flex", justifyContent: "space-between", alignItems: "center",
                     gap: 12, padding: "10px 12px",
                     background: isMe ? "rgba(240,180,41,0.08)" : "rgba(2,9,18,0.55)",
@@ -217,7 +187,7 @@ function GameSection({ game, meId }: { game: GameDef; meId: string }) {
                   }}>
                     <div style={{ display: "flex", alignItems: "center", gap: 10, minWidth: 0 }}>
                       <span style={{ width: 28, textAlign: "right", color: i < 3 ? "#f0b429" : "#94a3b8", fontWeight: 900, fontFamily: "ui-monospace, SFMono-Regular, monospace" }}>{i + 1}</span>
-                      <span style={{ color: "white", fontWeight: 800, fontSize: 13.5 }}>{"name" in s ? s.name : `${s.player.firstName} ${s.player.lastName}`}</span>
+                      <span style={{ color: "white", fontWeight: 800, fontSize: 13.5 }}>{s.player.firstName} {s.player.lastName}</span>
                       {isMe && <span style={{ color: "#f0b429", fontSize: 10, fontWeight: 900, letterSpacing: "0.18em", textTransform: "uppercase" }}>You</span>}
                     </div>
                     <span style={{ color: "#bbf7d0", fontWeight: 900, fontSize: 16, fontFamily: "ui-monospace, SFMono-Regular, monospace" }}>{s.score}</span>

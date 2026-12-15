@@ -1,7 +1,7 @@
-import { MAZE, TOTAL, BONUS } from "@/lib/lounge/games/medic-munch/maze";
-import { SCENE_FRAMES, LAST_LEVEL, bonusIndex, rules, INTERVAL } from "@/lib/lounge/games/medic-munch/rules";
-import { names, script as s, snacks } from "@/lib/lounge/games/medic-munch/copy";
-import type { Game } from "@/lib/lounge/games/medic-munch/engine";
+import { MAZE, TOTAL, BONUS } from "@/lib/games/medic-munch/maze";
+import { SCENE_FRAMES, LAST_LEVEL, bonusIndex, rules, INTERVAL } from "@/lib/games/medic-munch/rules";
+import { names, script as s, snacks, lines, comeback } from "@/lib/games/medic-munch/copy";
+import type { Game } from "@/lib/games/medic-munch/engine";
 import { drawScene } from "./cutscenes";
 import { pixel, width } from "./lettering";
 import { drawPerson, drawItem, colors } from "./sprites";
@@ -102,12 +102,49 @@ function notice(c:C, a:string, b:string, color:string) {
   centered(c,b,336,407,3.5,w-24,cream);
 }
 
+// Leave room beside each portrait for two balanced lines of pixel text.
+function speech(c:C, text:string, x:number, y:number) {
+  const size=4;
+  if(width(text,size)<=486) {
+    centered(c,text,x,y+20,size,486,cream);
+    return;
+  }
+  let split=0, narrowest=Infinity;
+  for(let i=1;i<text.length;i++) {
+    if(text[i]!==" ") continue;
+    const widest=Math.max(width(text.slice(0,i)),width(text.slice(i+1)));
+    if(widest<narrowest) { split=i; narrowest=widest; }
+  }
+  const scale=Math.min(size,486/narrowest);
+  centered(c,text.slice(0,split),x,y,scale,486,cream);
+  centered(c,text.slice(split+1),x,y+40,scale,486,cream);
+}
+
+function caught(c:C, who:NonNullable<Game["heldBy"]>, quip:number) {
+  const index=quip%lines[who].length;
+  const answer=comeback(who,index);
+  const y=answer?277:351;
+  const height=answer?302:154;
+  box(c,night,16,y-5,640,height+10);
+  box(c,colors[who],21,y,630,height);
+  box(c,"#08162d",25,y+4,622,height-8);
+  drawPerson(c,who,98,y+77,108,6,"right");
+  centered(c,s.thanks+" "+names[who],394,y+20,3.5,486,colors[who]);
+  speech(c,lines[who][index],394,y+61);
+  if(answer) {
+    box(c,"#36506e",40,y+149,592,3);
+    drawPerson(c,"medic",574,y+222,108,6,"left");
+    centered(c,s.medic,278,y+167,3.5,486,gold);
+    speech(c,answer,278,y+208);
+  }
+}
+
 export interface Rival { name:string; score:number; me:boolean }
 export function display(canvas: HTMLCanvasElement) {
   const c = canvas.getContext("2d",{alpha:false})!;
   const board = floor();
   let message = "", until = 0;
-  return (g: Game, rivals: Rival[], best: number, reduced: boolean, countdown=0) => {
+  return (g: Game, rivals: Rival[], best: number, reduced: boolean, countdown=0, quip=0) => {
     c.imageSmoothingEnabled = false;
     if (g.phase === "scene") {
       drawScene(c,g.level,SCENE_FRAMES-g.timer,reduced);
@@ -178,7 +215,7 @@ export function display(canvas: HTMLCanvasElement) {
       const caption = f<until?message:g.bonus?snacks[bonusIndex(g.level)]:g.handoff?s.handoff:"";
       if(caption) centered(c,caption,329,824,3,314,cream);
       if(g.phase==="ready") notice(c,s.level+" "+g.level,s.opener[(g.level-1)%s.opener.length],gold);
-      if(g.phase==="caught" && g.heldBy) notice(c,s.thanks,names[g.heldBy],colors[g.heldBy]);
+      if(g.phase==="caught" && g.heldBy) caught(c,g.heldBy,quip);
       if(g.phase==="clear") notice(c,s.clear,s.next+" "+(g.level+1),mint);
       if(g.phase==="gulp") {
         const cx=Math.max(147,Math.min(W-147,px(m.x)));

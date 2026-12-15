@@ -1,4 +1,4 @@
-import type { Dir } from "@/lib/lounge/games/medic-munch/maze";
+import type { Dir } from "@/lib/games/medic-munch/maze";
 
 const directions: Record<string, Dir> = {
   arrowup: "up", arrowdown: "down", arrowright: "right", arrowleft: "left",

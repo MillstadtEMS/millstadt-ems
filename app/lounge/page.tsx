@@ -1,4 +1,3 @@
-import RetryScores from "@/components/lounge/games/medic-munch/RetryScores";
 import Image from "next/image";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -55,7 +54,6 @@ export default async function LoungeHome() {
 
   return (
     <LoungeShell me={me}>
-      <RetryScores owner={session.id} />
       <style>{LANDING_CSS}</style>
       <BirthdayBanner people={birthdays} />
       <PendingFormsWidget />

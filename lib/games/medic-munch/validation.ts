@@ -17,7 +17,7 @@ export function mondayCentral(now = new Date()): Date {
   return local;
 }
 
-type Summary = {
+export type Summary = {
   runId: string;
   score: number;
   level: number;
@@ -29,16 +29,22 @@ type Summary = {
 const whole = (n: unknown): n is number => Number.isSafeInteger(n);
 const uuid = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
 
+export function validRunId(id: unknown): id is string {
+  return typeof id === "string" && uuid.test(id);
+}
+
 export function validHolder(person: unknown, level: number): person is Person {
   return level >= 1 && level <= LAST_LEVEL && whole(level)
     && [...cast(level), ...cast(level, true)].some(p => p === person);
 }
 
-// The client sends a summary, never an input recording. These are bounds,
-// not proof of play. Discard user-supplied details, names and timestamps.
-export function summary(body: Record<string, unknown>): Summary | null {
+// Validate completed local records on write and read. The cabinet saves a
+// summary on this device only, discarding any extra fields from storage.
+export function summary(value: unknown): Summary | null {
+  if (!value || typeof value !== "object") return null;
+  const body = value as Record<string, unknown>;
   const { runId, score, level, heldBy, eaten, durationMs } = body;
-  if (typeof runId !== "string" || !uuid.test(runId)
+  if (!validRunId(runId)
     || !whole(level) || !validHolder(heldBy, level)
     || !whole(eaten) || eaten < 0 || eaten > (level * 4 - (level === LAST_LEVEL ? 2 : 0)) * GULPS.length
     || !whole(durationMs) || durationMs < 1

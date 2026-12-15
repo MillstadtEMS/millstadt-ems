@@ -1,4 +1,4 @@
-import type { Person } from "@/lib/lounge/games/medic-munch/rules";
+import type { Person } from "@/lib/games/medic-munch/rules";
 
 type Actor = Person | "medic";
 type Direction = "left" | "right" | "up" | "down";

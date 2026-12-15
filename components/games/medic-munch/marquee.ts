@@ -1,5 +1,5 @@
-import { title, lines, names, script as s } from "@/lib/lounge/games/medic-munch/copy";
-import { cast } from "@/lib/lounge/games/medic-munch/rules";
+import { title, lines, names, script as s } from "@/lib/games/medic-munch/copy";
+import { cast } from "@/lib/games/medic-munch/rules";
 import { drawPerson, drawItem, colors } from "./sprites";
 import { pixel, width } from "./lettering";
 

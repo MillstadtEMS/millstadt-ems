@@ -1,9 +1,9 @@
 "use client";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { Pause, Volume2, VolumeX } from "lucide-react";
-import { step, type Dir } from "@/lib/lounge/games/medic-munch/engine";
+import { step, type Dir } from "@/lib/games/medic-munch/engine";
 import Brand from "./Brand";
-import { script as s, fullTitle } from "@/lib/lounge/games/medic-munch/copy";
+import { script as s, fullTitle, lines, names, comeback } from "@/lib/games/medic-munch/copy";
 import { steer } from "./controls";
 import { display, type Rival } from "./display";
 import type { Sound } from "./sound";
@@ -82,14 +82,25 @@ export function Play({run,box,sound,muted,resuming,rivals,best,onStop,onMute}:Pr
         skip=false;dir=undefined;
         sound.tick(game);
         if(game.phase==="over"){leave();return;}
-        if(game.ticks%60===0 || game.events.includes("caught")) box.checkpoint(run);
-        if(game.ticks%180===1 || game.events.includes("gulp")) {
+        if(game.events.includes("caught") && game.heldBy) {
+          // Rotate separately for each character. Save the index alongside the
+          // run so a pause or the final results never changes the punchline.
+          const who=game.heldBy;
+          const key="line:"+who;
+          const last=Number(box.get(key));
+          const n=Number.isSafeInteger(last) && last>=0 ? last%lines[who].length : 0;
+          run.quip=n;
+          box.set(key,String((n+1)%lines[who].length));
+          const answer=comeback(who,n);
+          announce([names[who],lines[who][n],answer && s.medic,answer].filter(Boolean).join(" "));
+        } else if(game.phase!=="caught" && (game.ticks%180===1 || game.events.includes("gulp"))) {
           announce([s.level,game.level,s.score,game.score,s.lives,game.lives].join(" "));
         }
+        if(game.ticks%60===0 || game.events.includes("caught")) box.checkpoint(run);
       }
       if(dirty) {
         const board=standings();
-        draw(game,board.rivals,board.best,reduced.matches,Math.ceil(countdown/60));
+        draw(game,board.rivals,board.best,reduced.matches,Math.ceil(countdown/60),run.quip);
       }
       raf=requestAnimationFrame(frame);
     }
@@ -113,7 +124,9 @@ export function Play({run,box,sound,muted,resuming,rivals,best,onStop,onMute}:Pr
       <AudioButton muted={muted} onMute={onMute}/>
     </div>
     <canvas ref={canvas} width={672} height={864} aria-label={s.how+" "+s.steer+" "+s.keys}/>
-    <div className={styles.hint}>{s.touch}</div>
+    <div className={styles.hint}>
+      <span>{s.touch}</span><span>{s.keyboard}</span>
+    </div>
     <span className={styles.sr} role="status">{announcement}</span>
   </div>;
 }

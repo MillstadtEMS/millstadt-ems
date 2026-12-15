@@ -1,4 +1,4 @@
-import { agency, logo } from "@/lib/lounge/games/medic-munch/copy";
+import { agency, logo } from "@/lib/games/medic-munch/copy";
 import styles from "./game.module.css";
 
 // Use the supplied transparent mark verbatim. Crop only the blank margin with CSS.

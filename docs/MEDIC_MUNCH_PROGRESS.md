@@ -1,6 +1,14 @@
-# Medic Munch | Staff arcade
+# Medic Munch | Public Games
 
-## Plan
+## Public release
+
+- The owner's revised brief puts the game at `/games/medic-munch` under a public Games tab. The staff prototype below was superseded before release. No employee lookup, public score submission or changes to either staff game are part of this release.
+- Weekly and all-time scores live in the browser by preset call sign. The Monday cutoff uses America/Chicago. One paused game can be resumed on the same browser. Blocking site storage limits recovery to the open tab.
+- The supplied Millstadt EMS mark is fixed above the cabinet and leaderboards, with its own space beside the controls during play. Desktop controls accept arrows and WASD. Touchscreen steering uses swipes.
+- The doctor and nurse each have twelve original exchanges. The per-character rotation advances on a catch, stays fixed during recovery and carries over to the final score. A tap skips directly to play. Edit the dialogue in `lib/games/medic-munch/copy.ts`.
+- The following log describes development, including the earlier private prototype on the feature branch.
+
+## Original plan
 
 1. Build an original EMS maze chase in fixed ticks. Verify the routes, pursuit, score limits, scene transitions and deterministic restores without a display. Play with shapes at phone and desktop sizes.
 2. Add a hand-drawn pixel cast, lettering, sound, visual gags and floor detailing. Check legibility in motion.

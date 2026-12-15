@@ -297,7 +297,9 @@ function contact(g: Game) {
       g.lives--;
       g.heldBy = c.who;
       g.phase = "caught";
-      g.timer = 80;
+      // Allow time for the exchange. Rebalance the ready pause below so
+      // restarting a life still takes at most three seconds, or one tap.
+      g.timer = 156;
       g.events.push("caught");
     }
     return;
@@ -311,7 +313,7 @@ function transition(g: Game) {
       return;
     }
     Object.assign(g, newGame(g.level, g.classic), {
-      score: g.score, ticks: g.ticks, lives: g.lives, eaten: g.eaten,
+      timer: 24, score: g.score, ticks: g.ticks, lives: g.lives, eaten: g.eaten,
       beans: g.beans, left: g.left, items: g.items, queued: g.queued,
     });
   } else if (g.phase === "clear" && SCENES.includes(g.level)) {

@@ -1,10 +1,11 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { newGame, restore, step, tile, target, type Game } from "../lib/lounge/games/medic-munch/engine";
+import { newGame, restore, step, tile, target, type Game } from "../lib/games/medic-munch/engine";
 import {
   BONUS, DOOR, MAZE, START, TOTAL, distance, exits, nextTile, type Dir,
-} from "../lib/lounge/games/medic-munch/maze";
-import { bonusIndex, cast, maxScore, rules, GULPS, EXTRA, CUP, BEAN, INTERVAL } from "../lib/lounge/games/medic-munch/rules";
+} from "../lib/games/medic-munch/maze";
+import { bonusIndex, cast, maxScore, rules, GULPS, EXTRA, CUP, BEAN, INTERVAL } from "../lib/games/medic-munch/rules";
+import { lines, comeback } from "../lib/games/medic-munch/copy";
 import { recordRun } from "./munch-driver";
 
 const W = 28;
@@ -411,4 +412,33 @@ test("No wall-facing idle refuge, including the bay and coffee stations", () => 
       }
     }
   }
+});
+
+test("Both handoff roles have distinct, paired comebacks and a skippable three-second restart", () => {
+  for (const role of ["nurse","doctor"] as const) {
+    const set = lines[role];
+    assert.ok(set.length >= 12);
+    assert.equal(new Set(set).size, set.length);
+    const responses = set.map((_, i) => comeback(role, i));
+    assert.ok(responses.every(Boolean));
+    assert.equal(new Set(responses).size, set.length);
+    assert.equal(comeback(role, set.length), responses[0]);
+    const g = running(2);
+    const speaker = g.crew.find(c => c.who === role)!;
+    Object.assign(speaker, g.player, { status:"active", look:g.player.dir });
+    step(g);
+    assert.equal(g.heldBy,role);
+    assert.equal(g.phase,"caught");
+    const paused = restore(JSON.stringify(g))!;
+    assert.ok(paused);
+    step(paused,undefined,true);
+    assert.equal(paused.phase,"play");
+    tick(g,150);
+    assert.equal(g.phase,"caught");
+    tick(g,30);
+    assert.equal(g.phase,"play");
+  }
+  assert.ok(lines.doctor.includes("Why did you bring them here?"));
+  assert.ok(lines.nurse.some(line => line.includes("ambulance driver")));
+  assert.equal(comeback("fire",0),undefined);
 });

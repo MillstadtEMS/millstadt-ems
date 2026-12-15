@@ -1,7 +1,7 @@
 /**
- * Scores are keyed by employee id. The clinical boards show real names.
- * Medic Munch returns an explicit projection and keeps its name reservations
- * under a separate game key so they can never count as completed runs.
+ * Cross-game leaderboards. Each row records one completed game session.
+ * Keyed by employee id (joined for display) so the board uses real names
+ * — no nickname collection needed inside the lounge.
  */
 import { randomUUID } from "crypto";
 import { sql } from "../db";
@@ -18,7 +18,7 @@ export interface GameScoreRow {
 }
 
 let schemaEnsured = false;
-export async function ensureScoreSchema() {
+async function ensureSchema() {
   if (schemaEnsured) return;
   const db = sql();
   await db`
@@ -46,7 +46,7 @@ export interface RecordScoreInput {
 }
 
 export async function recordScore(input: RecordScoreInput): Promise<void> {
-  await ensureScoreSchema();
+  await ensureSchema();
   const db = sql();
   const id = randomUUID();
   await db`
@@ -85,10 +85,9 @@ function rowToScore(r: DbRow): GameScoreRow {
  * Returns the per-player best score on (game, level), sorted highest
  * first. Limit defaults to 25.
  */
-export async function topScores(game: string, level: string | null, limit = 25, since?: Date): Promise<GameScoreRow[]> {
-  await ensureScoreSchema();
+export async function topScores(game: string, level: string | null, limit = 25): Promise<GameScoreRow[]> {
+  await ensureSchema();
   const db = sql();
-  const start = since?.toISOString() ?? null;
   const rows = level
     ? (await db`
         SELECT DISTINCT ON (s.player_id)
@@ -97,7 +96,6 @@ export async function topScores(game: string, level: string | null, limit = 25, 
         FROM lounge_game_scores s
         JOIN lounge_employees e ON e.id = s.player_id
         WHERE s.game = ${game} AND s.level = ${level}
-          AND (${start}::timestamptz IS NULL OR s.created_at >= ${start}::timestamptz)
         ORDER BY s.player_id, s.score DESC
       `) as unknown as DbRow[]
     : (await db`
@@ -107,21 +105,17 @@ export async function topScores(game: string, level: string | null, limit = 25, 
         FROM lounge_game_scores s
         JOIN lounge_employees e ON e.id = s.player_id
         WHERE s.game = ${game}
-          AND (${start}::timestamptz IS NULL OR s.created_at >= ${start}::timestamptz)
         ORDER BY s.player_id, s.score DESC
       `) as unknown as DbRow[];
   rows.sort((a, b) => b.score - a.score);
   return rows.slice(0, Math.max(1, Math.min(200, limit))).map(rowToScore);
 }
 
-export async function myBestScore(playerId: string, game: string, level: string | null, since?: Date): Promise<number> {
-  await ensureScoreSchema();
+export async function myBestScore(playerId: string, game: string, level: string | null): Promise<number> {
+  await ensureSchema();
   const db = sql();
-  const start = since?.toISOString() ?? null;
   const rows = level
-    ? (await db`SELECT MAX(score)::int AS best FROM lounge_game_scores WHERE player_id = ${playerId} AND game = ${game} AND level = ${level}
-        AND (${start}::timestamptz IS NULL OR created_at >= ${start}::timestamptz)`) as unknown as { best: number | null }[]
-    : (await db`SELECT MAX(score)::int AS best FROM lounge_game_scores WHERE player_id = ${playerId} AND game = ${game}
-        AND (${start}::timestamptz IS NULL OR created_at >= ${start}::timestamptz)`) as unknown as { best: number | null }[];
+    ? (await db`SELECT MAX(score)::int AS best FROM lounge_game_scores WHERE player_id = ${playerId} AND game = ${game} AND level = ${level}`) as unknown as { best: number | null }[]
+    : (await db`SELECT MAX(score)::int AS best FROM lounge_game_scores WHERE player_id = ${playerId} AND game = ${game}`) as unknown as { best: number | null }[];
   return rows[0]?.best ?? 0;
 }
