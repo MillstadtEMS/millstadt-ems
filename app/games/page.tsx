@@ -5,7 +5,7 @@ import { fullTitle, title } from "@/lib/games/medic-munch/copy";
 
 export const metadata = {
   title: "Games",
-  description: fullTitle + ". A free arcade game you can play right in your browser.",
+  description: fullTitle + ". Play in your browser or visit Kids Club for six family games.",
 };
 
 export default function GamesPage() {
@@ -27,6 +27,14 @@ export default function GamesPage() {
             <Play aria-hidden size={19} fill="currentColor" /> Play {title}
           </span>
           <p className="order-3 mt-4 text-sm text-slate-300">Use the arrow keys, WASD or swipes. Scores stay on this device.</p>
+        </div>
+      </Link>
+      <Link href="/kids-club" className="mt-8 flex flex-col items-center gap-5 rounded-3xl border-2 border-sky-300 bg-sky-100 p-5 text-center text-[#122957] hover:bg-sky-200 sm:flex-row sm:gap-9 sm:p-8 sm:text-left">
+        <Image src="/kids-club/rescue-crew.webp" alt="" width={312} height={208} sizes="(min-width:640px) 240px, 205px" className="w-[205px] sm:w-[240px]" />
+        <div>
+          <h2 className="text-3xl font-black">Millstadt EMS Kids Club</h2>
+          <p className="mt-2 text-lg font-semibold">Join Patch for six games. Build a road, pack an ambulance or give 3935 a new paint job.</p>
+          <span className="mt-4 inline-flex min-h-12 items-center gap-2 rounded-xl bg-[#122957] px-5 font-black text-white"><Play size={17} aria-hidden fill="currentColor" /> Visit Kids Club</span>
         </div>
       </Link>
     </div>
