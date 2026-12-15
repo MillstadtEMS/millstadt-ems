@@ -98,3 +98,11 @@ export function printSound() {
 export function ding() { note("cue", 660, 0.1); note("cue", 990, 0.18, 0.09); }
 export function buzzer() { note("cue", 220, 0.2, 0, 110, "triangle"); }
 export function chime() { note("cue", 392, 0.14); note("cue", 523, 0.14, 0.09); note("cue", 784, 0.17, 0.18); }
+
+/** Cinematic discharge for the title only. */
+export function discharge() {
+  cancelSound("charge");
+  note("cue", 1380, 0.068, 0, 120, "triangle");
+  note("cue", 220, 0.34, 0.012, 49);
+  note("cue", 78, 0.46, 0.025, 39);
+}

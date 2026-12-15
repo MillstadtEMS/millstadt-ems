@@ -35,3 +35,9 @@ All six checks passed, including 28 simulator tests and unchanged lint warnings.
 On a local 390 × 844 viewport, completed dispatch → assessment → pulse → connection → CPR and oxygen → charge → pause → clear and shock → resume → cycle → stop compressions → mechanical check → debrief. Verified CPR disabled shock and pulse assessment. The first walkthrough exposed an issue after fast-forwarding a cycle. New perfusion could fill the old trace. Discard skipped history, reacquire heart rate after artifact and show the last observation before switching to review. Added a regression test. Debrief includes time, interventions, rhythm timeline and stored strips.
 
 All six checks including 29 simulator tests passed. Production build passed.
+
+## Owner addition • opening title and wide displays
+
+Integrated the existing Millstadt EMS crest, a slow reveal, an engine-generated VF → discharge → sinus waveform with synchronized Web Audio and a frozen Lead II title frame. The title artwork uses a separate cinematic scale. Power on provides the first gesture for browser sound. Skip, mute and reduced motion are supported. Increased the title art and removed desktop dock width caps while retaining the live instrument scale.
+
+Verified phone and desktop title in the browser, including final frozen state. All six checks and production build passed.

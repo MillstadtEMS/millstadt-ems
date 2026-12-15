@@ -4,6 +4,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react
 import { Activity, ArrowLeft, ChevronRight, HeartPulse, Pause, Play, X } from "lucide-react";
 import { advance, createPatient, DRAFT, type Patient } from "@/lib/lounge/games/lead-ii/patient";
 import type { LevelId } from "@/lib/lounge/games/lead-ii/levels/levelRhythms";
+import TitleSequence from "./TitleSequence";
 import Sound from "./Sound";
 import { stopAudio, unlockAudio } from "./MonitorAudio";
 import LegacyQuiz from "./LegacyQuiz";
@@ -15,6 +16,7 @@ import s from "./Panel.module.css";
 
 export default function LeadIIApp({ playerName, initialLevel }: { playerName: string; initialLevel?: LevelId }) {
   const root = useRef<HTMLDialogElement>(null);
+  const [intro, setIntro] = useState(!initialLevel);
   const [quiz, setQuiz] = useState(!!initialLevel);
   const [dispatch, brief] = useState<Patient>();
   const [result, finish] = useState<Result>();
@@ -55,7 +57,8 @@ export default function LeadIIApp({ playerName, initialLevel }: { playerName: st
     };
   }, [patient, quiz, suspend]);
   return <dialog aria-label="Lead II training" className={s.app} ref={root}
-    onCancel={e => { e.preventDefault(); if (patient || quiz) suspend(); else quit(); }}>
+    onCancel={e => { e.preventDefault(); if (intro) { stopAudio(); setIntro(false); } else if (patient || quiz) suspend(); else quit(); }}>
+    {intro ? <TitleSequence enter={() => {stopAudio();setIntro(false);}}/> : <>
     <header className={s.header}>
       <Activity size={26} aria-hidden/><strong>Lead II</strong>
       <span>{DRAFT}</span>
@@ -86,5 +89,6 @@ export default function LeadIIApp({ playerName, initialLevel }: { playerName: st
     {paused && <Layer title="Paused" quit={quit} close={resume}>
       <button className={s.go} onClick={resume}><Play size={18}/>Resume</button>
     </Layer>}
+    </>}
   </dialog>;
 }
