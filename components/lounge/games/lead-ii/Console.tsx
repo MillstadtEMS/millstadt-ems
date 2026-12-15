@@ -8,7 +8,7 @@ import { getRateControl } from "@/lib/lounge/games/lead-ii/ecg/rhythmRateControl
 import { ECG_LEADS, type ECGLead } from "@/lib/lounge/games/lead-ii/ecg/leadTypes";
 import type { RhythmId } from "@/lib/lounge/games/lead-ii/ecg/types";
 import Sweep, { type SweepHandle } from "./Sweep";
-import { alarm, cancelSound, charge, printSound, stopAudio } from "./MonitorAudio";
+import { alarm, cancelSound, charge, printSound, shockCue, stopAudio } from "./MonitorAudio";
 import Paper from "./Paper";
 import { acquireStrip, acquire12, type PaperSheet } from "./paperData";
 import Layer from "./Layer";
@@ -69,6 +69,7 @@ export default function Console({initial, paused, guided, finish, quit}: {
       const dt = Math.max(0, (now - previous) / 1000);
       previous = now;
       const next = advance(before, dt);
+      if (before.charge === "pending" && before.effect && next.charge === "off") shockCue();
       live.current = next;
       const display = scope.current!;
       // Hold the final observation on the live screen long enough to see
@@ -146,6 +147,7 @@ export default function Console({initial, paused, guided, finish, quit}: {
       if (strip?.points.length && archive.current.length < 5) archive.current.push({title:"Before shock · " + clock(before.time), sheet:acquireStrip(strip)});
     }
     const after = act(before, id, value);
+    if (id === "shock" && before.charge === "ready" && after.charge === "off" && after.effect) shockCue();
     if (after.charge === "charging" && before.charge !== "charging") charge(SETTINGS.chargeSec);
     if (before.charge === "charging" && after.charge !== "charging") cancelSound("charge");
     if (id === "rhythm") {

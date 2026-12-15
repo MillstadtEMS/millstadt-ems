@@ -99,6 +99,13 @@ export function ding() { note("cue", 660, 0.1); note("cue", 990, 0.18, 0.09); }
 export function buzzer() { note("cue", 220, 0.2, 0, 110, "triangle"); }
 export function chime() { note("cue", 392, 0.14); note("cue", 523, 0.14, 0.09); note("cue", 784, 0.17, 0.18); }
 
+/** Short monitor cue, distinct from the sustained opening effects. */
+export function shockCue() {
+  cancelSound("charge");
+  note("cue", 800, 0.055, 0, 115, "triangle");
+  note("cue", 170, 0.125, 0.006, 48);
+}
+
 /** Cinematic discharge for the title only. */
 export function discharge() {
   cancelSound("charge");

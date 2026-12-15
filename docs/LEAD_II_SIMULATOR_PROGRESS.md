@@ -59,3 +59,11 @@ All six checks passed, including 52 simulator tests, followed by a successful pr
 ## Website front page
 
 At the owner’s request, added a small illustrated Games tab to the homepage shortcuts. It links to the existing lounge arcade without prefetch. A signed-out click uses the existing sign-in flow with a fixed return path. There is no simulator code in the public tab. No kids, public ECG or ABG page was changed.
+
+Verified the tab in an isolated copy of the shortcut row. All six checks passed (53 simulator tests) and the production build succeeded.
+
+## Recording review
+
+The phone walkthrough exposed a small vertical step when the numeric EtCO₂ changed in mid-exhalation. The waveform now holds the plateau amplitude for that breath. Added a regression test and a short original discharge cue tied to actual delivery. The 13-call clinical review sheet records local decisions and simulator assumptions.
+
+The owner requested deeper interpretation tiers. The next step extends the existing SVT generator for timing examples and separates surface ECG findings from additional EP observations. The original quiz pools and scoring stay unchanged.

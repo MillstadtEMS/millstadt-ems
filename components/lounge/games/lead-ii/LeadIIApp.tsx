@@ -136,7 +136,7 @@ export default function LeadIIApp({ playerName, initialLevel, playerKey = player
             <MonitorPlay/><b>Learn Rhythms</b><span>Watch one strip at a time</span></button>
           <button onClick={() => {unlockAudio(); setFree(advance(createPatient(defaultSeed()),12)); navigate("play");}}>
             <HeartPulse/><b>Free Monitor</b><span>Try all 81 rhythms</span></button>
-          <button onClick={() => prepare("shift")}><Timer/><b>Shift</b><span>{history.longestShift ? "Longest run · "+history.longestShift+" calls" : "How many calls can you clear?"}</span></button>
+          <button onClick={() => prepare("shift")}><Timer/><b>Shift</b><span>{history.longestShift ? "Longest run · "+history.longestShift+(history.longestShift===1 ? " call" : " calls") : "How many calls can you clear?"}</span></button>
           <button onClick={() => { unlockAudio(); navigate("quiz"); }}><GraduationCap/><b>Rhythm Quiz</b><span>Beat the clock</span></button>
           <button onClick={() => navigate("basics")}><BookOpen/><b>ECG Basics</b><span>27 lessons · 18 questions</span></button>
           <button onClick={() => navigate("scores")}><Trophy/><b>Leaderboards</b><span>Staff high scores</span></button>

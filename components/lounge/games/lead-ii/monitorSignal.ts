@@ -97,12 +97,13 @@ export class SignalRing {
   private mechanical: number[] = [];
   private pulses: { t: number; strength: number; width: number }[] = [];
   private breath = 0;
+  private plateau = 0;
   private since = 0;
   private noisy = false;
 
   reset() {
     this.head = this.scheduled = -1;
-    this.start = this.generated = this.since = this.breath = 0;
+    this.start = this.generated = this.since = this.breath = this.plateau = 0;
     this.key = "";
     this.next = undefined;
     this.mechanical.length = this.beats.length = this.pulses.length = 0;
@@ -181,8 +182,16 @@ export class SignalRing {
     let pleth = 0;
     for (const wave of this.pulses) pleth += wave.strength * pulseWave((t - wave.t) / wave.width);
     this.pleth[k] = pleth;
-    this.breath = (this.breath + p.rr / (60 * HZ)) % 1;
-    this.capno[k] = p.rr > 0 ? p.etco2 / RULES.capnoScale * capnogram(this.breath) : 0;
+    // Hold one amplitude per breath. An update to the numeric EtCO2
+    // readout mid-exhalation must not cut a step into the plateau.
+    if (p.rr <= 0) {
+      this.breath = this.capno[k] = 0;
+    } else {
+      const phase = this.breath + p.rr / (60 * HZ);
+      if (!this.breath || phase >= 1) this.plateau = p.etco2 / RULES.capnoScale;
+      this.breath = phase % 1;
+      this.capno[k] = this.plateau * capnogram(this.breath);
+    }
   }
 
   update(p: Source, lead: ECGLead, beat?: Beat, cancel?: () => void): number | null {

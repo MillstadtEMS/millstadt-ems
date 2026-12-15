@@ -205,3 +205,13 @@ test("Skipping a CPR cycle never fills the past with a newly restored pulse", ()
   assert.equal(ring.update({ ...source, connectedAt: 1, time: 136 }, "II"), null);
   assert.equal(ring.update({ ...source, connectedAt: 1, time: 137 }, "II"), 75);
 });
+
+test("A change in end-tidal CO2 affects the next expiration without a step on the plateau", () => {
+  const ring = new SignalRing();
+  const breath = { ...source, rr:15, etco2:20 };
+  ring.update({...breath, time:1}, "II");
+  ring.update({...breath, time:1.2, etco2:40}, "II");
+  assert.ok(Math.abs(ring.capno[HZ] - ring.capno[HZ + 1]) < 0.001);
+  ring.update({...breath, time:5, etco2:40}, "II");
+  assert.ok(ring.capno[5 * HZ] > 1.9 * ring.capno[HZ]);
+});
