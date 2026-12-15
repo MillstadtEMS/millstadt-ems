@@ -48,7 +48,17 @@ export function Play({run,box,sound,muted,resuming,rivals,best,onStop,onMute}:Pr
       stop(game.phase==="over");
     }
     function hide() { if(document.hidden) leave(); }
+    function focusButtons(e:KeyboardEvent) {
+      if(e.key!=="Tab") return;
+      const buttons=el.querySelectorAll("button");
+      e.preventDefault();
+      const [pause,audio]=buttons;
+      if(document.activeElement===pause) audio.focus();
+      else if(document.activeElement===audio || !e.shiftKey) pause.focus();
+      else audio.focus();
+    }
     const release=steer(el,d=>{dir=d;},()=>{if(!countdown) skip=true;},leave,()=>mute());
+    el.addEventListener("keydown",focusButtons);
     window.addEventListener("blur",leave);
     window.addEventListener("pagehide",leave);
     document.addEventListener("visibilitychange",hide);
@@ -88,6 +98,7 @@ export function Play({run,box,sound,muted,resuming,rivals,best,onStop,onMute}:Pr
     return ()=>{
       cancelAnimationFrame(raf);
       release();
+      el.removeEventListener("keydown",focusButtons);
       window.removeEventListener("blur",leave);
       window.removeEventListener("pagehide",leave);
       document.removeEventListener("visibilitychange",hide);

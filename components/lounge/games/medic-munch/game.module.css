@@ -116,3 +116,12 @@
 @media (orientation:landscape) and (max-height:600px) {
   .stage .brand { position:absolute; top:56px; left:4px; width:min(16vw,104px); height:min(11vw,70px); }
 }
+
+:global(.lounge-shell-main) .lobby { scroll-margin-top: 6px; }
+@media (max-width:899px) {
+  :global(.lounge-shell-main) .lobby { scroll-margin-top:calc(62px + max(9px,env(safe-area-inset-top))); }
+}
+@media (max-width: 350px) {
+  .stage button { min-width: 0; font-size:12px; }
+  .stage .actions { gap: 2px; padding-inline:4px; }
+}

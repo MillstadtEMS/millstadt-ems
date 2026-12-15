@@ -79,13 +79,14 @@ export default function MedicMunch({owner,firstName,isAdmin}:Props) {
   const [warning,warn]=useState("");
   const [variant,cycle]=useState(0);
   const lock=useRef<null|(()=>void)>(null);
-  const seq=useRef(0);
+  const seq=useRef<symbol|null>(null);
   const starting=useRef(false);
   const panel=useRef<HTMLDivElement>(null);
   const board=boards[period];
 
   const refresh=useCallback(async()=>{
-    const id=++seq.current;
+    const id=Symbol();
+    seq.current=id;
     const [week,all]=await Promise.all([leaderboard(owner,"week"),leaderboard(owner,"all")]);
     if(seq.current!==id) return;
     const profile=all??week;
@@ -128,13 +129,23 @@ export default function MedicMunch({owner,firstName,isAdmin}:Props) {
     window.addEventListener("online",retry);
     window.addEventListener("pageshow",back);
     return ()=>{
-      seq.current=-1;
+      seq.current=null;
       lock.current?.();
       sound.dispose();
       window.removeEventListener("online",retry);
       window.removeEventListener("pageshow",back);
     };
   },[box,sound,retry]);
+
+  useEffect(()=>{
+    if(screen!=="paused" && screen!=="over") return;
+    // Re-anchor after rotation, including a switch back from a short landscape
+    // viewport. The sticky mobile lounge bar remains above the entire cabinet.
+    const rotation=matchMedia("(orientation: landscape)");
+    const align=()=>panel.current?.scrollIntoView({block:"start",behavior:"instant"});
+    rotation.addEventListener("change",align);
+    return ()=>rotation.removeEventListener("change",align);
+  },[screen]);
 
   function toggle() {
     sound.mute(!muted);
@@ -183,11 +194,11 @@ export default function MedicMunch({owner,firstName,isAdmin}:Props) {
     lock.current();
     lock.current=null;
     show(over?"over":"paused");
-    requestAnimationFrame(()=>panel.current?.scrollIntoView({block:"nearest"}));
+    requestAnimationFrame(()=>panel.current?.scrollIntoView({block:"start",behavior:"instant"}));
   }
 
   useEffect(()=>{
-    if(screen==="playing" || editing) return;
+    if(screen==="playing" || (editing && screen!=="paused")) return;
     function key(e:KeyboardEvent) {
       if(e.altKey || e.ctrlKey || e.metaKey || e.repeat) return;
       if(e.key.toLowerCase()==="m") toggle();
@@ -205,7 +216,7 @@ export default function MedicMunch({owner,firstName,isAdmin}:Props) {
     setBusy(true);warn("");
     const reply=await post(owner,reset?{reset}:{name:draft});
     if(reply.ok) {
-      ++seq.current;
+      seq.current=null;
       if(!reset) {
         const accepted=reply.name||draft;
         setName(accepted);

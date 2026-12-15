@@ -71,12 +71,15 @@ test("real names, accents, initials, valid nicknames and trusted self exception"
     "Peacock", "Hitchcock", "Sexton", "Janus", "McManus", "Anaïs", "Molly", "Ella May",
     "Sam", "Alex", "A.J.", "O'Neil", "D'Angelo", "AJ", "KJ", "Kathy", "Lopez", "Kim",
     "Mia", "Scarlett", "Hazel", "Emilia", "Rebecca", "Michelle", "Kenneth", "Mack",
-    "François", "García", "José-Luis", "苏珊", "Lucía", "Juan P.", "Cléo", "María",
+    "François", "García", "García López", "José-Luis", "苏珊", "Lucía", "Juan P.", "Cléo", "María",
     "Miguel", "Roberta", "Jane Doe", "Tara", "Chris J", "Anne-Marie", "Maddie",
     "Medic42", "Tiger7", "Sam Y", "Max", "Kelly", "Allie", "Lee", "A123B", "Ava",
     "Alexandria Joy", "Nora", "Jules", "Lily", "Abigail", "Matthew", "Jasmine",
   ];
   assert.deepEqual(good.filter(value => names.checkName(value, me, people) !== value), []);
+  assert.equal(names.checkName("García López", me, [
+    ...people, {id:"c",firstName:"Garcia",lastName:"Lopez"},
+  ]),null);
   assert.equal(names.checkName("O’Connor", me, people), "O'Connor");
   const self = { ...me, firstName: "Dick" };
   assert.equal(names.checkName("Dick", self, people), "Dick");

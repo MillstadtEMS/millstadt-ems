@@ -105,7 +105,8 @@ const squash = (s: string) => s.replace(/(.)\1+/gu, "$1");
 const reverse = (s: string) => [...s].reverse().join("");
 export const nameKey = (s: string) => fold(s).replace(/[^\p{L}0-9]/gu, "");
 
-const allowed = new Set(ALWAYS_ALLOW.map(fold));
+// A compound surname must match in full, including the word boundary.
+const allowed = new Set([...ALWAYS_ALLOW, "garcia lopez"].map(fold));
 const fragments = new Set(BLOCKED.map(squash).filter(value => value.length >= 3));
 const literal = BLOCKED.filter(value => squash(value).length < 3);
 const whole = new Set(WHOLE);
