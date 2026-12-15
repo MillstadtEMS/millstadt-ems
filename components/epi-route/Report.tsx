@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "react";
 import { ArrowLeft, ArrowRight, RotateCcw } from "lucide-react";
 
+import { PostScore } from "@/components/ems-arcade/BoardAccess";
 import { STREETS } from "@/lib/epi-route/config";
 import { worstMistake, type StreetReport } from "@/lib/epi-route/engine";
 import { CONDITIONS, severityOf } from "@/lib/epi-route/clinical";
@@ -11,7 +12,7 @@ import type { Review } from "./drive";
 import s from "./RouteGame.module.css";
 import { reminder, safety, words as w, districts, districtAt } from "./words";
 
-type Props={review:Review;next:()=>void;again:()=>void;home:()=>void};
+type Props={boards:boolean;review:Review;next:()=>void;again:()=>void;home:()=>void};
 const format=(n:number)=>n.toLocaleString("en-US");
 
 /** Each district has its own little landmark in the route strip and on the next street card. */
@@ -108,7 +109,7 @@ function Block({report}:{report:StreetReport}){
   return <canvas ref={ref} className={s.block} role="img" aria-label={report.people.map(p=>CONDITIONS[p.condition].title+" — "+(p.outcome==="missed"?w.missed:p.outcome==="notNeeded"?w.extra:p.outcome==="goodCall"?w.safe:w.right)).join(". ")} width={cols*368} height={rows*360}/>;
 }
 
-function Edition({finish,again,home}:{finish:NonNullable<Review["finish"]>} & Pick<Props,"again"|"home">){
+function Edition({boards,finish,again,home}:{finish:NonNullable<Review["finish"]>} & Pick<Props,"boards"|"again"|"home">){
 
   const {totals:t}=finish;
   const mistakes=finish.reports.flatMap(report=>report.people.filter(p=>p.outcome==="missed"||p.outcome==="notNeeded").map(p=>({...p,street:report.name})));
@@ -130,12 +131,13 @@ function Edition({finish,again,home}:{finish:NonNullable<Review["finish"]>} & Pi
 
       <button data-home="" onClick={home}><ArrowLeft size={19}/>Home</button>
     </div>
+    {boards&&!finish.relaxed&&!finish.downtown&&t.score>0&&<PostScore run={finish.run} score={t.score}/>}
     {finish.relaxed?<p className={s.reminder}>Slower ride · Local score only</p>:null}
     <p className={s.safety}>{safety}</p>
   </section>;
 }
 
-export default function Report({review,next,again,home}:Props){
+export default function Report({boards,review,next,again,home}:Props){
   const {report,finish}=review;
   const street=STREETS.findIndex(item=>item.name===report.name);
   const error=worstMistake(report);
@@ -143,7 +145,7 @@ export default function Report({review,next,again,home}:Props){
   const dialog=useRef<HTMLDivElement>(null);
   useEffect(()=>{dialog.current?.focus({preventScroll:true})},[]);
   return <div className={s.scrim} tabIndex={-1} ref={dialog}>
-    {finish?<Edition finish={finish} again={again} home={home}/>:
+    {finish?<Edition boards={boards} finish={finish} again={again} home={home}/>:
     <section className={s.panel+" "+s.intermission} data-review="">
       <div className={s.lastStreet}>
         {street>=0&&<div className={s.progressText}>Street {street+1} of {STREETS.length} complete</div>}

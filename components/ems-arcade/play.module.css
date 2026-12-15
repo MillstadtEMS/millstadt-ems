@@ -690,3 +690,23 @@ button.launch {
     font-size: 11px;
   }
 }
+
+.numbers .misses {
+  color: #ffe794;
+  font-size: clamp(15px, 2.65vmin, 22px);
+  padding: 2px 8px;
+  background: #071832dd;
+  border-radius: 8px;
+  white-space: nowrap;
+}
+.numbers .misses[data-last="true"] { color: #ffb096; }
+.numbers .streak { padding-left: 8px; font-size: .8em; }
+@media (max-width: 600px) {
+  .numbers .streak { display: none; }
+}
+@media (max-width: 374px) {
+  .stage .logo span { width: 36px; }
+  .tools { gap: 2px; }
+  .stage .tools button { min-width: 35px; }
+  .numbers .misses { font-size: 14px; padding-inline: 5px; }
+}

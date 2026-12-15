@@ -46,6 +46,14 @@ const SECTIONS = [
     icon: <svg viewBox="0 0 24 24" className="w-6 h-6 fill-current"><path d="M11.99 2C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zm4.24 16L12 15.45 7.77 18l1.12-4.81-3.73-3.23 4.92-.42L12 5l1.92 4.53 4.92.42-3.73 3.23L16.23 18z"/></svg>,
   },
   {
+    label: "Game Scores",
+    href: "/admin/game-scores",
+    desc: "Review names and scores, remove entries, or manage typed names",
+    accent: "border-[#f0b429]/40 bg-[#f0b429]/8",
+    iconColor: "text-[#f0b429]",
+    icon: <svg viewBox="0 0 24 24" className="w-6 h-6 fill-current" aria-hidden="true"><path d="M3 10h5v11H3zM10 3h5v18h-5zM17 13h5v8h-5z"/></svg>,
+  },
+  {
     label: "Form Submissions",
     href: "/admin/submissions",
     desc: "View all submitted forms from the website",
@@ -127,13 +135,18 @@ const SECTIONS = [
   },
 ];
 
-function AwaitingCard({ stats }: { stats: Stats }) {
+type ArcadeWaiting = number | null | "unavailable" | "loading";
+
+function AwaitingCard({ stats, arcade }: { stats: Stats; arcade: ArcadeWaiting }) {
   const items = [
     { label: "New applicants",     value: stats.newApplicants,            href: "/admin/applicants?status=Applied", color: "text-emerald-300", bg: "bg-emerald-500/10 border-emerald-500/30" },
     { label: "Birthday requests",  value: stats.pendingBirthdays,         href: "/admin/submissions",                color: "text-pink-300",     bg: "bg-pink-500/10 border-pink-500/30" },
     { label: "Ride-along requests", value: stats.pendingRideAlong,        href: "/admin/submissions",                color: "text-sky-300",      bg: "bg-sky-500/10 border-sky-500/30" },
     { label: "Event appearances",  value: stats.pendingEventAppearances,  href: "/admin/submissions",                color: "text-amber-300",    bg: "bg-amber-500/10 border-amber-500/30" },
     { label: "Pending bulletin",   value: stats.pendingBulletin,          href: "/admin/bulletin",                   color: "text-blue-300",     bg: "bg-blue-500/10 border-blue-500/30" },
+    ...(typeof arcade === "number" ? [
+      { label: "Game reviews", value: arcade, href: "/admin/game-scores", color: "text-teal-300", bg: "bg-teal-500/10 border-teal-500/30" },
+    ] : []),
     { label: "Other unread forms", value: Math.max(0, stats.unreadSubmissions - stats.pendingBirthdays - stats.pendingRideAlong - stats.pendingEventAppearances), href: "/admin/submissions", color: "text-[#f0b429]", bg: "bg-[#f0b429]/10 border-[#f0b429]/30" },
   ];
   const total = items.reduce((n, i) => n + i.value, 0);
@@ -143,7 +156,7 @@ function AwaitingCard({ stats }: { stats: Stats }) {
         <div>
           <div className="text-[#f0b429] text-xs font-black tracking-[0.22em] uppercase">Awaiting You</div>
           <h2 className="text-white font-black text-lg mt-1">
-            {total === 0 ? "Inbox is clear — no items waiting." : `${total} item${total === 1 ? "" : "s"} waiting on you`}
+            {total === 0 && typeof arcade !== "string" ? "Inbox is clear — no items waiting." : `${total} item${total === 1 ? "" : "s"} waiting on you`}
           </h2>
         </div>
       </div>
@@ -159,12 +172,34 @@ function AwaitingCard({ stats }: { stats: Stats }) {
           </Link>
         ))}
       </div>
+      {arcade === "unavailable" && (
+        <Link className="block mt-3 text-sm text-amber-300 underline" href="/admin/game-scores">
+          Game review count unavailable. Open game scores
+        </Link>
+      )}
     </section>
   );
 }
 
 export default function AdminDashboard() {
   const [stats, setStats] = useState<Stats | null>(null);
+  const [arcade, setArcade] = useState<ArcadeWaiting>("loading");
+
+  // Only ask for a count here. Keep proposed spellings on the review page
+  // and let the rest of the dashboard load independently of the boards.
+  useEffect(() => {
+    const controller = new AbortController();
+    const { signal } = controller;
+    fetch("/api/admin/game-scores?count=1", { cache: "no-store", mode: "same-origin", signal })
+      .then(async response => {
+        if (!response.ok) throw new Error();
+        const { waiting } = await response.json();
+        if (waiting !== null && (!Number.isSafeInteger(waiting) || waiting < 0)) throw new Error();
+        if (!signal.aborted) setArcade(waiting);
+      })
+      .catch(() => { if (!signal.aborted) setArcade("unavailable"); });
+    return () => controller.abort();
+  }, []);
 
   useEffect(() => {
     Promise.all([
@@ -212,7 +247,7 @@ export default function AdminDashboard() {
       </div>
 
       {/* Awaiting You */}
-      {stats && <AwaitingCard stats={stats} />}
+      {stats && <AwaitingCard stats={stats} arcade={arcade} />}
 
       {/* Stats */}
       {stats && (
@@ -267,7 +302,7 @@ export default function AdminDashboard() {
             <path d="M8.59 16.59L13.17 12 8.59 7.41 10 6l6 6-6 6-1.41-1.41z"/>
           </svg>
         </Link>
-        {SECTIONS.map(s => (
+        {SECTIONS.filter(s => s.href !== "/admin/game-scores" || typeof arcade === "number" || arcade === "unavailable").map(s => (
           <Link
             key={s.href}
             href={s.href}

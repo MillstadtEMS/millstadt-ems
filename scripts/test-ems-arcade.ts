@@ -6,6 +6,7 @@ import { RULES, isGameStage, weekKey, type Run } from "../lib/ems-arcade/rules";
 import { Timeline, eventStep } from "../lib/ems-arcade/timeline";
 import "./test-arcade-scene";
 import "./test-arcade-stand";
+import "./test-arcade-landing";
 
 test("changing simulation code needs a new rules number and reviewed fixtures", () => {
   const files = ["core", "angles", "scene", "stand"];
@@ -103,7 +104,7 @@ test("all 12 website cast members have matching art and voices without a scoring
   for (let i = 0; i < cast.length; i++) assert.equal(replay({ ...trace, ...{ crew: i } }), null);
 });
 
-test("Scene Safe has a self-contained stage and a local best without public score submission", () => {
+test("Scene Safe keeps personal bests local and gates optional board controls at the server", () => {
   const page = readFileSync("app/games/scene-safe/page.tsx", "utf8");
   assert.match(page, /getSeasonalThemePublicConfig\(\).initialTheme === "winter"/);
   assert.match(page, /viewportFit: "cover"/);
@@ -112,6 +113,9 @@ test("Scene Safe has a self-contained stage and a local best without public scor
   assert.match(play, /<Brand \/>/);
   assert.match(play, /data-crew=/);
   assert.doesNotMatch(play + controller, /useBoard|<input|Trophy|<Offer|fetch\(|game-scores|sendBeacon/);
+  assert.match(page, /boards=\{boardsAvailable\(\)\}/);
+  assert.match(play, /boards && !r.practice && r.score > 0 && <PostScore/);
+  assert.match(play, /boards && \(!active \|\| result\) && !paused && <BoardButton/);
   assert.match(controller, /localStorage\.setItem/);
 });
 

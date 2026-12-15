@@ -15,7 +15,7 @@ function Loading() {
   );
 }
 const Play = dynamic(() => import("./Play"), { ssr: false, loading: Loading });
-export default function Loader({ game, initialWinter }: { game: Game; initialWinter: boolean }) {
+export default function Loader({ game, initialWinter, boards }: { game: Game; initialWinter: boolean; boards: boolean }) {
   const winter = useWinterTheme(initialWinter);
-  return <Play game={game} winter={winter} />;
+  return <Play boards={boards} game={game} winter={winter} />;
 }

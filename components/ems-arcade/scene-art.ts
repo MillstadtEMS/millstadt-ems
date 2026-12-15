@@ -4,13 +4,20 @@ import { cannon, riderTilt } from "./scene-launcher";
 import { crew } from "./scene-crew";
 import { Ink, sceneLooks } from "./scene-ink";
 import { prop } from "./scene-objects";
-import { burst, skyMarker, speedometer, touchdown, wind } from "./scene-flight";
+import { burst, nextLanding, skyMarker, speedometer, touchdown, wind } from "./scene-flight";
 import { town, place } from "./scene-town";
 import type { View } from "./view";
 export { drawCrew } from "./scene-crew";
 
 const clamp = (v: number) => Math.max(0, Math.min(1, v));
 const feet = (n: number) => n.toLocaleString("en-US") + " " + copy.ft;
+// Format the fixed road signs once, outside the frame loop.
+const mileposts = [
+  { at: 1000, label: copy.landmarks[4].toUpperCase(), distance: feet(1000) },
+  { at: 2640, label: copy.half, distance: feet(2640) },
+  { at: 5280, label: copy.limits, distance: copy.mile },
+  ...[2, 3, 5].map((miles) => ({ at: miles * 5280, label: miles + " MI", distance: feet(miles * 5280) })),
+];
 
 function markers(a: Ink, v: View, s: Scene, focus: number, ground: number, ft: number) {
   const p = a.p;
@@ -29,9 +36,7 @@ function markers(a: Ink, v: View, s: Scene, focus: number, ground: number, ft: n
   if (v.best > 0) sign(v.best, copy.best, feet(v.best), 100, p.navy);
   if (v.rival && s.score < v.rival.score + 1)
     sign(v.rival.score + 1, v.rival.score + 1 - s.score + " " + copy.pass, v.rival.name, 150, p.tealLow);
-  sign(1000, copy.landmarks[4].toUpperCase(), feet(1000), 55, p.pine);
-  sign(2640, copy.half, feet(2640), 55, p.pine);
-  sign(5280, copy.limits, copy.mile, 55, p.pine);
+  for (const post of mileposts) sign(post.at, post.label, post.distance, 55, p.pine);
 }
 
 function launchPad(a: Ink, s: Scene, v: View, x: number, y: number, scale: number, age: number) {
@@ -301,12 +306,13 @@ export function drawScene(ctx: CanvasRenderingContext2D, s: Scene, v: View) {
       a.pop();
     }
   if (s.launched) {
-    touchdown(a, v, s, focus, ground, ft);
+    const next = nextLanding(s);
+    if (next) touchdown(a, v, s, focus, ground, ft, next);
     const launch = s.lastHit === "launch";
     burst(a, v, s, launch ? cx + muzzleX : focus + (s.hitX - s.x) * ft,
       launch ? ground - muzzleY : ground, size);
     flyer(a, s, v, x, y, ground, size);
-    skyMarker(a, v, s, x, y, size);
+    skyMarker(a, v, s, v.reduced ? focus : x, y, size, next);
     speedometer(a, v, s, ground);
   }
   ctx.restore();

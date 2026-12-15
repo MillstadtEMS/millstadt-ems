@@ -1,3 +1,5 @@
+import { connection } from "next/server";
+import { boardsAvailable } from "@/lib/ems-arcade/board-store";
 import type { Viewport } from "next";
 import Loader from "@/components/ems-arcade/Loader";
 import { titles } from "@/lib/ems-arcade/rules";
@@ -16,6 +18,7 @@ export const metadata = {
   openGraph: null,
   twitter: null,
 };
-export default function Page() {
-  return <Loader game={game} initialWinter={getSeasonalThemePublicConfig().initialTheme === "winter"} />;
+export default async function Page() {
+  await connection();
+  return <Loader boards={boardsAvailable()} game={game} initialWinter={getSeasonalThemePublicConfig().initialTheme === "winter"} />;
 }

@@ -10,6 +10,7 @@ import { createPad, type PadAction } from "./gamepad";
 import { drive, read, save, type Dashboard, type Review } from "./drive";
 import { RouteSound } from "./audio";
 import { lessons, safety, words as w, districts, districtAt, rideLength } from "./words";
+import { BoardButton } from "@/components/ems-arcade/BoardAccess";
 import Poster from "./Poster";
 import Report, { Landmark } from "./Report";
 import s from "./RouteGame.module.css";
@@ -42,8 +43,8 @@ function RouteStrip({relaxed}:{relaxed:boolean}){
   </div>
 }
 
-function Cover({play, practice, downtown, reduced, setReduced, best, muteButton, relaxed, slower, pad}:{
-  play:()=>void;practice:()=>void;downtown:()=>void;reduced:boolean;setReduced:()=>void;best:number;muteButton:React.ReactNode;relaxed:boolean;slower:()=>void;pad:boolean;
+function Cover({boards, play, practice, downtown, reduced, setReduced, best, muteButton, relaxed, slower, pad}:{
+  boards:boolean;play:()=>void;practice:()=>void;downtown:()=>void;reduced:boolean;setReduced:()=>void;best:number;muteButton:React.ReactNode;relaxed:boolean;slower:()=>void;pad:boolean;
 }){
   const [first,...rest]=w.name.split(" ");
   return <section className={s.home} data-snow-own-click="" aria-label={w.name}>
@@ -75,6 +76,7 @@ function Cover({play, practice, downtown, reduced, setReduced, best, muteButton,
     </div>
     <div className={s.padHelp}><Gamepad2 size={21}/><span>{pad?<strong>Controller connected. </strong>:null}{w.pad}</span></div>
     <nav className={s.secondary}>
+      {boards&&<BoardButton game="epi-route"/>}
       <a href="#signs"><BookOpen size={17}/>{w.signs}</a>
       <button onClick={practice}><RotateCcw size={16}/>{w.practice}</button>
       <button aria-pressed={reduced} onClick={setReduced}><span className={s.check}>{reduced&&<Check size={15}/>}</span>{w.low}</button>
@@ -119,7 +121,7 @@ function Scores({dash}: {dash:Dashboard}){
   </>
 }
 
-export default function RouteGame(){
+export default function RouteGame({boards}:{boards:boolean}){
   const prefs=useRef({muted:false,reduced:false,relaxed:false});
   const root=useRef<HTMLDivElement>(null);
   const [relaxed,setRelaxed]=useState(false);
@@ -231,7 +233,7 @@ export default function RouteGame(){
     {muted?<VolumeX size={21}/>:<Volume2 size={21}/>}
   </button>;
   return <div ref={root} className={s.root} id="route">
-    {!session?<Cover relaxed={relaxed} slower={slower} pad={pad} play={()=>play(read("practice")!=="1")} practice={()=>play(true)} downtown={()=>play(false,true)} reduced={reduced} setReduced={changeMotion} best={best} muteButton={sound}/>:
+    {!session?<Cover boards={boards} relaxed={relaxed} slower={slower} pad={pad} play={()=>play(read("practice")!=="1")} practice={()=>play(true)} downtown={()=>play(false,true)} reduced={reduced} setReduced={changeMotion} best={best} muteButton={sound}/>:
       <section data-snow-own-click="" className={s.stage} aria-label={w.name}>
         <canvas data-road="" tabIndex={-1} aria-label={w.scene} className={s.canvas} ref={canvas}/>
         {!review&&!paused&&<div className={s.hud} data-hud="" data-live="">
@@ -260,7 +262,7 @@ export default function RouteGame(){
             <button data-resume="" className={s.play} onClick={()=>game.current?.pause()}><Play size={19} fill="currentColor"/>{w.resume}</button>
           </section>
         </div>}
-        {review&&<Report review={review} next={()=>game.current?.next()} again={()=>game.current?.start()} home={home}/>}
+        {review&&<Report boards={boards} review={review} next={()=>game.current?.next()} again={()=>game.current?.start()} home={home}/>}
       </section>}
 
   </div>

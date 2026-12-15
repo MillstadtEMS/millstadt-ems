@@ -1,4 +1,5 @@
-import { RULES, weekKey, type Run } from "./rules";
+import { isBoardGame, rulesFor, seedFor, weekKey, type BoardRun } from "./rules";
+import { replay as replayRoute } from "../epi-route/replay";
 import { Timeline } from "./timeline";
 import { HZ } from "./sim/core";
 import { FLIGHT_LIMIT, MAX_AIM, MIN_AIM } from "./sim/scene";
@@ -8,19 +9,29 @@ const uuid = /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{1
 
 // The trace contains actions only. A syntactically valid different sequence
 // is another possible play, never evidence that a human made those moves.
-export function replay(run: Run): number | null {
+export function replay(run: BoardRun): number | null {
   if (
     !run ||
     typeof run !== "object" ||
-    Object.keys(run).length !== 6 ||
-    (run.game !== "scene-safe" && run.game !== "stand-clear") ||
-    run.rules !== RULES ||
+    Array.isArray(run) ||
+    !isBoardGame(run.game) ||
+    run.rules !== rulesFor(run.game) ||
     typeof run.runId !== "string" ||
     !uuid.test(run.runId) ||
+    run.week !== weekKey()
+  )
+    return null;
+  if (run.game === "epi-route") {
+    // Epi Route validates the complete tape, including timing, length and target IDs.
+    if (Object.keys(run).length !== 5) return null;
+    const result = replayRoute(seedFor(run), run.tape);
+    return result?.phase === "done" ? result.score : null;
+  }
+  if (
+    Object.keys(run).length !== 6 ||
     !Number.isInteger(run.aim) ||
     !Array.isArray(run.taps) ||
-    run.taps.length > 1800 ||
-    run.week !== weekKey()
+    run.taps.length > 1800
   )
     return null;
   const scene = run.game === "scene-safe";
