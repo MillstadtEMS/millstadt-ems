@@ -165,7 +165,7 @@ export function footAt(l: Loco, foot: 0 | 1, t: number, geo: BootGeo): FootState
     if (p.foot !== foot) continue;
     if (t >= p.t0 && t <= p.t1) {
       // planted: heel strike rolls the sole down, toe-off peels the heel up over the toe
-      if (Number.isFinite(p.t0) && !run && t - p.t0 < l.T * .16) {
+      if (Number.isFinite(p.t0) && t - p.t0 < l.T * .16) {
         const a = heelUp * (1 - smooth(seg(t, p.t0, p.t0 + l.T * .16)));
         return { ...pivot(p.x, l.dir, a, geo.heel, geo), stance: true };
       }
@@ -186,7 +186,7 @@ export function footAt(l: Loco, foot: 0 | 1, t: number, geo: BootGeo): FootState
   }
   const q = seg(t, prev.t1, next.t0);
   const from = pivot(prev.x, l.dir, toeOff, geo.toe, geo);
-  const toA = run ? heelUp : heelUp;
+  const toA = heelUp;
   const to = pivot(next.x, l.dir, toA, geo.heel, geo);
   // a run kicks the heel up behind before the knee drives the boot forward; a walk swings evenly
   const xq = run ? easeInOut(clamp((q - .1) / .9, 0, 1)) : easeInOut(q);

@@ -202,7 +202,8 @@ export default function WinterGabbyGag({ aside, room, onDone, preview = false, p
       for (const b of list) {
         let node = pool.get(b.id);
         const say = b.kind === "say";
-        const px = say ? Math.max(SAY_PX, MIN_SAY / stage.k) : Math.max(SFX_PX * (b.kind === "pop" ? 1.5 : b.kind === "beep" ? .8 : 1), (b.kind === "beep" ? MIN_SAY : MIN_SFX) / stage.k);
+        const longLine = b.id === "milk";
+        const px = say ? Math.max(SAY_PX, (longLine ? 13 : MIN_SAY) / stage.k) : Math.max(SFX_PX * (b.kind === "pop" ? 1.5 : b.kind === "beep" ? .8 : 1), (b.kind === "beep" ? MIN_SAY : MIN_SFX) / stage.k);
         const margin = 4 / stage.k;
         if (!node) {
           node = document.createElement("div");
@@ -212,10 +213,13 @@ export default function WinterGabbyGag({ aside, room, onDone, preview = false, p
           node.innerHTML = `<span></span>${say ? `<i></i>` : ""}`;
           node.firstElementChild!.textContent = b.text;
           node.style.fontSize = `${f(px)}px`;
-          if (say) node.style.maxWidth = `${f(px * 13.5)}px`;
+          if (say) {
+            const room = boundRight - boundLeft - 2 * margin;
+            node.style.maxWidth = `${f(Math.min(room, px * (longLine ? 20 : 13.5)))}px`;
+          }
           words.appendChild(node);
           pool.set(b.id, node);
-          if (say && b.y - 9 / stage.k - node.offsetHeight < stage.top + margin) {
+          if (say && !longLine && b.y - 9 / stage.k - node.offsetHeight < stage.top + margin) {
             // no room over her head: one wide line along the top of the banner
             node.style.whiteSpace = "nowrap";
             node.style.maxWidth = "none";
@@ -232,12 +236,13 @@ export default function WinterGabbyGag({ aside, room, onDone, preview = false, p
         // pop in, hold, pop out
         const pin = b.age < 150 ? backOutIn(b.age / 150) : 1;
         const pout = b.rest < 120 ? b.rest / 120 : 1;
-        const scale = Math.max(.01, pin * (.6 + .4 * pout));
+        const scale = Math.max(.01, (longLine ? Math.min(1, pin) : pin) * (.6 + .4 * pout));
         if (say) {
           // above the speaker's head, kept wholly on screen; the tail still points at her
           let left = b.x - w / 2;
           left = Math.min(Math.max(left, boundLeft + margin), boundRight - margin - w);
-          let top = b.y - 9 / stage.k - h;
+          // Keep the longer line steady while she heaves Santa across the floor.
+          let top = (longLine ? 69 : b.y) - 9 / stage.k - h;
           top = Math.max(top, stage.top + margin);
           const tail = Math.min(Math.max(b.x - left, 12), w - 12);
           node.style.transform = `translate(${f(left)}px, ${f(top)}px) scale(${f(scale)})`;
@@ -260,7 +265,7 @@ export default function WinterGabbyGag({ aside, room, onDone, preview = false, p
     let start = performance.now(), paused: number | null = null, frame = 0, finished = false;
     const tick = () => {
       frame = 0;
-      const t = paused ?? performance.now() - start;
+      const t = Math.max(0, paused ?? performance.now() - start);
       const scene = gag.sample(Math.min(t, gag.duration));
       if (cinema) {
         const cue = (id: string, caption?: string) => {
@@ -272,7 +277,7 @@ export default function WinterGabbyGag({ aside, room, onDone, preview = false, p
           const speaker = line.speaker === "santa" ? "Santa" : "Gabby";
           cue(line.id, line.kind === "say" || line.kind === "noo" ? speaker + " says “" + line.text + "”" : line.text);
         }
-        if (t >= gag.marks.tPop + 470) cue("landing");
+        if (t >= gag.marks.tLand) cue("landing");
         if (t >= gag.marks.tPop + 790) cue("cookie");
         if (t >= gag.duration - 30) cue("end", "Happy holidays from Millstadt EMS!");
         cameraLeft = chimneyCamera(t, gag.marks, windowWidth, scene.gabby?.x);

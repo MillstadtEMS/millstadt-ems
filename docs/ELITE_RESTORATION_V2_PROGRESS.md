@@ -21,3 +21,9 @@ See CREATIVE_PRESERVATION_INVENTORY.md and its six indexes. The first browser co
 Restored the eight lines and their speakers from 40be579. The historical protest began on the turn, before Gabby's line. The owner's explicit order takes priority here, so Santa answers after she starts speaking during the drag. Kept the original 3.4 s reading time, the 260 ms exit beat, the cookie rolling onto the rug, both pulling efforts, fall, armchair and pager. Retained the updated rig, boot reach correction, replay controls, pause and sound opt-in. Cleared the invisible final pose at the exact end. Removed counting, cookie catch, crunch and replacement dialogue cues.
 
 Replaced the single rewrite-specific test in scripts/test-winter-motion.ts with verbatim script, speaker, timing, grip, interaction, costume and reset checks. The earlier exit and chimney checks are now exercised across five stages. All camera bounds, jump and asset checks remain.
+
+## Staging and contact
+
+2151f21 passed the nine gates and all 21 seasonal checks. The narrow cinema originally followed the left-hand entrance during Santa's peek. Now it holds the full chimney, travels to the entrance after the wedge, and brakes at the chair. The camera test initializes its previous position from the opening shot and asserts that the arch is visible, retaining the same adjacent-frame jump limit and performer bounds. The entrance starts after Santa wedges. Keep script and replay controls separate from presentation changes.
+
+The heel now rolls into a running plant. A delayed body sway follows the held boot, the ankle settles before the grab, and the spring and hat use matching endpoints. The cookie clears Gabby, the plate finishes its turn and the glass follows a ballistic arc. The long line keeps a stable height and a 13 CSS pixel minimum. No face, costume or prop asset was replaced.

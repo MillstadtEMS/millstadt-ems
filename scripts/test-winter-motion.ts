@@ -62,7 +62,11 @@ test("the chimney rescue keeps both performers in frame at the lift on narrow an
   for (const name of ALL_FILES) assert.ok(existsSync(`public${GAG_ART}/${name}`), name);
   const { marks, sample } = buildGag({ left: 0, right: 760, k: 1, top: 0, fridge: Infinity });
   for (const width of [275, 345, 490, 620, 760]) {
-    let last = 0;
+    // The actual first frame looks at the hearth. Compare successive
+    // frames from that origin and require the full opening to be visible.
+    let last = chimneyCamera(0, marks, width);
+    assert.ok(last <= 579 && last + width >= 656);
+    assert.equal(chimneyCamera(marks.tWalk + 460, marks, width), 0);
     for (let t = 0; t < marks.END; t += 33) {
       const scene = sample(t);
       const x = chimneyCamera(t, marks, width, scene.gabby?.x);
@@ -161,4 +165,17 @@ test("double take, two braced pulls, slip, landing and boot grip stay connected"
   const end = sample(m.END);
   assert.ok(!end.gabby && !end.santa && !end.chair && !end.treats.o && !end.bubbles.length);
   assert.deepEqual(sample(0), buildGag({ left: 0, right: 760, k: 1, top: 0, fridge: Infinity }).sample(0));
+});
+
+test("the phone sees the peek, wedge and entrance and keeps both actors through the protest", () => {
+  const { marks: m, sample } = buildGag({ left: 0, right: 760, k: 1, top: 0, fridge: Infinity });
+  for (const width of [275, 320, 390, 430, 620, 760]) {
+    for (const t of [1200, 2100, 3300, m.tDrag + 3100]) {
+      const scene = sample(t);
+      const x = chimneyCamera(t, m, width, scene.gabby?.x);
+      assert.ok(scene.santa && scene.santa.x > x + 35 && scene.santa.x + 77 < x + width);
+      if (t < m.tWalk) assert.equal(scene.gabby, null);
+      else assert.ok(scene.gabby && scene.gabby.x > x + 25 && scene.gabby.x + 25 < x + width);
+    }
+  }
 });
