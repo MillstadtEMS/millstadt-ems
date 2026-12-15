@@ -2,6 +2,7 @@
 
 import CoalParachute from "./CoalParachute";
 import { fallDuration, fallPose, releaseTime } from "@/lib/seasonal/crewFall";
+import { carryPose, groundPose, lowerPose, type RescuePose } from "@/lib/seasonal/crewRescue";
 import CrewKit from "./CrewKit";
 
 import Image from "next/image";
@@ -114,7 +115,7 @@ export const allCrewDown = () => everyoneDown || lineup.every(chief => fallenChi
 
 // Each figure on the lights registers here for the rescue: its grip on the wire (viewport px), its
 // box, and a bounce for its string of lights when it lets go.
-type Hanging = { element: HTMLDivElement; x: number; y: number; width: number; height: number; retire: () => void; bounce: () => void };
+type Hanging = { element: HTMLDivElement; x: number; y: number; width: number; height: number; retire: () => void; bounce: () => void; articulate: (pose: RescuePose) => void };
 const hangingFigures = new Map<Chief, Hanging>();
 const rescuing = new Set<Chief>();
 const announce = () => crewListeners.forEach(listener => listener());
@@ -133,16 +134,29 @@ export function hangingCrew(): HangingCrewMember[] {
 /** Takes a crew member off the lights without the fall (their string of lights bounces as they let
  *  go). The caller moves their figure (a transform around the grip, `transform-origin: 0 0`) until it
  *  calls release(); they count as down at finishRescue(). */
-export function rescueChief(chief: Chief): { element: HTMLDivElement; release: () => void } | null {
+export function rescueChief(chief: Chief) {
   const figure = hangingFigures.get(chief);
   if (!figure || offLights(chief) || rescuing.has(chief)) return null;
   rescuing.add(chief);
   rescuedChiefs.add(chief);
   figure.element.dataset.rescue = "";
+  figure.element.dataset.gripping = "";
+  figure.element.dataset.free = "";
+  if (chief === "gabby") figure.element.dataset.shaken = "";
+  figure.articulate(lowerPose(chief, 0));
   figure.bounce();
   announce();
   let released = false;
-  return { element: figure.element, release: () => { if (released) return; released = true; figure.retire(); } };
+  return {
+    element: figure.element,
+    pose: (u: number) => figure.articulate(lowerPose(chief, u)),
+    carry: (mix: number, sway: number, settingDown = false) => figure.articulate(carryPose(chief, mix, sway, settingDown)),
+    ground: (bend: number, wave: number, flutter: number, stride: number) => {
+      delete figure.element.dataset.face;
+      figure.articulate(groundPose(chief, bend, wave, flutter, stride));
+    },
+    release: () => { if (released) return; released = true; figure.retire(); },
+  };
 }
 /** The rescue is over: everyone Santa took off the lights counts as down (unlocking the living room's
  *  easter eggs once the whole crew is off). */
@@ -627,15 +641,17 @@ function HangingCrew({ chief, anchor, menuOpen, station = false }: { chief: Chie
     // Each arm keeps its fist where the wire is (undoing the figure's own turn and stretch) and its
     // shoulder on the body: a turn and a stretch of a few percent along the arm, its width kept.
     // Once the hand lets go, the same painting bends at the elbow.
-    function placeArms(deg: number, st: number, pose: ReturnType<typeof fallPose> | null) {
+    function placeArms(deg: number, st: number, pose: ReturnType<typeof fallPose> | RescuePose | null) {
       const th = deg * Math.PI / 180, c = Math.cos(th), s = Math.sin(th);
       const hx = boxW * .5, hy = boxH * .05;
       for (let k = 0; k < arms.length; k++) {
         const fx = boxW * grip.fists![k][0] / 100, fy = boxH * grip.fists![k][1] / 100;
         const sx = boxW * grip.shoulders![k][0] / 100, sy = boxH * grip.shoulders![k][1] / 100;
-        const dx = fx - hx, dy = fy - hy;
+        const hand = k ? pose?.right : pose?.left;
+        const reach = pose && !("time" in pose) ? 1 - (k ? pose.right : pose.left).center : 1;
+        const dx = (fx - hx) * reach, dy = (fy - hy) * reach;
         const px = hx + c * dx + s * dy, py = hy + (-s * dx + c * dy) / st;
-        const { hold, angle: wave, bend } = (k ? pose?.right : pose?.left) ?? { hold: 1, angle: 0, bend: 0 };
+        const { hold, angle: wave, bend } = hand ?? { hold: 1, angle: 0, bend: 0 };
         arms[k].style.setProperty("--bend", bend.toFixed(2) + "deg");
         const wr = wave * Math.PI / 180, wc = Math.cos(wr), ws = Math.sin(wr);
         const qx = sx + wc * (fx - sx) - ws * (fy - sy), qy = sy + ws * (fx - sx) + wc * (fy - sy);
@@ -646,7 +662,7 @@ function HangingCrew({ chief, anchor, menuOpen, station = false }: { chief: Chie
         const m00 = along * avx * aux + avy * auy, m01 = along * avx * auy - avy * aux;
         const m10 = along * avy * aux - avx * auy, m11 = along * avy * auy + avx * aux;
         // The pull ring travels with Kenny’s palm, including the elbow turn.
-        if (ring && cord && pose && pose.time <= .82) {
+        if (ring && cord && pose && "time" in pose && pose.time <= .82) {
           const b = bend * Math.PI / 180, ex = boxW * .464, ey = boxH * .17;
           const x = ex + Math.cos(b) * (fx - ex) - Math.sin(b) * (fy - ey) - fx;
           const y = ey + Math.sin(b) * (fx - ex) + Math.cos(b) * (fy - ey) - fy;
@@ -664,7 +680,7 @@ function HangingCrew({ chief, anchor, menuOpen, station = false }: { chief: Chie
     // These transforms move only composited layers. Geometry is cached at
     // resize/header changes so the scroll handler never requests layout.
     function paint() {
-      if (!figure) return;
+      if (!figure || rescuing.has(chief)) return;
       const now = performance.now();
       const calm = reduced.matches;
       const falling = figure.dataset.phase === "hit";
@@ -754,13 +770,22 @@ function HangingCrew({ chief, anchor, menuOpen, station = false }: { chief: Chie
       hangingFigures.set(chief, {
         element: figure, x, y, width: figure.offsetWidth, height: figure.offsetWidth / officer.ratio, retire: () => setGone(true),
         bounce: () => releaseWire(anchor),
+        articulate: pose => {
+          if (boxW && boxH) placeArms(0, 1, pose);
+          figure.style.setProperty("--kick-left", pose.hipL.toFixed(2) + "deg");
+          figure.style.setProperty("--kick-right", pose.hipR.toFixed(2) + "deg");
+          if (chief === "jen") {
+            figure.style.setProperty("--knee-left", pose.kneeL.toFixed(2) + "deg");
+            figure.style.setProperty("--knee-right", pose.kneeR.toFixed(2) + "deg");
+          }
+        },
       });
       if (!known) announce();
     }
 
     function frame(now: number) {
       raf = 0;
-      if (document.hidden) return;
+      if (document.hidden || rescuing.has(chief)) return;
       // Reduced motion switched on mid-swing: everyone back at rest with calm faces at once (the
       // media query's change event can't be relied on while this loop keeps reading it).
       if (reduced.matches) { rest(); return; }
@@ -918,8 +943,11 @@ function HangingCrew({ chief, anchor, menuOpen, station = false }: { chief: Chie
           : kit ? <KitRig officer={officer} onMask={loadMask} motion={motion} mad={station ? madFaces[chief] : undefined} /> : <>
           {/* A still copy of the painted hips under the swinging legs: a big kick can't open a gap at the hip. */}
           <span className={styles.hips}><Limb src={officer.folder + "hanging.webp"} /></span>
-          <span className={styles.legLeft}><Limb src={officer.folder + "hanging.webp"} /><HitMap /></span>
-          <span className={styles.legRight}><Limb src={officer.folder + "hanging.webp"} /><HitMap /></span>
+          {[styles.legLeft, styles.legRight].map(side => <span className={side} key={side}>
+            <Limb src={officer.folder + "hanging.webp"} />
+            {chief === "jen" && <span className={styles.shin}><Limb src={officer.folder + "hanging.webp"} /></span>}
+            <HitMap />
+          </span>)}
           {chief === "kenny" && <span className={styles.coal}><Limb src={officer.folder + "hanging.webp"} /><HitMap /></span>}
           <div className={`${styles.torso} ${styles.gripBody}`}>
             <Image src={officer.folder + "hanging.webp"} alt="" width={477} height={716} unoptimized

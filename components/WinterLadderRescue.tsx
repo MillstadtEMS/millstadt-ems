@@ -1,7 +1,5 @@
 "use client";
 
-import CrewKit from "./CrewKit";
-
 import Image from "next/image";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
@@ -13,17 +11,14 @@ import styles from "./WinterLadderRescue.module.css";
 // Santa's ladder rescue, started by the living room's pull station (WinterPullStation). Ladder 3919
 // drives in along the bottom of the screen with its lights going (the street, where the drive-bys
 // run: the crew hang from the roofline above it), parks under the crew and raises its aerial ladder
-// up to the roofline. Santa climbs it and, one by one, lowers each crew member down from the lights
-// on a rope run over the ladder's tip, right to left; the truck creeps along the street (and swings
-// its turntable round when it must) so Santa can reach each of them. Each one lands at the bottom of
-// the screen (in the foreground, nearer than the truck), waves thanks and ducks off like the pop-ups.
+// up to the roofline. Santa carries Jen down across his shoulders. The other five come down on
+// a rope over the tip, right to left, while the truck creeps forward between rescues.
 // Then Santa climbs down, the ladder comes down and the truck drives off with him on the back.
 //
 // The truck is a puppet cut from the kit's Ladder 3919 art: body, Christmas lights, headlights and
 // roof light bar, plus the ladder's base section and its fly section, which slides out of the base.
-// Santa climbs with the kit's climbing poses, swapped crisply rung by rung. The crew are their own
-// figures from the Christmas lights (WinterRoofline hands them over) until they land, where the kit
-// crew and Gabby swap to their waving art; Kenny and Jen cheer with both fists up.
+// Santa climbs with the kit's climbing poses, swapped crisply rung by rung. Each crew member keeps
+// the same articulated figure from the roofline through touchdown, a wave and the run offscreen.
 // Time Out freezes it where it is; reduced motion shows a short sequence of stills instead.
 
 const ART = "/images/winter/kit/ladder-rescue";
@@ -43,20 +38,10 @@ const POSES = {
 } as const;
 type SantaPose = keyof typeof POSES;
 const SANTA_TALL = 403;
-// The crew's thank-you waves at the bottom edge (the kit's waving poses cut into body and forearm so
-// the hand waves from the elbow), sized so each face matches its figure on the lights. k: art height
-// in hanging-box heights; edge: the share of the art above the bottom of the screen; elbow: % of the art.
-const WAVES: Partial<Record<CrewChief, { name: string; w: number; h: number; k: number; edge: number; elbow: [number, number] }>> = {
-  kalista: { name: "kalista", w: 238, h: 619, k: .87, edge: .5, elbow: [13.03, 31.83] },
-  dylan: { name: "dylan", w: 265, h: 619, k: .97, edge: .5, elbow: [15.85, 31.66] },
-  braeden: { name: "braeden", w: 269, h: 619, k: 1.145, edge: .5, elbow: [22.3, 20.52] },
-  gabby: { name: "gabby", w: 380, h: 501, k: .44, edge: .99, elbow: [15.79, 66.27] },
-};
-const waveArt = (name: string, part: "body" | "arm") => `${ART}/wave-${name}-${part}.webp`;
-// Kenny and Jen keep their own painted figures and cheer, fists up (their light strand stays behind).
-const CHEERS: Partial<Record<CrewChief, string>> = {
-  kenny: "/images/winter/kenny/hanging.webp",
-  jen: "/images/winter/jen-tree/hanging.webp",
+// Different rhythms for each acknowledgement. Times are milliseconds after touchdown.
+const GREETINGS: Record<CrewChief, [start: number, length: number, waves: number]> = {
+  jen: [410, 810, 1], gabby: [310, 1120, 2], dylan: [480, 910, 2], braeden: [390, 1210, 2],
+  kalista: [320, 1190, 3], kenny: [540, 1180, 1], "medical-director": [450, 980, 1],
 };
 const THANKS: Record<CrewChief, string> = {
   jen: "Thank you, Santa!", gabby: "My hero!", dylan: "Thanks, big guy!", braeden: "¡Gracias, Santa!",
@@ -64,6 +49,7 @@ const THANKS: Record<CrewChief, string> = {
 };
 const SANTA_LINES = ["Ho ho ho! Grab the rope!", "Hold on tight!", "Easy does it…", "I've got you!", "Down you go!"];
 const LAST_LINE = "Ho ho ho! Last one!";
+const NAUGHTY_LINE = "Jen, you’ve been naughty this year!";
 const TRUCK_ART = ["truck-body", "ladder-base", "ladder-base-mirror", "ladder-fly", "truck-twinkle-0", "truck-twinkle-1", "truck-left", "truck-right", "truck-bar-a", "truck-bar-b"];
 
 type Pt = { x: number; y: number };
@@ -173,6 +159,14 @@ function evaluate(L: Layout, m: HangingCrewMember, px: number, c: 1 | -1, prevPx
     const foot = ladderPoint(L, px, ladder, sx, LAD.chord, false);
     const box = santaBox(L, climbPose(ladder), foot, c < 0);
     cost += Math.abs((box.left + box.right) / 2 - m.x) * .45 + Math.max(0, box.top - (m.y + m.height * .35)) * .25;
+    // The first passenger is sideways. Park inboard with the tip pointing right
+    // so her boots clear the screen edge all the way down, including the last step.
+    if (m.chief === "jen") {
+      const heel = ladderPoint(L, px, ladder, 925, LAD.chord, false);
+      const clearance = Math.min(m.height, L.santaH * 1.22) * .50 + 7;
+      cost += Math.max(0, Math.max(foot.x, heel.x) + clearance - L.vw) * 14;
+      cost += Math.max(0, px + .84 * m.height - L.vw) * 4;
+    }
   }
   const left = px - BODY.pivot[0] * L.S, right = left + L.truckW;
   cost += Math.max(0, -left) * .5 + Math.max(0, right - L.vw) * .22;
@@ -233,8 +227,8 @@ export default function WinterLadderRescue({ still, onPhase }: { still: boolean;
   const ladder = useRef<HTMLDivElement>(null);
   const fly = useRef<HTMLImageElement>(null);
   const santa = useRef<HTMLDivElement>(null);
+  const foreground = useRef<HTMLDivElement>(null);
   const ropes = useRef<SVGSVGElement>(null);
-  const crewLayer = useRef<HTMLDivElement>(null);
   const phaseRef = useRef(onPhase);
   useEffect(() => { phaseRef.current = onPhase; }, [onPhase]);
   const [ready, setReady] = useState(false);
@@ -251,7 +245,6 @@ export default function WinterLadderRescue({ still, onPhase }: { still: boolean;
     });
     const urls = [
       ...TRUCK_ART.map(name => `${ART}/${name}.webp`), ...Object.values(POSES).map(p => p.src),
-      ...Object.values(WAVES).flatMap(w => [waveArt(w!.name, "body"), waveArt(w!.name, "arm")]), ...Object.values(CHEERS),
     ];
     const one = (src: string) => new Promise<void>((done, fail) => {
       const img = new window.Image();
@@ -285,8 +278,8 @@ export default function WinterLadderRescue({ still, onPhase }: { still: boolean;
   useEffect(() => {
     if (!ready) return;
     const sceneEl = scene.current, talkEl = talk.current, truckEl = truck.current, ladderEl = ladder.current;
-    const flyEl = fly.current, santaEl = santa.current, ropeEl = ropes.current, crewEl = crewLayer.current;
-    if (!sceneEl || !talkEl || !truckEl || !ladderEl || !flyEl || !santaEl || !ropeEl || !crewEl) return;
+    const flyEl = fly.current, santaEl = santa.current, ropeEl = ropes.current;
+    if (!sceneEl || !talkEl || !truckEl || !ladderEl || !flyEl || !santaEl || !ropeEl) return;
     const ropeMain = ropeEl.querySelector<SVGPathElement>("[data-rope=main]")!, ropeMainCore = ropeEl.querySelector<SVGPathElement>("[data-rope=main-core]")!;
     const ropeHand = ropeEl.querySelector<SVGPathElement>("[data-rope=hand]")!, ropeHandCore = ropeEl.querySelector<SVGPathElement>("[data-rope=hand-core]")!;
     const baseImg = ladderEl.querySelector<HTMLElement>("[data-base=plain]")!, baseMirror = ladderEl.querySelector<HTMLElement>("[data-base=mirror]")!;
@@ -296,6 +289,7 @@ export default function WinterLadderRescue({ still, onPhase }: { still: boolean;
     const sizeTo = (lay: Layout) => {
       sceneEl.style.setProperty("--s", lay.S.toFixed(5));
       sceneEl.style.setProperty("--sigma", lay.sigma.toFixed(5));
+      talkEl.style.setProperty("--sigma", lay.sigma.toFixed(5));
     };
     sizeTo(layout);
 
@@ -305,6 +299,7 @@ export default function WinterLadderRescue({ still, onPhase }: { still: boolean;
     const pivotX = () => truckX + BODY.pivot[0] * layout.S;
     let santaMode: "deck" | "ladder" = "deck";
     let santaSx = 925, santaPose: SantaPose = "climb1", santaHop = 0;
+    let shoulderLoad = 0, kneeBend = 0;
     // He faces the way he goes: up the ladder when climbing (and when climbing back down it, facing the
     // rungs), but turned round when he walks down a shallow ladder, and the way he jumps between the
     // rear deck and the ladder's heel. (Mirrored = facing right; the art faces left.)
@@ -321,8 +316,8 @@ export default function WinterLadderRescue({ still, onPhase }: { still: boolean;
     let ropeHeld = true;
     const bubbles: Bubble[] = [];
     type Actor = {
-      chief: CrewChief; member: HangingCrewMember; handle: { element: HTMLDivElement; release: () => void } | null;
-      landed: number; el: HTMLElement | null; x: number; top: number; height: number; width: number; leave: number; gone: boolean;
+      chief: CrewChief; member: HangingCrewMember; handle: ReturnType<typeof rescueChief>;
+      landed: number; x: number; top: number; height: number; width: number; leave: number; gone: boolean;
     };
     const actors: Actor[] = [];
     let rescued = 0;
@@ -408,7 +403,15 @@ export default function WinterLadderRescue({ still, onPhase }: { still: boolean;
       const foot = santaFoot();
       const facingRight = santaMirrored();
       if (santaEl!.dataset.pose !== santaPose) santaEl!.dataset.pose = santaPose;
-      santaEl!.style.transform = `translate3d(${foot.x.toFixed(2)}px, ${foot.y.toFixed(2)}px, 0) scaleX(${facingRight ? -1 : 1})`;
+      santaEl!.style.transform = `translate3d(${foot.x.toFixed(2)}px, ${foot.y.toFixed(2)}px, 0) scale(${facingRight ? -1 : 1},${1 - kneeBend})`;
+      const front = foreground.current;
+      if (front) {
+        front.hidden = shoulderLoad < .45;
+        if (!front.hidden) {
+          front.dataset.pose = santaPose;
+          front.style.transform = santaEl!.style.transform;
+        }
+      }
       // The rope: from Santa's raised hand up to the tip, and from the tip down to whoever's on it.
       if (rope) {
         const p = POSES[santaPose];
@@ -428,54 +431,60 @@ export default function WinterLadderRescue({ still, onPhase }: { still: boolean;
     }
 
     // ---- The crew: from the lights to the bottom edge ----
-    const landGrip = (m: HangingCrewMember) => layout.edge - m.height * .57;
+    // Grip sits at 5% of the art, boot soles at ~99.5%. Keep the soles on the street.
+    const landGrip = (m: HangingCrewMember) => layout.ground - m.height * .945;
     function hold(actor: Actor, x: number, y: number, angle: number) {
       const el = actor.handle?.element;
       if (el) el.style.transform = `translate3d(${x.toFixed(2)}px, ${y.toFixed(2)}px, 0) rotate(${angle.toFixed(3)}deg)`;
     }
-    function land(actor: Actor, now: number) {
+    function land(actor: Actor, now: number, atX = actor.member.x) {
       actor.landed = now;
-      const m = actor.member;
-      const wave = WAVES[actor.chief], cheer = CHEERS[actor.chief];
-      const el = crewEl!.querySelector<HTMLElement>(`[data-crew="${actor.chief}"]`);
-      if (el && (wave || cheer)) {
-        const height = wave ? m.height * wave.k : m.height;
-        const width = wave ? height * wave.w / wave.h : m.width;
-        const top = wave ? layout.edge - height * wave.edge : landGrip(m) - m.height * .05;
-        actor.el = el; actor.x = m.x; actor.top = top; actor.height = height; actor.width = width;
-        el.style.width = `${width.toFixed(1)}px`; el.style.height = `${height.toFixed(1)}px`;
-        el.style.visibility = "visible";
-        el.style.transformOrigin = `50% ${((wave ? wave.edge : .62) * 100).toFixed(1)}%`;
-        if (wave && !still) el.dataset.waving = "";
-        placeActor(actor, 0, 0);
-        actor.handle?.release();
-        actor.handle = null;
-      }
+      actor.x = atX;
+      actor.top = landGrip(actor.member);
+      actor.handle?.ground(0, 0, 0, 0);
+      hold(actor, atX, actor.top, 0);
       const text = THANKS[actor.chief];
       say(text, () => ({ left: actor.x - actor.width * .16, right: actor.x + actor.width * .16, top: actor.top + actor.height * .01, bottom: actor.top + actor.height * .2 }), [], still ? 1450 : text.length > 20 ? 3200 : 2300);
       actor.leave = now + (text.length > 20 ? 3300 : 2600);
     }
-    function placeActor(actor: Actor, lift: number, squash: number) {
-      if (!actor.el) return;
-      actor.el.style.transform = `translate3d(${(actor.x - actor.width / 2).toFixed(1)}px, ${(actor.top - lift).toFixed(1)}px, 0) scale(${(1 + squash * .5).toFixed(3)}, ${(1 - squash).toFixed(3)})`;
+
+    function retire(actor: Actor) {
+      actor.gone = true;
+      actor.handle?.release();
+      actor.handle = null;
     }
+
     function updateActors(now: number) {
       for (const actor of actors) {
-        if (actor.gone || !actor.landed) continue;
-        const since = now - actor.landed;
-        if (now >= actor.leave) {
-          // Ducks off the bottom of the screen like the pop-ups: a little rise, then down and gone.
-          const u = (now - actor.leave) / 520;
-          const lift = u < .25 ? Math.sin(u / .25 * Math.PI / 2) * actor.height * .03 : -easeIn((u - .25) / .75) * actor.height * .75;
-          placeActor(actor, lift, 0);
-          if (u >= 1) { actor.gone = true; if (actor.el) { actor.el.style.visibility = "hidden"; delete actor.el.dataset.waving; } }
-          continue;
-        }
-        // A landing squash, then a happy bounce (Kenny and Jen hop for joy, fists up).
-        const squash = since < 180 ? Math.sin(since / 180 * Math.PI) * .06 : 0;
-        const jump = clamp((since - 170) / 490, 0, 1);
-        const hop = 4 * jump * (1 - jump) * actor.height * (CHEERS[actor.chief] ? .07 : .025);
-        placeActor(actor, hop, squash);
+        if (actor.gone || !actor.landed || !actor.handle) continue;
+        const since = now - actor.landed, h = actor.height;
+        const ease = (v: number) => smooth(clamp(v, 0, 1));
+        const [start, length, waves] = GREETINGS[actor.chief];
+        // Take the weight through the knees, stand back up, then give a brief wave.
+        const impact = ease(since / 125) * (1 - ease((since - 125) / 255));
+        const gesture = clamp((since - start) / length, 0, 1);
+        const wave = ease(gesture * 4) * ease((1 - gesture) * 3);
+        const flutter = wave * Math.sin((gesture - .25) * Math.PI * 3 * waves);
+
+        // Shift weight toward the nearer exit, push off and accelerate. Distance drives
+        // the foot cycle so the stride doesn't slide when the speed changes.
+        const side = actor.x < layout.vw / 2 ? -1 : 1;
+        const t = Math.max(0, now - actor.leave);
+        const speed = Math.max(h * .00205, layout.vw / 2600);
+        const distance = speed * (t < 340 ? t * t / 680 : t - 170);
+        const x = actor.x + side * distance;
+        if (x < -actor.width || x > layout.vw + actor.width) { retire(actor); continue; }
+        const launch = ease((now - actor.leave + 180) / 180);
+        const run = ease(t / 245);
+        const phase = distance / Math.max(h * .82, speed * 330) * 2 * Math.PI;
+        const stride = side * run * Math.sin(phase);
+        const bend = impact + .53 * launch * (1 - run);
+        const rise = run * Math.sin(phase) ** 2 * h * .023;
+        const tilt = side * (7 * launch - 3 * impact) - 3 * wave;
+        actor.handle.ground(bend, wave, flutter, stride);
+        const foot = h * .945;
+        actor.top = layout.ground - foot - rise;
+        actor.handle.element.style.transform = `translate3d(${x.toFixed(2)}px, ${(layout.ground - rise).toFixed(2)}px, 0) rotate(${tilt.toFixed(2)}deg) scaleY(${(1 - .045 * bend).toFixed(4)}) translateY(${-foot}px)`;
       }
     }
 
@@ -484,7 +493,10 @@ export default function WinterLadderRescue({ still, onPhase }: { still: boolean;
     let clock = 0, last = performance.now(), frame = 0, phase: Phase | null = null, finished = false, lastStep = 16;
     let roomVideo: HTMLVideoElement | null = null;
     const queue: Array<() => Phase | null> = [];
-    const begin = (name: string, run: (t: number) => boolean): Phase => ({ name, t0: clock, run });
+    const begin = (name: string, run: (t: number) => boolean): Phase => {
+      sceneEl.dataset.ladderPhase = name;
+      return { name, t0: clock, run };
+    };
 
     let current: Plan | null = null, currentActor: Actor | null = null;
 
@@ -608,13 +620,83 @@ export default function WinterLadderRescue({ still, onPhase }: { still: boolean;
         return t >= 1250;
       });
     }
+    function takeFromWire(m: HangingCrewMember) {
+      const actor: Actor = {
+        chief: m.chief, member: m, handle: rescueChief(m.chief), landed: 0,
+        x: m.x, top: 0, height: m.height, width: m.width, leave: Infinity, gone: false,
+      };
+      actors.push(actor);
+      return actor;
+    }
+
+    // During the hoist turn around her belt instead of her hands. Pin it to Santa's
+    // shoulder throughout every step, then transfer the weight back to her boots.
+    function carryFigure(actor: Actor, mix: number, sway: number, settingDown = false) {
+      const m = actor.member, foot = santaFoot(), h = layout.santaH;
+      const shoulder = santaPose === "stand" ? .78 : .81;
+      const offset = santaPose === "stand" ? .14 : .032;
+      const supportX = foot.x + (santaMirrored() ? 1 : -1) * h * offset;
+      const belt = m.height * .456;
+      const space = m.width * .45 + 5;
+      const landingX = clamp(foot.x + (foot.x > layout.vw / 2 ? -1 : 1) * (h * .33 + space), space, layout.vw - space);
+      const size = Math.min(1, 1.22 * h / m.height);
+      const x = lerp(settingDown ? landingX : m.x, supportX, mix);
+      const y = lerp((settingDown ? landGrip(m) : m.y) + belt,
+        foot.y - h * shoulder * (1 - kneeBend), mix) - Math.sin(mix * Math.PI) * h * .085;
+      const angle = (-93 + sway * 4) * mix;
+      shoulderLoad = mix;
+      if (actor.handle) {
+        actor.handle.carry(mix, sway, settingDown);
+        actor.handle.element.style.transform = `translate3d(${x}px,${y}px,0) rotate(${angle}deg) scale(${lerp(1, size, mix)}) translateY(${-belt}px)`;
+      }
+      return landingX;
+    }
+
+    function shoulderRescue(plan: Plan): Phase | null {
+      const actor = takeFromWire(plan.member);
+      if (!actor.handle) return null;
+      const from = santaSx;
+      const steps = clamp(Math.round(Math.abs(925 - from) / 110), 4, 17);
+      const travel = Math.max(1600, steps * 199);
+      const lift = 950, settle = 305, unload = 920;
+      const opening = santaPose;
+      rope = null;
+      scared(actor.handle.element);
+      const pair = () => {
+        const head = santaHead(), h = actor.height;
+        return { ...head, left: head.left - .35 * h, right: head.right + .34 * h, top: head.top - 5 };
+      };
+      say(NAUGHTY_LINE, pair, keepClear(plan.member), 3150);
+      return begin("shoulder", t => {
+        const ramp = (v: number) => smooth(clamp(v, 0, 1));
+        const scoop = ramp((t - 140) / (lift - 140));
+        const down = clamp((t - lift - settle) / travel, 0, 1);
+        const set = clamp((t - lift - settle - travel) / unload, 0, 1);
+        const step = down * steps;
+        const stride = Math.floor(step);
+        const beat = step - stride;
+        // Each planted foot takes the load before the next one moves. The
+        // passenger's elbows and knees lag behind the changes of direction.
+        const shift = (stride + .55 * beat + .45 * smooth(beat)) / steps;
+        santaSx = lerp(from, 925, shift);
+        santaPose = (stride % 2 === 0 || opening === "stand") ? opening : opening === "climb1" ? "climb2" : "climb1";
+        kneeBend = .07 * Math.sin(Math.PI * ramp(t / lift)) + .022 * Math.sin(Math.PI * beat) ** 2 +
+          .078 * Math.sin(Math.PI * set);
+        const sway = Math.sin(step * Math.PI - .4) * Math.sin(down * Math.PI) + .55 * Math.sin(scoop * Math.PI);
+        const atX = carryFigure(actor, scoop * (1 - smooth(set)), sway, set > 0);
+        if (set < 1) return false;
+        kneeBend = 0;
+        land(actor, clock, atX);
+        rescued++;
+        return true;
+      });
+    }
+
     function grab(plan: Plan): Phase {
       const m = plan.member;
-      const handle = rescueChief(m.chief);
-      const actor: Actor = { chief: m.chief, member: m, handle, landed: 0, el: null, x: m.x, top: 0, height: m.height, width: m.width, leave: Infinity, gone: false };
-      actors.push(actor);
+      const actor = takeFromWire(m);
       currentActor = actor;
-      scared(handle?.element ?? null);
+      scared(actor.handle?.element ?? null);
       return begin("grab", t => {
         const tip = tipOf(layout, pivotX(), lad);
         const u = Math.min(1, t / 420);
@@ -642,12 +724,15 @@ export default function WinterLadderRescue({ still, onPhase }: { still: boolean;
         const x = m.x + Math.sin(arc) * Math.min(length, layout.vw * .43);
         const gripY = y - length * (1 - Math.cos(arc));
         hold(actor, x, gripY, -deg(arc));
-        rope = { top: tip, end: { x, y: gripY }, tail: m.height * .18, swing: phase + .5, hand: true };
+        actor.handle?.pose(u);
+        // Slack as the first boot takes weight, then release before the rope reels in.
+        const slack = smooth(clamp((u - .79) / .21, 0, 1));
+        rope = { top: tip, end: { x, y: gripY + m.height * .12 * slack }, tail: m.height * (.18 - .10 * slack), swing: phase + .5, hand: true };
         if (u >= 1) {
           hold(actor, m.x, to, 0);
           land(actor, clock);
           rescued++;
-          reeling = { t0: clock, from: to };
+          reeling = { t0: clock, from: rope.end.y };
           return true;
         }
         return false;
@@ -705,6 +790,11 @@ export default function WinterLadderRescue({ still, onPhase }: { still: boolean;
       }
       // Anyone knocked off the lights by a snowball meanwhile is skipped (the rope reels back up).
       const here = () => hangingCrew().some(m => m.chief === plan.member.chief);
+      if (first && plan.member.chief === "jen") {
+        queue.push(() => here() ? shoulderRescue(plan) : null,
+          () => { nextRescue(false); return null; });
+        return;
+      }
       queue.push(
         () => here() ? dropRope(plan) : null,
         () => {
@@ -748,15 +838,19 @@ export default function WinterLadderRescue({ still, onPhase }: { still: boolean;
         }
         truckX = plan.px - BODY.pivot[0] * layout.S;
         show(plan);
-        say(SANTA_LINES[rescued % SANTA_LINES.length], santaHead, keepClear(plan.member), 1300);
-        later(1300, () => {
-          const handle = rescueChief(plan.member.chief);
-          const actor: Actor = { chief: plan.member.chief, member: plan.member, handle, landed: 0, el: null, x: plan.member.x, top: 0, height: plan.member.height, width: plan.member.width, leave: Infinity, gone: false };
-          actors.push(actor);
-          land(actor, 0);
+        const carry = !rescued && plan.member.chief === "jen";
+        if (carry) rope = null;
+        const actor = carry ? takeFromWire(plan.member) : null;
+        if (actor) { carryFigure(actor, 1, 0); draw(); }
+        const hold = carry ? 2300 : 1300;
+        say(carry ? NAUGHTY_LINE : SANTA_LINES[rescued % SANTA_LINES.length], santaHead, keepClear(plan.member), hold);
+        later(hold, () => {
+          const landed = actor ?? takeFromWire(plan.member);
+          shoulderLoad = 0;
+          land(landed, 0);
           rescued++;
           rope = null; draw();
-          later(1500, () => { if (actor.el) actor.el.style.visibility = "hidden"; actor.gone = true; step(); });
+          later(1500, () => { retire(landed); step(); });
         });
       };
       draw();
@@ -872,23 +966,17 @@ export default function WinterLadderRescue({ still, onPhase }: { still: boolean;
             style={{ left: sx(-p.foot[0]), top: sx(-p.foot[1]), width: sx(p.w), height: sx(p.h) }} />;
         })}
       </div>
-      <div ref={crewLayer} className={styles.crew}>
-        {(Object.entries(WAVES) as Array<[CrewChief, NonNullable<(typeof WAVES)[CrewChief]>]>).map(([chief, w]) => (
-          <span key={chief} data-crew={chief} className={styles.waver}>
-            <Image src={waveArt(w.name, "body")} alt="" width={w.w} height={w.h} unoptimized draggable={false} loading="eager" />
-            <CrewKit name={chief} pose="waving" />
-            <Image className={styles.forearm} src={waveArt(w.name, "arm")} alt="" width={w.w} height={w.h} unoptimized draggable={false} loading="eager"
-              style={{ transformOrigin: `${w.elbow[0]}% ${w.elbow[1]}%` }} />
-          </span>
-        ))}
-        {(Object.entries(CHEERS) as Array<[CrewChief, string]>).map(([chief, src]) => (
-          <span key={chief} data-crew={chief} data-cheer={chief} className={styles.waver}>
-            <Image src={src} alt="" width={477} height={716} unoptimized draggable={false} loading="eager" />
-            <CrewKit name={chief} />
-          </span>
-        ))}
+    </div>
+    <div ref={talk} className={styles.talk} aria-hidden="true">
+      {/* Jen lies behind his head and in front of the coat. These pixels
+          come from the same climbing pose and share its foot anchor. */}
+      <div ref={foreground} className={styles.shoulder} hidden>
+        {(Object.keys(POSES) as SantaPose[]).map(pose => {
+          const p = POSES[pose];
+          return <Image key={pose} data-pose={pose} className={styles.layer} src={p.src} alt="" width={p.w} height={p.h} unoptimized draggable={false} loading="eager"
+            style={{ left: sx(-p.foot[0]), top: sx(-p.foot[1]), width: sx(p.w), height: sx(p.h) }} />;
+        })}
       </div>
     </div>
-    <div ref={talk} className={styles.talk} aria-hidden="true" />
   </>, body);
 }

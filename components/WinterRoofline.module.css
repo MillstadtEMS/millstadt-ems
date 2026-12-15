@@ -504,7 +504,29 @@
    Jen's and Kenny's painted strand stays behind on the lights. */
 .cradle[data-rescue] { transform-origin: 0 0; }
 .cradle[data-rescue] :is(.tether, .aim) { visibility: hidden; }
-.cradle[data-rescue] .figure { clip-path: var(--release-mask, none); }
+.cradle[data-rescue] .idle { animation: none; }
+.cradle[data-rescue] .figure { clip-path: var(--release-mask, none); transform: none; }
+/* On Santa's shoulder Jen bends at the knees. Overlap the cuts at the
+   kneecaps so the two boots can swing without exposing the background. */
+.shin { display: none; }
+.cradle[data-rescue][data-hanging-chief="jen"] :is(.legLeft, .legRight) { clip-path: none; }
+.cradle[data-rescue] .shin { position: absolute; inset: 0; display: block; }
+.cradle[data-rescue][data-hanging-chief="jen"] .legLeft > .limb {
+  clip-path: polygon(20% 54%,49.8% 54%,52.4% 61%,57.4% 69.6%,55% 73%,19% 73%);
+}
+.cradle[data-rescue] .legLeft .shin {
+  clip-path: polygon(18% 64%,54.5% 64%,57.4% 69.6%,52.3% 79%,48.4% 90%,49.2% 100%,18% 100%);
+  transform-origin: 49% 68%;
+  transform: rotate(var(--knee-left, 0deg));
+}
+.cradle[data-rescue][data-hanging-chief="jen"] .legRight > .limb {
+  clip-path: polygon(49.8% 54%,78% 54%,82% 78%,53% 78%,57.4% 69.6%,52.4% 61%);
+}
+.cradle[data-rescue] .legRight .shin {
+  clip-path: polygon(57.4% 69.6%,83% 69.6%,89% 100%,49.2% 100%,48.4% 90%,52.3% 79%);
+  transform-origin: 67% 74%;
+  transform: rotate(var(--knee-right, 0deg));
+}
 .announcement {
   position: absolute; width: 1px; height: 1px; overflow: hidden;
   clip-path: inset(50%); white-space: nowrap;
@@ -541,10 +563,10 @@
 }
 /* Keep a little overlap at the elbow. Once clear of the face the wrists can
    pass in front of the shirt. At rest the original single painting wins. */
-.cradle[data-phase="hit"] .arm img:first-child {
+.cradle:is([data-phase="hit"], [data-rescue]) .arm img:first-child {
   clip-path: inset(calc(var(--elbow) - 1.45%) var(--east) 0 var(--west));
 }
-.cradle[data-phase="hit"] .arm .forearm {
+.cradle:is([data-phase="hit"], [data-rescue]) .arm .forearm {
   display: block;
   transform-origin: var(--pivot) var(--elbow);
   transform: rotate(var(--bend, 0deg));
@@ -555,14 +577,14 @@
 
 /* Kenny's raised arm comes straight from his existing portrait. Follow the seam
    of the cap, pom-pom and sleeve. The sack stays on its own painted layer. */
-.cradle[data-hanging-chief="kenny"]:not([data-phase="hit"]) .arms { display: none; }
-.cradle[data-hanging-chief="kenny"][data-grip][data-gripping][data-phase="hit"] .torso {
+.cradle[data-hanging-chief="kenny"]:not([data-phase="hit"], [data-rescue]) .arms { display: none; }
+.cradle[data-hanging-chief="kenny"][data-grip][data-gripping]:is([data-phase="hit"], [data-rescue]) .torso {
   clip-path: polygon(0 30%,43% 30%,46% 29%,51% 26%,51% 24%,47% 24%,46% 22%,46% 20%,49% 18%,51% 15%,51% 11%,100% 11%,100% 57.5%,0 57.5%);
 }
-.cradle[data-hanging-chief="kenny"][data-phase="hit"] .arm img:first-child {
+.cradle[data-hanging-chief="kenny"]:is([data-phase="hit"], [data-rescue]) .arm img:first-child {
   clip-path: polygon(41% 15.5%,50.5% 15.5%,48% 20.5%,46% 21%,46% 24%,51% 24%,51% 27%,46% 31%,41% 30%);
 }
-.cradle[data-hanging-chief="kenny"][data-phase="hit"] .arm .forearm {
+.cradle[data-hanging-chief="kenny"]:is([data-phase="hit"], [data-rescue]) .arm .forearm {
   clip-path: polygon(45% 2%,54% 1%,54.6% 5.3%,51% 9%,50.5% 18.5%,42% 18.5%,42.3% 10%,45.5% 7%);
 }
 .chute, .ripcord { position: absolute; display: none; pointer-events: none; overflow: visible; }
