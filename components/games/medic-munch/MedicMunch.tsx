@@ -1,7 +1,7 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { ChevronLeft, Play as Start, Volume2 } from "lucide-react";
+import { ChevronLeft, Gamepad2, Play as Start, Volume2 } from "lucide-react";
 import { newGame } from "@/lib/games/medic-munch/engine";
 import { cast } from "@/lib/games/medic-munch/rules";
 import Brand from "./Brand";
@@ -9,6 +9,8 @@ import { fullTitle, presents, names, lines, callsigns, comeback, script as s } f
 import { marquee, lineup, end } from "./marquee";
 import { display } from "./display";
 import { AudioButton, Play } from "./Play";
+import { Gamepads, type PadUI } from "./gamepads";
+import { remoteAction } from "./controls";
 import { Sound } from "./sound";
 import { Locker, type Board, type Period, type Run } from "./device";
 import styles from "./game.module.css";
@@ -58,9 +60,38 @@ function Status({run,previous}:{run:Run;previous:number}) {
   </>;
 }
 
+function ControllerPanel({reader,ui}:{reader:Gamepads;ui:PadUI}) {
+  const {status,step,release}=ui;
+  const connected=status==="ready" || status==="custom";
+  return <section className={styles.controller}>
+    <div className={styles.row}>
+      <h2><Gamepad2 size={21} aria-hidden/>{s.controller}</h2>
+      {connected && <strong>{status==="custom"?s.mapped:s.connected}</strong>}
+    </div>
+    <div role="status" aria-live="polite">
+      {step!==undefined ? <>
+        <small>{s.setupStep} {step+1} / {s.setupMoves.length}</small>
+        <p className={styles.prompt}>{release?s.release:s.setupMoves[step]}</p>
+      </> : <p>{s.controllerHelp[status]}</p>}
+    </div>
+    {step!==undefined ? <button onClick={()=>reader.cancel()}>{s.cancel}</button> : <>
+      <p>{s.remote}</p>
+      {connected && <>
+        <small>{s.rest}</small>
+        <div className={styles.row}>
+          <button onClick={()=>reader.configure()}>{s.configure}</button>
+          {status==="custom" && <button onClick={()=>reader.cancel(true)}>{s.defaults}</button>}
+        </div>
+      </>}
+    </>}
+  </section>;
+}
+
 type Screen="title"|"paused"|"playing"|"over";
 export default function MedicMunch() {
   const [box]=useState(()=>new Locker());
+  const [pad,setPad]=useState<PadUI>({status:"waiting"});
+  const [reader]=useState(()=>new Gamepads(box,setPad));
   const [blocked,setBlocked]=useState(false);
   const [sound]=useState(()=>new Sound(setBlocked));
   const [screen,show]=useState<Screen>("title");
@@ -136,7 +167,7 @@ export default function MedicMunch() {
   }
 
   async function start() {
-    if(!loaded || starting.current || lock.current) return;
+    if(!loaded || pad.step!==undefined || starting.current || lock.current) return;
     starting.current=true;
     // Start the actual audio in the click/keypress, before the async tab lock.
     if(screen==="paused") sound.preview();
@@ -179,22 +210,50 @@ export default function MedicMunch() {
     show(over?"over":"paused");
   }
 
-  useEffect(()=>{
-    if(screen==="playing") return;
-    function key(e:KeyboardEvent) {
-      if(e.altKey || e.ctrlKey || e.metaKey || e.repeat || e.target instanceof HTMLSelectElement) return;
-      if(e.key.toLowerCase()==="m") toggle();
-      else if((screen==="paused" && ["p","P","Escape"].includes(e.key)) ||
-        (e.key==="Enter" && !(e.target instanceof HTMLButtonElement || e.target instanceof HTMLAnchorElement))) {
-        e.preventDefault();void start();
-      }
+  const menuInput=useEffectEvent((action:string)=>{
+    if(screen==="playing") return false;
+    if(pad.step!==undefined) {
+      if(action==="back") reader.cancel();
+      return true;
     }
-    window.addEventListener("keydown",key);
-    return ()=>window.removeEventListener("keydown",key);
+    if(action==="confirm" || action==="start" ||
+       (screen==="paused" && (action==="back" || action==="pause"))) void start();
+    else if(action==="mute") toggle();
+    else if(action==="back" && screen==="over") show("title");
+    else return false;
+    return true;
   });
 
+  useEffect(()=>{
+    const blur=()=>reader.blur();
+    window.addEventListener("blur",blur);
+    return ()=>window.removeEventListener("blur",blur);
+  },[reader]);
+
+  useEffect(()=>{
+    if(!loaded || screen==="playing") return;
+    function key(e:KeyboardEvent) {
+      if(e.altKey || e.ctrlKey || e.metaKey || e.repeat || e.defaultPrevented ||
+          e.target instanceof HTMLSelectElement) return;
+      const action=e.key?.toLowerCase()==="m"?"mute":remoteAction(e);
+      if(action && menuInput(action)) e.preventDefault();
+    }
+    let id=0;
+    function poll() {
+      const input=reader.poll(false);
+      if(input.action) menuInput(input.action);
+      id=requestAnimationFrame(poll);
+    }
+    id=requestAnimationFrame(poll);
+    window.addEventListener("keydown",key);
+    return ()=>{
+      cancelAnimationFrame(id);
+      window.removeEventListener("keydown",key);
+    };
+  },[reader,loaded,screen]);
+
   if(screen==="playing" && run) {
-    return createPortal(<Play run={run} box={box} sound={sound} blocked={blocked} muted={muted} resuming={resuming}
+    return createPortal(<Play reader={reader} pad={pad} run={run} box={box} sound={sound} blocked={blocked} muted={muted} resuming={resuming}
       rivals={boards?.week.scores??[]} best={previous} onStop={stop} onMute={toggle}/>,document.body);
   }
 
@@ -209,7 +268,12 @@ export default function MedicMunch() {
       <div className={styles.pad}>
         {screen==="paused" && !box.failed && <small>{s.waiting}</small>}
         <div role="status">{[warning,loaded && box.failed?s.noStorage:""].filter(Boolean).join(" ")}</div>
-        <button className={styles.start} disabled={!loaded} onClick={start}>
+        {(pad.status==="ready" || pad.status==="custom") && pad.step===undefined &&
+          <small className={styles.padReady}><Gamepad2 size={17} aria-hidden/>
+            {pad.status==="custom"?s.customStart:s.padStart}
+          </small>}
+        {pad.status==="lost" && screen==="paused" && <small>{s.controllerHelp.lost}</small>}
+        <button className={styles.start} disabled={!loaded || pad.step!==undefined} onClick={start}>
           <Start size={22} fill="currentColor" />{screen==="paused"?s.resume:screen==="over"?s.retry:s.start}
         </button>
         {screen==="title" && !muted && !blocked && <button className={styles.listen} onClick={enableSound}>
@@ -234,22 +298,25 @@ export default function MedicMunch() {
         </>}
       </div>
     </section>
-    <aside className={styles.scores}>
-      <h2>{s.board}</h2>
-      <small>{s.local}</small>
-      <div className={styles.tabs}>{(["week","all"] as const).map(p=>
-        <button key={p} aria-pressed={period===p} onClick={()=>{setPeriod(p);setBoards(box.boards(name));}}>{s[p]}</button>)}</div>
-      <div className={styles.identity}>
-        <strong>{name}</strong><span>{s.record} {board?.myBest??"—"}</span>
-      </div>
-      {!board?<p>{s.loading}</p>:!board.scores.length?<p>{s.empty}</p>:
-        <ol>{board.scores.map((row,i)=><li key={row.name} data-own={row.me}>
-          <span>{i+1}</span>
-          <div><strong>{row.name}{row.me?" · "+s.you:""}</strong>
-            <small>{s.level} {row.level}, {s.thanks.toLowerCase()} {names[row.heldBy]}</small>
-          </div>
-          <b>{row.score}</b>
-        </li>)}</ol>}
+    <aside className={styles.rail}>
+      <ControllerPanel reader={reader} ui={pad}/>
+      <section className={styles.scores}>
+        <h2>{s.board}</h2>
+        <small>{s.local}</small>
+        <div className={styles.tabs}>{(["week","all"] as const).map(p=>
+          <button key={p} aria-pressed={period===p} onClick={()=>{setPeriod(p);setBoards(box.boards(name));}}>{s[p]}</button>)}</div>
+        <div className={styles.identity}>
+          <strong>{name}</strong><span>{s.record} {board?.myBest??"—"}</span>
+        </div>
+        {!board?<p>{s.loading}</p>:!board.scores.length?<p>{s.empty}</p>:
+          <ol>{board.scores.map((row,i)=><li key={row.name} data-own={row.me}>
+            <span>{i+1}</span>
+            <div><strong>{row.name}{row.me?" · "+s.you:""}</strong>
+              <small>{s.level} {row.level}, {s.thanks.toLowerCase()} {names[row.heldBy]}</small>
+            </div>
+            <b>{row.score}</b>
+          </li>)}</ol>}
+      </section>
     </aside>
   </div>;
 }

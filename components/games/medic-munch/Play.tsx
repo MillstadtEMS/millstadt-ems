@@ -4,6 +4,7 @@ import { Pause, Volume2, VolumeX } from "lucide-react";
 import { step, type Dir } from "@/lib/games/medic-munch/engine";
 import Brand from "./Brand";
 import { script as s, fullTitle, lines, names, comeback } from "@/lib/games/medic-munch/copy";
+import type { Gamepads, PadUI } from "./gamepads";
 import { steer } from "./controls";
 import { display, type Rival } from "./display";
 import type { Sound } from "./sound";
@@ -11,6 +12,7 @@ import type { Locker, Run } from "./device";
 import styles from "./game.module.css";
 
 type Props = {
+  reader:Gamepads; pad:PadUI;
   run:Run; box:Locker; sound:Sound; blocked:boolean; muted:boolean; resuming:boolean;
   rivals:Rival[]; best:number; onStop:(over:boolean)=>void; onMute:()=>void;
 };
@@ -22,11 +24,12 @@ export function AudioButton({muted,blocked,onMute}:Pick<Props,"muted"|"blocked"|
   </button>;
 }
 
-export function Play({run,box,sound,blocked,muted,resuming,rivals,best,onStop,onMute}:Props) {
+export function Play({reader,pad,run,box,sound,blocked,muted,resuming,rivals,best,onStop,onMute}:Props) {
   const stage=useRef<HTMLDivElement>(null);
   const canvas=useRef<HTMLCanvasElement>(null);
   const mute=useEffectEvent(onMute);
   const stop=useEffectEvent(onStop);
+  const blockedAudio=useEffectEvent(()=>blocked);
   const standings=useEffectEvent(()=>({rivals,best}));
   const [announcement,announce]=useState("");
   useEffect(()=>{
@@ -59,13 +62,27 @@ export function Play({run,box,sound,blocked,muted,resuming,rivals,best,onStop,on
       else audio.focus();
     }
     const recover=()=>sound.wake();
-    const release=steer(el,d=>{dir=d;},()=>{if(!countdown) skip=true;},leave,()=>mute(),recover);
+    const tap=()=>{if(!countdown) skip=true;};
+    function confirm() {
+      if(!countdown && ["ready","caught","clear","scene"].includes(game.phase)) tap();
+      else leave();
+    }
+    const release=steer(el,d=>{dir=d;},tap,leave,()=>mute(),recover,confirm);
     el.addEventListener("keydown",focusButtons);
     window.addEventListener("blur",leave);
     window.addEventListener("pagehide",leave);
     document.addEventListener("visibilitychange",hide);
     function frame(ms:number) {
       if(done) return;
+      const input=reader.poll(true);
+      if(input.action==="lost" || input.action==="start" || input.action==="back") return leave();
+      if(input.action==="confirm") confirm();
+      if(done) return;
+      if(input.action==="mute") mute();
+      if(input.turn) {
+        if(!blockedAudio()) sound.wake();
+        dir=input.turn;
+      }
       const delta=ms-prev;
       prev=ms;
       // Keep fractional ticks at high refresh rates. A long interruption
@@ -118,16 +135,17 @@ export function Play({run,box,sound,blocked,muted,resuming,rivals,best,onStop,on
       if(!done) box.checkpoint(run);
       [root.style.overflow,root.style.overscrollBehavior,document.body.style.overflow]=old;
     };
-  },[box,run,sound,resuming]);
+  },[box,run,sound,resuming,reader]);
   return <div className={styles.stage} ref={stage} tabIndex={-1} role="dialog" aria-modal="true" aria-label={fullTitle}>
     <div className={styles.actions}>
       <button type="button" onClick={()=>onStop(false)}><Pause fill="currentColor" size={18}/> {s.pause}</button>
       <Brand/>
       <AudioButton blocked={blocked} muted={muted} onMute={onMute}/>
     </div>
-    <canvas ref={canvas} width={672} height={864} aria-label={s.how+" "+s.steer+" "+s.keys}/>
+    <canvas ref={canvas} width={672} height={864} aria-label={s.how+" "+s.steer+" "+s.keys+" "+s.remote+" "+s.controllerHelp.ready}/>
     <div className={styles.hint}>
-      <span>{s.touch}</span><span>{s.keyboard}</span>
+      {pad.status==="custom"?s.customHint:pad.status==="ready"?s.padHint:
+        <><span>{s.touch}</span><span>{s.keyboard}</span></>}
     </div>
     <span className={styles.sr} role="status">{announcement}</span>
   </div>;

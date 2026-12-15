@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { callsigns } from "../lib/games/medic-munch/copy";
 import { newGame, step } from "../lib/games/medic-munch/engine";
-import { steer } from "../components/games/medic-munch/controls";
+import { remoteAction, steer } from "../components/games/medic-munch/controls";
 import { Locker, type Run } from "../components/games/medic-munch/device";
 
 function cabinet(check: (box: Locker, store: Map<string, string>) => void, unavailable = false) {
@@ -124,4 +124,72 @@ test("all four arrows and WASD turn without page scrolling, then release on exit
     if (prior) Object.defineProperty(globalThis, "window", prior);
     else Reflect.deleteProperty(globalThis, "window");
   }
+});
+
+test("remote menu actions respect focused controls, repeats, modifiers and system keys", () => {
+  const action = (key: string, rest: Partial<KeyboardEvent> = {}) =>
+    remoteAction({ key, ...rest } as KeyboardEvent);
+  for (const key of ["OK", "Enter", "NumpadEnter", "Select", "Accept", "DPAD_CENTER"]) {
+    assert.equal(action(key), "confirm");
+    assert.equal(action(key, { repeat: true }), undefined);
+  }
+  for (const key of ["Pause", "MediaPlayPause", "MediaPause", "p"]) assert.equal(action(key), "pause");
+  for (const key of ["Escape", "Back", "BrowserBack"]) assert.equal(action(key), "back");
+  for (const keyCode of [461, 10009]) assert.equal(action("Unidentified", { keyCode }), "back");
+  assert.equal(action("", { code: "Enter" }), "confirm");
+  assert.equal(action("", { keyCode: 10252 }), "pause");
+  assert.equal(action("MediaPlayPause", { repeat: true }), undefined);
+  assert.equal(action("Enter", { altKey: true }), undefined);
+  assert.equal(action("Enter", { isComposing: true }), undefined);
+  assert.equal(action("Escape", { defaultPrevented: true }), undefined);
+  for (const key of ["AudioVolumeMute", "MediaTrackNext", "Home", "Tab", "Backspace"]) {
+    assert.equal(action(key, { keyCode: 13 }), undefined);
+  }
+  for (const tag of ["button", "a[href]", "input", "select", "textarea"]) {
+    const target = Object.assign(new EventTarget(), {
+      closest: (selector: string) => selector.split(",").includes(tag) ? target : null,
+    });
+    assert.equal(action("Enter", { target }), undefined);
+    assert.equal(action("Select", { target }), undefined);
+  }
+});
+
+test("TV D-pad, OK, pause and back work during play without commandeering unrelated keys", t => {
+  const prior = Object.getOwnPropertyDescriptor(globalThis, "window");
+  const remote = new EventTarget();
+  Object.defineProperty(globalThis, "window", { value: remote, configurable: true });
+  t.after(() => {
+    if (prior) Object.defineProperty(globalThis, "window", prior);
+    else Reflect.deleteProperty(globalThis, "window");
+  });
+  const seen: string[] = [];
+  const release = steer(new EventTarget() as HTMLElement, d => seen.push(d),
+    () => seen.push("skip"), () => seen.push("pause"), () => seen.push("mute"),
+    () => seen.push("wake"), () => seen.push("confirm"));
+  const send = (key: string, rest: Partial<KeyboardEvent> = {}) => {
+    const event = Object.assign(new Event("keydown", { cancelable: true }), { key, ...rest });
+    remote.dispatchEvent(event);
+    return event.defaultPrevented;
+  };
+  for (const key of ["DPadUp", "DPAD_LEFT", "Down", "DPad-Right"]) assert.ok(send(key));
+  for (const keyCode of [38, 37, 40, 39]) assert.ok(send("Unidentified", { keyCode }));
+  assert.deepEqual(seen.splice(0), Array(2).fill(["wake","up","wake","left","wake","down","wake","right"]).flat());
+  for (const key of ["OK", "Select", "Enter", " ", "MediaPlayPause", "Back", "M"]) {
+    assert.ok(send(key));
+    assert.ok(send(key, { repeat: true }));
+  }
+  assert.deepEqual(seen.splice(0), ["confirm","confirm","confirm","skip","pause","pause","mute"]);
+  assert.ok(send("Unidentified", { keyCode: 13 }));
+  assert.ok(send("Unidentified", { keyCode: 179 }));
+  assert.ok(send("Unidentified", { keyCode: 10009 }));
+  assert.deepEqual(seen.splice(0), ["confirm","pause","pause"]);
+  for (const key of ["AudioVolumeUp","AudioVolumeDown","AudioVolumeMute","MediaStop","MediaTrackPrevious","Home","Tab"]) {
+    assert.equal(send(key), false);
+  }
+  assert.equal(send("ArrowLeft", { altKey: true }), false);
+  assert.equal(send("Enter", { metaKey: true }), false);
+  release();
+  assert.equal(send("OK"), false);
+  assert.equal(send("MediaPlayPause"), false);
+  assert.deepEqual(seen, []);
 });

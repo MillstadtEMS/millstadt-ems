@@ -26,7 +26,7 @@ export default function GamesPage() {
           <span className="mt-2 sm:mt-5 inline-flex min-h-12 items-center gap-3 rounded-lg bg-amber-300 px-6 py-3 font-extrabold text-slate-950 shadow-[0_4px_0_#b56510] group-hover:bg-amber-200">
             <Play aria-hidden size={19} fill="currentColor" /> Play {title}
           </span>
-          <p className="order-3 mt-4 text-sm text-slate-300">Use the arrow keys, WASD or swipes. Scores stay on this device.</p>
+          <p className="order-3 mt-4 text-sm text-slate-300">Use arrows, WASD, swipes, a controller or a remote. Scores stay on this device.</p>
         </div>
       </Link>
       <Link href="/games/lead-ii" prefetch={false} aria-label="Play Lead II"
