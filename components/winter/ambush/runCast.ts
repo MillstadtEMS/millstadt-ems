@@ -5,7 +5,7 @@ import { claimPeople, isPersonOut } from "@/lib/seasonal/cast";
 import { gabbyDone } from "@/lib/seasonal/fireplaceScenes";
 import { trackLaneOccupants, laneClaimed } from "@/lib/seasonal/driveLane";
 import { visitorThrow, type Point } from "@/lib/seasonal/snowballFlight";
-import { costume, isGuest, loadArt, type Casting, type Crew, type Edge, type Guest, type Kind, type Person } from "./art";
+import { costume, isGuest, loadArt, officers, type Casting, type Crew, type Edge, type Guest, type Kind, type Person } from "./art";
 import { after, between, halt, pick, play, toView, type Actor, type Env } from "./actor";
 import { createPlacement, floorLine, footprint, liftFor, offLimits, roomFloor } from "./placement";
 import { createEffects } from "./effects";
@@ -34,6 +34,7 @@ const castings: ReadonlyArray<{ kind: Kind; weight: number; casts: Person[][] }>
   // The guests get peeks of their own (each one ends in a throw), so they turn up a little more often
   // than each of the crew.
   { kind: "peek", weight: 1.35, casts: guests.map((person) => [person]) },
+  { kind: "peek", weight: .65, casts: officers.map((person) => [person]) },
   { kind: "serenade", weight: 1, casts: [["braeden"]] },
   { kind: "backflip", weight: 1.15, casts: [["dylan"]] },
   { kind: "caroler", weight: .9, casts: [["caroler-curly"], ["caroler-straight"]] },
@@ -56,7 +57,7 @@ function previewSettings(): Preview | null {
       kind: kind === "duet" || castings.some(c => c.kind === kind) ? kind as Kind | "duet" : null,
       edge: (["drift", "floor", "corner-left", "corner-right"] as const).find(e => e === edge) ?? null,
       tough: Math.min(3, Math.max(0, Math.round(Number(query.get("pop-tough")) || 0))),
-      person: [...crew, ...guests, ...trio].find(p => p === person) ?? null,
+      person: [...crew, ...guests, ...officers, ...trio].find(p => p === person) ?? null,
     };
   } catch { return null; }
 }
@@ -201,7 +202,9 @@ export function runCast(env: Env) {
     const spot = place(c.kind, look.rig, look.edges, lead);
     if (!spot) return null;
     const vw = document.documentElement.clientWidth, middle = spot.box.x + spot.box.w / 2;
-    const tough = preview?.tough || ({ classic: pick([1, 2]), wave: pick([1, 2]), peek: pick([2, 3, 3]), serenade: 2, backflip: 1, caroler: 2, trio: pick([2, 3]) } satisfies Record<Kind, number>)[c.kind];
+    // The officers just peek and duck on the first hit. They have no reload or three-hit poses.
+    const singlePeek = c.kind === "peek" && !look.rig.frames.nauseous;
+    const tough = singlePeek ? 1 : preview?.tough || ({ classic: pick([1, 2]), wave: pick([1, 2]), peek: pick([2, 3, 3]), serenade: 2, backflip: 1, caroler: 2, trio: pick([2, 3]) } satisfies Record<Kind, number>)[c.kind];
     const actor: Actor = {
       id: ++serial, kind: c.kind, people: c.people, name: look.name, rig: look.rig, ...spot, lift: liftFor(c.kind, look.rig, spot),
       talk: spot.edge === "corner-left" || middle < vw * .38 ? "right" : spot.edge === "corner-right" || middle > vw * .62 ? "left" : "center",

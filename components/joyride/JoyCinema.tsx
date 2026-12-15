@@ -122,7 +122,7 @@ export default function JoyCinema({ exit }: { exit: () => void }) {
       </button>
       <button type="button" aria-label="Close movie" onClick={exit}><X /></button>
     </div>
-    <p className="sr-only" id="joy-plot">A holiday cartoon. Millstadt Police pull over 3935. Six medics pile out and sit on the curb. A tow truck hauls the ambulance away. The officer follows and the whole crew runs after them.</p>
+    <p className="sr-only" id="joy-plot">A holiday cartoon. Millstadt Police pull over 3935. Five medics pile out and sit on the curb. A North Pole Towing elf backs in, hooks up the ambulance and hauls it away. Both officers follow and the whole crew runs after them. The snow globe’s gift thief pops out by the bushes.</p>
     <div className={styles.joyScreen}>
       {film && <film.Scene time={time}/>}
       {!film && (failed ? <div className={styles.intertitle} role="alert">The movie couldn’t load.

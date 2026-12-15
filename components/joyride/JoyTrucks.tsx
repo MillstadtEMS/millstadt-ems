@@ -1,7 +1,8 @@
+import { backedIn, coupled, ease, elf, mix, phase, towWidth, type traffic } from "./story";
 import { useId, type ReactNode } from "react";
 
 const clamp = (x: number) => Math.max(0, Math.min(1, x));
-const pickupArt = "/images/winter/kit/police-truck/millstadt_police_truck_side_empty.webp";
+export const pickupArt = "/images/winter/kit/police-truck/millstadt_police_truck_side_empty.webp";
 const scale = 350 / 529;
 const lettering = "Arial Black, Arial, Helvetica, sans-serif";
 
@@ -130,227 +131,97 @@ export function PolicePickup({ roll, light, door, children }: {
   );
 }
 
-// A curved-fender recovery truck. Its crane, cable and hook are all in truck space,
-// so the towing line can attach at (390, 94 + 44 * hook) without a second transform.
-export function Wrecker({ roll, light, hook }: { roll: number; light: number; hook: number }) {
-  const id = "joyWrecker" + useId().replace(/[^a-z0-9]/gi, "");
-  const url = (key: string) => "url(#" + id + key + ")";
-  const y = 94 + 44 * clamp(hook);
-  const amber = Math.max(clamp(1-Math.abs(2*light-1)),clamp(2*light-1));
-  return (
-    <g strokeLinecap="round" strokeLinejoin="round">
-      <defs>
-        <linearGradient id={id+"Red"} x2=".07" y2="1">
-          <stop stopColor="#ff7662"/><stop offset=".1" stopColor="#ea3029"/>
-          <stop offset=".49" stopColor="#c4131a"/><stop offset=".8" stopColor="#9b0d1d"/>
-          <stop offset="1" stopColor="#510f1c"/>
-        </linearGradient>
-        <linearGradient id={id+"Chrome"} x2=".03" y2="1">
-          <stop stopColor="#fff8d8"/><stop offset=".25" stopColor="#c1d3d9"/>
-          <stop offset=".48" stopColor="#6d818e"/><stop offset=".51" stopColor="#334753"/>
-          <stop offset=".77" stopColor="#d9e2e0"/><stop offset="1" stopColor="#6e808b"/>
-        </linearGradient>
-        <linearGradient id={id+"Gold"} x2=".23" y2="1">
-          <stop stopColor="#ffffd4"/><stop offset=".29" stopColor="#ffd177"/>
-          <stop offset=".6" stopColor="#d28d37"/><stop offset=".82" stopColor="#ffdc85"/>
-          <stop offset="1" stopColor="#8d4d21"/>
-        </linearGradient>
-        <linearGradient id={id+"Glass"} x1=".12" y1="0" x2=".8" y2="1">
-          <stop stopColor="#446679"/><stop offset=".47" stopColor="#162e3b"/>
-          <stop offset="1" stopColor="#0a1924"/>
-        </linearGradient>
-        <radialGradient id={id+"Tyre"} cx=".39" cy=".24" r=".79">
-          <stop stopColor="#58616d"/><stop offset=".72" stopColor="#22232b"/><stop offset="1" stopColor="#0f131c"/>
-        </radialGradient>
-        <radialGradient id={id+"Glow"}>
-          <stop stopColor="#fffcdc"/><stop offset=".17" stopColor="#ffda56"/>
-          <stop offset=".44" stopColor="#ffa428" stopOpacity=".7"/><stop offset="1" stopColor="#f9821c" stopOpacity="0"/>
-        </radialGradient>
-        <g id={id+"Wheel"}>
-          <circle r="29" fill={url("Tyre")} stroke="#0e1822" strokeWidth="2"/>
-          <circle r="27" fill="none" stroke="#0b111a" strokeWidth="3.5" strokeDasharray="1 4.3"/>
-          <circle r="24.5" fill="none" stroke="#444952"/>
-          <circle r="20.7" fill="#ede0bc" stroke="#121825" strokeWidth="2"/>
-          <circle r="17.5" fill={url("Chrome")} stroke="#fef2cc"/>
-          <circle r="14" fill="#850e18" stroke="#252433" strokeWidth="1.5"/>
-          <circle r="11.8" stroke="#f94838" fill="none"/>
-          {[0,60,120,180,240,300].map(a=>
-            <g key={a} transform={"rotate("+a+")"}>
-              <circle cy="-10" r="1.4" fill="#ecd89f"/>
-              <path d="M0-24L1-23" stroke="#797a7b" strokeWidth="1.5"/>
-            </g>
-          )}
-          <circle r="7.5" fill={url("Gold")} stroke="#602a22"/>
-          <circle r="5" fill={url("Chrome")} stroke="#fff8dd"/>
+// Supplied turntable views. All five are drawn with readable lettering.
+export const towArt = [0, 1, 2, 3, 4].map(i => `/images/winter/kit/joyride/tow-${i}.webp`);
+export const elfArt = "/images/winter/kit/joyride/elf.webp";
+const wheels = [115, 316, 452, 525, 598];
+const towScale = towWidth / 700;
+const ground = 838 * 700 / 1792;
+const cabX = 219 * towScale;
+const hookX = 665 * towScale;
+type Motion = ReturnType<typeof traffic>;
+
+function ElfFrame({frame, x, y, size}: {frame: number; x: number; y: number; size: number}) {
+  const pose = ["climb","run","run","stand","reach","attach","return","return"][frame];
+  return <g transform={`translate(${x} ${y}) scale(${size})`} data-joy-actor={elf} data-pose={pose} data-frame={frame}>
+    <svg x="-140" y="-308" width="280" height="320" overflow="hidden"
+      viewBox={`${frame%4*280} ${Math.floor(frame/4)*320} 280 320`}>
+      <use href="#joyElf"/>
+    </svg>
+  </g>;
+}
+
+// The elf steps down from the running board, catches the hanging hook,
+// clips the chain to the front bumper and climbs back into the cab.
+function TowOperator({t}: {t: number}) {
+  const outside = ease(t,19.4,19.84) - ease(t,23.52,23.95);
+  if (outside === 0) return null;
+  const there = phase(t,19.84,20.69);
+  const back = phase(t,21.97,23.52);
+  const stride = (there+back)*9;
+  const move = Math.floor(stride)%2;
+  // Cell 4 has a grip 102 px right of centre, cell 5 ends in a
+  // chain link 128 px right of centre. The sprites render at 1:2.
+  const x = mix(cabX+21*outside, hookX-51, there-back) + 33*(ease(t,20.92,21.09)-back);
+  const frame = outside<1 ? 0 : there<1 ? 1+move : t<20.99 ? 4 :
+    t<21.73 ? 5 : t<21.97 ? 3 : 6+move;
+  const bounce = 11*Math.sin(Math.PI*stride)**2;
+  const y = -59*(1-outside) - 29*4*outside*(1-outside) - bounce;
+  return <>
+    <ellipse cx={x} rx="55" ry="9" opacity={outside} fill="url(#joyShade)"/>
+    <ElfFrame x={x} y={y} frame={frame} size={mix(.27,.5,outside)}/>
+  </>;
+}
+
+export function Wrecker({ time:t, motion:m, pitch, light }: {
+  time: number; motion: Motion; pitch: number; light: number;
+}) {
+  const view = t < 17.71 ? 0 : t < 17.83 ? 1 : t < 17.95 ? 2 : t < 18.08 ? 3 : 4;
+  const roll = m.tow*180/(Math.PI*44*towScale);
+  const swing = Math.cos(m.cab*1.28);
+  // Rotate the attachment point (21,198) about 3935’s rear axle.
+  const a = pitch * Math.PI / 180;
+  const x = (towWidth+374-353*Math.cos(a)+31*Math.sin(a))/towScale;
+  const y = ground + (-7-353*Math.sin(a)-31*Math.cos(a))/towScale;
+  const grip = mix(665,x-32,m.latch);
+  const height = mix(mix(153,ground-117/towScale,m.hook),y,m.latch);
+  const cab = t<=19.4 || t>=23.95;
+  return <g data-tow-view={view} data-tow-phase={t<18.08?"turn":t<backedIn?"reverse":t<coupled?"connect":t<24.6?"lift":"tow"}>
+    <g transform={`scale(${towScale}) translate(0 ${-ground})`}>
+      {view !== 4 ? <image href={towArt[view]} width="700" height="350"/> : <>
+        <defs>
+          <image id="joyTow" href={towArt[4]} width="700" height="350"/>
+          <clipPath id="joyBody"><path d="M0 0H700V110H650V167H700V350H0Z"/></clipPath>
+          <clipPath id="joyHook"><rect x="650" y="110" width="38" height="57"/></clipPath>
+          <clipPath id="joyTowCab"><rect x="189" y="120" width="61" height="104" rx="4"/></clipPath>
+          <clipPath id="joyTowGlass"><rect x="190" y="122" width="59" height="34" rx="4"/></clipPath>
+          {wheels.map(x => <clipPath key={x} id={`joyHub${x}`}><circle cx={x} cy="282" r="28"/></clipPath>)}
+        </defs>
+        <use href="#joyTow" clipPath="url(#joyBody)"/>
+        {wheels.map(x => <g key={x} clipPath={`url(#joyHub${x})`}>
+          <use href="#joyTow" transform={`rotate(${roll} ${x} 282)`}/>
+        </g>)}
+        {m.cab>0 && <>
+          <rect x="189" y="120" width="61" height="104" rx="4" fill="#1b1720"/>
+          <g transform={`translate(189 120) scale(${swing} 1) translate(-189 -120)`}>
+            <use href="#joyTow" clipPath="url(#joyTowCab)"/>
+          </g>
+        </>}
+        {cab && <g clipPath="url(#joyTowGlass)">
+          <ElfFrame frame={3} x={218} y={204} size={.31}/>
+        </g>}
+        <path d={`M665 106L${grip} ${height-31}`} stroke="#272635" strokeWidth="6"/>
+        <path d={`M665 106L${grip} ${height-31}`} stroke="#babdce" strokeWidth="2"/>
+        <g transform={`translate(${grip-665} ${height-153})`}>
+          <use href="#joyTow" clipPath="url(#joyHook)"/>
         </g>
-        <g id={id+"Flake"} stroke="#ffedbd" strokeWidth="1.65" fill="none">
-          {[0,60,120,180,240,300].map(a=>
-            <path key={a} d="M0 0V-11M-3-9L0-6L3-9" transform={"rotate("+a+")"}/>
-          )}
-        </g>
-        <g id={id+"Wreath"}>
-          <circle r="12" fill="none" stroke="#082828" strokeWidth="8"/>
-          {[0,30,60,90,120,150,180,210,240,270,300,330].map((a,i)=>
-            <g key={a} transform={"rotate("+a+")"}>
-              <path d="M-5-12L-3-16L-2-14L3-17L2-14L6-14L1-9L-1-11L-4-9Z"
-                fill={i%2?"#227457":"#16523d"}/>
-              <path d="M-3-13L1-14" stroke="#74b280" strokeWidth="1.3"/>
-              <circle cy="-12" cx="1" r="1.65" fill={i%3?"#fb3530":"#ffe099"}/>
-            </g>
-          )}
-          <path d="M0-11L-6-4L-6-7L-9-6L-3-13L-10-12L-9-18L-1-15L7-18L9-12L2-13L8-5L5-6L4-4Z"
-            fill="#ec2026" stroke="#7a0a17"/>
-          <circle cy="-14" r="2.6" fill="#ffba45"/>
-        </g>
-      </defs>
-
-      {/* Axles, undercarriage, running board and mud flaps. */}
-      <path d="M18 116L361 113V138H351V152L344 151V140L41 137L23 142Z" fill="#161b23" stroke="#081522" strokeWidth="2"/>
-      <path d="M93 137H276L266 145H114Q102 145 93 137Z" fill="#323942" stroke="#151927" strokeWidth="2"/>
-      <path d="M99 137H266" stroke="#91a3aa" strokeWidth="2"/>
-      <path d="M271 136Q269 93 314 93Q356 95 355 138Z" fill="#10131c"/>
-      <path d="M277 135V150L272 149L269 136" fill="#252c38"/>
-
-      {/* Rear lifting gear. A gold sheave and two strands keep the hook lined up. */}
-      <g fill="none" stroke="#1b2431">
-        <path d="M220 96L243 38L298 91M221 64L382 9M238 45L382 14" strokeWidth="3.3"/>
-        <path d="M221 63L382 8" stroke="#bfc8c7"/>
-        <path d={"M390 13V"+(y-9)} strokeWidth="3.6"/>
-        <path d={"M391 13V"+(y-9)} stroke="#cbd4ce" strokeWidth="1.2"/>
-      </g>
-      <path d="M212 92L234 38Q241 31 247 38L301 91H288L242 49L229 90Z" fill={url("Red")} stroke="#461727" strokeWidth="2.4"/>
-      <path d="M221 84L240 41L285 82" stroke="#ffcf86" strokeWidth="2" fill="none"/>
-      <circle cx="241" cy="41" r="4.7" fill={url("Chrome")} stroke="#262538" strokeWidth="2"/>
-      <path d="M222 85L373 7L387 20L242 105Z" fill="#82131b" stroke="#331626" strokeWidth="3"/>
-      <path d="M225 85L375 8L380 14L236 94Z" fill="#e63827"/>
-      <path d="M234 86L372 13" stroke={url("Gold")} strokeWidth="3"/>
-      <path d="M243 98L378 21" stroke="#ff8055" strokeWidth="1.6"/>
-      <path d="M301 89L335 44" stroke="#151f2a" strokeWidth="9"/>
-      <path d="M303 87L335 45" stroke="#d3dada" strokeWidth="5"/>
-      <path d="M301 91L319 66" stroke="#731119" strokeWidth="13"/>
-      <path d="M301 90L320 65" stroke="#eb382d" strokeWidth="8"/>
-      <path d="M300 89L318 65" stroke="#ff9370" strokeWidth="1.6"/>
-      <circle cx="335" cy="44" r="6" fill={url("Gold")} stroke="#3b2023" strokeWidth="2"/>
-      <circle cx="335" cy="44" r="2.7" fill="#202433"/>
-      <path d="M340 26L370 11L380 23L347 42Z" fill="#f7d693" stroke="#481e23" strokeWidth="1.6"/>
-      <path d="M348 23L350 39M358 18L360 33M368 13L370 27" stroke="#a11521" strokeWidth="5" strokeLinecap="butt"/>
-      <circle cx="382" cy="13" r="10.5" fill={url("Red")} stroke="#351420" strokeWidth="2.5"/>
-      <circle cx="382" cy="13" r="6.9" fill={url("Gold")} stroke="#6f3026"/>
-      <circle cx="382" cy="13" r="3.1" fill="#232432" stroke="#fff3bf"/>
-      <g transform={"translate(390 "+y+")"}>
-        <path d="M-4-19H4L6-13L3-8H-3L-6-13Z" fill={url("Gold")} stroke="#301d21" strokeWidth="1.8"/>
-        <circle cy="-13" r="2" fill="#39211d"/>
-        <path d="M0-8V-5C-9-4-8 7 0 7Q7 7 7-2" stroke="#1b2230" strokeWidth="5.4" fill="none"/>
-        <path d="M0-8V-5C-9-4-8 7 0 7Q7 7 7-2" stroke={url("Chrome")} strokeWidth="3.4" fill="none"/>
-      </g>
-
-      {/* Cable drum, exposed ratchet, exhaust stack. */}
-      <rect x="222" y="68" width="47" height="22" rx="5" fill="#27323d" stroke="#0c1623" strokeWidth="2"/>
-      <path d="M229 71V86M233 71V86M237 71V86M241 71V86M245 71V86M249 71V86M253 71V86M257 71V86"
-        fill="none" stroke="#83919b" strokeWidth="2.4"/>
-      <circle cx="269" cy="79" r="13.5" fill={url("Red")} stroke="#451524" strokeWidth="2"/>
-      <circle cx="269" cy="79" r="9.5" fill="#3b3238" stroke="#f4cc82" strokeWidth="2"/>
-      <path d="M263 76L275 82M266 85L272 73" stroke="#82858b" strokeWidth="3"/>
-      <circle cx="269" cy="79" r="3" fill="#e8bc6c"/>
-      <path d="M209 89V37Q209 26 221 23L224 30L218 34V91Z" fill={url("Chrome")} stroke="#2c2430" strokeWidth="2"/>
-      <path d="M212 39V78" stroke="#f1f6eb" strokeWidth="2"/>
-
-      {/* Cherry-red recovery body with ribbed lockers and swept rear arch. */}
-      <path d="M202 84H357Q364 85 364 92V132L350 136Q346 103 315 103Q285 103 280 136H203Z"
-        fill={url("Red")} stroke="#46121f" strokeWidth="2.5"/>
-      <path d="M205 87H362V94H205Z" fill="#ffe0a0"/>
-      <path d="M206 96H360" stroke="#7d1320" strokeWidth="1.4"/>
-      <path d="M212 100H268V132H212Z" fill="#98131b" stroke="#661124" strokeWidth="1.6"/>
-      <path d="M214 102H267M214 102V129M241 102V130" stroke="#f46f49" fill="none"/>
-      <path d="M219 109H233M219 114H233M219 119H233M219 124H233" stroke="#640f18" strokeWidth="2.3"/>
-      <use href={"#"+id+"Flake"} transform="translate(254 116) scale(.86)"/>
-      <path d="M342 106H359V115H349Z" fill="#510e16"/>
-      <rect x="357" y="99" width="8" height="20" rx="2.5" fill="#5e1d2a" stroke="#eac987" strokeWidth="2"/>
-      <path d="M361 103V111" stroke="#ff5d42" strokeWidth="4"/>
-      <rect x="349" y="128" width="22" height="10" rx="3" fill={url("Chrome")} stroke="#202535" strokeWidth="2"/>
-      <path d="M272 135Q272 96 314 96Q350 96 355 134L348 135Q344 106 315 106Q286 106 281 135Z"
-        fill={url("Red")} stroke="#501524" strokeWidth="2"/>
-      <path d="M275 130Q279 99 315 99Q346 99 352 129" stroke="#ffca8b" strokeWidth="2" fill="none"/>
-      <path d="M215 84Q217 79 227 82Q232 77 244 82H260L258 86H215ZM309 83Q315 79 326 82Q337 76 342 81Q355 79 359 84L352 86H310Z"
-        fill="#f5fbff" stroke="#b5d3db"/>
-
-      {/* Cab and driver. */}
-      <path d="M92 82L109 40Q115 27 133 27H188Q205 27 206 47L209 130Q209 136 202 136H97Z"
-        fill={url("Red")} stroke="#461323" strokeWidth="3"/>
-      <path d="M98 75L113 41Q120 34 129 34H189Q199 35 200 45L202 76Z" fill="#ffe4ae" stroke="#89201e" strokeWidth="2"/>
-      <path d="M104 70L117 44L126 41L117 70ZM124 70L132 42Q133 40 141 40H187Q194 40 194 46V70Z"
-        fill={url("Glass")} stroke="#411d29" strokeWidth="2.4"/>
-      <path d="M183 58L192 56V70H180Z" fill="#5a2527"/>
-      <path d="M142 69L130 53M132 66L144 58" stroke="#0b1720" strokeWidth="3.5" fill="none"/>
-      <path d="M146 70Q151 58 169 58Q180 59 184 70Z" fill="#197157" stroke="#102628" strokeWidth="1.7"/>
-      <path d="M169 66L157 70H143L139 65L158 62" fill="#176849" stroke="#0b342c" strokeWidth="2"/>
-      <path d="M143 62Q138 56 135 61Q131 67 142 68Z" fill="#af5a24" stroke="#341925"/>
-      <path d="M160 62L177 57L179 63L166 68Z" fill="#e92726" stroke="#771521"/>
-      <path d="M153 49C153 37 175 38 175 51Q175 61 164 63L154 59Z" fill="#ecab78" stroke="#593123" strokeWidth="1.4"/>
-      <path d="M169 50Q176 49 173 55L168 56Q161 64 155 57L152 54Q149 63 159 66Q171 67 176 57L175 47Z"
-        fill="#f4e7c9" stroke="#6e4932" strokeWidth="1.1"/>
-      <circle cx="156.5" cy="51" r="1.4" fill="#251c21"/>
-      <ellipse cx="153" cy="55" rx="3.6" ry="2.7" fill="#dd7349"/>
-      <path d="M154 58Q158 55 162 57Q157 61 154 58Z" fill="#fff6db"/>
-      <path d="M151 47Q157 35 175 42L182 48L172 46L171 49Z" fill="#d92225" stroke="#5c1420"/>
-      <path d="M152 46L174 48" stroke="#fff1cb" strokeWidth="4"/>
-      <circle cx="182" cy="48" r="3.1" fill="#fff1cb"/>
-      <path d="M137 41L126 69H132L144 41ZM149 41L137 69H140L152 41Z" fill="#d8f8f5" opacity=".17"/>
-      <path d="M122 72H195" stroke="#7f371d" strokeWidth="2"/>
-      <path d="M125 74H197" stroke="#ffecb9" strokeWidth="2"/>
-      <path d="M110 65L99 54V47" stroke="#18262e" strokeWidth="3" fill="none"/>
-      <rect x="93" y="44" width="11" height="16" rx="4" fill={url("Chrome")} stroke="#3c2631" strokeWidth="2"/>
-      <path d="M103 39Q110 21 128 21L185 21Q202 21 209 37L193 32L124 32Z"
-        fill={url("Red")} stroke="#511821" strokeWidth="2"/>
-      <path d="M106 32Q110 23 123 23Q130 17 144 22H178Q193 17 202 28L197 30L188 28Q183 34 176 29H131L120 31Z"
-        fill="#f4fcff" stroke="#c8e1e5"/>
-      <path d="M144 22H170V18H144Z" fill={url("Chrome")} stroke="#172332"/>
-      <path d="M148 18L149 10Q157 1 165 10L166 18Z" fill="#ed8519" stroke="#743520" strokeWidth="2"/>
-      <path d="M152 15L153 10H157" stroke="#fff9b7" strokeWidth="2.6" fill="none"/>
-      <g opacity={amber}>
-        <ellipse cx="157" cy="13" rx="31" ry="21" fill={url("Glow")}/>
-        <ellipse cx="157" cy="13" rx="6.5" ry="4" fill="#fffbd5"/>
-      </g>
-
-      {/* Gold leaf sign on a recessed door panel. */}
-      <path d="M114 77H200V125Q200 132 193 132H119L113 124Z" fill="#91101a" stroke="#62131d" strokeWidth="2"/>
-      <path d="M120 81H194V124L190 128H123L118 123Z" fill={url("Red")} stroke="#e8ad60" strokeWidth="1.3"/>
-      <path d="M126 86H147L155 83L163 86H185M128 122H145L155 125L165 122H185"
-        stroke="#ffd684" strokeWidth="1.4" fill="none"/>
-      <path d="M184 79H196" stroke="#612022" strokeWidth="4"/>
-      <path d="M184 78H195" stroke="#dce7df" strokeWidth="2.4"/>
-      <g fontFamily="Georgia, Times New Roman, serif" textAnchor="middle" fontWeight="900" fill="#fff3c2"
-        stroke="#69101c" paintOrder="stroke" strokeWidth="2">
-        <text x="156" y="101" fontSize="14" textLength="71" lengthAdjust="spacingAndGlyphs">NORTH POLE</text>
-        <text x="156" y="117" fontSize="15.5" textLength="62" lengthAdjust="spacingAndGlyphs">TOWING</text>
-      </g>
-
-      {/* Rounded hood, chrome vents, headlamp, bumper and holly. */}
-      <path d="M12 129V89Q13 79 27 76L100 69Q111 69 114 80V131Z" fill={url("Red")} stroke="#491322" strokeWidth="2.6"/>
-      <path d="M19 84L111 76L112 82L21 90Z" fill="#ffe2a7" stroke="#a13e1e"/>
-      <path d="M27 80L97 73" stroke="#ffae7a" strokeWidth="2"/>
-      <path d="M17 126V92L29 91L30 126Z" fill="#14202c" stroke={url("Chrome")} strokeWidth="4"/>
-      <path d="M22 96V123M26 95V122" stroke="#b8c3c2" strokeWidth="1.5"/>
-      {[83,89,95,101].map(x=>
-        <path key={x} d={"M"+x+" 87l2 12"} stroke="#69111c" strokeWidth="3"/>
-      )}
-      <path d="M27 134Q25 95 64 94Q94 93 106 122L113 130V135H99Q92 105 66 105Q38 105 34 135Z"
-        fill={url("Red")} stroke="#581628" strokeWidth="2.5"/>
-      <path d="M31 127Q36 97 65 97Q91 97 102 121L108 130" stroke="#ffb475" strokeWidth="2" fill="none"/>
-      <path d="M12 118L29 115L36 127L28 134L9 130Z" fill="#8f1520" stroke="#421929" strokeWidth="2"/>
-      <ellipse cx="33" cy="94" rx="9.2" ry="10" fill={url("Chrome")} stroke="#501a24" strokeWidth="2"/>
-      <ellipse cx="30" cy="94" rx="5.5" ry="7" fill="#fff1b8" stroke="#bb8634" strokeWidth="1.6"/>
-      <ellipse cx="28" cy="93" rx="3" ry="5.4" fill="#fffce7"/>
-      <rect x="1" y="128" width="36" height="11" rx="3" fill={url("Chrome")} stroke="#192633" strokeWidth="2"/>
-      <path d="M6 130H29" stroke="#fffbda" strokeWidth="1.5"/>
-      <path d="M105 135H229L225 141H111Z" fill={url("Chrome")} stroke="#242533" strokeWidth="1.5"/>
-      <use href={"#"+id+"Wreath"} transform="translate(15 107) scale(.77 .95)"/>
-      {[66,315].map(x=>
-        <g key={x} transform={"translate("+x+" 136)"}>
-          <use href={"#"+id+"Wheel"} transform={"rotate("+roll+")"}/>
-          <path d="M-13-9Q-6-19 6-15M-4-3L0-4" stroke="#fff8df" strokeWidth="1.5" opacity=".82" fill="none"/>
-        </g>
-      )}
+        {t>=coupled && <g data-coupled="true">
+          <path d={`M${grip} ${height+3}L${x} ${y}`} fill="none" stroke="#131624" strokeWidth="8"/>
+          <path d={`M${grip} ${height+3}L${x} ${y}`} fill="none" stroke="#d5d9e0" strokeWidth="3" strokeDasharray="5 4"/>
+        </g>}
+        <ellipse cx="219" cy="91" rx="72" ry="32" fill="url(#joyLight)" opacity={light}/>
+      </>}
     </g>
-  );
+    {view===4 && <TowOperator t={t}/>}
+  </g>;
 }

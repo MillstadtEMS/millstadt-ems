@@ -4,7 +4,8 @@ export type Crew = "kalista" | "braeden" | "dylan" | "medical-director";
 // Audrey, Debbie and Mylie join the peeks (they don't hang on the lights), and Gabby once she's off
 // the lights for good (after her chimney gag).
 export type Guest = "audrey" | "debbie" | "mylie" | "gabby";
-export type Person = Crew | Guest | "caroler-curly" | "caroler-straight" | "caroler-little";
+export const officers = ["lead", "partner"] as const;
+export type Person = Crew | Guest | typeof officers[number] | "caroler-curly" | "caroler-straight" | "caroler-little";
 export type Kind = "classic" | "wave" | "serenade" | "backflip" | "peek" | "caroler" | "trio";
 export type Edge = "drift" | "floor" | "corner-left" | "corner-right";
 export type XY = readonly [number, number];
@@ -237,6 +238,16 @@ export function costume(c: Casting): { rig: Rig; edges: Edge[]; frame: string; n
     case "wave": return { rig: crewRig(person), edges: ["drift", "floor"], frame: "wave", name: crewNames[person] };
     case "peek": {
       const who = c.people[0];
+      if (who === "lead" || who === "partner") {
+        // Peek above the belt. The snow puff and recoil animate the supplied
+        // portrait on contact, without borrowing another person's throw or face.
+        const portrait = frame(`joyride/${who}-stand`, 192, 520);
+        const rig: Rig = {
+          W: 192, H: 260, visible: .74, faces: [[96, 50]], head: [96, 8],
+          frames: { hello: portrait, excited: portrait, scared: portrait },
+        };
+        return { rig, edges: ["floor", "corner-left", "corner-right"], frame: "excited", name: "the Millstadt officer" };
+      }
       const guest = isGuest(who);
       // Mylie and Gabby lean in from the sides only.
       const edges: Edge[] = who === "mylie" || who === "gabby" ? ["corner-left", "corner-right"] : ["floor", "floor", "corner-left", "corner-right"];

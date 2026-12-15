@@ -6,6 +6,9 @@ import { createPortal } from "react-dom";
 import { isSnowballTimeout, snowballTimeoutEvent } from "@/lib/seasonal/snowballTimeout";
 import { reserveLane, whenLaneClear, type LaneSpan } from "@/lib/seasonal/driveLane";
 import { finishRescue, hangingCrew, rescueChief, type CrewChief, type HangingCrewMember } from "./WinterRoofline";
+import {
+  climbStep, climberLean, deckPose, rungSpacing, santaArt as POSES, santaFrames, santaImage, stepCount, type SantaPose,
+} from "@/lib/seasonal/ladderSanta";
 import styles from "./WinterLadderRescue.module.css";
 
 // Santa's ladder rescue, started by the living room's pull station (WinterPullStation). Ladder 3919
@@ -17,7 +20,7 @@ import styles from "./WinterLadderRescue.module.css";
 //
 // The truck is a puppet cut from the kit's Ladder 3919 art: body, Christmas lights, headlights and
 // roof light bar, plus the ladder's base section and its fly section, which slides out of the base.
-// Santa climbs with the kit's climbing poses, swapped crisply rung by rung. Each crew member keeps
+// Santa braces on the turntable and climbs in time with the rungs. Each crew member keeps
 // the same articulated figure from the roofline through touchdown, a wave and the run offscreen.
 // Time Out freezes it where it is; reduced motion shows a short sequence of stills instead.
 
@@ -25,19 +28,15 @@ const ART = "/images/winter/kit/ladder-rescue";
 
 // The truck body (1154 x 507 art px): the ladder's turntable pivot, Santa's spot on the rear deck and
 // the front wheel's ground line.
-const BODY = { w: 1154, h: 507, pivot: [957.5, 83.5], deck: [1093, 158], ground: 504 } as const;
+const BODY = { w: 1154, h: 507, pivot: [957.5, 83.5], deck: [1084, 158], ground: 504 } as const;
 // The ladder in its own art px: the turntable pivot, the base section's span, the top chord Santa
 // stands on, the rope's point at the tip (on the fly section) and how far the fly slides out.
 const LAD = { pivot: [981.15, 160.71], base: 462, chord: 85, tip: [96, 122], extend: 1850 } as const;
 const LAD_A = LAD.pivot[0] - LAD.tip[0], LAD_B = LAD.pivot[1] - LAD.tip[1];
-// Santa's poses (facing left, art px): their size, the foot he stands on and the raised hand.
-const POSES = {
-  climb1: { src: `${ART}/santa-climb-1.webp`, w: 168, h: 442, foot: [125, 440], hand: [16, 8] },
-  climb2: { src: `${ART}/santa-climb-2.webp`, w: 189, h: 427, foot: [150, 425], hand: [15, 8] },
-  stand: { src: `${ART}/santa-stand.webp`, w: 217, h: 403, foot: [183, 401], hand: [52, 210] },
-} as const;
-type SantaPose = keyof typeof POSES;
 const SANTA_TALL = 403;
+const HEEL = 925;
+// Register the toes on a rung of the moving fly rather than a screen-space grid.
+const rungAt = (sx: number, d: number) => 140 + Math.round((sx + d - 140) / rungSpacing) * rungSpacing - d;
 // Different rhythms for each acknowledgement. Times are milliseconds after touchdown.
 const GREETINGS: Record<CrewChief, [start: number, length: number, waves: number]> = {
   jen: [410, 810, 1], gabby: [310, 1120, 2], dylan: [480, 910, 2], braeden: [390, 1210, 2],
@@ -118,14 +117,14 @@ function santaBox(L: Layout, pose: SantaPose, foot: Pt, mirrored: boolean) {
   const left = foot.x - (mirrored ? p.w - p.foot[0] : p.foot[0]) * L.sigma, top = foot.y - p.foot[1] * L.sigma;
   return { left, top, right: left + p.w * L.sigma, bottom: top + p.h * L.sigma };
 }
-const climbPose = (lad: Ladder): SantaPose => deg(lad.a) > 34 ? "climb1" : "stand";
+const climbPose = (lad: Ladder): SantaPose => deg(lad.a) < 65 ? "brace" : "hold";
 
 /** Where Santa stands on the ladder for this rescue: as near the tip as he can while his head stays
  *  below the roofline, he stays on screen and he isn't hidden behind the person he's lowering. */
 function santaSpot(L: Layout, px: number, lad: Ladder, m: HangingCrewMember): number | null {
   const body = { left: m.x - m.width * .24, right: m.x + m.width * .24, top: m.y, bottom: m.y + m.height * .93 };
   const pose = climbPose(lad);
-  for (let sx = LAD.tip[0] - lad.d + 150; sx <= 925; sx += 8) {
+  for (let sx = rungAt(LAD.tip[0] - lad.d + 150, lad.d); sx <= HEEL; sx += rungSpacing) {
     const foot = ladderPoint(L, px, lad, sx, LAD.chord, false);
     if (foot.y > L.pivotY - L.santaH * .12) break;
     const box = santaBox(L, pose, foot, lad.c < 0);
@@ -162,7 +161,7 @@ function evaluate(L: Layout, m: HangingCrewMember, px: number, c: 1 | -1, prevPx
     // The first passenger is sideways. Park inboard with the tip pointing right
     // so her boots clear the screen edge all the way down, including the last step.
     if (m.chief === "jen") {
-      const heel = ladderPoint(L, px, ladder, 925, LAD.chord, false);
+      const heel = ladderPoint(L, px, ladder, HEEL, LAD.chord, false);
       const clearance = Math.min(m.height, L.santaH * 1.22) * .50 + 7;
       cost += Math.max(0, Math.max(foot.x, heel.x) + clearance - L.vw) * 14;
       cost += Math.max(0, px + .84 * m.height - L.vw) * 4;
@@ -244,7 +243,7 @@ export default function WinterLadderRescue({ still, onPhase }: { still: boolean;
       movers: [{ left: 0, right: window.innerWidth, speed: 0, at: performance.now() }],
     });
     const urls = [
-      ...TRUCK_ART.map(name => `${ART}/${name}.webp`), ...Object.values(POSES).map(p => p.src),
+      ...TRUCK_ART.map(name => `${ART}/${name}.webp`), ...santaFrames.map(santaImage),
     ];
     const one = (src: string) => new Promise<void>((done, fail) => {
       const img = new window.Image();
@@ -298,19 +297,23 @@ export default function WinterLadderRescue({ still, onPhase }: { still: boolean;
     let lad: Ladder = { a: 0, d: 0, c: 1 };
     const pivotX = () => truckX + BODY.pivot[0] * layout.S;
     let santaMode: "deck" | "ladder" = "deck";
-    let santaSx = 925, santaPose: SantaPose = "climb1", santaHop = 0;
-    let shoulderLoad = 0, kneeBend = 0;
-    // He faces the way he goes: up the ladder when climbing (and when climbing back down it, facing the
-    // rungs), but turned round when he walks down a shallow ladder, and the way he jumps between the
-    // rear deck and the ladder's heel. (Mirrored = facing right; the art faces left.)
-    let santaDir = 0, hopFacing = 0;
-    const santaMirrored = () => {
-      if (hopFacing) return hopFacing > 0;
-      const up = santaMode === "ladder" && lad.c < 0;
-      return santaPose === "stand" && santaDir > 0 ? !up : up;
-    };
-    const deckX = () => truckX + BODY.deck[0] * layout.S;
-    const heelX = () => ladderPoint(layout, pivotX(), lad, 925, LAD.chord, false).x;
+    let santaSx = HEEL, santaPose: SantaPose = "ride", santaHop = 0;
+    let shoulderLoad = 0;
+    const santaMirrored = () => (santaMode === "ladder" || santaHop > .5) && lad.c < 0;
+    const lean = () => santaMode === "ladder" ? climberLean(lad.a, santaPose) : 0;
+    // Image, shoulder passenger and rope all share the same local origin,
+    // reflection and rotation. None of them run an independent animation.
+    function santaPoint(point: readonly [number, number]): Pt {
+      const foot = santaFoot(), origin = POSES[santaPose].foot;
+      const dx = (point[0] - origin[0]) * layout.sigma, dy = (point[1] - origin[1]) * layout.sigma;
+      const a = lean(), c = Math.cos(a), s = Math.sin(a);
+      return { x: foot.x + (santaMirrored() ? -1 : 1) * (dx * c - dy * s), y: foot.y + dx * s + dy * c };
+    }
+    function stepSanta(from: number, to: number, u: number) {
+      const step = climbStep(from, to, u);
+      santaSx = step.at;
+      santaPose = u < 1 && step.pose !== "hold" ? step.pose : climbPose(lad);
+    }
     let rope: { top: Pt; end: Pt; tail: number; swing: number; hand: boolean } | null = null;
     // Santa lets go of the rope when he starts back down the ladder (it reels up on its own).
     let ropeHeld = true;
@@ -374,22 +377,26 @@ export default function WinterLadderRescue({ still, onPhase }: { still: boolean;
     const keepClear = (m: HangingCrewMember): Box[] => [bodyBox(m), ...hangingCrew().map(o => ({ left: o.x - o.width * .3, right: o.x + o.width * .3, top: o.y, bottom: o.y + o.height * .42 }))];
     /** Santa's head (the top of his pose, where his hat and beard are). */
     const santaHead = (): Box => {
-      const foot = santaFoot();
-      const mirrored = santaMirrored();
-      const box = santaBox(layout, santaPose, foot, mirrored);
-      const w = box.right - box.left, h = box.bottom - box.top;
-      const left = mirrored ? box.left + w * .18 : box.left + w * .3;
-      return { left, right: left + w * .52, top: box.top + h * .03, bottom: box.top + h * .3 };
+      const center = santaPoint(POSES[santaPose].shoulder);
+      const h = layout.santaH;
+      return { left: center.x - h * .17, right: center.x + h * .17, top: center.y - h * .25, bottom: center.y + h * .02 };
     };
 
     function santaFoot(): Pt {
       const deck = { x: truckX + BODY.deck[0] * layout.S, y: layout.ground - (BODY.ground - BODY.deck[1]) * layout.S + bob };
       const onLadder = ladderPoint(layout, pivotX(), lad, santaSx, LAD.chord, false);
       onLadder.y += bob;
-      if (santaMode === "deck") return santaHop > 0 ? { x: lerp(deck.x, onLadder.x, santaHop), y: lerp(deck.y, onLadder.y, santaHop) - Math.sin(santaHop * Math.PI) * layout.santaH * .12 } : deck;
+      if (santaMode === "deck") return santaHop > 0 ? { x: lerp(deck.x, onLadder.x, santaHop), y: lerp(deck.y, onLadder.y, santaHop) - 4 * santaHop * (1 - santaHop) * layout.santaH * .115 } : deck;
       return onLadder;
     }
 
+    const poses = Array.from(sceneEl.querySelectorAll<HTMLElement>("img[data-pose]"));
+    const overlays = Array.from(foreground.current?.querySelectorAll<HTMLElement>("img[data-pose]") ?? []);
+    function show(parent: HTMLElement, images: HTMLElement[]) {
+      if (parent.dataset.pose === santaPose) return;
+      parent.dataset.pose = santaPose;
+      for (const image of images) image.toggleAttribute("data-active", image.dataset.pose === santaPose);
+    }
     // ---- Drawing ----
     function draw() {
       const S = layout.S;
@@ -402,20 +409,19 @@ export default function WinterLadderRescue({ still, onPhase }: { still: boolean;
       // Santa: upright, facing up the ladder (left, or right once the turntable has swung round).
       const foot = santaFoot();
       const facingRight = santaMirrored();
-      if (santaEl!.dataset.pose !== santaPose) santaEl!.dataset.pose = santaPose;
-      santaEl!.style.transform = `translate3d(${foot.x.toFixed(2)}px, ${foot.y.toFixed(2)}px, 0) scale(${facingRight ? -1 : 1},${1 - kneeBend})`;
+      show(santaEl!, poses);
+      santaEl!.style.transform = `translate3d(${foot.x.toFixed(2)}px, ${foot.y.toFixed(2)}px, 0) scaleX(${facingRight ? -1 : 1}) rotate(${lean().toFixed(5)}rad)`;
       const front = foreground.current;
       if (front) {
         front.hidden = shoulderLoad < .45;
         if (!front.hidden) {
-          front.dataset.pose = santaPose;
+          show(front, overlays);
           front.style.transform = santaEl!.style.transform;
         }
       }
       // The rope: from Santa's raised hand up to the tip, and from the tip down to whoever's on it.
       if (rope) {
-        const p = POSES[santaPose];
-        const hand = { x: foot.x + (facingRight ? -1 : 1) * (p.hand[0] - p.foot[0]) * layout.sigma, y: foot.y + (p.hand[1] - p.foot[1]) * layout.sigma };
+        const hand = santaPoint(POSES[santaPose].hand);
         const tip = rope.top;
         const sag = Math.hypot(tip.x - hand.x, tip.y - hand.y) * .05;
         const handPath = rope.hand ? `M${hand.x.toFixed(1)} ${hand.y.toFixed(1)}Q${((hand.x + tip.x) / 2).toFixed(1)} ${((hand.y + tip.y) / 2 + sag).toFixed(1)} ${tip.x.toFixed(1)} ${tip.y.toFixed(1)}` : "";
@@ -511,6 +517,7 @@ export default function WinterLadderRescue({ still, onPhase }: { still: boolean;
         const u = Math.min(1, t / dur);
         truckX = lerp(startX, parkX, easeOut(u));
         const speed = 1 - u;
+        santaPose = deckPose((u - .39) / .61);
         bob = Math.sin(t / 1000 * Math.PI * 2 * 2.3) * 1.3 * speed * layout.S * 2.4;
         if (u >= 1) {
           // Brakes on: a little dip and settle.
@@ -525,9 +532,12 @@ export default function WinterLadderRescue({ still, onPhase }: { still: boolean;
       const from = { ...lad }, fromX = truckX, toX = toPx - BODY.pivot[0] * layout.S;
       const swing = Math.abs(deg(to.a - from.a)), reach = Math.abs(to.d - from.d) * layout.S, drive = Math.abs(toX - fromX);
       const dur = Math.max(minDur, swing / 55 * 1000, reach / (layout.vh * .9) * 1000, drive / (layout.vw * .3) * 1000, from.c !== to.c ? 1500 : 0);
-      const steps = santaTo === null || santaMode !== "ladder" ? 0 : Math.round(Math.abs(santaTo - santaSx) / 48);
-      const total = Math.max(dur, steps * 155);
-      const sFrom = santaSx;
+      // Moving the fly carries him an equal distance. Only the residual
+      // distance to the new station requires a step.
+      const sFrom = santaSx + from.d;
+      const sTo = santaTo === null ? sFrom : santaTo + to.d;
+      const steps = stepCount(sTo - sFrom);
+      const total = Math.max(dur, steps * 305);
       return begin(name, t => {
         const u = Math.min(1, t / total), e = smooth(u);
         truckX = lerp(fromX, toX, e);
@@ -536,66 +546,47 @@ export default function WinterLadderRescue({ still, onPhase }: { still: boolean;
         lad.d = lerp(from.d, to.d, e);
         // The turntable swings round: the ladder's side-on length shrinks through zero and grows again.
         lad.c = from.c === to.c ? to.c : Math.cos(lerp(from.c > 0 ? 0 : Math.PI, to.c > 0 ? 0 : Math.PI, e));
-        if (steps && santaTo !== null) {
-          const k = Math.min(steps, Math.floor(t / 155));
-          const within = clamp((t - k * 155) / 125, 0, 1);
-          const at = Math.min(steps, k + (k < steps ? smooth(within) : 0));
-          santaSx = lerp(sFrom, santaTo, at / steps);
-          santaDir = k < steps ? Math.sign(santaTo - sFrom) : 0;
-          santaPose = deg(lad.a) > 34 ? (k % 2 ? "climb2" : "climb1") : "stand";
-        } else if (santaMode === "ladder") santaPose = climbPose(lad);
-        if (u >= 1) santaDir = 0;
+        if (santaMode === "ladder" && santaTo !== null) {
+          stepSanta(sFrom, sTo, u);
+          santaSx -= lad.d;
+        }
         return u >= 1;
       });
     }
+
+    // The turntable is one step above the rear platform. Crouch to take
+    // the weight on the way up, then reverse the action to land on the deck.
+    function transfer(u: number) {
+      santaHop = u;
+      santaPose = u < .08 ? "ride" : u < .3 ? "squat" : u < .62 ? "brace" : "push";
+    }
     function climbOn(sxTo: number): Phase {
-      const steps = Math.max(1, Math.round(Math.abs(925 - sxTo) / 48));
-      const beat = steps > 6 ? 140 : 190;
-      santaSx = 925;
+      const heel = rungAt(HEEL, lad.d);
+      const duration = Math.max(340, stepCount(heel - sxTo) * 300);
+      santaSx = heel;
       return begin("climb", t => {
-        if (t < 340) {
-          hopFacing = Math.sign(heelX() - deckX()) || -1;
-          santaHop = smooth(t / 340); santaPose = "climb1"; return false;
-        }
-        santaMode = "ladder"; santaHop = 0; hopFacing = 0;
-        const s = t - 340, k = Math.min(steps, Math.floor(s / beat));
-        const within = clamp((s - k * beat) / (beat * .64), 0, 1);
-        santaSx = lerp(925, sxTo, Math.min(steps, k + (k < steps ? smooth(within) : 0)) / steps);
-        santaDir = k < steps ? -1 : 0;
-        santaPose = deg(lad.a) > 34 ? (k % 2 ? "climb2" : "climb1") : "stand";
-        return k >= steps;
+        if (t < 430) { transfer(t / 430); return false; }
+        santaMode = "ladder";
+        santaHop = 0;
+        const progress = Math.min(1, (t - 430) / duration);
+        stepSanta(heel, sxTo, progress);
+        return progress >= 1;
       });
     }
     function climbOff(): Phase {
-      const from = santaSx, steps = Math.max(1, Math.round(Math.abs(925 - from) / 48));
-      // A long way down (a tall ladder on a phone): he slides down the rails like a firefighter,
-      // hands on, picking up speed, instead of climbing down rung by rung.
-      const slide = steps > 8;
-      const length = Math.abs(925 - from) * layout.S;
-      const down = slide ? clamp(length / (layout.vh * .75) * 1000, 650, 1300) : steps * 200;
+      const from = santaSx, heel = rungAt(HEEL, lad.d);
+      const duration = Math.max(320, stepCount(heel - from) * 270);
       ropeHeld = false;
       return begin("climb-down", t => {
-        if (santaMode === "ladder") {
-          santaDir = 1;
-          if (slide) {
-            const u = Math.min(1, t / down);
-            santaSx = lerp(from, 925, smooth(u * u));
-            santaPose = deg(lad.a) > 34 ? "climb1" : "stand";
-            if (u >= 1) { santaMode = "deck"; santaHop = 1; santaDir = 0; hopFacing = Math.sign(deckX() - heelX()) || 1; }
-            return false;
-          }
-          const k = Math.min(steps, Math.floor(t / 200));
-          const within = clamp((t - k * 200) / 130, 0, 1);
-          santaSx = lerp(from, 925, Math.min(steps, k + (k < steps ? smooth(within) : 0)) / steps);
-          santaPose = deg(lad.a) > 34 ? (k % 2 ? "climb2" : "climb1") : "stand";
-          if (k >= steps) { santaMode = "deck"; santaHop = 1; santaDir = 0; hopFacing = Math.sign(deckX() - heelX()) || 1; }
+        if (t < duration) {
+          stepSanta(from, heel, t / duration);
           return false;
         }
-        const u = clamp((t - down) / 320, 0, 1);
-        santaHop = 1 - smooth(u);
-        santaPose = "climb1";
-        if (u >= 1) hopFacing = 0;
-        return u >= 1;
+        santaSx = heel;
+        santaMode = "deck";
+        const progress = Math.min(1, (t - duration) / 430);
+        transfer(1 - progress);
+        return progress >= 1;
       });
     }
     /** The startled face painted on their hanging pose (Gabby keeps her own painted swing). */
@@ -633,16 +624,14 @@ export default function WinterLadderRescue({ still, onPhase }: { still: boolean;
     // shoulder throughout every step, then transfer the weight back to her boots.
     function carryFigure(actor: Actor, mix: number, sway: number, settingDown = false) {
       const m = actor.member, foot = santaFoot(), h = layout.santaH;
-      const shoulder = santaPose === "stand" ? .78 : .81;
-      const offset = santaPose === "stand" ? .14 : .032;
-      const supportX = foot.x + (santaMirrored() ? 1 : -1) * h * offset;
+      const support = santaPoint(POSES[santaPose].shoulder);
       const belt = m.height * .456;
       const space = m.width * .45 + 5;
       const landingX = clamp(foot.x + (foot.x > layout.vw / 2 ? -1 : 1) * (h * .33 + space), space, layout.vw - space);
       const size = Math.min(1, 1.22 * h / m.height);
-      const x = lerp(settingDown ? landingX : m.x, supportX, mix);
+      const x = lerp(settingDown ? landingX : m.x, support.x, mix);
       const y = lerp((settingDown ? landGrip(m) : m.y) + belt,
-        foot.y - h * shoulder * (1 - kneeBend), mix) - Math.sin(mix * Math.PI) * h * .085;
+        support.y, mix) - Math.sin(mix * Math.PI) * h * .085;
       const angle = (-93 + sway * 4) * mix;
       shoulderLoad = mix;
       if (actor.handle) {
@@ -656,10 +645,10 @@ export default function WinterLadderRescue({ still, onPhase }: { still: boolean;
       const actor = takeFromWire(plan.member);
       if (!actor.handle) return null;
       const from = santaSx;
-      const steps = clamp(Math.round(Math.abs(925 - from) / 110), 4, 17);
-      const travel = Math.max(1600, steps * 199);
+      const heel = rungAt(HEEL, lad.d);
+      const steps = stepCount(heel - from);
+      const travel = Math.max(1600, steps * 335);
       const lift = 950, settle = 305, unload = 920;
-      const opening = santaPose;
       rope = null;
       scared(actor.handle.element);
       const pair = () => {
@@ -673,19 +662,14 @@ export default function WinterLadderRescue({ still, onPhase }: { still: boolean;
         const down = clamp((t - lift - settle) / travel, 0, 1);
         const set = clamp((t - lift - settle - travel) / unload, 0, 1);
         const step = down * steps;
-        const stride = Math.floor(step);
-        const beat = step - stride;
-        // Each planted foot takes the load before the next one moves. The
-        // passenger's elbows and knees lag behind the changes of direction.
-        const shift = (stride + .55 * beat + .45 * smooth(beat)) / steps;
-        santaSx = lerp(from, 925, shift);
-        santaPose = (stride % 2 === 0 || opening === "stand") ? opening : opening === "climb1" ? "climb2" : "climb1";
-        kneeBend = .07 * Math.sin(Math.PI * ramp(t / lift)) + .022 * Math.sin(Math.PI * beat) ** 2 +
-          .078 * Math.sin(Math.PI * set);
+        // Lower the torso to scoop Jen up, rise, take measured steps under
+        // load, then squat to set her down. The illustrated head stays rigid.
+        if (t < lift + settle) santaPose = scoop > .28 && scoop < .74 ? "brace" : "hold";
+        else if (set === 0) stepSanta(from, heel, down);
+        else santaPose = set < .16 || set > .91 ? "hold" : set < .34 || set > .78 ? "brace" : "squat";
         const sway = Math.sin(step * Math.PI - .4) * Math.sin(down * Math.PI) + .55 * Math.sin(scoop * Math.PI);
         const atX = carryFigure(actor, scoop * (1 - smooth(set)), sway, set > 0);
         if (set < 1) return false;
-        kneeBend = 0;
         land(actor, clock, atX);
         rescued++;
         return true;
@@ -725,6 +709,7 @@ export default function WinterLadderRescue({ still, onPhase }: { still: boolean;
         const gripY = y - length * (1 - Math.cos(arc));
         hold(actor, x, gripY, -deg(arc));
         actor.handle?.pose(u);
+        if (santaMode === "ladder") santaPose = u > .42 ? "look" : climbPose(lad);
         // Slack as the first boot takes weight, then release before the rope reels in.
         const slack = smooth(clamp((u - .79) / .21, 0, 1));
         rope = { top: tip, end: { x, y: gripY + m.height * .12 * slack }, tail: m.height * (.18 - .10 * slack), swing: phase + .5, hand: true };
@@ -752,7 +737,10 @@ export default function WinterLadderRescue({ still, onPhase }: { still: boolean;
     }
     function curtainCall(): Phase {
       say(rescued === 6 ? "Next year, we’re getting a projector." : "That’s a wrap, Millstadt!", santaHead, [], 2300);
-      return begin("curtain-call", t => t >= 1600);
+      return begin("curtain-call", t => {
+        santaPose = deckPose(t / 1600);
+        return t >= 1600;
+      });
     }
     function depart(): Phase {
       const fromX = truckX, toX = -(layout.truckW + 60);
@@ -760,6 +748,7 @@ export default function WinterLadderRescue({ still, onPhase }: { still: boolean;
       return begin("depart", t => {
         const u = Math.min(1, t / dur);
         truckX = lerp(fromX, toX, easeIn(u));
+        santaPose = deckPose(u * 1.35);
         bob = Math.sin(t / 1000 * Math.PI * 2 * 2.4) * 1.2 * Math.min(1, u * 3) * layout.S * 2.4;
         return u >= 1;
       });
@@ -775,7 +764,7 @@ export default function WinterLadderRescue({ still, onPhase }: { still: boolean;
         queue.push(() => santaMode === "ladder" ? climbOff() : null, stow, curtainCall, depart);
         return;
       }
-      const sxTo = plan.sx ?? 925;
+      const sxTo = plan.sx ?? HEEL;
       if (first) {
         queue.push(() => moveLadder("raise", plan.ladder, plan.px, 1300, null));
         if (plan.sx !== null) queue.push(() => climbOn(sxTo));
@@ -822,8 +811,8 @@ export default function WinterLadderRescue({ still, onPhase }: { still: boolean;
       const show = (plan: Plan) => {
         lad = { ...plan.ladder };
         santaMode = plan.sx === null ? "deck" : "ladder";
-        santaSx = plan.sx ?? 925;
-        santaPose = santaMode === "ladder" ? climbPose(lad) : "climb1";
+        santaSx = plan.sx ?? HEEL;
+        santaPose = santaMode === "ladder" ? climbPose(lad) : "ride";
         rope = { top: tipOf(layout, pivotX(), lad), end: { x: plan.member.x, y: plan.member.y }, tail: 0, swing: 0, hand: true };
         draw();
       };
@@ -831,7 +820,7 @@ export default function WinterLadderRescue({ still, onPhase }: { still: boolean;
         const crew = hangingCrew();
         const plan = planNext(layout, crew, pivotX(), lad.c < 0 ? -1 : 1) ?? planNext(layout, crew, Infinity, 1);
         if (!plan) {
-          rope = null; lad = { a: 0, d: 0, c: 1 }; santaMode = "deck"; draw();
+          rope = null; lad = { a: 0, d: 0, c: 1 }; santaMode = "deck"; santaPose = "ride"; draw();
           say("Next year, we’re getting a projector.", santaHead, [], 2200);
           later(2200, () => { finishRescue(); phaseRef.current(crew.length || !rescued ? "unavailable" : "done", rescued); });
           return;
@@ -959,10 +948,10 @@ export default function WinterLadderRescue({ still, onPhase }: { still: boolean;
         <path data-rope="main" className={styles.ropeEdge} />
         <path data-rope="main-core" className={styles.ropeCore} />
       </svg>
-      <div ref={santa} className={styles.santa} data-pose="climb1">
-        {(Object.keys(POSES) as SantaPose[]).map(pose => {
+      <div ref={santa} className={styles.santa}>
+        {santaFrames.map(pose => {
           const p = POSES[pose];
-          return <Image key={pose} data-pose={pose} className={styles.layer} src={p.src} alt="" width={p.w} height={p.h} unoptimized draggable={false} loading="eager"
+          return <Image key={pose} data-pose={pose} className={styles.layer} src={santaImage(pose)} alt="" width={p.w} height={p.h} unoptimized draggable={false} loading="eager"
             style={{ left: sx(-p.foot[0]), top: sx(-p.foot[1]), width: sx(p.w), height: sx(p.h) }} />;
         })}
       </div>
@@ -971,9 +960,9 @@ export default function WinterLadderRescue({ still, onPhase }: { still: boolean;
       {/* Jen lies behind his head and in front of the coat. These pixels
           come from the same climbing pose and share its foot anchor. */}
       <div ref={foreground} className={styles.shoulder} hidden>
-        {(Object.keys(POSES) as SantaPose[]).map(pose => {
+        {santaFrames.map(pose => {
           const p = POSES[pose];
-          return <Image key={pose} data-pose={pose} className={styles.layer} src={p.src} alt="" width={p.w} height={p.h} unoptimized draggable={false} loading="eager"
+          return <Image key={pose} data-pose={pose} className={styles.layer} src={santaImage(pose)} alt="" width={p.w} height={p.h} unoptimized draggable={false} loading="eager"
             style={{ left: sx(-p.foot[0]), top: sx(-p.foot[1]), width: sx(p.w), height: sx(p.h) }} />;
         })}
       </div>
