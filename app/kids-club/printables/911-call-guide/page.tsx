@@ -10,7 +10,7 @@ export const metadata: Metadata = {
 
 export default function Call911GuidePage() {
   return (
-    <main className="call-guide bg-[#f4f8fb] py-12 text-[#061121]">
+    <div className="call-guide bg-[#f4f8fb] py-12 text-[#061121]">
       <style>{`
         @page { size: letter portrait; margin: 0.45in; }
         @media print {
@@ -20,13 +20,13 @@ export default function Call911GuidePage() {
           .mems-main-pad { padding: 0 !important; background: white !important; }
           .call-guide { position: absolute; inset: 0; padding: 0 !important; background: white !important; }
           .call-guide .wrap { max-width: none !important; padding: 0 !important; }
-          .call-guide-grid { gap: 0.12in !important; }
+          .call-guide-grid { display:grid !important; grid-template-columns:1fr 1fr !important; gap: 0.12in !important; }
           .call-guide-step { break-inside: avoid; padding: 0.11in !important; }
         }
       `}</style>
       <div className="wrap">
         <div className="print-hide mb-8 flex flex-wrap items-center justify-between gap-4">
-          <Link href="/kids-club/games" className="font-black text-[#1b58c9] underline underline-offset-4">Back to safety games</Link>
+          <Link href="/kids-club/games#call" className="font-black text-[#1b58c9] underline underline-offset-4">Practice a pretend call</Link>
           <PrintPageButton />
         </div>
 
@@ -57,6 +57,6 @@ export default function Call911GuidePage() {
           Stay away from traffic, fire, smoke, weapons, and other danger. Do not touch medicine or medical equipment. Follow the dispatcher&apos;s directions until help arrives.
         </aside>
       </div>
-    </main>
+    </div>
   );
 }

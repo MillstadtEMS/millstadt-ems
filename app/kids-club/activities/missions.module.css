@@ -1,0 +1,249 @@
+.page {
+  --ink: #122957;
+  --yellow: #ffdb48;
+  color: var(--ink);
+  background: #fffbed;
+  line-height: 1.4;
+  font-weight: 700;
+}
+.page [data-accent=cyan] { --tint: #93e5ff; }
+.page [data-accent=gold] { --tint: #ffe07c; }
+.page [data-accent=red] { --tint: #ffb4a8; }
+.page [data-accent=blue] { --tint: #c6baff; }
+.page [data-accent=green] { --tint: #90efc9; }
+.page h2 { font: 400 1.48rem/1.08 var(--club-title); }
+.page small { font-size: .86rem; font-weight: 900; }
+.page button, .page select { cursor: pointer; }
+.page :is(a, button, select):focus-visible {
+  outline: 3px solid #1868d7;
+  outline-offset: 3px;
+}
+.intro {
+  background: radial-gradient(circle, #fff6 1.5px, transparent 1.7px) 0 0 /16px 16px, linear-gradient(135deg,#88dbff,#c3f2fc);
+  border-bottom: 3px solid var(--ink);
+}
+.banner {
+  display: grid;
+  grid-template-columns: 1.1fr 1fr;
+  align-items: center;
+  gap: clamp(20px, 4vw, 60px);
+  padding-block: clamp(26px, 4vw, 50px);
+}
+.banner p { margin-top: 10px; font-size: clamp(1rem, 1.6vw, 1.22rem); max-width: 38ch; font-weight: 800; }
+.badges, .feature strong, .extra, .done, .feature small, .card small {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.badges, .card, .feature, .ages, .controls select {
+  border: 2.5px solid var(--ink);
+  background: white;
+  border-radius: 20px;
+  box-shadow: 0 4px 0 var(--ink);
+}
+.badges {
+  border-radius: 50px;
+  min-height: 44px;
+  padding: 6px 13px;
+  font-size: .94rem;
+  font-weight: 900;
+  margin-top: 18px;
+  box-shadow: 0 2px var(--ink);
+}
+.badges svg:first-child { fill: var(--yellow); }
+.feature {
+  background: var(--yellow);
+  display: grid;
+  grid-template-columns: 35% 1fr;
+  align-items: center;
+  padding: 18px 16px;
+  gap: 15px;
+  transform: rotate(1.5deg);
+  box-shadow: 0 5px var(--ink);
+}
+.feature > svg {
+  border-radius: 50%;
+  background: #fffbed;
+  padding: 9%;
+  box-shadow: 0 0 0 3px var(--ink);
+  width: 100%;
+}
+.feature small {
+  background: var(--ink);
+  color: white;
+  border-radius: 8px;
+  padding: 4px 9px;
+}
+.feature h2 { margin: 8px 0 4px; font-size: clamp(1.42rem, 2.15vw, 1.98rem); }
+.feature span { font-weight: 800; font-size: .97rem; display: block; }
+.feature strong { margin-top: 10px; font-weight: 1000; text-decoration: underline; text-underline-offset: 4px; }
+.board { padding-block: clamp(24px, 3.5vw, 42px) 50px; }
+.controls, .bottom, .prize, .checkHead, .badgeList a {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.controls { margin-bottom: 26px; flex-wrap: wrap; }
+.ages { display: flex; padding: 3px; border-radius: 19px; }
+.ages button { padding: 10px 17px; font-weight: 900; border-radius: 14px; min-height: 44px; }
+.ages button[aria-pressed=true] { background: var(--ink); color: white; }
+.controls select { font-size: 1rem; font-weight: 850; padding: 10px; min-height: 48px; border-radius: 14px; max-width: 100%; }
+.controls span { margin-left: auto; font-weight: 900; font-size: .96rem; }
+.ages, .controls select { box-shadow: 0 2px var(--ink); }
+.cards { display: grid; gap: 20px; grid-template-columns: repeat(3, minmax(0,1fr)); }
+.card {
+  display: grid;
+  grid-template-columns: 26% 1fr auto;
+  align-items: center;
+  gap: 14px;
+  height: 100%;
+  padding: 15px 12px;
+  min-height: 122px;
+  background: linear-gradient(102deg, var(--tint) 0% 25%, white 25.3%);
+}
+.card > svg:first-child { width: 100%; filter: drop-shadow(1px 3px 0 #fff9); }
+.card h2 { margin-top: 4px; font-size: clamp(1.26rem, 1.86vw, 1.53rem); }
+.card small { color: #425475; }
+.card small svg { margin-left: 3px; }
+.card span { font-size: .84rem; margin-top: 6px; font-weight: 900; color: #12674b; }
+.bottom {
+  margin-top: 34px;
+  padding-top: 26px;
+  border-top: 2px dashed #a3abbe;
+  gap: 16px 32px;
+  flex-wrap: wrap;
+}
+.bottom > div { flex: 1 1 295px; }
+.bottom p { margin-top: 5px; max-width: 65ch; }
+.extra { min-height: 44px; font-weight: 900; text-decoration: underline; text-underline-offset: 4px; }
+.sheet {
+  margin: auto;
+  border: 3px solid var(--ink);
+  width: min(630px, 96vw);
+  max-width: none;
+  max-height: 94dvh;
+  color: inherit;
+  background: #fffefa;
+  border-radius: 24px;
+  overscroll-behavior: contain;
+  box-shadow: 0 6px 0 var(--ink);
+}
+.sheet::backdrop { background: #0c204bc4; }
+.paper { padding: 0 clamp(14px, 3vw, 26px) 22px; }
+.close {
+  display: grid;
+  place-items: center;
+  position: sticky;
+  top: 10px;
+  z-index: 1;
+  margin: 0 -4px -44px auto;
+  width: 44px;
+  height: 44px;
+  background: #fff;
+  border: 2px solid;
+  border-radius: 50%;
+  box-shadow: 0 2px var(--ink);
+}
+.sheetHead {
+  margin-inline: clamp(-26px, -3vw, -14px);
+  padding: 15px clamp(14px, 3vw, 26px);
+  padding-right: 76px;
+  background: var(--tint);
+  border-bottom: 2px solid;
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+.sheetHead > svg { width: clamp(58px, 11vw, 80px); flex-shrink: 0; }
+.sheetHead h2, .allBadges { font-size: clamp(1.45rem, 4vw, 2rem); }
+.summary { font-size: 1.1rem; font-weight: 900; margin: 14px 0 6px; }
+.supplies { font-size: .94rem; color: #425475; }
+.checkHead { justify-content: space-between; margin: 18px 0 9px; }
+.checkHead strong { font-weight: 950; }
+.checkHead span { background: var(--ink); color: white; padding: 3px 12px; border-radius: 30px; font-size: .9rem; font-weight: 900; }
+.steps { display: grid; gap: 9px; }
+.steps button {
+  display: flex;
+  align-items: center;
+  text-align: left;
+  min-height: 54px;
+  width: 100%;
+  gap: 13px;
+  background: white;
+  border: 2px solid #b2c5e6;
+  border-radius: 14px;
+  padding: 9px 12px;
+}
+.steps span:first-child {
+  display: grid;
+  place-items: center;
+  flex: 0 0 31px;
+  aspect-ratio: 1;
+  background: #e1f4ff;
+  border-radius: 50%;
+  border: 2px solid;
+  font-weight: 950;
+}
+.steps button[aria-pressed=true] { background: #dcf9eb; border-color: #118165; }
+.steps button[aria-pressed=true] span:first-child { background: #61e9b9; }
+.clue b { display: block; color: #086247; margin-top: 3px; font-weight: 950; }
+.note { margin: 15px 0; font-size: .96rem; color: #425475; }
+.note b { display: block; color: var(--ink); font-weight: 950; }
+.prize {
+  flex-wrap: wrap;
+  background: #edf1fb;
+  padding: 13px;
+  border-radius: 14px;
+  border: 2px dashed #7888a2;
+}
+.prize small, .prize strong { display: block; }
+.prize strong { font: 400 1.25rem/1.2 var(--club-title); }
+.prize[data-earned=true] { background: #91efcb; border: 2px solid; }
+.prize[data-earned=true] > svg { fill: var(--yellow); }
+.prize a { margin-left: auto; }
+.paper > .extra { margin-top: 8px; }
+.paper .allBadges { padding: 18px 50px 0 0; font-size: clamp(1.5rem, 4vw, 2rem); }
+.badgeList { display: grid; gap: 8px; margin-top: 16px; }
+.badgeList a { padding: 10px 12px; border: 2px solid #b2c5e6; border-radius: 14px; color: var(--ink); }
+.badgeList span { font-size: .9rem; flex: 1; }
+.badgeList strong { display: block; font-size: 1rem; font-weight: 950; }
+@media (hover: hover) {
+  .steps button:hover, .badgeList a:hover { border-color: var(--ink); }
+  .card:hover, .badges:hover, .close:hover, .ages button[aria-pressed=false]:hover { background-color: var(--yellow); }
+  .card:hover { background: linear-gradient(102deg, var(--tint) 0% 25%, #fff7cc 25.3%); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .card, .feature { transition: transform 180ms ease; }
+  .card:hover, .feature:hover { transform: translateY(-3px) rotate(-1deg); }
+  .prize[data-earned=true] > svg { animation: earn 400ms ease-out; }
+}
+@keyframes earn { 50% { transform: scale(1.35) rotate(15deg); } }
+@media (max-width: 970px) {
+  .cards { grid-template-columns: repeat(2, minmax(0,1fr)); }
+  .banner { grid-template-columns: 1fr 1fr; }
+}
+@media (max-width: 760px) {
+  .banner { grid-template-columns: 1fr; gap: 22px; }
+  .banner p { max-width: 47ch; }
+  .feature { grid-template-columns: min(28%, 100px) 1fr; padding: 14px; transform: none; }
+  .feature h2 { margin-top: 4px; }
+  .feature strong { margin-top: 4px; }
+  .controls { gap: 14px; }
+  .ages { width: 100%; }
+  .ages button { flex: 1; padding: 9px 3px; font-size: .94rem; }
+  .controls span { margin: 0 auto 0 0; font-size: .9rem; }
+  .controls select { max-width: 61%; }
+  .card { gap: 9px; padding: 11px; min-height: 106px; }
+  .card small { font-size: .8rem; }
+  .cards { gap: 15px; }
+}
+@media (max-width: 630px) {
+  .cards { grid-template-columns: 1fr; }
+  .card { grid-template-columns: min(25%,80px) 1fr auto; }
+  .card h2 { font-size: 1.35rem; }
+  .prize a { width: 100%; }
+  .sheetHead { padding-right: 60px; }
+  .checkHead { font-size: .93rem; gap: 6px; }
+  .checkHead span { white-space: nowrap; }
+  .steps button { padding: 8px; gap: 9px; }
+}

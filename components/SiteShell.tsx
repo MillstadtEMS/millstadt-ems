@@ -48,6 +48,12 @@ export default function SiteShell({
     pathname.startsWith("/admin") ||
     pathname === "/board" || pathname.startsWith("/board/");
 
+  // Kids Club supplies its own family navigation. Keep live call information,
+  // video players and seasonal games separate from the pretend dispatches.
+  if (pathname === "/kids-club" || pathname.startsWith("/kids-club/")) {
+    return <main id="main-content" tabIndex={-1} className="flex-1 w-full">{children}</main>;
+  }
+
   // The station TV (/station) is one hands-free screen that composes its own scene (the lights, the
   // living room, the village, the snowball fight and the drive-by): no ticker, header, footer, Time
   // Out sign, page surprises or trinkets.

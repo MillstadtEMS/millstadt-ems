@@ -1,0 +1,33 @@
+.banner {
+  background: radial-gradient(circle,#fff5 1.5px,transparent 1.7px) 0 0/16px 16px, linear-gradient(130deg,#ffb3cf,#ffe8a4);
+  border-bottom:3px solid var(--club-ink);
+}
+.intro { display:flex; align-items:center; justify-content:space-between; padding-block:36px; gap:24px }
+.intro p { margin:10px 0 20px; max-width:42ch; font-size:clamp(1.05rem,1.6vw,1.24rem) }
+.illustration {
+  width:min(34%,345px); aspect-ratio:1.61; flex:none; transform:rotate(4deg); margin-right:6%;
+  background:white url('/kids-club/game-covers.webp') no-repeat .7% 50%/203% auto;
+  box-shadow:0 0 0 3px var(--club-ink),0 6px 0 3px var(--club-ink);
+  border:7px solid white; border-radius:20px;
+}
+.gallery { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:24px; padding-block:40px }
+.gallery article { display:flex; flex-direction:column; align-items:center; border:2px solid var(--club-ink); border-radius:18px; box-shadow:0 4px var(--club-ink); padding:14px 12px 18px; background:#fff; gap:12px }
+.gallery h2 { text-align:center; font:400 clamp(1.25rem,1.8vw,1.62rem)/1.08 var(--club-title),sans-serif; text-wrap:balance }
+.gallery article a:first-child { position:relative; width:100%; aspect-ratio:1.26; border-radius:10px; overflow:hidden }
+.gallery img { object-fit:contain }
+.gallery article a:first-child svg { position:absolute; right:2px; bottom:3px; width:36px; height:36px; border-radius:50%; background:#c0f1ff; border:2px solid var(--club-ink); padding:6px }
+.gallery article a:first-child:hover svg { background:#ffdb48 }
+.gallery article a:last-child { margin-top:auto; padding:6px 12px; border-width:2px; border-radius:13px; min-height:44px; font-size:.97rem }
+.guide { display:flex; align-items:center; gap:14px; padding:18px; margin-bottom:40px; font-size:1.17rem; font-weight:1000; background:#a4f2d7; border-radius:16px; border:2px solid var(--club-ink); box-shadow:0 4px var(--club-ink) }
+.guide svg { flex:none }
+.guide svg:last-child { margin-left:auto }
+@media (max-width:1100px) { .gallery { grid-template-columns:repeat(3,minmax(0,1fr)) } }
+@media (max-width:780px) { .gallery { grid-template-columns:repeat(2,minmax(0,1fr)); gap:20px 12px } }
+@media (max-width:580px) {
+  .illustration { display:none }
+  .intro { padding-block:26px }
+  .gallery { padding-block:26px }
+  .gallery article { padding:9px 6px 14px; gap:10px }
+  .gallery article a:first-child svg { width:28px; height:28px; padding:3px }
+}
+@media (max-width:379px) { .gallery { grid-template-columns:1fr } }

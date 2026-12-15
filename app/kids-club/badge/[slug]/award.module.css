@@ -1,0 +1,30 @@
+.award { padding:22px 0 48px; width:min(94%,800px); margin:auto }
+.buttons { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-bottom:24px }
+.buttons a { display:flex; gap:5px; align-items:center; min-height:44px; font-weight:1000 }
+.paper {
+  display:flex; align-items:center; flex-direction:column; text-align:center; background:white;
+  border:clamp(6px,1.2vw,14px) solid #122957; outline:3px dashed #e3a309; outline-offset:-24px;
+  padding:clamp(34px,6vw,64px) clamp(21px,6vw,58px);
+  gap:clamp(10px,1.7vw,17px); font-size:clamp(1rem,2.3vw,1.28rem);
+}
+.paper h1,.paper h2,.paper strong { font:400 clamp(1.75rem,5vw,3.3rem)/1.07 var(--club-title),sans-serif; text-wrap:balance }
+.paper h2 { color:#0b5bc2 }
+.paper strong { font-size:1.4em }
+.brand { font-size:.9em; font-weight:1000; text-transform:uppercase; letter-spacing:.08em }
+.stars { display:flex; gap:4px }
+.line,.sign { font-size:.76em; color:#425776 }
+.line { margin:clamp(35px,7vw,70px) 0 8px; width:86%; padding-top:6px; border-top:2px solid var(--club-ink) }
+.seal { width:68%; display:grid; place-items:center }
+.seal svg { width: min(100%,195px) }
+.sign { width:100%; display:grid; grid-template-columns:1.55fr 1fr; gap:8%; margin-top:64px }
+.sign span { border-top:1px solid; padding-top:7px }
+@media print {
+  @page { size: letter portrait; margin:.38in }
+  .award { width:100%; padding:0; print-color-adjust:exact }
+  .paper { height:10in; padding:.4in .28in; gap:10px; justify-content:space-around; break-inside:avoid; font-size:18px; border-width:10px }
+  .paper h1,.paper h2 { font-size:38px }
+  .line { margin-top:48px }
+  .sign { margin-top:42px }
+  .seal img { width:285px }
+  .seal svg { width:165px }
+}
