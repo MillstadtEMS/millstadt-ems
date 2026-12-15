@@ -86,7 +86,7 @@ export async function fetchUnreadDispatchEmails(): Promise<RawEmail[]> {
 
     const payload  = full.data.payload;
     const headers  = payload?.headers ?? [];
-    const subject  = headers.find(h => h.name === "Subject")?.value ?? "(no subject)";
+    const subject  = headers.find(h => h.name?.toLowerCase() === "subject")?.value ?? "(no subject)";
     const dateHdr  = headers.find(h => h.name === "Date")?.value;
     const received = dateHdr ? new Date(dateHdr) : new Date();
     const fromHdr  = headers.find(h => h.name === "From")?.value ?? "";

@@ -368,10 +368,14 @@ export function isCloseoutEmail(subject: string, body: string): boolean {
 }
 
 /**
- * Returns true if this is a cfmsg status update (Enroute, On Scene, etc.)
- * that should NOT create a new call record — it's not a new dispatch.
+ * The public ticker consumes these notifications without opening a new call.
+ * The station feed has its own parser and still receives early warnings.
  */
 export function isStatusUpdateEmail(subject: string, body: string): boolean {
+  // A prealert can look like a full dispatch, even with Status: Dispatched.
+  // Match the subject tag only. The actual [39 EMS CAD] may quote the alert.
+  if (/\[\s*39\s+EMS\s+Pre[\s-]*alert\s*\]/i.test(subject)) return true;
+
   // cfmsg Event Report with Status: Enroute / On Scene / Cleared (not Dispatched)
   const statusMatch = body.match(/\bstatus\s*[:\-]\s*(\w+)/i);
   if (statusMatch) {
