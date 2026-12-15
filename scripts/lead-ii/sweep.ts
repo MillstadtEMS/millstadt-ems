@@ -194,3 +194,14 @@ test("The first tap unlocks Web Audio, schedules beats by timestamp, respects mu
   assert.equal(prefs.get("lead-ii.muted"), "1");
   assert.ok(notes.every(n => n.disconnected));
 });
+
+test("Skipping a CPR cycle never fills the past with a newly restored pulse", () => {
+  const ring = new SignalRing();
+  const initial = { ...source, connectedAt: 1, rhythm: "vent.vfib" as const, pulse: false, time: 15 };
+  ring.update({ ...initial, script: { kind: "cpr-artifact", startSec: 2 } }, "II");
+  assert.equal(ring.update({ ...source, connectedAt: 1, time: 135 }, "II"), null);
+  assert.equal(ring.strip(10).points.length, 1);
+  assert.equal(ring.pleth[ring.head % SIZE], 0);
+  assert.equal(ring.update({ ...source, connectedAt: 1, time: 136 }, "II"), null);
+  assert.equal(ring.update({ ...source, connectedAt: 1, time: 137 }, "II"), 75);
+});

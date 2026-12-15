@@ -93,6 +93,7 @@ export class SignalRing {
   private pulses: { t: number; strength: number; width: number }[] = [];
   private breath = 0;
   private since = 0;
+  private noisy = false;
 
   reset() {
     this.head = this.scheduled = -1;
@@ -181,11 +182,20 @@ export class SignalRing {
 
   update(p: Source, lead: ECGLead, beat?: Beat, cancel?: () => void): number | null {
     const end = Math.floor(p.time * HZ);
+    // A time skip must not paint post-treatment physiology into the past.
+    const jumped = this.head >= 0 && p.connectedAt != null && end - this.head > HZ;
+    if (jumped) { cancel?.(); this.reset(); }
     if (!p.connected || end < this.head || (this.head >= 0 && end - this.head > SIZE / 2)) {
       if (this.head >= 0) { cancel?.(); this.reset(); }
       if (!p.connected) return null;
     }
     const key = [p.rhythm, p.rate, p.seed, lead, p.script && JSON.stringify(p.script)].join("/");
+    const noisy = p.script?.kind === "cpr-artifact" || p.script?.kind === "movement-artifact";
+    if (this.noisy && !noisy) {
+      this.beats.length = 0;
+      this.since = p.time;
+    }
+    this.noisy = noisy;
     const changed = key !== this.key;
     if (changed) {
       cancel?.();
@@ -193,7 +203,7 @@ export class SignalRing {
       if (this.head < 0) {
         // Free Monitor and quiz can open on a running device. Scored
         // calls have no ECG data at all before the player connects.
-        this.head = Math.max(Math.ceil((p.connectedAt ?? 0) * HZ), end - 12 * HZ) - 1;
+        this.head = (jumped ? end : Math.max(Math.ceil((p.connectedAt ?? 0) * HZ), end - 12 * HZ)) - 1;
         this.since = (this.head + 1) / HZ;
         this.start = this.head + 1;
       }

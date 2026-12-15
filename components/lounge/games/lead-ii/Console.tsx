@@ -56,6 +56,7 @@ export default function Console({initial, paused, guided, finish, quit}: {
   const [notice, inform] = useState("");
   const [pending, queue] = useState<Action|null>(null);
   const finished = useRef(false);
+  const handover = useRef(0);
 
   // One monotonic clock for the patient, screen and tones. React only needs
   // occasional numeric updates. No patient or strip data crosses the network.
@@ -70,7 +71,11 @@ export default function Console({initial, paused, guided, finish, quit}: {
       const next = advance(before, dt);
       live.current = next;
       const display = scope.current!;
-      const rate = display.frame(next, {lead, gain, frozen});
+      // Hold the final observation on the live screen long enough to see
+      // the pulse response. The score clock has already stopped.
+      if (next.outcome !== "playing") handover.current += dt;
+      const rate = display.frame(handover.current ? {...next, time:next.time + handover.current} : next,
+        {lead, gain, frozen:frozen && !handover.current});
       if (!free && next.connected && !archive.current.length && next.time - (next.connectedAt ?? 0) >= 4) {
         archive.current.push({title:"First tracing", sheet:acquireStrip(display.strip(6,true))});
       }
@@ -82,7 +87,7 @@ export default function Console({initial, paused, guided, finish, quit}: {
         printSound();
         open(sheet);
       }
-      if (next.outcome !== "playing") {
+      if (handover.current >= 3) {
         finished.current = true;
         stopAudio();
         const strip = display.strip(8,true);
@@ -110,6 +115,19 @@ export default function Console({initial, paused, guided, finish, quit}: {
     return () => cancelAnimationFrame(request);
   }, [paused, lead, gain, frozen, limits, quiet, finish, free]);
 
+  useEffect(() => {
+    if (paused || overlay) return;
+    function shortcuts(e: KeyboardEvent) {
+      if (e.repeat || e.altKey || e.ctrlKey || e.metaKey || e.target instanceof HTMLInputElement || e.target instanceof HTMLSelectElement) return;
+      const tab = banks[Number(e.key)-1];
+      if (tab && (free || tab !== "Source")) {
+        e.preventDefault();
+        switchTo(tab);
+      }
+    }
+    window.addEventListener("keydown",shortcuts);
+    return () => window.removeEventListener("keydown",shortcuts);
+  },[free,paused,overlay]);
   const menu = controls(p);
   const rate = getRateControl(p.rhythm);
   function send(id: Action, value?: number|RhythmId) {
@@ -148,7 +166,7 @@ export default function Console({initial, paused, guided, finish, quit}: {
   const running = p.charge === "charging";
   const armed = p.charge === "ready";
   const wait = p.charge === "pending";
-  const instruction = guided ? guide(p) : "";
+  const instruction = p.outcome !== "playing" ? p.reason : guided ? guide(p) : "";
   const state = [
     frozen && "TRACE FROZEN", p.cpr && ("CPR " + clock(Math.ceil(p.cycleLeft))), p.sync && "SYNC",
     p.pacing && ("PACE " + p.pacerRate + "/" + p.current + " mA"), p.oxygen && "O₂",
@@ -188,8 +206,8 @@ export default function Console({initial, paused, guided, finish, quit}: {
     </div>
     <div className={s.dock}>
       <div className={s.tabs}>
-        {banks.filter(b => free || b !== "Source").map(b =>
-          <button key={b} aria-pressed={bank === b} onClick={() => switchTo(b)}>{b}</button>)}
+        {banks.filter(b => free || b !== "Source").map((b,i) =>
+          <button key={b} aria-keyshortcuts={String(i+1)} title={b+" ("+(i+1)+")"} aria-pressed={bank === b} onClick={() => switchTo(b)}>{b}</button>)}
       </div>
       <div className={s.buttons} data-bank={bank}>
         {bank === "Source" && free && <>

@@ -29,3 +29,9 @@ Replaced the default quiz entry with a working monitor and a separate quiz entry
 Local preview ran outside the application repository with dummy identity and stub endpoints. Reviewed 390 × 844, 844 × 390 and 1280 × 800. Fixed a clipped gain setting, made the rate/current control position visible and constrained Fit to show the full sheet. Confirmed both acquisitions can run concurrently and a rotation preserves timing. Headless Chromium could not start under macOS process restrictions. Used the in-app Chromium browser instead.
 
 All six checks passed, including 28 simulator tests and unchanged lint warnings. Production build passed.
+
+## Guided arrest
+
+On a local 390 × 844 viewport, completed dispatch → assessment → pulse → connection → CPR and oxygen → charge → pause → clear and shock → resume → cycle → stop compressions → mechanical check → debrief. Verified CPR disabled shock and pulse assessment. The first walkthrough exposed an issue after fast-forwarding a cycle. New perfusion could fill the old trace. Discard skipped history, reacquire heart rate after artifact and show the last observation before switching to review. Added a regression test. Debrief includes time, interventions, rhythm timeline and stored strips.
+
+All six checks including 29 simulator tests passed. Production build passed.

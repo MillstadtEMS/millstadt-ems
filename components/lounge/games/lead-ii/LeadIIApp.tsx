@@ -7,13 +7,22 @@ import type { LevelId } from "@/lib/lounge/games/lead-ii/levels/levelRhythms";
 import Sound from "./Sound";
 import { stopAudio, unlockAudio } from "./MonitorAudio";
 import LegacyQuiz from "./LegacyQuiz";
-import Console from "./Console";
+import Console, { type Result } from "./Console";
+import Debrief from "./Debrief";
+import { defaultSeed } from "@/lib/lounge/games/lead-ii/quiz/rng";
 import Layer from "./Layer";
 import s from "./Panel.module.css";
 
 export default function LeadIIApp({ playerName, initialLevel }: { playerName: string; initialLevel?: LevelId }) {
   const root = useRef<HTMLDialogElement>(null);
   const [quiz, setQuiz] = useState(!!initialLevel);
+  const [dispatch, brief] = useState<Patient>();
+  const [result, finish] = useState<Result>();
+  function guided() {
+    finish(undefined);
+    unlockAudio();
+    brief(createPatient(defaultSeed(),"01"));
+  }
   const [patient, start] = useState<Patient>();
   const [paused, pause] = useState(false);
 
@@ -29,7 +38,8 @@ export default function LeadIIApp({ playerName, initialLevel }: { playerName: st
       el.close(); stopAudio();
     };
   }, []);
-  const quit = useCallback(() => { stopAudio(); pause(false); start(undefined); setQuiz(false); }, []);
+  const quit = useCallback(() => { stopAudio(); pause(false); finish(undefined); brief(undefined); start(undefined); setQuiz(false); }, []);
+  const complete = useCallback((r:Result) => { finish(r); start(undefined); }, []);
   const suspend = useCallback(() => { stopAudio(); pause(true); }, []);
   function resume() { unlockAudio(); pause(false); }
   useEffect(() => {
@@ -45,22 +55,31 @@ export default function LeadIIApp({ playerName, initialLevel }: { playerName: st
     };
   }, [patient, quiz, suspend]);
   return <dialog aria-label="Lead II training" className={s.app} ref={root}
-    onCancel={e => { e.preventDefault(); if (patient || quiz) suspend(); }}>
+    onCancel={e => { e.preventDefault(); if (patient || quiz) suspend(); else quit(); }}>
     <header className={s.header}>
       <Activity size={26} aria-hidden/><strong>Lead II</strong>
       <span>{DRAFT}</span>
       <Sound/>
       {patient || quiz ? <><button onClick={suspend} aria-label="Pause"><Pause size={18}/></button>
-        <button onClick={quit}><X size={16}/> Quit</button></> : <a href="/lounge/games"><ArrowLeft size={16}/>Games</a>}
+        <button onClick={quit}><X size={16}/> Quit</button></> : result || dispatch ? <button onClick={quit}><X size={16}/> Quit</button> : <a href="/lounge/games"><ArrowLeft size={16}/>Games</a>}
     </header>
-    {patient ? <Console initial={patient} paused={paused} guided={false} finish={quit} quit={quit}/>
+    {patient ? <Console initial={patient} paused={paused} guided={!!patient.caseId} finish={complete} quit={quit}/>
+    : result ? <Debrief result={result} again={guided} nextLabel="Practice again" quit={quit}/>
+    : dispatch ? <main className={s.scroll}><div className={s.home}>
+      <p className={s.kicker}>Dispatch · Guided call</p>
+      <h1>{dispatch.scenario?.title}</h1>
+      <p>{dispatch.dispatch}</p>
+      <p>Your partner can assist with compressions and ventilation. Follow the blue prompts. Time starts when you enter.</p>
+      <button className={s.go} onClick={() => { unlockAudio(); start(dispatch); brief(undefined); }}>Enter scene<ChevronRight/></button>
+    </div></main>
     : quiz ? <div className={s.scroll}><LegacyQuiz playerName={playerName} initialLevel={initialLevel}/></div>
     : <main className={s.scroll}>
       <div className={s.home}>
         <p className={s.kicker}>Adult simulation</p>
         <h1>Lead II</h1>
         <p>Training simulation only. This is not a medical device or a substitute for protocol.</p>
-        <button className={s.go} onClick={() => { unlockAudio(); start(advance(createPatient(41),12)); }}><HeartPulse/>Free Monitor<ChevronRight/></button>
+        <button className={s.go} onClick={guided}>Guided call<ChevronRight/></button>
+        <button onClick={() => { unlockAudio(); start(advance(createPatient(41),12)); }}><HeartPulse/>Free Monitor<ChevronRight/></button>
         <button onClick={() => setQuiz(true)}>Rhythm Quiz</button>
       </div>
     </main>}
