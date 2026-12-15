@@ -1,5 +1,7 @@
 "use client";
 
+import CoalParachute from "./CoalParachute";
+import { fallDuration, fallPose, releaseTime } from "@/lib/seasonal/crewFall";
 import CrewKit from "./CrewKit";
 
 import Image from "next/image";
@@ -59,7 +61,8 @@ const officers: Record<Chief, Officer> = {
     grip: gripArt("jen", [[39.41, 5.17], [59.12, 5.17]], [[37.11, 27.65], [62.26, 27.65]]) },
   kenny: { name: "Kenny", folder: "/images/winter/kenny/", ratio: rigRatio, fallback: .07, tempo: 4.9, phase: 2.2,
     strain: [shakeArt("kenny-hanging-effort"), shakeArt("kenny-hanging-effort-hard")], head: [63.3, 23.3, 8.7], drive: [1.28, 60, .85],
-    grip: { holes: "/images/winter/kit/shake/kenny-hanging-holes.png" } },
+    grip: { holes: "/images/winter/kit/shake/kenny-hanging-holes.png", arms: "/images/winter/kenny/hanging-startled.webp",
+      fists: [[49.9, 4.75], [0, 0]], shoulders: [[46.7, 28.5], [0, 0]] } },
   kalista: { name: "Kalista", calm: kitCrew("kalista-hanging"), startled: kitCrew("kalista-hanging-scared"), ratio: 416 / 640, fallback: .3, tempo: 5.2, phase: 1.1,
     strain: [shakeArt("kalista-hanging-strain"), shakeArt("kalista-hanging-effort-hard")], head: [50.4, 24.4, 8.1], drive: [.78, 90, 1.15],
     grip: gripArt("kalista", [[38.46, 4.38], [60.58, 4.38]], [[35.82, 28.13], [63.46, 28.44]]),
@@ -301,12 +304,22 @@ function Sweat({ head }: { head: [number, number, number] }) {
 
 // Both arms as their own layer, pinned at the fists while the body swings (see Officer.grip): one
 // painting, each arm its own half, each moved by its own transform from the swing loop.
-function ArmsRig({ src, width, height }: { src: string; width: number; height: number }) {
+// Elbow pivots measured in each painting, from the left edge and the top.
+const elbows: Record<Chief, [number, number, number]> = {
+  jen: [37.7, 61.9, 17], kenny: [46.4, 0, 17], kalista: [36, 63.3, 17],
+  braeden: [27.6, 72.1, 21], dylan: [36.3, 63.8, 16.5], gabby: [38, 61.7, 18],
+  "medical-director": [36, 64, 17],
+};
+
+function ArmsRig({ chief, src, width, height }: { chief: Chief; src: string; width: number; height: number }) {
+  const [left, right, y] = elbows[chief];
   return (
     <span className={styles.arms} data-arms="" aria-hidden="true">
-      {[0, 1].map(side => (
-        <span key={side} className={styles.arm} data-arm={side}>
+      {(right ? [left, right] : [left]).map((x, side) => (
+        <span key={side} className={styles.arm} data-arm={side}
+          style={{ "--elbow": y + "%", "--pivot": x + "%" } as CSSProperties}>
           <Image src={src} alt="" width={width} height={height} unoptimized loading="eager" />
+          <Image className={styles.forearm} src={src} alt="" width={width} height={height} unoptimized loading="eager" />
         </span>
       ))}
     </span>
@@ -407,8 +420,8 @@ function HangingCrew({ chief, anchor, menuOpen, station = false }: { chief: Chie
     crewListeners.forEach(listener => listener());
     setShot({ x, y, slip });
     const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    retire.current = window.setTimeout(() => setGone(true), still ? 750 : 1460);
-    if (!still) releaseWire(anchor, 560);
+    retire.current = window.setTimeout(() => setGone(true), fallDuration(chief === "kenny", still));
+    if (!still) releaseWire(anchor, releaseTime(slip, chief === "kenny") * 1000);
   }, [anchor, chief]);
 
   useEffect(() => () => window.clearTimeout(retire.current), []);
@@ -465,7 +478,8 @@ function HangingCrew({ chief, anchor, menuOpen, station = false }: { chief: Chie
       setShot({ x: 0, y: 0, volley: false });
       const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
       window.clearTimeout(retire.current);
-      retire.current = window.setTimeout(() => setGone(true), still ? 750 : 1460);
+      retire.current = window.setTimeout(() => setGone(true), fallDuration(chief === "kenny", still));
+      if (!still) releaseWire(anchor, releaseTime(false, chief === "kenny") * 1000);
       return true;
     });
     restorers.set(chief, () => {
@@ -477,7 +491,7 @@ function HangingCrew({ chief, anchor, menuOpen, station = false }: { chief: Chie
       if (enter && puppet.current) { entrances.delete(chief); enter(puppet.current); }
     });
     return () => { droppers.delete(chief); restorers.delete(chief); };
-  }, [chief, station]);
+  }, [anchor, chief, station]);
 
 
   useEffect(() => {
@@ -606,29 +620,23 @@ function HangingCrew({ chief, anchor, menuOpen, station = false }: { chief: Chie
     const grip = officer.grip;
     const arms = grip.arms ? [...figure.querySelectorAll<HTMLElement>("[data-arm]")] : [];
     const artBox = figure.querySelector<HTMLElement>("[data-snow-fighter]");
-    let boxW = 0, boxH = 0, hitAt = 0;
+    const ring = figure.querySelector<SVGGElement>("[data-pull-ring]");
+    const cord = figure.querySelector<SVGPathElement>("[data-pull-line]");
+    let boxW = 0, boxH = 0, hitAt = 0, dropKick = 0;
 
     // Each arm keeps its fist where the wire is (undoing the figure's own turn and stretch) and its
     // shoulder on the body: a turn and a stretch of a few percent along the arm, its width kept.
-    // Letting go, the fist rides with the body instead; the hand that slipped first flails about
-    // its shoulder while they dangle from the other.
-    function placeArms(deg: number, st: number, now: number, falling: boolean) {
-      if (!falling) hitAt = 0;
-      else if (!hitAt) hitAt = now;
-      const t = hitAt ? (now - hitAt) / 1000 : 0;
-      const slip = figure!.dataset.fall === "slip", loose = Number(figure!.dataset.loose ?? -1);
+    // Once the hand lets go, the same painting bends at the elbow.
+    function placeArms(deg: number, st: number, pose: ReturnType<typeof fallPose> | null) {
       const th = deg * Math.PI / 180, c = Math.cos(th), s = Math.sin(th);
       const hx = boxW * .5, hy = boxH * .05;
-      for (let k = 0; k < 2; k++) {
+      for (let k = 0; k < arms.length; k++) {
         const fx = boxW * grip.fists![k][0] / 100, fy = boxH * grip.fists![k][1] / 100;
         const sx = boxW * grip.shoulders![k][0] / 100, sy = boxH * grip.shoulders![k][1] / 100;
         const dx = fx - hx, dy = fy - hy;
         const px = hx + c * dx + s * dy, py = hy + (-s * dx + c * dy) / st;
-        let hold = 1, wave = 0;
-        if (falling) {
-          if (slip && k === loose) { hold = 1 - ease(0, .07, t); wave = (k ? 1 : -1) * ease(0, .12, t) * (38 + 26 * Math.sin(t * 32.7)); }
-          else hold = 1 - ease(slip ? .46 : .58, slip ? .58 : .7, t);
-        }
+        const { hold, angle: wave, bend } = (k ? pose?.right : pose?.left) ?? { hold: 1, angle: 0, bend: 0 };
+        arms[k].style.setProperty("--bend", bend.toFixed(2) + "deg");
         const wr = wave * Math.PI / 180, wc = Math.cos(wr), ws = Math.sin(wr);
         const qx = sx + wc * (fx - sx) - ws * (fy - sy), qy = sy + ws * (fx - sx) + wc * (fy - sy);
         const tx = qx + (px - qx) * hold, ty = qy + (py - qy) * hold;
@@ -637,6 +645,18 @@ function HangingCrew({ chief, anchor, menuOpen, station = false }: { chief: Chie
         const aux = ux / lu, auy = uy / lu, avx = vx / lv, avy = vy / lv, along = lv / lu;
         const m00 = along * avx * aux + avy * auy, m01 = along * avx * auy - avy * aux;
         const m10 = along * avy * aux - avx * auy, m11 = along * avy * auy + avx * aux;
+        // The pull ring travels with Kenny’s palm, including the elbow turn.
+        if (ring && cord && pose && pose.time <= .82) {
+          const b = bend * Math.PI / 180, ex = boxW * .464, ey = boxH * .17;
+          const x = ex + Math.cos(b) * (fx - ex) - Math.sin(b) * (fy - ey) - fx;
+          const y = ey + Math.sin(b) * (fx - ex) + Math.cos(b) * (fy - ey) - fy;
+          const px = (tx + m00 * x + m01 * y) * 477 / boxW;
+          const py = (ty + m10 * x + m11 * y) * 716 / boxH;
+          const grab = ease(.22, .29, pose.time);
+          const rx = 312 + (px - 312) * grab, ry = 286 + (py - 286) * grab + 9;
+          ring.setAttribute("transform", `translate(${rx} ${ry})`);
+          cord.setAttribute("d", `M290 248 Q${(rx + 290) / 2} ${ry + 25 * (1 - grab)} ${rx} ${ry}`);
+        }
         arms[k].style.transform = `matrix(${m00.toFixed(5)},${m10.toFixed(5)},${m01.toFixed(5)},${m11.toFixed(5)},${(tx - m00 * fx - m01 * fy).toFixed(2)},${(ty - m10 * fx - m11 * fy).toFixed(2)})`;
       }
     }
@@ -648,6 +668,10 @@ function HangingCrew({ chief, anchor, menuOpen, station = false }: { chief: Chie
       const now = performance.now();
       const calm = reduced.matches;
       const falling = figure.dataset.phase === "hit";
+      const pose = !calm && falling && hitAt ? fallPose(chief, (now - hitAt) / 1000,
+        figure.dataset.fall === "slip", Number(figure.dataset.loose ?? -1)) : null;
+      dropKick = pose?.kicks ?? 0;
+      figure.toggleAttribute("data-free", !!pose && pose.time >= .075);
       const strain = calm || falling ? 0 : shakeStrain(chief);
       // How far they've been swinging lately (not where the swing is this instant), so a face
       // doesn't flicker each time the swing passes the bottom.
@@ -670,7 +694,7 @@ function HangingCrew({ chief, anchor, menuOpen, station = false }: { chief: Chie
       // Gabby: while the phone swings her, stills replace her painted loop (swapped crisply). While
       // the page itself scrolls she keeps her own painted swing (a swap mid-scroll can go unpainted
       // on iPhones until the scroll stops).
-      const scrolling = now - scrolledAt < 900;
+      const scrolling = scrolledAt > 0 && now - scrolledAt < 900;
       if (anim) {
         if (strain > 0 || (!scrolling && (swingDeg > 2.5 || face))) {
           stillSince = now;
@@ -683,10 +707,10 @@ function HangingCrew({ chief, anchor, menuOpen, station = false }: { chief: Chie
       // mid-scroll), and once motion is allowed even the hand that scrolls reads as a little motion, so
       // mere motion isn't enough. At rest and while scrolling each of them is the single painting.
       if (officer.grip.holes) {
-        if (!scrolling && (strain > 0 || (gripping && falling))) {
+        if (!calm && ((!scrolling && strain > 0) || (pose && (!scrolling || gripping)))) {
           gripSince = now;
           if (!gripping) { gripping = true; figure.dataset.gripping = ""; }
-        } else if (gripping && !falling && (scrolling || now - gripSince > 700)) { gripping = false; delete figure.dataset.gripping; }
+        } else if (gripping && (calm || (!falling && (scrolling || now - gripSince > 700)))) { gripping = false; delete figure.dataset.gripping; }
       }
       // Grip trembles that grow as the strain does (weaker once the phone is still).
       const grip = ease(.45, 1, strain) * (shakeBusy() ? 1 : .55);
@@ -700,10 +724,12 @@ function HangingCrew({ chief, anchor, menuOpen, station = false }: { chief: Chie
       // scroll's kick, the legs trailing the swing, and a frantic scissor kick as they struggle.
       const kickLeft = energy * (Math.sin(phase * 1.31 + .5) * 11 + 7) + legLag + flail * (Math.sin(kickPhase) * 9 + 5);
       const kickRight = energy * (Math.sin(phase * 1.57 + 2) * 10 - 6) + legLag + flail * (Math.sin(kickPhase + Math.PI) * 9 - 5);
-      const tilt = limitSwing(turn, oneHand), lengthen = 1 + .04 * Math.tanh(stretch / .04);
+      const jolt = oneHand && pose && pose.time < 0 && figure.dataset.fall === "slip"
+        ? 9 * Math.sin((now - hitAt) * .034) * ease(0, -.18, pose.time) : 0;
+      const tilt = limitSwing(turn + jolt + (pose?.sway ?? 0), oneHand), lengthen = 1 + .04 * Math.tanh(stretch / .04);
       figure.style.setProperty("--swing", tilt.toFixed(2) + "deg");
       figure.style.setProperty("--stretch", lengthen.toFixed(4));
-      if (gripping && arms.length === 2 && boxW) placeArms(tilt, lengthen, now, falling);
+      if (gripping && arms.length && boxW && boxH && (!oneHand || pose)) placeArms(tilt, lengthen, pose);
       figure.style.setProperty("--kick-left", clamp(kickLeft, -6, 21).toFixed(2) + "deg");
       figure.style.setProperty("--kick-right", clamp(kickRight, -21, 6).toFixed(2) + "deg");
     }
@@ -778,7 +804,7 @@ function HangingCrew({ chief, anchor, menuOpen, station = false }: { chief: Chie
       legLag += (clamp((before - swing.omega) / dt * .05, -9, 9) - legLag) * (1 - Math.exp(-dt * 12));
       // Struggling legs: they kick faster and wider as the strain grows, and flail on the way down.
       const strain = falling ? 0 : shakeStrain(chief);
-      const target = falling ? (figure!.dataset.fall === "slip" ? 1 : 0) : ease(.25, 1, strain);
+      const target = falling ? dropKick : ease(.25, 1, strain);
       flail += (target - flail) * (1 - Math.exp(-dt * 6));
       kickPhase += dt * Math.PI * 2 * (2.1 + 2.7 * flail);
       clock += dt;
@@ -838,7 +864,13 @@ function HangingCrew({ chief, anchor, menuOpen, station = false }: { chief: Chie
     changing.observe(header, { attributes: true, attributeFilter: ["class", "style", "hidden", "aria-hidden"] });
     // Letting go (a snowball or a slipping grip) keeps the loop running, so the arms follow the fall.
     const letting = new MutationObserver(() => {
-      if (!raf && figure.dataset.phase === "hit" && !document.hidden && !reduced.matches) raf = requestAnimationFrame(frame);
+      hitAt = figure.dataset.phase === "hit" ? performance.now() : 0;
+      if (!hitAt) {
+        delete figure.dataset.free;
+        delete figure.dataset.loose;
+        for (const key of ["--fall-side", "--fall-turn", "--slip-dir", "--grip-origin"]) figure.style.removeProperty(key);
+      }
+      if (!raf && !document.hidden && !reduced.matches) raf = requestAnimationFrame(frame);
     });
     letting.observe(figure, { attributes: true, attributeFilter: ["data-phase"] });
     header.addEventListener("transitionend", measure);
@@ -870,7 +902,7 @@ function HangingCrew({ chief, anchor, menuOpen, station = false }: { chief: Chie
     <div ref={puppet} className={styles.cradle} data-hanging-chief={chief} data-phase={shot ? "hit" : "hanging"}
       data-fall={shot?.slip ? "slip" : undefined} data-mad={shot?.volley === false || undefined}
       data-menu-open={menuOpen} data-kit={kit || undefined} data-anim={anim ? "" : undefined} data-grip={gripReady || undefined}
-      style={{ "--hang-ratio": String(officer.ratio), "--hang-scale": String((officer.ratio / rigRatio) * (officer.size ?? 1)),
+      style={{ "--drift-delay": -officer.phase + "s", "--drift-time": officer.tempo + "s", "--hang-ratio": String(officer.ratio), "--hang-scale": String((officer.ratio / rigRatio) * (officer.size ?? 1)),
         ...officer.grip.holes ? { "--grip-holes": `url(${officer.grip.holes})` } : {} } as CSSProperties}>
       <svg className={styles.tether} viewBox="0 0 120 32" preserveAspectRatio="none" aria-hidden="true">
         <path d="M0 30C30 32 71 24 119 2" fill="none" stroke="#122a20" strokeWidth="3" />
@@ -880,7 +912,8 @@ function HangingCrew({ chief, anchor, menuOpen, station = false }: { chief: Chie
         <ellipse cx="73" cy="25" rx="2.3" ry="3.4" fill="#ea7061" />
       </svg>
       <div className={styles.hanger}><div className={styles.drop}><div className={styles.idle}><div className={styles.figure} data-snow-fighter={chief} data-snow-role="target">
-        {officer.grip.arms && <ArmsRig src={officer.grip.arms} width={anim ? 450 : officer.folder ? 477 : Math.round(640 * officer.ratio)} height={anim ? 540 : officer.folder ? 716 : 640} />}
+        {chief === "kenny" && <CoalParachute />}
+        {officer.grip.arms && <ArmsRig chief={chief} src={officer.grip.arms} width={anim ? 450 : officer.folder ? 477 : Math.round(640 * officer.ratio)} height={anim ? 540 : officer.folder ? 716 : 640} />}
         {anim ? <AnimRig anim={anim} onMask={loadMask} hit={Boolean(shot)} motion={motion} hard={officer.strain[1]} />
           : kit ? <KitRig officer={officer} onMask={loadMask} motion={motion} mad={station ? madFaces[chief] : undefined} /> : <>
           {/* A still copy of the painted hips under the swinging legs: a big kick can't open a gap at the hip. */}

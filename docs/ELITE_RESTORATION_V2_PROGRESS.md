@@ -41,3 +41,7 @@ fe9488a passed the required checks, build, security and 32 seasonal and vehicle 
 ## Winter world
 
 70bfaf6 passed the required checks, security, build and all 37 seasonal and vehicle checks. The regular truck still uses the original PNG via Next image selection. The next pass restores the original rescue thanks and Dylan’s line, fits the hanging crew and timer within the winter scene, and keeps the visual editor rehearsal clear of the crew. It also addresses room sizing, rink motion, the village hunt, gingerbread controls and silent playback recovery. Motion and audio still respect visitor settings. The owner has separately requested expressive, varied falls for all six.
+
+## Six different falls
+
+70d9714 passed build, security, required checks and 44 seasonal and vehicle checks. The owner requested different sways and release gestures, with one arm fold and a ripcord and parachute for the crew member carrying coal. Gabby folds her arms. Kalista balances, Jen reaches back, Dylan swims and Braeden reaches for his hat. Kenny uses his free hand, with a ring tied to the painted hand position and a longer exit for the canopy. No other fall duration changes. The existing clipped and masked images remain original. The new prop uses inline vector paths. The reduced-motion path keeps the short fade. A first 120 Hz sampling check caught a fast arm transition and the stroke was slowed.
