@@ -33,12 +33,12 @@ test("a tap locks the power visible at its step even after a long idle", () => {
 
 test("recorded flights keep their distance, stopping point and ending", () => {
   for (const [seed, aim, taps, distance, step, ending] of [
-    [7919, 40, [96], 5402, 1258, "pool"],
-    [15838, 40, [96, 167, 215], 5253, 1059, "stairs"],
-    [23757, 40, [96, 175, 290, 485, 585, 775, 1035], 11252, 1954, "mud"],
-    [39595, 30, [85, 175, 290, 485, 585, 775], 4367, 901, "paperwork"],
-    [71271, 34, [59, 175, 290, 485], 1570, 487, "dog"],
-    [126704, 41, [84, 175, 290, 485, 585, 775, 1035], 11392, 1982, "dog"],
+    [7919, 40, [96], 2037, 831, "mud"],
+    [15838, 40, [96, 167, 215], 6245, 1511, "dog"],
+    [23757, 40, [96, 175, 290, 485, 585, 775, 1035], 5534, 1247, "mud"],
+    [39595, 30, [85, 175, 290, 485, 585, 775], 5709, 1317, "dog"],
+    [71271, 34, [59, 175, 290, 485], 5674, 1520, "dog"],
+    [126704, 41, [84, 175, 290, 485, 585, 775, 1035], 4468, 1285, "paperwork"],
   ] as const) {
     const s = createScene(seed, aim);
     for (let i = 0; i < step; i++) stepScene(s, taps.some(t => t === i) ? press(s) : undefined);
@@ -57,12 +57,17 @@ test("gaps, width, launch buffer and stopper limit hold across road batches", ()
       s.x = s.objects[s.objects.length - 1].x - 200;
       stepScene(s, press(s));
     }
+    let lastSpring = -6;
     let prior = 150;
     let consecutive = 0;
-    for (const o of s.objects) {
+    for (const [index, o] of s.objects.entries()) {
       const start = o.x - o.width / 2;
       const gap = start - prior;
-      assert.ok(gap >= 18 && gap <= 36);
+      assert.ok(gap >= 45 && gap <= 90);
+      if (o.kind === "trampoline") {
+        assert.ok(index - lastSpring >= 6);
+        lastSpring = index;
+      }
       assert.equal(o.width, SCENE_WIDTHS[o.kind]);
       if (isStopper(o.kind)) {
         assert.ok(start >= 1550);
@@ -112,7 +117,7 @@ test("coffee refills on alternate objects, holds one cup and cannot stack", () =
     assert.equal(s.coffee, false);
     if (i % 2 === 1) {
       assert.equal(s.vy, vy + 68 - GRAVITY / HZ);
-      assert.equal(s.vx, vx + 100);
+      assert.equal(s.vx, vx + 85);
     }
     const spent = structuredClone(s);
     stepScene(s, press(s));
@@ -137,10 +142,10 @@ test("all five boosts build speed, with no tunneling at the limit", () => {
 });
 
 test("a full launch clears the street view and a timed dive shortens a boost", () => {
-  const s = createScene(15838);
+  const s = createScene(7919);
   s.step = 96;
   stepScene(s, press(s));
-  assert.ok(s.vx > 360);
+  assert.ok(s.vx > 290 && s.vx < 300);
   while (s.step < 167) stepScene(s);
   assert.ok(s.y > 100);
   stepScene(s, press(s));
@@ -153,7 +158,7 @@ test("a full launch clears the street view and a timed dive shortens a boost", (
   assert.ok(s.vy < 0 && !canDive(s));
   while (s.step < 266) stepScene(s);
   while (coast.step < s.step) stepScene(coast);
-  assert.equal(s.lastHit, "skate");
+  assert.equal(s.lastHit, "house");
   assert.ok(s.vx > coast.vx && coast.y > 0);
 });
 
@@ -211,9 +216,9 @@ test("seeded cohorts approach the launch, tower, streetlight and mile targets", 
   const count = 20000;
   const median = (values: number[]) => values.sort((a, b) => a - b)[count / 2];
   for (const [pilot, feet, seconds, tower, streetlight, mile] of [
-    ["first", 4696, 8.1, 100, 81, 43],
-    ["regular", 4671, 8.5, 100, 86, 48],
-    ["practiced", 6417, 10, 100, 85, 58],
+    ["first", 4334, 9.2, 100, 74.7, 37.7],
+    ["regular", 5163, 10.5, 100, 86.8, 47.7],
+    ["practiced", 5571, 10.6, 100, 89.9, 54],
   ] as const) {
     const roll = rng(987654);
     const scores: number[] = [];

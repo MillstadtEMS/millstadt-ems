@@ -16,6 +16,7 @@ test("changing simulation code needs a new rules number and reviewed fixtures", 
     1: "eb2d0cda0e2d4530b00233c8b686ed0383af8746b151089354d2016401aa888b",
     2: "9439b16c0051a5d4b1ae4a727b02602092c820546ef77d92e991c09195132395",
     3: "e441f58d3ddc10dda9f1a41995354f9a8c51fcfd37dc38483b8a357e611ee32d",
+    4: "91a387511efe535042db4d14501da679531419e3bec6df82904f83710536172c",
   };
   assert.equal(digest.digest("hex"), known[RULES]);
 });
@@ -82,6 +83,8 @@ test("all 12 website cast members have matching art and voices without a scoring
     assert.equal(new Set(look.sound.voices).size, cast.length);
   }
   for (const actor of cast) {
+    assert.ok(actor.flight);
+    assert.doesNotMatch(actor.flight, /joyride/);
     for (const url of [actor.src, actor.flight]) {
       if (!url) continue;
       const img = readFileSync("public" + url);
