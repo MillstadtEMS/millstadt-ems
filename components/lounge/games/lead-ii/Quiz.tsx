@@ -14,8 +14,9 @@ import { createPatient } from "@/lib/lounge/games/lead-ii/patient";
 import { ding, buzzer, cancelSound, unlockAudio } from "./MonitorAudio";
 import Sweep, { type SweepHandle } from "./Sweep";
 import styles from "./Study.module.css";
+import { ShareScore } from "./PublicBoard";
 
-type QuizProps = { localOnly?: boolean; playerName: string; initialLevel?: LevelId; paused: boolean; onExit: () => void };
+type QuizProps = { localOnly?: boolean; publicPlay?: boolean; playerName: string; initialLevel?: LevelId; paused: boolean; onExit: () => void };
 type Session = { mode: "learn"; level: LevelId; rhythm: RhythmId } | { mode: "timed"; level: LevelId; seed: number };
 type Best = { score: number; bestStreak: number };
 type History = Partial<Record<LevelId, Best>>;
@@ -34,7 +35,7 @@ function readBest(key: string) {
   return records;
 }
 
-export default function Quiz({ localOnly = true, initialLevel, playerName, paused, onExit }: QuizProps) {
+export default function Quiz({ localOnly = true, publicPlay = false, initialLevel, playerName, paused, onExit }: QuizProps) {
   const [learn, setLearn] = useState(false);
   const [session, setSession] = useState<Session>();
   const [records, setRecords] = useState<History>({});
@@ -52,7 +53,7 @@ export default function Quiz({ localOnly = true, initialLevel, playerName, pause
 
   if (session?.mode === "learn") return <Learn {...session} paused={paused} back={back} />;
   if (session?.mode === "timed") return (
-    <Timed localOnly={localOnly} key={session.seed} {...session} paused={paused} back={back} storageKey={storageKey}
+    <Timed localOnly={localOnly} publicPlay={publicPlay} key={session.seed} {...session} paused={paused} back={back} storageKey={storageKey}
       replay={() => play(session.level)} review={(id) => practice(session.level, id)} />
   );
 
@@ -176,7 +177,7 @@ export function Learn({ level, rhythm = rhythmsForLevel(level)[0], paused, back 
 }
 
 type TimedProps = {
-  localOnly: boolean;
+  localOnly: boolean; publicPlay: boolean;
   level: LevelId; seed: number; paused: boolean; storageKey: string; back: () => void;
   replay: () => void; review: (id: RhythmId) => void;
 };
@@ -250,7 +251,7 @@ function Timed({ level, seed, paused, ...actions }: TimedProps) {
   );
 }
 
-function Result({ round, storageKey, back, replay, review, localOnly }: Pick<TimedProps, "localOnly" | "storageKey" | "back" | "replay" | "review"> & { round: Round }) {
+function Result({ round, storageKey, back, replay, review, localOnly, publicPlay }: Pick<TimedProps, "publicPlay" | "localOnly" | "storageKey" | "back" | "replay" | "review"> & { round: Round }) {
   const submitted = useRef(false);
   const [message, setMessage] = useState("Saving score…");
   useEffect(() => {
@@ -265,7 +266,7 @@ function Result({ round, storageKey, back, replay, review, localOnly }: Pick<Tim
       bestStreak: Math.max(prior?.bestStreak ?? 0, round.bestStreak),
     };
     try { localStorage.setItem(storageKey, JSON.stringify(records)); } catch { /* Optional local history. */ }
-    if (localOnly) { setMessage("Your result stays on this device."); return; }
+    if (localOnly) { setMessage("Local result"); return; }
     void fetch("/api/lounge/games/lead-ii/score", {
       method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(summary),
     }).then(async response => {
@@ -279,6 +280,7 @@ function Result({ round, storageKey, back, replay, review, localOnly }: Pick<Tim
       <h2>{LEVEL_LABEL[round.level]} · {round.score} points</h2>
       <p>{round.correct} correct · {round.wrong} missed attempts · best streak {round.bestStreak}</p>
       <small role="status">{message}</small>
+      {publicPlay && <ShareScore summary={quizSummary(round)}/>}
       <div className={styles.row}>
         <button className={styles.primary} onClick={replay}>Play again</button>
         <button onClick={back}>Levels</button>

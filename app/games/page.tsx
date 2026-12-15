@@ -1,0 +1,50 @@
+import Image from "next/image";
+import Link from "next/link";
+import { Gamepad2, Play } from "lucide-react";
+import { fullTitle, title } from "@/lib/games/medic-munch/copy";
+
+export const metadata = {
+  title: "Games",
+  description: "Play " + fullTitle + " and practice ECG rhythms with the Lead II cardiac monitor simulator.",
+};
+
+export default function GamesPage() {
+  return (
+    <div className="mx-auto max-w-5xl px-4 pt-5 pb-28 sm:px-8 md:py-12">
+      <h1 className="mb-5 flex items-center gap-3 text-3xl font-black sm:text-4xl">
+        <Gamepad2 aria-hidden className="size-9 text-amber-300" /> Games
+      </h1>
+      <Link href="/games/medic-munch" aria-label={"Play " + title}
+        className="group grid items-center overflow-hidden rounded-3xl border border-sky-300/20 bg-[#07132a] shadow-xl outline-offset-4 transition-colors hover:border-amber-300 focus-visible:outline-amber-300 sm:grid-cols-[44%_1fr]">
+        <Image src="/games/medic-munch-icon.png" alt={fullTitle} width={720} height={720} priority unoptimized
+          className="mx-auto w-full max-w-[min(33svh,300px)] [image-rendering:pixelated] sm:max-w-none" />
+        <div className="flex flex-col items-center px-6 pb-7 pt-1 text-center sm:items-start sm:p-8 sm:text-left lg:p-12">
+          <h2 className="sr-only sm:not-sr-only sm:text-4xl sm:font-black sm:text-white">{title}</h2>
+          <p className="order-2 mt-5 text-base leading-relaxed text-slate-200 sm:order-none sm:mt-3 sm:text-lg">
+            It’s 6:59. The coffee’s hot, the nurse wants report, and you’ve got one minute left on shift. Good luck with that.
+          </p>
+          <span className="mt-2 sm:mt-5 inline-flex min-h-12 items-center gap-3 rounded-lg bg-amber-300 px-6 py-3 font-extrabold text-slate-950 shadow-[0_4px_0_#b56510] group-hover:bg-amber-200">
+            <Play aria-hidden size={19} fill="currentColor" /> Play {title}
+          </span>
+          <p className="order-3 mt-4 text-sm text-slate-300">Use the arrow keys, WASD or swipes. Scores stay on this device.</p>
+        </div>
+      </Link>
+      <Link href="/games/lead-ii" prefetch={false} aria-label="Play Lead II"
+        className="group mt-6 grid items-center overflow-hidden rounded-3xl border border-emerald-300/25 bg-[#031513] shadow-xl outline-offset-4 transition-colors hover:border-emerald-300 focus-visible:outline-emerald-300 sm:grid-cols-[44%_1fr]">
+        <Image src="/lounge/games/lead-ii-pads.png" alt="Millstadt EMS Lead II" width={1536} height={1024}
+          sizes="(min-width: 1024px) 424px, (min-width: 640px) 44vw, 100vw"
+          className="mx-auto w-full bg-black object-contain sm:h-full" />
+        <div className="flex flex-col items-center px-6 py-7 text-center sm:items-start sm:p-8 sm:text-left lg:p-12">
+          <h2 className="sr-only sm:not-sr-only sm:text-4xl sm:font-black sm:text-white">Lead II</h2>
+          <p className="mt-3 text-base leading-relaxed text-slate-200 sm:text-lg">
+            Read a rhythm, run a call or take a full shift on the monitor. See how your score stacks up on the public leaderboard.
+          </p>
+          <span className="mt-5 inline-flex min-h-12 items-center gap-3 rounded-lg bg-emerald-300 px-6 py-3 font-extrabold text-slate-950 shadow-[0_4px_0_#08735d] group-hover:bg-emerald-200">
+            <Play aria-hidden size={19} fill="currentColor" /> Play Lead II
+          </span>
+          <p className="mt-4 text-sm text-slate-300">Adult training simulation only. Draft: awaiting clinical review.</p>
+        </div>
+      </Link>
+    </div>
+  );
+}

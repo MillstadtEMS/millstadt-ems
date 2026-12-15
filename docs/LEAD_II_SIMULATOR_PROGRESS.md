@@ -89,3 +89,11 @@ Added a ten-minute physical device checklist and the earlier 30-minute renderer 
 The owner subsequently requested public access and publication. The homepage Games shortcut now goes directly to /games/lead-ii. This standalone route always starts a guest session. No employee identity, score write or leaderboard request is needed. Personal records use a separate device-only key. The existing lounge route and APIs still require staff authentication. The simulator remains an unapproved adult training draft. The protected preview checkpoint passed all six checks with 61 tests and the production build.
 
 A laptop-sized browser check exposed a 144 px scroll offset when the charge control disappeared. Constrained the flash to the scene and removed the overflow scroll container so the title, Mute and Skip remain visible.
+
+## Optional public leaderboards
+
+The owner added a public leaderboard requirement after the guest version passed 62 tests and build. The public player may explicitly post a positive completed result under an approved nickname. There is no free-text name field. The route checks exact membership, request origin, size, score details and posting frequency. A random browser cookie provides a server-derived numeric suffix. Clearing cookies resets that identity. A device can have one best per board. This is recreational scoring from bounded client summaries, without server verification of every action.
+
+The five public top-25 files contain only numbered display names and points. Storage uses the existing Blob service with conditional updates and bounded retries. Staff scores still require the lounge session. Local tests use memory, with no production test posts or database writes.
+
+Integrated the new Games tab from main (43be2aa) and listed Lead II alongside Medic Munch. Both games retain their standalone views. During testing an invalid array was converted to valid text by the test itself. The test now sends each invalid value in its original type and still checks every approved nickname.

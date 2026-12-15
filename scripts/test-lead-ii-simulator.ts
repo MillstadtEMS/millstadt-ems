@@ -75,3 +75,4 @@ test("public practice cannot opt in to staff identity, boards or submissions", (
   const timed = readFileSync("components/lounge/games/lead-ii/Quiz.tsx","utf8");
   assert.match(timed,/if \(localOnly\) \{[^}]+return; \}\s+void fetch/);
 });
+import "./lead-ii/guest";

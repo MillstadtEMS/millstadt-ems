@@ -16,6 +16,7 @@ import RecordPanel from "./RecordPanel";
 import Quiz, { Learn } from "./Quiz";
 import RhythmLab from "./RhythmLab";
 import Scores from "./Scores";
+import { PublicBoard, ShareScore } from "./PublicBoard";
 import Basics from "./Basics";
 import Layer from "./Layer";
 import s from "./Panel.module.css";
@@ -35,6 +36,7 @@ export default function LeadIIApp({ playerName, initialLevel, playerKey = player
   const [result, setResult] = useState<Result>();
   const [paused, pause] = useState(false);
   const [history, setHistory] = useState<History>(blank);
+  const [publicScore, offer] = useState<ReturnType<typeof completeRun>["submission"]>(null);
   const [posting, report] = useState("");
   const storage = "lead-ii.adult.v1." + playerKey;
   const live = screen === "play" || screen === "quiz" || screen === "learn" || screen === "lab";
@@ -92,9 +94,10 @@ export default function LeadIIApp({ playerName, initialLevel, playerKey = player
     setResult(r);
     navigate("debrief");
     try { localStorage.setItem(storage,JSON.stringify(updated)); } catch { /* Keep session bests. */ }
+    offer(access === "public" ? submission : null);
     report("");
     if (localOnly && submission) {
-      report("Your result stays on this device.");
+      report("Local result");
     } else if (submission) {
       report("Saving…");
       void fetch("/api/lounge/games/lead-ii/score",{
@@ -104,7 +107,7 @@ export default function LeadIIApp({ playerName, initialLevel, playerKey = player
         report("Score saved to the lounge.");
       }).catch(() => report("Score unavailable on the lounge board."));
     }
-  }, [history, run, storage, localOnly]);
+  }, [history, run, storage, localOnly, access]);
 
   const shift = run?.mode === "shift";
   const guided = run?.mode === "guided";
@@ -150,7 +153,7 @@ export default function LeadIIApp({ playerName, initialLevel, playerKey = player
           <button onClick={() => {unlockAudio(); navigate("lab");}}><ScanLine/><b>Rhythm Lab</b><span>Field to EP · Compare AVNRT</span></button>
         </div>
         <div className={m.foot}>
-          <div className={s.row}>{localOnly ? <span>Scores stay on this device</span> : <button onClick={() => navigate("scores")}><Trophy size={16}/>Leaderboards</button>}
+          <div className={s.row}>{access === "preview" ? <span>Preview · Local scores only</span> : <button onClick={() => navigate("scores")}><Trophy size={16}/>Leaderboards</button>}
           <button onClick={() => navigate("intro")}><RotateCcw size={16}/>Replay opening</button></div>
           <p className={m.note}>Training simulation only. This is not a medical device or a substitute for protocol. All patients are fictional.</p>
         </div>
@@ -178,15 +181,17 @@ export default function LeadIIApp({ playerName, initialLevel, playerKey = player
       {screen === "debrief" && result && run && <Debrief result={result} quit={home}
         nextLabel={more ? "Next dispatch" : shift ? "New shift" : guided ? "Choose call" : "Run again"}
         again={() => guided ? navigate("calls") : prepare(run.mode,shift ? undefined : run.patient.caseId,more ? run : undefined)}
-        summary={<div className={m.summary} role="status">
+        summary={<><div className={m.summary} role="status">
           <Trophy size={17}/>{shift ? "Shift · "+run.cleared+" cleared · "+run.points+" points" :
             guided ? "Guided practice" : "Best call "+history.bestCall+" · Streak "+history.streak}
           <span>{posting}</span>
           {!guided && <RecordPanel history={history} compact/>}
-        </div>}/>}
+        </div>
+        {publicScore && <ShareScore summary={publicScore}/>}</>}/>}
       {screen === "learn" && <Learn level="beginner" paused={paused} back={home}/>}
-      {screen === "quiz" && <Quiz localOnly={localOnly} playerName={playerKey} initialLevel={initialLevel} paused={paused} onExit={home}/>}
+      {screen === "quiz" && <Quiz localOnly={localOnly} publicPlay={access === "public"} playerName={playerKey} initialLevel={initialLevel} paused={paused} onExit={home}/>}
       {screen === "lab" && <RhythmLab player={playerKey} paused={paused} quit={home}/>}
+      {access === "public" && screen === "scores" && <PublicBoard/>}
       {!localOnly && screen === "scores" && <Scores playerKey={playerKey}/>}
       {screen === "basics" && <Basics onExit={home}/>}
       {paused && <Layer title="Paused" quit={home} close={resume}>

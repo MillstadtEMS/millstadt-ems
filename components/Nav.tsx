@@ -2,6 +2,7 @@
 
 import { usePathname } from "next/navigation";
 import { useState, type MouseEvent } from "react";
+import { title as medicMunchTitle } from "@/lib/games/medic-munch/copy";
 import { useReducedMotion } from "@/lib/motion";
 import NavigationBar from "./nav/NavigationBar";
 import NavigationPanel from "./nav/NavigationPanel";
@@ -33,6 +34,7 @@ const MENU_GROUPS: MenuGroup[] = [
     description: "Community programs, events, news, and notices.",
     links: [
       { href: "/events",          label: "Events Calendar" },
+      { href: "/games",           label: "Games – " + medicMunchTitle },
       { href: "/kids-club",        label: "Kids Club" },
       { href: "/kids-club/games",  label: "Kids Club Games" },
       { href: "/senior-center",   label: "Senior Center" },
@@ -61,7 +63,9 @@ const MENU_GROUPS: MenuGroup[] = [
 
 export default function Nav() {
   const pathname = usePathname();
-  const winter = useSeasonalNavigation();
+  const seasonal = useSeasonalNavigation();
+  // The roofline and snowball controls would cover the game launcher.
+  const winter = pathname === "/games" ? null : seasonal;
   const { navRef, menuButtonRef, open, toggle, close } = useNavigation(pathname, Boolean(winter));
   const [expandedGroup, setExpandedGroup] = useState<string | null>(null);
   const groups = useMenuGroups(MENU_GROUPS);
