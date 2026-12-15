@@ -33,6 +33,20 @@
   border:1px solid #ffffff40;
   border-radius:var(--radius-control);
   backdrop-filter:blur(10px);
+  opacity:0;
+  pointer-events:none;
+}
+/* Keep buttons in the tab order and leave Play visible while paused. */
+.controls[data-revealed="true"],
+.controls:has(:focus-visible) {
+  opacity:1;
+  pointer-events:auto;
+}
+@media (hover:hover) {
+  .frame:hover .controls { opacity:1; pointer-events:auto; }
+}
+@media (prefers-reduced-motion:no-preference) {
+  .controls { transition:opacity 160ms ease-out; }
 }
 .controls button {
   display:grid;

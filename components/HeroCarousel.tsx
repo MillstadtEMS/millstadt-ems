@@ -33,6 +33,7 @@ export default function HeroCarousel() {
   const [shown, setShown] = useState(STATIC_IMAGES[0]);
   const [previous, setPrevious] = useState<HeroImage | null>(null);
   const [preference, setPaused] = useState<boolean | null>(null);
+  const [lastTap, setLastTap] = useState<number | null>(null);
   const reduced = useReducedMotion();
   const paused = preference ?? reduced;
   const frame = useRef<HTMLDivElement>(null);
@@ -71,8 +72,14 @@ export default function HeroCarousel() {
     return () => window.clearTimeout(timer);
   }, [images, index, paused, visible]);
 
+  // A tap reveals the controls on touchscreens without interrupting the slideshow.
+  useEffect(() => {
+    if (lastTap === null) return;
+    const timer = window.setTimeout(() => setLastTap(null), 4500);
+    return () => window.clearTimeout(timer);
+  }, [lastTap]);
+
   function step(direction: number) {
-    setPaused(true);
     setIndex(i => (i + direction + images.length) % images.length);
   }
 
@@ -80,7 +87,12 @@ export default function HeroCarousel() {
   const pending = current && current.src !== shown.src;
   const slides = pending ? [shown, current] : previous && previous.src !== shown.src ? [previous, shown] : [shown];
   return (
-    <div ref={frame} className={styles.frame} data-active={visible && !paused} role="group" aria-roledescription="carousel" aria-label="Millstadt EMS photographs" data-no-trinkets="">
+    <div ref={frame} className={styles.frame} data-active={visible && !paused}
+      onPointerUp={event => {
+        if (!multiple || (event.pointerType === "mouse" && window.matchMedia("(hover: hover)").matches)) return;
+        setLastTap(event.timeStamp);
+      }}
+      role="group" aria-roledescription="carousel" aria-label="Millstadt EMS photographs" data-no-trinkets="">
       {slides.map((slide, i) => (
         <Image key={slide.src} src={slide.src} alt={slide === shown ? slide.alt : ""} fill
           sizes="(max-width: 760px) 100vw, 73vw" loading="eager"
@@ -101,7 +113,7 @@ export default function HeroCarousel() {
         />
       ))}
       {multiple && (
-        <div className={styles.controls}>
+        <div className={styles.controls} data-revealed={paused || lastTap !== null}>
           <button type="button" aria-label={paused ? "Play slideshow" : "Pause slideshow"} onClick={() => setPaused(!paused)}>
             {paused ? <Play size={16} fill="currentColor" /> : <Pause size={16} fill="currentColor" />}
           </button>
