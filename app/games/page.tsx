@@ -10,7 +10,7 @@ import { fullTitle, title } from "@/lib/games/medic-munch/copy";
 
 export const metadata = {
   title: "Games",
-  description: "Play " + titles["scene-safe"] + " and " + fullTitle + ", try the Lead II cardiac monitor simulator or visit Kids Club for 68 family games.",
+  description: "Play " + titles["stand-clear"] + ", " + titles["scene-safe"] + " and " + fullTitle + ", try the Lead II cardiac monitor simulator or visit Kids Club for 68 family games.",
 };
 
 export default function GamesPage() {
@@ -21,6 +21,16 @@ export default function GamesPage() {
       <h1 className="mb-5 flex items-center gap-3 text-3xl font-black sm:text-4xl">
         <span className={styles.brand}><Brand /></span> EMS Arcade
       </h1>
+      <Link href="/games/stand-clear" data-snow-own-click="" prefetch={false} aria-label={"Play " + titles["stand-clear"]}
+        className={styles.scene}>
+        <Tiles game="stand-clear" initialWinter={winter} />
+        <div>
+          <h2>{titles["stand-clear"]}</h2>
+          <p>The plow flattened the snowmen! Race downhill on a runaway cot and put them back together. Skip the ones still waving.</p>
+          <span><Play size={19} aria-hidden /> Play {titles["stand-clear"]}</span>
+          <small>Tap a snowman when it glows gold, or press the left or right arrow. Try Expert practice for the fastest runs.</small>
+        </div>
+      </Link>
       <Link href="/games/scene-safe" data-snow-own-click="" prefetch={false} aria-label={"Play " + titles[game]}
         className={styles.scene}>
         <Tiles game={game} initialWinter={winter} />

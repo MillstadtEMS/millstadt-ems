@@ -15,6 +15,12 @@
 
 .bar [data-mems-brand="lounge"] img { height: clamp(36px, 4.6vw, 52px); }
 
+/* Leave room for the logo and an active weather alert next to the three actions. */
+@media (max-width: 400px) {
+  .bar :global(.mems-nav-content) { padding-inline: 8px; }
+  .bar :global(.mems-nav-actions) { gap: 4px; }
+}
+
 /* Let the weather column wrap before team alerts can overlap it. */
 @media (min-width: 768px) {
   .bar :global(.mems-nav-actions):has(:global(.community-team-alerts)) {

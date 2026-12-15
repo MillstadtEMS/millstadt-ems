@@ -39,11 +39,12 @@ function Crew({ i, winter }: { i: number; winter: boolean }) {
   return <canvas width={168} height={152} aria-hidden ref={el} />;
 }
 
-function Report({ r, again }: { r: Result; again: () => void }) {
-  const unit = w.ft;
+function Report({ r, again }: { r: Result; again: (normal?: boolean) => void }) {
+  const scene = r.run.game === "scene-safe";
+  const unit = scene ? w.ft : r.score === 1 ? w.snowman : w.snowmen;
   return (
     <section className={css.report} data-result="" aria-live="polite">
-      <div className={css.eyebrow}>{w.report}</div>
+      <div className={css.eyebrow}>{r.practice ? w.practice : w.report}</div>
       <h2>
         {r.score.toLocaleString("en-US")} <small>{unit}</small>
       </h2>
@@ -55,10 +56,11 @@ function Report({ r, again }: { r: Result; again: () => void }) {
             ? w.tied
             : (r.previous - r.score).toLocaleString("en-US") +
               " " +
-              w.ft +
+              (scene ? w.ft : r.previous - r.score === 1 ? w.snowman : w.snowmen) +
               " " +
               w.short}
       </strong>
+      {!scene && <div>{w.streak} {r.longest}</div>}
       {r.flight && (
         <div className={css.stats}>
           <span><b>{r.flight.hits}</b>{r.flight.hits === 1 ? "Hit" : "Hits"}</span>
@@ -72,7 +74,12 @@ function Report({ r, again }: { r: Result; again: () => void }) {
         {w.again}
       </button>
       <small>{w.shift}</small>
-      <small>{w.device}</small>
+      {r.practice && (
+        <button className={css.normal} onClick={() => again(true)}>
+          {w.normal}
+        </button>
+      )}
+      <small>{r.practice ? w.practiceOnly : w.device}</small>
     </section>
   );
 }
@@ -112,7 +119,9 @@ export default function Play({ game, winter }: { game: Game; winter: boolean }) 
   }, [game]);
   const theme = looks[winter ? "winter" : "normal"];
   const { active, paused, result, best } = ui;
-  const hint = keyboard ? w.keyHint : w.hint;
+  const scene = game === "scene-safe";
+  const hint = scene ? (keyboard ? w.keyHint : w.hint) : keyboard ? w.keys : w.pads;
+  const unit = scene ? w.ft : best === 1 ? w.snowman : w.snowmen;
   const toggle = () => {
     save("muted", muted ? 0 : 1);
     opts.current.muted = !muted;
@@ -138,10 +147,20 @@ export default function Play({ game, winter }: { game: Game; winter: boolean }) 
         <div className={css.numbers}>
           {active && !result ? (
             <b>
-              <span ref={score}>0</span> {w.ft}
+              <span ref={score}>0</span> {scene ? w.ft : ui.single ? w.snowman : w.snowmen}
             </b>
           ) : null}
-          <small>{w.best} {best.toLocaleString("en-US")} {w.ft}</small>
+          <small>
+            {active && !scene && !result ? (
+              <>
+                {w.streak} {ui.longest} · {ui.misses}/3 {w.misses}
+              </>
+            ) : (
+              <>
+                {w.best} {best.toLocaleString("en-US")} {unit}
+              </>
+            )}
+          </small>
         </div>
         <div className={css.tools}>
           <button onClick={toggle} aria-label={sound} title={sound}>
@@ -161,10 +180,54 @@ export default function Play({ game, winter }: { game: Game; winter: boolean }) 
       {!active && !result && (
         <div className={css.intro}>
           <h1>{titles[game]}</h1>
-          <p>{w.intro}</p>
+          <p>{scene ? w.intro : w.snowIntro}</p>
         </div>
       )}
-      {!result && !paused ? (
+      {!scene && !result && !paused && (
+        <div className={css.deck}>
+          {!active ? (
+            <>
+              <div className={css.starts}>
+                <button className={css.primary} onClick={(e) => ctrl.current?.tap(e.timeStamp, 1, "key")}>
+                  <Start />
+                  {w.start}
+                </button>
+                <button
+                  className={css.expert}
+                  data-expert=""
+                  onClick={(e) => ctrl.current?.expert(e.timeStamp)}
+                >
+                  {w.practice}
+                </button>
+              </div>
+              <small className={css.hint}>{hint}</small>
+            </>
+          ) : (
+            <div className={css.pads}>
+              {([-1, 1] as const).map((side) => (
+                <button
+                  key={side}
+                  aria-label={side < 0 ? w.left : w.right}
+                  aria-disabled={!ui.ready}
+                  onPointerDown={(e) =>
+                    ctrl.current?.tap(e.timeStamp, side, e.pointerType === "mouse" ? "key" : "touch")
+                  }
+                  onClick={(e) => {
+                    if (!e.detail) ctrl.current?.tap(e.timeStamp, side, "key");
+                  }}
+                >
+                  {side < 0 ? "← " + w.left : w.right + " →"}
+                </button>
+              ))}
+              <small>
+                <b>{ui.practice ? w.practice : w.levels[ui.level]}</b>
+                {ui.ready ? w.ready : w.charging}
+              </small>
+            </div>
+          )}
+        </div>
+      )}
+      {scene && !result && !paused ? (
         <div className={css.deck}>
           {!active && (
             <div className={css.roster} role="group" aria-label={w.crew}>
@@ -242,7 +305,7 @@ export default function Play({ game, winter }: { game: Game; winter: boolean }) 
           </section>
         </div>
       )}
-      {result && <Report r={result} again={() => ctrl.current?.again()} />}
+      {result && <Report r={result} again={(normal) => ctrl.current?.again(normal)} />}
     </div>
   );
 }

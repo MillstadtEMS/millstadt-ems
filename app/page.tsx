@@ -1,6 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowRight, ArrowUpRight, Ambulance, CalendarDays, GraduationCap, Heart, FileText, CreditCard, MapPin, UsersRound } from "lucide-react";
+import { Activity, ArrowRight, ArrowUpRight, Ambulance, CalendarDays, GraduationCap, Heart, FileText, CreditCard, MapPin, UsersRound } from "lucide-react";
 import styles from "./home.module.css";
 import HolidayOverlay from "@/components/HolidayOverlay";
 import SeasonalVillage, { SeasonalShorts } from "@/components/SeasonalVillage";
@@ -103,8 +103,8 @@ export default async function Home({
           {shortcuts.map(({ href, title, icon: Icon }) => (
             <Link key={href} href={href}><Icon size={23} strokeWidth={1.75} aria-hidden />{title}<ArrowRight size={17} aria-hidden /></Link>
           ))}
-          <Link className={styles.gamesTab} href="/games/lead-ii" prefetch={false} aria-label="Games · Play Lead II">
-            <span>
+          <div className={styles.gameLinks}>
+            <Link className={styles.gamesTab} href="/games" prefetch={false}>
               <svg width="52" height="40" viewBox="0 0 52 40" fill="none" aria-hidden>
                 <path fill="#ffc955" d="M4 3h2v3h3v2H6v3H4V8H1V6h3zm42 22h2v2h2v2h-2v2h-2v-2h-2v-2h2z"/>
                 <g transform="rotate(-10 26 20)" stroke="#0b182b" strokeWidth="2" strokeLinejoin="round">
@@ -117,9 +117,13 @@ export default async function Home({
                 </g>
                 <path fill="#60f3bb" d="M44 0h2v3h3v2h-3v3h-2V5h-3V3h3Z"/>
               </svg>
-              <span>Games<small>Play Lead II</small></span>
-            </span>
-          </Link>
+              <span>All games</span>
+            </Link>
+            <Link className={styles.leadTab} href="/games/lead-ii" prefetch={false} aria-label="Play Lead II">
+              <Activity size={21} aria-hidden />
+              <span>Lead II</span>
+            </Link>
+          </div>
         </div>
       </nav>
 

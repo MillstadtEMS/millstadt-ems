@@ -7,7 +7,7 @@ export type Game = keyof typeof titles;
 export type Run = { game: Game; rules: number; week: string; runId: string; aim: number; taps: Tap[] };
 
 export function isGameStage(path: string) {
-  return path === "/games/scene-safe";
+  return path === "/games/scene-safe" || path === "/games/stand-clear";
 }
 
 // Work in calendar days after resolving the Chicago date. UTC day arithmetic
