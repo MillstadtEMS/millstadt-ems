@@ -18,6 +18,14 @@ export function roadLift(lane: Band, header: number, controls: Band[]) {
   return Math.ceil(lane.bottom - bottom) <= lane.top - header ? Math.ceil(lane.bottom - bottom) : null;
 }
 
+// The photo carousel fills the hero. Reserve just its controls and links.
+// The road includes unused height for taller vehicles. Measure this pass,
+// allowing a few pixels for suspension travel on each edge.
+export function occupiedRoad(lane: Band, art?: Band): Band {
+  if (!art || art.bottom <= art.top) return lane;
+  return { top: Math.max(lane.top, art.top - 6), bottom: Math.min(lane.bottom, art.bottom + 6) };
+}
+
 // Never read the contents of a form. Only track the boxes of controls in
 // the public page while a pass is underway. The station has no public shell.
 export function useRoadClearance(ref: RefObject<HTMLElement | null>, active: boolean) {
@@ -29,14 +37,15 @@ export function useRoadClearance(ref: RefObject<HTMLElement | null>, active: boo
     if (!active || !lane || !main) return;
     const footer = document.querySelector(".mems-footer");
     const controls = [
-      "form", '[role="alert"]', '[data-agency-cover] [data-no-trinkets]',
+      "form", '[role="alert"]', '[data-agency-cover] :is(a,button)',
       'a[href*="emsbilling.com"]', 'a[href^="/billing"]',
       ...(path.startsWith("/billing") ? ["a", "button"] : []),
     ].join(",");
+    const vehicle = lane.querySelector<HTMLElement>("[data-drive]");
     let frame = 0, lift = 0;
     const measure = () => {
       frame = 0;
-      const rect = lane.getBoundingClientRect();
+      const rect = occupiedRoad(lane.getBoundingClientRect(), vehicle?.getBoundingClientRect());
       const header = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--public-header-height")) || 0;
       const boxes = Array.from(main.querySelectorAll(controls), element => element.getBoundingClientRect());
       if (footer) {
@@ -53,6 +62,7 @@ export function useRoadClearance(ref: RefObject<HTMLElement | null>, active: boo
     const resize = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(schedule);
     resize?.observe(main);
     resize?.observe(lane);
+    if (vehicle) resize?.observe(vehicle);
     if (footer) resize?.observe(footer);
     window.addEventListener("scroll", schedule, { passive: true });
     window.addEventListener("resize", schedule);

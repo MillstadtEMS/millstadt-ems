@@ -5,7 +5,7 @@ import { test } from "node:test";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { convoySpec, driveSeconds, VARIANTS } from "../components/drive-by/art";
-import { roadLift } from "../components/drive-by/clearance";
+import { occupiedRoad, roadLift } from "../components/drive-by/clearance";
 import { choosePass, type Pass } from "../components/drive-by/passes";
 
 const css = readFileSync("components/drive-by/WinterDriveBy.module.css", "utf8");
@@ -141,4 +141,14 @@ test("Santa has the cab, three walking poses, the cable, and his original list r
     if (previous) load.extensions[".css"] = previous;
     else delete load.extensions[".css"];
   }
+});
+
+test("the 390px home carousel leaves space for 3935 over the payment buttons", () => {
+  const lane = { top: 521, bottom: 775 };
+  const road = occupiedRoad(lane, { top: 622, bottom: 770 });
+  const lift = roadLift(road, 208, [{ top: 422, bottom: 491 }, { top: 698, bottom: 746 }]);
+  assert.ok(lift && road.top - lift > 491 && road.bottom - lift < 698);
+  assert.deepEqual(occupiedRoad(lane), lane);
+  const source = readFileSync("components/drive-by/clearance.ts", "utf8");
+  assert.match(source, /data-agency-cover\] :is\(a,button\)/);
 });
