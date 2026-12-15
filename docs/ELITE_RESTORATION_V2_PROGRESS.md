@@ -33,3 +33,7 @@ The heel now rolls into a running plant. A delayed body sway follows the held bo
 d101123 passed the required checks, build, security and 22 seasonal tests. The original and inherited browser captures show unchanged paintings with fine details crowded against the home content. The 96px year-round image is especially small. A 390px frame confirmed live payment controls underneath the moving hit targets. Both preview requests for standalone fire units produced other vehicles. The artwork itself matches, including the pale pavement painted under 3935. Do not erase it.
 
 Keep the original files. Align ground contacts, render the ordinary PNG from its source, keep rider layers on their own seats and decode dependent art. Permit both fire pins in the Visual Editor without adding them to random lead draws. The first vehicle suite fingerprints the images and checks the full cast, proportions, versions, layers, followers and snow.
+
+## Road motion
+
+fe9488a passed the required checks, build, security and 32 seasonal and vehicle checks. The next change uses elapsed travel for the year-round artwork, small suspension movements and a measured clearance for actions, alerts and forms. Each complete painting retains its own wheels. There is no spare wheel layer to spin independently. Three matched phases at desktop width and mobile captures will show the result.

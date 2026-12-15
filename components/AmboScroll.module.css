@@ -42,32 +42,46 @@
   margin: 8px auto 0;
 }
 
+/* The truck has already accelerated offstage. Eliminate the old 600px of
+   invisible easing so the detail stays readable through the centre. */
 .solo[data-moving] {
-  animation: ordinaryDrive 9s cubic-bezier(.4, 0, .2, 1) forwards;
+  animation: ordinaryDrive 10s linear forwards;
+}
+
+@media (min-width: 768px) {
+  .solo[data-moving] { animation-duration: 14s; }
+}
+
+@media (min-width: 1600px) {
+  .solo[data-moving] { animation-duration: 19s; }
 }
 
 .solo[data-moving]::before {
   content: "";
   position: absolute;
   inset: 79% 1% 8%;
-  background: radial-gradient(ellipse, rgb(3 14 28 / .56), transparent 70%);
+  background: radial-gradient(ellipse, rgb(3 14 28 / .56), transparent 72%);
 }
 
 .solo[data-moving] .truck {
-  transform-origin: 50% 77%;
-  animation: road 860ms ease-in-out infinite alternate;
+  transform-origin: 44% 84%;
+  animation: road 2.8s ease-in-out infinite;
   animation-play-state: inherit;
 }
 
+/* The wheels and their reflections are painted into the original frame.
+   Keep the contact patch steady and let the cab pitch settle after a dip. */
 @keyframes road {
-  0% { transform: translateY(-.6px) rotate(-.35deg); }
-  55% { transform: translateY(.5px) rotate(.18deg); }
-  100% { transform: translateY(-.2px) rotate(.38deg); }
+  0%, 58%, 100% { transform: translateY(0) rotate(0); }
+  18% { transform: translateY(.35px) rotate(.14deg); }
+  32% { transform: translateY(-.4px) rotate(-.11deg); }
+  45% { transform: translateY(.1px) rotate(.06deg); }
+  78% { transform: translateY(-.24px) rotate(.1deg); }
 }
 
 @keyframes ordinaryDrive {
-  from { transform: translateX(calc(100vw + 300px)); }
-  to { transform: translateX(-300px); }
+  from { transform: translateX(calc(100vw + 20px)); }
+  to { transform: translateX(calc(-100% - 20px)); }
 }
 
 @media (prefers-reduced-motion: reduce) {

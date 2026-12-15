@@ -6,6 +6,7 @@ import dynamic from "next/dynamic";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { observeInView, isPageVisible, subscribePageVisibility, usePageVisible, useReducedMotion } from "@/lib/motion";
 import { useWinterTheme } from "@/lib/seasonal/useWinterTheme";
+import { useRoadClearance } from "./drive-by/clearance";
 import styles from "./AmboScroll.module.css";
 
 const WinterDriveBy = dynamic(() => import("./drive-by/WinterDriveBy"));
@@ -52,8 +53,10 @@ const SESSION_KEY = "millstadt:ambulance-drive-by-shown";
 
 function DriveBy() {
   const sentinel = useRef<HTMLDivElement>(null);
+  const lane = useRef<HTMLDivElement>(null);
   const shown = useRef(false);
   const [driving, setDriving] = useState(false);
+  const waiting = useRoadClearance(lane, driving);
 
   useEffect(() => {
     const target = sentinel.current;
@@ -80,19 +83,19 @@ function DriveBy() {
     <>
       <div aria-hidden="true" className={styles.marker} ref={sentinel} />
       {driving && (
-        <div aria-hidden="true" className={styles.normalLane}>
-          <SoloConvoy onFinish={() => setDriving(false)} />
+        <div aria-hidden="true" ref={lane} className={styles.normalLane}>
+          <SoloConvoy waiting={waiting} onFinish={() => setDriving(false)} />
         </div>
       )}
     </>
   );
 }
 
-function SoloConvoy({ onFinish }: { onFinish: () => void }) {
+function SoloConvoy({ waiting, onFinish }: { waiting: boolean; onFinish: () => void }) {
   const [loaded, setLoaded] = useState(false);
   const visible = usePageVisible();
   return (
-    <div className={styles.solo} style={{ animationPlayState: visible ? "running" : "paused" }} data-moving={loaded ? "true" : undefined}
+    <div className={styles.solo} style={{ animationPlayState: visible && !waiting ? "running" : "paused" }} data-moving={loaded ? "true" : undefined}
       onAnimationStart={(event) => {
         if (event.target !== event.currentTarget) return;
         // A failed image request must not use up the visitor's one pass.

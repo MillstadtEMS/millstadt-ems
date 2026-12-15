@@ -6,6 +6,7 @@ import { useDriveByLane } from "@/lib/seasonal/useDriveByLane";
 import PoliceTow, { policeTruckWidth, type TowGeometry } from "../WinterDriveByTow";
 import { choosePass, devVehicle, preload, type Pass, type VariantId } from "./passes";
 import { ballSize, driveRun, jolt, poofAt, breakaway } from "./effects";
+import { useRoadClearance } from "./clearance";
 import WinterConvoy from "./WinterConvoy";
 import { passArt, pickStuckVehicle, REACTION } from "./art";
 import styles from "./WinterDriveBy.module.css";
@@ -44,7 +45,6 @@ const ART_SCROLL = [415 / 680, 88 / 268, 575 / 680, 325 / 268] as const;
 export default function WinterDriveBy() {
   const timeout = useSnowballTimeout();
   const visible = usePageVisible();
-  const paused = timeout || !visible;
   const [count, setCount] = useState(0);
   const [pass, setPass] = useState<Pass | null>(null);
   const [riderHits, setRiderHits] = useState(0);
@@ -76,6 +76,8 @@ export default function WinterDriveBy() {
   const schedule = useRef({ count: -1, remaining: 0 });
   const broken = useRef(new Set<VariantId>());
   const driving = pass !== null;
+  const waiting = useRoadClearance(lane, driving);
+  const paused = timeout || !visible || waiting;
   // Each pass is announced on the shared drive-by lane before it enters, so pop-ups and other
   // decorations clear the road in time (lib/seasonal/driveLane).
   const driveLane = useDriveByLane({ lane, convoy, pass, halted: stuck || reaction || paused, tow });

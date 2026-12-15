@@ -41,6 +41,16 @@
   transform: translateX(calc(100vw + 16px));
 }
 
+/* A soft patch of night behind the passing cast keeps the crew readable
+   against the rotating photographs without filtering the moving images. */
+.convoy::before {
+  content: "";
+  position: absolute;
+  inset: -12% -8% -6%;
+  z-index: -1;
+  background: radial-gradient(ellipse, rgb(2 12 23 / .53) 16%, rgb(2 12 23 / .35) 46%, transparent 72%);
+}
+
 /* Slow enough to take aim: about 19 seconds across a desktop screen. */
 .convoy[data-moving] {
   animation: winterDrive 19.2s linear forwards;
@@ -85,7 +95,7 @@
   z-index: 2;
   transform-origin: 40% 100%;
 }
-.convoy[data-moving] .ambulance { animation: suspension .44s ease-in-out infinite alternate; }
+.convoy[data-moving] .ambulance { animation: suspension 2.65s ease-in-out infinite; }
 .lights { position: absolute; inset: 0; }
 .convoy[data-stuck="true"] .ambulance { animation: wheelsSpin .14s linear infinite alternate; }
 /* Increase visibility in the snow without changing the shared beacon cadence. */
@@ -108,7 +118,7 @@
 /* A fire truck following the classic convoy: it bobs on its suspension with the ambulance and
    holds still with it when the ambulance is stuck. */
 .follower { position: absolute; z-index: 1; }
-.convoy[data-moving] .follower { animation: suspension .5s ease-in-out infinite alternate; }
+.convoy[data-moving] .follower { animation: suspension 3.1s ease-in-out -.65s infinite; }
 .convoy[data-stuck="true"] .follower { animation: none; }
 .truckGlow[data-glow="twinkle"] { animation: truckTwinkle 2.4s ease-in-out infinite; }
 .truckGlow[data-glow="twinkle"][data-set="1"] { animation-delay: -1.2s; }
@@ -130,7 +140,7 @@
 /* ---- Chaos sleigh: bounces and fishtails on its rope; songbooks and hats fly off. ---- */
 .chaosSleigh {
   z-index: 1;
-  transform-origin: .5% 86%;
+  transform-origin: 16.55% 52.73%;
 }
 .convoy[data-moving] .chaosSleigh { animation: sleighTow 1.7s ease-in-out infinite; }
 .convoy[data-stuck="true"] .chaosSleigh { animation-play-state: paused; }
@@ -453,7 +463,6 @@
 .team {
   inset: 0;
   transform-origin: 30% 60%;
-  filter: drop-shadow(0 2px 2px rgb(1 10 18 / 45%));
 }
 .gallop,
 .santaArt {
@@ -599,20 +608,22 @@
 }
 
 @keyframes suspension {
-  from { transform: translateY(0) rotate(0deg); }
-  to { transform: translateY(-.8%) rotate(-.18deg); }
+  0%, 62%, 100% { transform: translateY(0) rotate(0deg); }
+  18% { transform: translateY(.15%) rotate(.12deg); }
+  31% { transform: translateY(-.22%) rotate(-.15deg); }
+  43% { transform: translateY(.08%) rotate(.06deg); }
+  80% { transform: translateY(-.11%) rotate(.09deg); }
 }
 
 /* Hop a bump, land with the rope slack, get yanked and swing out, and again. */
 @keyframes sleighTow {
-  0% { transform: translate(0, 0) rotate(0deg) scaleX(1); }
-  12% { transform: translate(.6%, -3.4%) rotate(-2.4deg) scaleX(.985); }
-  24% { transform: translate(1.3%, .4%) rotate(.9deg) scaleX(1); }
-  38% { transform: translate(-.4%, -.8%) rotate(-.7deg) scaleX(.965) skewY(-.7deg); }
-  52% { transform: translate(1.6%, -2%) rotate(1.8deg) scaleX(.985); }
-  66% { transform: translate(.2%, .3%) rotate(-.5deg) scaleX(1) skewY(.6deg); }
-  80% { transform: translate(1%, -2.6%) rotate(-1.6deg) scaleX(.98); }
-  100% { transform: translate(0, 0) rotate(0deg) scaleX(1); }
+  0%, 100% { transform: translate(0, 0) rotate(0deg); }
+  12% { transform: translate(.6%, -2%) rotate(-1.9deg); }
+  24% { transform: translate(.9%, .3%) rotate(.8deg); }
+  38% { transform: translate(-.4%, -.5%) rotate(-.6deg); }
+  52% { transform: translate(1.1%, -1.4%) rotate(1.3deg); }
+  66% { transform: translate(.2%, .2%) rotate(-.4deg); }
+  80% { transform: translate(.7%, -1.5%) rotate(-1.2deg); }
 }
 
 @keyframes legsFlail {
