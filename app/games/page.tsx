@@ -13,7 +13,7 @@ import { fullTitle, title } from "@/lib/games/medic-munch/copy";
 
 export const metadata = {
   title: "Games",
-  description: "Play Escape the Ambulance, Siren Run, " + GAME_NAME + ", " + titles["stand-clear"] + ", " + titles["scene-safe"] + " and " + fullTitle + ", try the Lead II cardiac monitor simulator or visit Kids Club for 68 family games.",
+  description: "Play Redline EMS, Escape the Ambulance, Siren Run, " + GAME_NAME + ", " + titles["stand-clear"] + ", " + titles["scene-safe"] + " and " + fullTitle + ", try the Lead II cardiac monitor simulator or visit Kids Club for 68 family games.",
 };
 
 export default function GamesPage() {
@@ -24,6 +24,17 @@ export default function GamesPage() {
       <h1 className="mb-5 flex items-center gap-3 text-3xl font-black sm:text-4xl">
         <span className={styles.brand}><Brand /></span> EMS Arcade
       </h1>
+      <Link href="/games/redline" data-snow-own-click="" prefetch={false} aria-label="Play Redline EMS"
+        className={styles.scene}>
+        <Image src="/games/redline/cover.webp" width={1320} height={900} alt="Millstadt EMS racing at sunset by the water tower"
+          sizes="(max-width: 719px) 100vw, 426px" loading="eager" className="h-full w-full object-cover" />
+        <div>
+          <h2>Redline EMS</h2>
+          <p>Pick a Millstadt rig, launch on green and time your shifts. Take on 31 rivals in Quick Race or chase the Millstadt Cup from Route 163 to the Gateway Arch and back to Route 158.</p>
+          <span><Play size={19} aria-hidden /> Play Redline EMS</span>
+          <small>Fictional closed courses. Play with touch, keyboard or a controller. Garage upgrades save on this device.</small>
+        </div>
+      </Link>
       <Link href="/games/escape-the-ambulance" data-snow-own-click="" prefetch={false} aria-label="Play Escape the Ambulance"
         className={styles.scene}>
         <Image src="/games/escape-ambulance/cover.webp" width={1672} height={941} alt="Patch with a magnifying glass and a golden key beside M3935"
