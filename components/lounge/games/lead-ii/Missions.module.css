@@ -105,3 +105,11 @@
  .home {gap:14px; padding-block:20px}
  .tiles button,.feature {padding-block:14px}
 }
+
+/* Use the lettering at the foot of the same artwork for a compact masthead. */
+.mast .wordmark {overflow:hidden; width:clamp(180px,22vw,385px); aspect-ratio:2.95; margin:0; mix-blend-mode:screen}
+.wordmark img {width:100%; height:auto; display:block; transform:translateY(-56%); mask-image:linear-gradient(transparent 56%,#000 62%)}
+@media(max-width:750px) {
+  .mast .wordmark {width:clamp(92px,36vw,225px); align-self:center}
+  .mast {gap:5px}
+}

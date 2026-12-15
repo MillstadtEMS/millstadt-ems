@@ -46,3 +46,18 @@ test("homepage Games is a link to the staff gate only, with no public simulator 
   }
 });
 import "./lead-ii/lab";
+
+test("the hosted preview keeps the lounge gate and stops before any score storage", () => {
+  const page = readFileSync("app/lounge/games/lead-ii/page.tsx","utf8");
+  assert.ok(page.includes('if (!session) redirect("/lounge/login?next=/lounge/games/lead-ii")'));
+  assert.ok(page.includes('preview={process.env.VERCEL_ENV === "preview"}'));
+  for (const [file, operation] of [["leaderboard","topScores("],["score","recordScore("]]) {
+    const source = readFileSync("app/api/lounge/games/lead-ii/"+file+"/route.ts","utf8");
+    const gate = source.indexOf('if (process.env.VERCEL_ENV === "preview")');
+    assert.ok(gate > source.indexOf("if (!me)"));
+    assert.ok(gate < source.indexOf(operation));
+    assert.match(source.slice(gate, source.indexOf(operation)),/return NextResponse.json/);
+  }
+  const art = readFileSync("public/lounge/games/lead-ii-pads.png");
+  assert.deepEqual([art.readUInt32BE(16),art.readUInt32BE(20)],[1536,1024]);
+});

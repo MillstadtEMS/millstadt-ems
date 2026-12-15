@@ -77,3 +77,9 @@ Compared slow–fast, fast–slow, slow–slow and indeterminate atypical AVNRT 
 Minute-long QRS counts exposed inherited nominal rates that did not describe the generated rhythm. Corrected fixed flutter, 2:1 and complete block plus the two grouped block presets. The complete block scenario now starts at the actual escape rate. Variable HR continues to be measured from events.
 
 All six checks including 59 simulator tests and the production build passed. ESLint retained 36 baseline warnings. Score submissions in local browser runs went only to the temporary stub.
+
+## Owner preview • 14 December
+
+The owner requested an online preview. The GitHub feature branch targets the existing preview workflow. The public production site stays unchanged. Kept lounge authentication, added the game return path and disabled Lead II score storage and leaderboard queries in Vercel previews. The solo game still records personal progress locally. The title and arcade use the supplied 1536 × 1024 defibrillator illustration. The reveal follows the two returning QRS cues. The local recording and benchmark routes remain outside the repository.
+
+Added a ten-minute physical device checklist and the earlier 30-minute renderer measurements to LEAD_II_DEVICE_CHECK.md. Newer work in the separate handoff workspace is excluded from this snapshot.

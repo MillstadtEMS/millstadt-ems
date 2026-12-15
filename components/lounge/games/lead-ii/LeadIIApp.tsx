@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Activity, ArrowLeft, ArrowRight, BookOpen, MonitorPlay, ScanLine, ChartNoAxesColumn, ChevronRight, GraduationCap, HeartPulse, Pause, Play, Radio, RotateCcw, Timer, Trophy, X } from "lucide-react";
 import { advance, CALLS, createPatient, DRAFT, type Patient } from "@/lib/lounge/games/lead-ii/patient";
@@ -23,8 +24,8 @@ import m from "./Missions.module.css";
 type Screen = "intro" | "home" | "calls" | "scores" | "lab" | "learn" | "quiz" | "basics" | "dispatch" | "play" | "debrief";
 const difficulty = ["","Foundation","Intermediate","Advanced"];
 
-export default function LeadIIApp({ playerName, initialLevel, playerKey = playerName }: {
-  playerName: string; playerKey?:string; initialLevel?: LevelId;
+export default function LeadIIApp({ playerName, initialLevel, playerKey = playerName, preview = false }: {
+  playerName: string; playerKey?:string; preview?:boolean; initialLevel?: LevelId;
 }) {
   const root = useRef<HTMLDialogElement>(null);
   const [screen, navigate] = useState<Screen>(initialLevel ? "quiz" : "intro");
@@ -91,7 +92,9 @@ export default function LeadIIApp({ playerName, initialLevel, playerKey = player
     navigate("debrief");
     try { localStorage.setItem(storage,JSON.stringify(updated)); } catch { /* Keep session bests. */ }
     report("");
-    if (submission) {
+    if (preview && submission) {
+      report("Preview · Your result stays on this device.");
+    } else if (submission) {
       report("Saving…");
       void fetch("/api/lounge/games/lead-ii/score",{
         method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify(submission),
@@ -100,7 +103,7 @@ export default function LeadIIApp({ playerName, initialLevel, playerKey = player
         report("Score saved to the lounge.");
       }).catch(() => report("Score unavailable on the lounge board."));
     }
-  }, [history, run, storage]);
+  }, [history, run, storage, preview]);
 
   const shift = run?.mode === "shift";
   const guided = run?.mode === "guided";
@@ -120,8 +123,10 @@ export default function LeadIIApp({ playerName, initialLevel, playerKey = player
       </header>
       {screen === "home" && <main className={s.scroll}><div className={m.home}>
         <div className={m.mast}>
-          <div><p className={s.kicker}>Millstadt EMS</p>
-          <h1 tabIndex={-1} data-focus>LEAD <em>II</em></h1></div>
+          <h1 tabIndex={-1} data-focus className={m.wordmark}>
+            <Image src="/lounge/games/lead-ii-pads.png" width={1536} height={1024}
+              alt="Millstadt EMS Lead II" unoptimized/>
+          </h1>
           <RecordPanel history={history}/>
         </div>
         <div className={m.feature}>
@@ -143,7 +148,7 @@ export default function LeadIIApp({ playerName, initialLevel, playerKey = player
           <button onClick={() => {unlockAudio(); navigate("lab");}}><ScanLine/><b>Rhythm Lab</b><span>Field to EP · Compare AVNRT</span></button>
         </div>
         <div className={m.foot}>
-          <div className={s.row}><button onClick={() => navigate("scores")}><Trophy size={16}/>Leaderboards</button>
+          <div className={s.row}>{preview ? <span>Preview · Local scores only</span> : <button onClick={() => navigate("scores")}><Trophy size={16}/>Leaderboards</button>}
           <button onClick={() => navigate("intro")}><RotateCcw size={16}/>Replay opening</button></div>
           <p className={m.note}>Training simulation only. This is not a medical device or a substitute for protocol. All patients are fictional.</p>
         </div>
@@ -178,7 +183,7 @@ export default function LeadIIApp({ playerName, initialLevel, playerKey = player
           {!guided && <RecordPanel history={history} compact/>}
         </div>}/>}
       {screen === "learn" && <Learn level="beginner" paused={paused} back={home}/>}
-      {screen === "quiz" && <Quiz playerName={playerKey} initialLevel={initialLevel} paused={paused} onExit={home}/>}
+      {screen === "quiz" && <Quiz preview={preview} playerName={playerKey} initialLevel={initialLevel} paused={paused} onExit={home}/>}
       {screen === "lab" && <RhythmLab player={playerKey} paused={paused} quit={home}/>}
       {screen === "scores" && <Scores playerKey={playerKey}/>}
       {screen === "basics" && <Basics onExit={home}/>}

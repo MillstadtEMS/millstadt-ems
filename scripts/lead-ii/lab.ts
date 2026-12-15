@@ -104,3 +104,15 @@ test("fixed flutter and AV block presets count ventricular complexes rather than
     if (id === "av-block.third-degree") assert.equal(createPatient(1,"10").rate,ventricular);
   }
 });
+
+import { revealAt } from "@/components/lounge/games/lead-ii/titleTiming";
+test("the title reveals the printed complexes in time with the two returning beat cues", () => {
+  const beats = [3.94,4.69];
+  const x = (t:number) => revealAt(t,3,beats);
+  assert.equal(x(3),0.5);
+  assert.equal(x(beats[0]),0.63);
+  assert.equal(x(beats[1]),0.818);
+  assert.equal(x(5.49),1);
+  for (let t=3; t<5.49; t+=0.01) assert.ok(x(t) <= x(t+0.01));
+  assert.equal(revealAt(3,3,[]),1);
+});

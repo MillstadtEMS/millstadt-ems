@@ -82,3 +82,33 @@
   .title h1 {font-size:12dvh}
   .launch {margin-top:2.2dvh}
 }
+
+/* The charge and crest give way to the owner's complete illustration.
+   Reveal only the lower right of the printed trace as the beats return. */
+.poster {display:none}
+.scene[data-revealed=true] {background:#000; padding:52px 0 max(44px,6dvh); gap:2.6dvh}
+.scene[data-revealed=true]::before {display:none}
+.scene[data-revealed=true] :is(.art,.title) {display:none}
+.scene[data-revealed=true] .poster {display:flex; min-height:0; width:100%; align-items:center; justify-content:center; position:relative; flex:0 1 auto}
+.poster img {
+  width:min(98vw,calc((100dvh - 162px - 5dvh) * 1.5)); height:auto; max-height:100%; object-fit:contain;
+  mask-image:linear-gradient(#000,#000), linear-gradient(#000,#000);
+  mask-position:top,left;
+  mask-repeat:no-repeat;
+  mask-size:100% 85.2%,var(--edge,100%) 100%;
+}
+.scene[data-phase=hold] .poster img {mask-image:none}
+.scene[data-revealed=true] .launch {margin-top:0; flex:none}
+.scene[data-revealed=true] .launch button:not(.replay) {background:#fff42c; border-color:#fffda7; box-shadow:0 0 28px #ffe30022; color:#0b0b0d}
+.scene[data-revealed=true] .flash {background:radial-gradient(ellipse,#fff9b0,#ffd22e33 31%,transparent 65%)}
+@media(max-height:520px) and (orientation:landscape) {
+  .scene[data-revealed=true] {display:grid; padding:4dvh 3vw 10dvh; grid-template-columns:65% 35%; grid-template-rows:minmax(0,1fr); gap:0}
+  .scene[data-revealed=true] .poster img {width:min(60vw,120dvh)}
+  .scene[data-revealed=true] .launch {align-self:center; justify-self:center}
+  .scene[data-revealed=true] .launch button:not(.replay) {width:19vw}
+  .scene[data-revealed=true] small {width:100%; left:3%}
+  .scene[data-revealed=true] .meter > div {width:25vw}
+}
+@media(prefers-reduced-motion:reduce) {
+  .scene[data-phase=shock] .flash {animation:none}
+}

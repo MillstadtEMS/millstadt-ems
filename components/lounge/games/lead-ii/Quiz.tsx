@@ -15,7 +15,7 @@ import { ding, buzzer, cancelSound, unlockAudio } from "./MonitorAudio";
 import Sweep, { type SweepHandle } from "./Sweep";
 import styles from "./Study.module.css";
 
-type QuizProps = { playerName: string; initialLevel?: LevelId; paused: boolean; onExit: () => void };
+type QuizProps = { preview?: boolean; playerName: string; initialLevel?: LevelId; paused: boolean; onExit: () => void };
 type Session = { mode: "learn"; level: LevelId; rhythm: RhythmId } | { mode: "timed"; level: LevelId; seed: number };
 type Best = { score: number; bestStreak: number };
 type History = Partial<Record<LevelId, Best>>;
@@ -34,7 +34,7 @@ function readBest(key: string) {
   return records;
 }
 
-export default function Quiz({ initialLevel, playerName, paused, onExit }: QuizProps) {
+export default function Quiz({ preview = false, initialLevel, playerName, paused, onExit }: QuizProps) {
   const [learn, setLearn] = useState(false);
   const [session, setSession] = useState<Session>();
   const [records, setRecords] = useState<History>({});
@@ -52,7 +52,7 @@ export default function Quiz({ initialLevel, playerName, paused, onExit }: QuizP
 
   if (session?.mode === "learn") return <Learn {...session} paused={paused} back={back} />;
   if (session?.mode === "timed") return (
-    <Timed key={session.seed} {...session} paused={paused} back={back} storageKey={storageKey}
+    <Timed preview={preview} key={session.seed} {...session} paused={paused} back={back} storageKey={storageKey}
       replay={() => play(session.level)} review={(id) => practice(session.level, id)} />
   );
 
@@ -176,6 +176,7 @@ export function Learn({ level, rhythm = rhythmsForLevel(level)[0], paused, back 
 }
 
 type TimedProps = {
+  preview: boolean;
   level: LevelId; seed: number; paused: boolean; storageKey: string; back: () => void;
   replay: () => void; review: (id: RhythmId) => void;
 };
@@ -249,7 +250,7 @@ function Timed({ level, seed, paused, ...actions }: TimedProps) {
   );
 }
 
-function Result({ round, storageKey, back, replay, review }: Pick<TimedProps, "storageKey" | "back" | "replay" | "review"> & { round: Round }) {
+function Result({ round, storageKey, back, replay, review, preview }: Pick<TimedProps, "preview" | "storageKey" | "back" | "replay" | "review"> & { round: Round }) {
   const submitted = useRef(false);
   const [message, setMessage] = useState("Saving score…");
   useEffect(() => {
@@ -264,13 +265,14 @@ function Result({ round, storageKey, back, replay, review }: Pick<TimedProps, "s
       bestStreak: Math.max(prior?.bestStreak ?? 0, round.bestStreak),
     };
     try { localStorage.setItem(storageKey, JSON.stringify(records)); } catch { /* Optional local history. */ }
+    if (preview) { setMessage("Preview · Your result stays on this device."); return; }
     void fetch("/api/lounge/games/lead-ii/score", {
       method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(summary),
     }).then(async response => {
       const saved = response.ok && (await response.json()).ok;
       setMessage(saved ? "Score saved to the lounge." : "Score could not be saved to the lounge.");
     }).catch(() => setMessage("Score could not be saved to the lounge."));
-  }, [round, storageKey]);
+  }, [round, storageKey, preview]);
 
   return (
     <section className={styles.page} aria-label="Quiz results">

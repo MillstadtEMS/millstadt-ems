@@ -11,6 +11,9 @@ export async function GET(req: NextRequest) {
   if (!me) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   const level = req.nextUrl.searchParams.get("level");
   if (!isScoreLevel(level)) return NextResponse.json({ error: "Unknown leaderboard" }, { status: 400 });
+  if (process.env.VERCEL_ENV === "preview") {
+    return NextResponse.json({ scores: [], myBest: 0, preview: true });
+  }
   const [scores, myBest] = await Promise.all([
     topScores("lead-ii", level, 25),
     myBestScore(me.id, "lead-ii", level),

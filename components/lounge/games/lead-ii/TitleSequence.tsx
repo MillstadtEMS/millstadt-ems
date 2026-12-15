@@ -9,10 +9,11 @@ import { resolveHrFor } from "@/lib/lounge/games/lead-ii/ecg/rhythmRateControl";
 import { SETTINGS } from "@/lib/lounge/games/lead-ii/clinical";
 import { beep, charge, discharge, stopAudio, unlockAudio } from "./MonitorAudio";
 import Sound from "./Sound";
+import { revealAt } from "./titleTiming";
 import s from "./Opening.module.css";
 
 const onset = SETTINGS.chargeSec;
-const end = onset + 3.35;
+const end = onset + 2.49;
 
 // Title artwork uses a single authored cut of the real engine. Its duration
 // is cinematic. Only the instrument in Console is measurement-calibrated.
@@ -29,8 +30,11 @@ type Phase = "ready"|"charging"|"shock"|"return"|"hold";
 
 export default function TitleSequence({ enter }: { enter(): void }) {
   const [phase, setPhase] = useState<Phase>("ready");
+  const [loaded, setLoaded] = useState(false);
+  const [failed, setFailed] = useState(false);
   const [take, replay] = useState(0);
   const canvas = useRef<HTMLCanvasElement>(null);
+  const artwork = useRef<HTMLImageElement>(null);
   const progress = useRef<HTMLDivElement>(null);
   const signal = useRef<ReturnType<typeof titleSignal> | null>(null);
   const running = useRef(false);
@@ -38,7 +42,7 @@ export default function TitleSequence({ enter }: { enter(): void }) {
   const reducedMotion = useRef(false);
 
   function power() {
-    if (running.current) return;
+    if (running.current || !loaded) return;
     unlockAudio();
     begun.current = performance.now();
     running.current = true;
@@ -56,11 +60,15 @@ export default function TitleSequence({ enter }: { enter(): void }) {
     const element = canvas.current!;
     const ctx = element.getContext("2d")!;
     const source = signal.current ??= titleSignal();
-    const beats = source.events.filter(isBeepableQrsEvent).map(e => e.tSec);
+    const beats = source.events.filter(isBeepableQrsEvent).map(e => e.tSec).slice(0,2);
     const pref = matchMedia("(prefers-reduced-motion: reduce)");
     let raf = 0, head = 0, position = 0, fired = false, beat = 0;
     let w = 0, h = 0;
     function draw(t:number) {
+      if (t >= onset) {
+        const edge = (100 * revealAt(t,onset,beats)).toFixed(2) + "%";
+        artwork.current?.style.setProperty("--edge",edge);
+      }
       if (!w || !h) return;
       ctx.clearRect(0,0,w,h);
       // Sweep the charge onto the left half of the screen and leave the
@@ -71,8 +79,8 @@ export default function TitleSequence({ enter }: { enter(): void }) {
       const xEnd = point*k;
       const stroke = ctx.createLinearGradient(0,0,w,0);
       const pivot = onset / end;
-      stroke.addColorStop(0,"#fba83d");
-      stroke.addColorStop(pivot-.02,"#ffe486");
+      stroke.addColorStop(0,"#ff333f");
+      stroke.addColorStop(pivot-.02,"#ff6451");
       stroke.addColorStop(pivot,"#fff");
       stroke.addColorStop(pivot+.028,"#70ffb8");
       stroke.addColorStop(1,"#37efaf");
@@ -85,7 +93,7 @@ export default function TitleSequence({ enter }: { enter(): void }) {
       }
       ctx.strokeStyle="#000d18"; ctx.lineWidth=6; ctx.stroke();
       ctx.strokeStyle=stroke;
-      ctx.shadowColor=point < onset ? "#ffc536" : "#21ffa9";
+      ctx.shadowColor=point < onset ? "#ff2933" : "#21ffa9";
       ctx.shadowBlur=11; ctx.lineWidth=2.4; ctx.stroke();
       ctx.shadowBlur=0; ctx.lineWidth=1.65; ctx.stroke();
       if (point < end) {
@@ -154,22 +162,28 @@ export default function TitleSequence({ enter }: { enter(): void }) {
     };
   }, [take]);
 
-  return <section className={s.scene} data-phase={phase} aria-label="Lead II opening">
+  const revealed = phase === "shock" || phase === "return" || phase === "hold";
+  return <section className={s.scene} data-revealed={revealed} data-phase={phase} aria-label="Lead II opening">
     <div className={s.top}><Sound/><button onClick={enter}>Skip</button></div>
-    <div className={s.art}>
+    <div className={s.art} aria-hidden={revealed}>
       <div className={s.credit}>Exclusively created by</div>
       <div className={s.brand}>
         <Image src="/images/millstadt-ems/crest.png" alt="Millstadt EMS" width={1024} height={1024} unoptimized priority/>
       </div>
       <canvas ref={canvas} className={s.trace} aria-hidden="true"/>
-      <div className={s.flash} aria-hidden="true"/>
+
     </div>
-    <div className={s.title}>
+    <div className={s.title} aria-hidden={revealed}>
       <h1>LEAD <em>II</em></h1>
       <p>Cardiac monitor simulator</p>
     </div>
+    <div className={s.poster} aria-hidden={!revealed}>
+      <Image ref={artwork} onLoad={() => setLoaded(true)} onError={() => setFailed(true)} src="/lounge/games/lead-ii-pads.png"
+        width={1536} height={1024} unoptimized priority alt="Millstadt EMS Lead II"/>
+    </div>
+    <div className={s.flash} aria-hidden="true"/>
     <div className={s.launch}>
-      {phase === "ready" ? <button onClick={power}><Power size={19}/>Power on</button> :
+      {phase === "ready" ? <button disabled={!loaded && !failed} onClick={failed ? enter : power}><Power size={19}/>{failed ? "Continue" : loaded ? "Power on" : "Loading…"}</button> :
         phase === "hold" ? <><button onClick={enter}><Play size={18} fill="currentColor"/>Start</button>
           <button className={s.replay} onClick={power} aria-label="Replay opening"><RotateCcw size={16}/></button></> :
         <div className={s.meter} role="status">
