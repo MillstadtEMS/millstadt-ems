@@ -72,12 +72,15 @@ export const words = {
   coffee: "Coffee",
   refill: "Bounce twice to refill",
   one: "One bounce to refill",
+  dive: "Dive",
+  keyDive: "Space to drop",
+  tapDive: "Tap to drop",
   ride: "Hold tight",
   hint: "Drag to aim. Tap at full power.",
   keyHint: "Arrows to aim. Space to launch.",
   boost: "Tap for a boost",
   keyBoost: "Space for a boost",
-  intro: "The rig’s in the shop. Take the air cannon.",
+  intro: "Hit the boosts. Each one makes you faster.",
   device: "Your best stays on this device.",
 };
 
@@ -149,6 +152,6 @@ export const extra = {
   retry: "Try again",
   lost: "We lost that round. Your best stays on this device.",
   intro: "Millstadt EMS presents",
-  scene: "Pick a crew member and launch across town. Save your coffee for the mud.",
+  scene: "Launch your crew above Millstadt. Chain hits for speed, boost with coffee, then dive for the next bounce.",
   stand: "The cot won’t stop. Put the snowmen back together and skip the ones still waving.",
 };

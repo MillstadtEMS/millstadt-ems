@@ -59,6 +59,13 @@ function Report({ r, again }: { r: Result; again: () => void }) {
               " " +
               w.short}
       </strong>
+      {r.flight && (
+        <div className={css.stats}>
+          <span><b>{r.flight.hits}</b>{r.flight.hits === 1 ? "Hit" : "Hits"}</span>
+          <span><b>{r.flight.mph} mph</b>Top speed</span>
+          <span><b>{r.flight.height} ft</b>Peak height</span>
+        </div>
+      )}
       <p>{r.line}</p>
       <button data-again="" onClick={() => again()} className={css.primary}>
         <RotateCcw size={22} />
@@ -112,7 +119,7 @@ export default function Play({ game, winter }: { game: Game; winter: boolean }) 
     setMuted(!muted);
     ctrl.current?.unlock();
   };
-  const action = ui.ride ? w.ride : ui.coffee ? w.coffee : ui.refill ? w.one : w.refill;
+  const action = ui.ride ? w.ride : ui.dive ? w.dive : ui.coffee ? w.coffee : ui.refill ? w.one : w.refill;
   const sound = muted ? w.sound : w.silent;
   return (
     <div
@@ -208,13 +215,16 @@ export default function Play({ game, winter }: { game: Game; winter: boolean }) 
           ) : (
             <button
               className={css.primary}
-              disabled={ui.ride || !ui.coffee}
+              disabled={ui.ride || (!ui.coffee && !ui.dive)}
+              data-action={ui.dive ? "dive" : "coffee"}
               onPointerDown={(e) => ctrl.current?.tap(e.timeStamp, 1, "touch")}
               onClick={(e) => {
                 if (!e.detail) ctrl.current?.tap(e.timeStamp, 1, "key");
               }}
             >
-              <Coffee /> {action} {ui.coffee && !ui.ride && <small>{keyboard ? w.keyBoost : w.boost}</small>}
+              {ui.dive ? <ArrowDown /> : <Coffee />} {action}
+              {ui.coffee && !ui.ride && <small>{keyboard ? w.keyBoost : w.boost}</small>}
+              {ui.dive && <small>{keyboard ? w.keyDive : w.tapDive}</small>}
             </button>
           )}
         </div>

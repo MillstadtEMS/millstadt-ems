@@ -14,6 +14,7 @@ test("changing simulation code needs a new rules number and reviewed fixtures", 
   const known: Record<number, string> = {
     1: "eb2d0cda0e2d4530b00233c8b686ed0383af8746b151089354d2016401aa888b",
     2: "9439b16c0051a5d4b1ae4a727b02602092c820546ef77d92e991c09195132395",
+    3: "e441f58d3ddc10dda9f1a41995354f9a8c51fcfd37dc38483b8a357e611ee32d",
   };
   assert.equal(digest.digest("hex"), known[RULES]);
 });
@@ -125,4 +126,72 @@ test("the public Games page preserves its games and keeps winter taps out of the
   for (const file of ["SiteShell", "WinterAtmosphere", "SeasonalThemeController"])
     assert.match(readFileSync("components/" + file + ".tsx", "utf8"), /isGameStage\(/);
   assert.match(readFileSync("components/analytics/AnalyticsTracker.tsx", "utf8"), /EXCLUDED.*"\/games"/);
+});
+
+test("leaving discards a run or a paused countdown, preserves best and starts one fresh clock", async () => {
+  const { controller } = await import("../components/ems-arcade/controller");
+  const doc = Object.assign(new EventTarget(), { hidden: false });
+  const win = new EventTarget();
+  const frames = new Map<number, FrameRequestCallback>();
+  let next = 0;
+  const globals = {
+    document: doc, window: win, devicePixelRatio: 1,
+    localStorage: { getItem: () => "5678", setItem: () => assert.fail("An abandoned run was saved") },
+    matchMedia: () => ({ matches: false }),
+    requestAnimationFrame: (paint: FrameRequestCallback) => {
+      frames.set(++next, paint);
+      return next;
+    },
+    cancelAnimationFrame: (id: number) => frames.delete(id),
+  };
+  const originals = Object.getOwnPropertyDescriptors(globalThis);
+  const canvas = Object.assign(new EventTarget(), {
+    getContext: () => ({}), dataset: { zero: "0" }, clientWidth: 0, clientHeight: 0,
+  });
+  function frame(ms: number) {
+    assert.equal(frames.size, 1);
+    const [id, paint] = [...frames][0];
+    frames.delete(id);
+    paint(Number(canvas.dataset.zero) + ms);
+  }
+  let active = false, paused = 0, best = 0, aim = 0;
+  let controls: ReturnType<typeof controller> | undefined;
+  try {
+    for (const [key, value] of Object.entries(globals))
+      Object.defineProperty(globalThis, key, { value, configurable: true });
+    controls = controller("scene-safe", canvas as unknown as HTMLCanvasElement, () => null, () => null,
+      (ui) => { ({ active, paused, best, aim } = ui); }, { crew: 0, winter: false, muted: true });
+    for (const hideTab of [false, true]) {
+      controls.tilt(54);
+      controls.tap(Number(canvas.dataset.zero) + 800, 1, "touch");
+      frame(1000);
+      assert.deepEqual([active, aim, best], [true, 54, 5678]);
+      if (hideTab) {
+        controls.pause();
+        frame(1010);
+        assert.equal(paused, -1);
+        controls.resume();
+        doc.hidden = true;
+        doc.dispatchEvent(new Event("visibilitychange"));
+      } else {
+        win.dispatchEvent(new Event("pagehide"));
+      }
+      assert.equal(frames.size, 0);
+      if (hideTab) {
+        doc.hidden = false;
+        doc.dispatchEvent(new Event("visibilitychange"));
+      } else {
+        win.dispatchEvent(Object.assign(new Event("pageshow"), { persisted: true }));
+      }
+      frame(120);
+      assert.deepEqual([active, paused, aim, best], [false, 0, 40, 5678]);
+    }
+  } finally {
+    controls?.dispose();
+    for (const key of Object.keys(globals)) {
+      if (originals[key]) Object.defineProperty(globalThis, key, originals[key]);
+      else Reflect.deleteProperty(globalThis, key);
+    }
+  }
+  assert.equal(frames.size, 0);
 });

@@ -626,3 +626,28 @@ button.launch {
     font-size: 8px;
   }
 }
+
+.stage .primary[data-action="dive"] {
+  background: #79ffe7;
+  box-shadow: inset 0 3px #cbfff6, 0 4px #138699, 0 6px var(--edge);
+}
+.stats {
+  display: flex;
+  justify-content: space-evenly;
+  gap: 6px;
+  margin: 12px auto;
+  font-size: 12px;
+  font-weight: 650;
+}
+.stats b {
+  display: block;
+  color: #8fffe8;
+  font-size: clamp(15px, 3.4vmin, 22px);
+  font-weight: 950;
+}
+@media (max-height: 480px) {
+  .stats {
+    margin: 4px auto;
+    font-size: 11px;
+  }
+}

@@ -1,5 +1,6 @@
 // Soft rubber, wood and plucked strings. No samples or operational sounds.
 const score = [0, 4, 7, 4, 9, 7, 4, 2, 0, 4, 7, 12, 9, 7, 2, -3];
+const comboSteps = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24];
 const sounds = {
   voices: [272, 191, 310, 280, 244, 217, 332, 162, 351, 299, 175, 256],
   swing: 110,
@@ -84,24 +85,44 @@ export class Sound {
     this.note(index % 2 ? 98 : 65, 54, 0.17, 0.21);
     if (k.bells) this.jingle();
   }
-  effect(id: string, crew: number) {
+  effect(id: string, crew: number, bounces = 0) {
     const k = this.kit;
     if (id === "launch") {
-      this.note(155, 32, 0.28, 0.7);
+      // A sharp rubber snap, a low thump and the selected rider's rising whoop.
+      this.note(1040, 160, 0.075, 0.24, 0, "triangle");
+      this.note(235, 48, 0.27, 0.83, 0.005, "triangle");
+      this.note(112, 43, 0.32, 0.46, 0.021);
       const v = k.voices[crew];
-      this.note(v, v * 2.35, 0.42, 0.27, 0.055, "triangle");
-      this.note(v * 2, v * 4.7, 0.34, 0.05, 0.06);
+      this.note(v, v * 3.4, 0.33, 0.35, 0.045, "triangle");
+      this.note(v * 2, v * 5.2, 0.26, 0.09, 0.052);
     } else if (id === "coffee") {
-      this.note(k.sip, k.sip * 1.5, 0.18, 0.22);
-      this.note(412, 690, 0.12, 0.17, 0.08);
+      this.note(198, 73, 0.14, 0.36);
+      for (let i = 0; i < 3; i++) {
+        const f = k.sip * 2 ** (i / 2);
+        this.note(f, f * 1.8, 0.16, 0.26, i * 0.042, "triangle");
+      }
+    } else if (id === "dive") {
+      this.note(780, 95, 0.18, 0.25, 0, "triangle");
+      this.note(440, 70, 0.15, 0.2, 0.032);
     } else if (id === "perfect" || id === "hit") {
       this.note(k.pad, k.pad * 0.48, 0.11, 0.2);
       this.note(k.pop, 392, 0.23, 0.16, 0.12, "triangle");
       if (id === "perfect") this.note(493, 520, 0.15, 0.09, 0.24);
-    } else if (id === "trampoline" || id === "house" || id === "meal") {
-      this.note(k.spring, k.spring * 3, 0.32, 0.22, "house" === id ? 0.06 : 0, "triangle");
-    } else if (id === "skate" || id === "cot") {
-      for (let i = 0; i < 5; i++) this.note(k.wheel + i * 3, 80, 0.08, 0.15, i * 0.09);
+    } else if (["trampoline", "house", "meal", "skate", "cot"].includes(id)) {
+      // All boosts climb one pentatonic scale. Keep long runs in a comfortable register.
+      const step = comboSteps[Math.min(comboSteps.length - 1, Math.max(0, bounces - 1))];
+      const f = k.spring * 2 ** (1 + step / 12);
+      if (id === "skate" || id === "cot") {
+        for (let i = 0; i < 3; i++) this.note(k.wheel + i * 14, 80, 0.08, 0.2, i * 0.052);
+      } else {
+        this.note(k.spring, id === "house" ? 60 : 95, 0.18, 0.35);
+      }
+      this.note(f * 0.85, f * 1.6, 0.18, 0.32, 0.008, "triangle");
+      this.note(f * 1.5, f * 1.5, 0.21, 0.16, 0.065);
+    } else if (["mud", "pool", "paperwork", "stairs", "dog"].includes(id)) {
+      this.note(210, 55, 0.22, 0.49, 0, "triangle");
+      this.note(k.pop * 1.5, k.pop, 0.16, 0.18, 0.07);
+      this.note(k.pop, k.pop * 0.95, 0.28, 0.22, 0.16, "triangle");
     } else this.note(k.land, 43, 0.18, 0.25);
     if (k.bells && (id === "cot" || id === "launch")) this.jingle();
   }

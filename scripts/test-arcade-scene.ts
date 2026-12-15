@@ -3,7 +3,7 @@ import test from "node:test";
 
 import { HZ, rng, type Tap } from "../lib/ems-arcade/sim/core";
 import {
-  createScene, FLIGHT_LIMIT, isStopper, MAX_AIM, MIN_AIM,
+  canDive, createScene, FLIGHT_LIMIT, GRAVITY, MAX_SPEED, isStopper, MAX_AIM, MIN_AIM,
   SCENE_WIDTHS, stepScene, type Scene, type SceneKind,
 } from "../lib/ems-arcade/sim/scene";
 
@@ -33,12 +33,12 @@ test("a tap locks the power visible at its step even after a long idle", () => {
 
 test("recorded flights keep their distance, stopping point and ending", () => {
   for (const [seed, aim, taps, distance, step, ending] of [
-    [7919, 37, [17, 188, 1274], 1295, 1656, "pool"],
-    [15838, 29, [34, 191], 592, 949, "mud"],
-    [23757, 21, [51, 179], 474, 563, "stairs"],
-    [31676, 38, [68, 327, 1126], 1731, 1914, "paperwork"],
-    [87109, 32, [87, 335], 558, 592, "dog"],
-    [102947, 41, [21, 215, 931, 1839, 2883, 3682, 4748], 4228, 5005, "stairs"],
+    [7919, 40, [96], 5402, 1258, "pool"],
+    [15838, 40, [96, 167, 215], 5253, 1059, "stairs"],
+    [23757, 40, [96, 175, 290, 485, 585, 775, 1035], 11252, 1954, "mud"],
+    [39595, 30, [85, 175, 290, 485, 585, 775], 4367, 901, "paperwork"],
+    [71271, 34, [59, 175, 290, 485], 1570, 487, "dog"],
+    [126704, 41, [84, 175, 290, 485, 585, 775, 1035], 11392, 1982, "dog"],
   ] as const) {
     const s = createScene(seed, aim);
     for (let i = 0; i < step; i++) stepScene(s, taps.some(t => t === i) ? press(s) : undefined);
@@ -65,7 +65,7 @@ test("gaps, width, launch buffer and stopper limit hold across road batches", ()
       assert.ok(gap >= 18 && gap <= 36);
       assert.equal(o.width, SCENE_WIDTHS[o.kind]);
       if (isStopper(o.kind)) {
-        assert.ok(start >= 320);
+        assert.ok(start >= 1550);
         assert.ok(++consecutive <= 2);
       } else consecutive = 0;
       kinds.add(o.kind);
@@ -89,16 +89,16 @@ test("the 3 ft margin is inclusive on each side and each booster does its own jo
     assert.equal(land("mud", side * 16).ending, "mud");
     assert.equal(land("mud", side * 16.01).lastHit, "ground");
   }
-  assert.equal(land("trampoline").vy, 84.5);
-  assert.equal(land("house").vy, 85);
-  for (const [kind, duration, lift] of [["skate", 96, 40], ["cot", 144, 52], ["meal", 36, 90]] as const) {
+  assert.equal(land("trampoline").vy, 277 + 0.26 * (49.4 + GRAVITY / HZ));
+  assert.equal(land("house").vy, 227 + 0.25 * (49.4 + GRAVITY / HZ));
+  for (const [kind, duration, lift] of [["skate", 30, 151], ["cot", 40, 193], ["meal", 22, 317]] as const) {
     const s = land(kind);
     assert.equal(s.ride, kind);
     assert.equal(s.rideLeft, duration);
     for (let i = 0; i < duration; i++) stepScene(s);
     assert.equal(s.ride, null);
     assert.equal(s.vy, lift);
-    assert.equal(s.x === 150, kind === "meal");
+    assert.ok(s.x > 150 + duration);
   }
 });
 
@@ -111,14 +111,50 @@ test("coffee refills on alternate objects, holds one cup and cannot stack", () =
     stepScene(s, press(s));
     assert.equal(s.coffee, false);
     if (i % 2 === 1) {
-      assert.equal(s.vy, 70 + 0.3 * vy - 72 / HZ);
-      assert.equal(s.vx, (vx + 38) * (1 - 0.03 / HZ));
+      assert.equal(s.vy, vy + 68 - GRAVITY / HZ);
+      assert.equal(s.vx, vx + 100);
     }
     const spent = structuredClone(s);
     stepScene(s, press(s));
     stepScene(spent);
     assert.deepEqual(s, spent);
   }
+});
+
+test("all five boosts build speed, with no tunneling at the limit", () => {
+  for (const kind of ["meal", "trampoline", "house", "cot", "skate"] as const) {
+    const first = land(kind);
+    const chain = land(kind, 0, 4);
+    assert.ok(first.vx > HZ && chain.vx > first.vx);
+    assert.equal(chain.bounces, 5);
+    const s = createScene(50);
+    const target = s.objects[0] = { kind, x: 181, width: SCENE_WIDTHS[kind] };
+    Object.assign(s, { launched: true, x: target.x - 17, vx: MAX_SPEED, y: 0, vy: 0 });
+    for (let i = 0; i < 4 && !s.bounces; i++) stepScene(s);
+    assert.equal(s.lastHit, kind);
+    assert.equal(s.vx, MAX_SPEED);
+  }
+});
+
+test("a full launch clears the street view and a timed dive shortens a boost", () => {
+  const s = createScene(15838);
+  s.step = 96;
+  stepScene(s, press(s));
+  assert.ok(s.vx > 360);
+  while (s.step < 167) stepScene(s);
+  assert.ok(s.y > 100);
+  stepScene(s, press(s));
+  assert.ok(!canDive(s));
+  while (s.step < 215) stepScene(s);
+  assert.ok(canDive(s));
+  const coast = structuredClone(s);
+  stepScene(s, press(s));
+  assert.equal(s.lastHit, "dive");
+  assert.ok(s.vy < 0 && !canDive(s));
+  while (s.step < 266) stepScene(s);
+  while (coast.step < s.step) stepScene(coast);
+  assert.equal(s.lastHit, "skate");
+  assert.ok(s.vx > coast.vx && coast.y > 0);
 });
 
 test("a slow slide stops on paperwork, and a flight cannot run indefinitely", () => {
@@ -156,8 +192,8 @@ function simulate(pilot: Pilot, roll: () => number) {
         const o = s.objects[s.next];
         drink = isStopper(o.kind) || o.x - s.x >= 22 || s.y === 0;
       } else if (pilot === "practiced" && s.vy <= 0 && s.y < height / 2) {
-        // Approximate touchdown ignoring drag. Wait for the last few feet.
-        const landing = s.x + s.vx * (s.vy + Math.sqrt(s.vy * s.vy + 144 * s.y)) / 72;
+        // Estimate the continuous touchdown point. Wait for the last few feet.
+        const landing = s.x + s.vx * (s.vy + Math.sqrt(s.vy * s.vy + 2 * GRAVITY * s.y)) / GRAVITY;
         let index = s.next;
         while (landing > s.objects[index].x + s.objects[index].width / 2 + 3) index++;
         const o = s.objects[index];
@@ -175,15 +211,16 @@ test("seeded cohorts approach the launch, tower, streetlight and mile targets", 
   const count = 20000;
   const median = (values: number[]) => values.sort((a, b) => a - b)[count / 2];
   for (const [pilot, feet, seconds, tower, streetlight, mile] of [
-    ["first", 798, 9.5, 39, 100 / 19, 100 / 800],
-    ["regular", 1070, 12.5, 54, 100 / 12, 100 / 190],
-    ["practiced", 1392, 14.2, 69, 100 / 6, 100 / 86],
+    ["first", 4696, 8.1, 100, 81, 43],
+    ["regular", 4671, 8.5, 100, 86, 48],
+    ["practiced", 6417, 10, 100, 85, 58],
   ] as const) {
     const roll = rng(987654);
     const scores: number[] = [];
     const durations: number[] = [];
     for (let i = 0; i < count; i++) {
       const s = simulate(pilot, roll);
+      assert.ok(s.bounces >= 1 && s.peakSpeed <= MAX_SPEED);
       scores.push(s.score);
       durations.push((s.step - s.launchStep) / HZ);
     }
@@ -195,6 +232,6 @@ test("seeded cohorts approach the launch, tower, streetlight and mile targets", 
     assert.ok(Math.abs(elapsed - seconds) <= 2);
     assert.ok(Math.abs(reach(1000) - tower) < 7);
     assert.ok(Math.abs(reach(2640) - streetlight) < 3.5);
-    assert.ok(Math.abs(reach(5280) - mile) < Math.max(0.15, mile * 0.8));
+    assert.ok(Math.abs(reach(5280) - mile) < 3.5);
   }
 });

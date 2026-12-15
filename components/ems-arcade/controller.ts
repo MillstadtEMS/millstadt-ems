@@ -1,6 +1,6 @@
 import { RULES, weekKey, type Game, type Run, type Tap } from "@/lib/ems-arcade/rules";
 import { eventStep, Timeline } from "@/lib/ems-arcade/timeline";
-import { MAX_AIM, MIN_AIM } from "@/lib/ems-arcade/sim/scene";
+import { canDive, MAX_AIM, MIN_AIM } from "@/lib/ems-arcade/sim/scene";
 import { difficulty } from "@/lib/ems-arcade/sim/stand";
 import { drawStand } from "./stand-art";
 import { loadCrew } from "./scene-crew";
@@ -30,6 +30,7 @@ export type Result = {
   previous: number;
   longest: number;
   line: string;
+  flight?: { hits: number; mph: number; height: number };
 };
 export type Display = {
   practice: boolean;
@@ -39,6 +40,7 @@ export type Display = {
   coffee: boolean;
   refill: boolean;
   ride: boolean;
+  dive: boolean;
   paused: number;
   best: number;
   ready: boolean;
@@ -55,6 +57,7 @@ export const blank: Display = {
   coffee: true,
   refill: false,
   ride: false,
+  dive: false,
   paused: 0,
   best: 0,
   ready: true,
@@ -76,7 +79,8 @@ export function controller(
   },
 ) {
   const ctx = canvas.getContext("2d")!;
-  const sound = new Sound();
+  let sound = new Sound();
+  let away = false;
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
   const scene = game === "scene-safe";
   const practiceKey = game + "-practice";
@@ -141,18 +145,48 @@ export function controller(
     resumeAt = performance.now() + 3000;
     unlock();
   }
-  function interrupt() {
-    if (document.hidden) {
+  // A browser may keep the entire game (including its animation clock)
+  // alive in the back/forward cache. Discard the run before leaving and
+  // start a new meter on return. The foreground Pause button is separate.
+  function leave() {
+    if (!scene) {
       pause();
       resumeAt = 0;
       sound.sleep();
-    } else if (frozen >= 0) resume();
+      return;
+    }
+    if (away) return;
+    away = true;
+    cancelAnimationFrame(frame);
+    pointers.clear();
+    sound.stop();
+    aim = blank.aim;
+    last = { ...blank, best };
+    render(last);
+  }
+  function enter(event?: PageTransitionEvent) {
+    if (document.hidden) return;
+    if (!scene) {
+      if (frozen >= 0) resume();
+      return;
+    }
+    if (!away && event?.persisted) leave();
+    if (!away) return;
+    away = false;
+    sound = new Sound();
+    loaded = -1;
+    start(performance.now());
+    paint(zero);
+  }
+  function interrupt() {
+    if (document.hidden) leave();
+    else enter();
   }
   function pointerTime(stamp: number) {
     return stamp > 1e12 ? stamp - performance.timeOrigin : stamp;
   }
   function tap(stamp: number, side: Tap["side"], input: Tap["input"]) {
-    if (frozen >= 0 || finished) return;
+    if (away || frozen >= 0 || finished) return;
     unlock();
     const time = pointerTime(stamp);
     if (waiting) {
@@ -181,7 +215,7 @@ export function controller(
     }
   }
   function keys(e: KeyboardEvent) {
-    if (e.altKey || e.ctrlKey || e.metaKey || e.target instanceof HTMLInputElement) return;
+    if (away || e.altKey || e.ctrlKey || e.metaKey || e.target instanceof HTMLInputElement) return;
     if (e.key === "Escape" || e.code === "KeyP") {
       if (!e.repeat) {
         if (frozen >= 0) resume();
@@ -219,7 +253,7 @@ export function controller(
     else tilt(aim + (e.key === "ArrowUp" || e.key === "ArrowRight" ? 2 : -2));
   }
   function down(e: PointerEvent) {
-    if (e.button > 0 || finished || frozen >= 0) return;
+    if (away || e.button > 0 || finished || frozen >= 0) return;
     if (!("launched" in line.state)) {
       // Handle each contact on pointerdown, even if another finger is still down.
       // Either half of the road works so the player's finger can stay off the cue.
@@ -287,7 +321,7 @@ export function controller(
     }
     if ("launched" in s && !paused && s.hitStep !== lastEffect && s.lastHit) {
       lastEffect = s.hitStep;
-      sound.effect(s.lastHit, options.crew);
+      sound.effect(s.lastHit, options.crew, s.bounces);
     }
     if (s.done && !finished) {
       // A frame stall may deliver a tap that was already past the landing.
@@ -300,6 +334,11 @@ export function controller(
         score: s.score,
         run: line.run,
         longest: "longest" in s ? s.longest : 0,
+        flight: "bounces" in s ? {
+          hits: s.bounces,
+          mph: Math.round(s.peakSpeed * 3600 / 5280),
+          height: Math.round(s.peakHeight),
+        } : undefined,
         previous: best,
         line: list[(round + s.seed) % list.length],
       };
@@ -363,7 +402,7 @@ export function controller(
       best,
       aim,
       ...("launched" in s
-        ? { coffee: s.coffee, refill: s.bounces % 2 === 1, ride: !!s.ride }
+        ? { coffee: s.coffee, refill: s.bounces % 2 === 1, ride: !!s.ride, dive: canDive(s) }
         : {
             practice: line.practice,
             level: difficulty(s),
@@ -383,8 +422,8 @@ export function controller(
   render(last);
   frame = requestAnimationFrame(paint);
   document.addEventListener("visibilitychange", interrupt);
-  window.addEventListener("pagehide", pause);
-  window.addEventListener("pageshow", interrupt);
+  window.addEventListener("pagehide", leave);
+  window.addEventListener("pageshow", enter);
   window.addEventListener("keydown", keys);
   canvas.addEventListener("pointerdown", down);
   canvas.addEventListener("pointermove", move);
@@ -402,8 +441,8 @@ export function controller(
       cancelAnimationFrame(frame);
       sound.stop();
       document.removeEventListener("visibilitychange", interrupt);
-      window.removeEventListener("pagehide", pause);
-      window.removeEventListener("pageshow", interrupt);
+      window.removeEventListener("pagehide", leave);
+      window.removeEventListener("pageshow", enter);
       window.removeEventListener("keydown", keys);
       canvas.removeEventListener("pointerdown", down);
       canvas.removeEventListener("pointermove", move);
