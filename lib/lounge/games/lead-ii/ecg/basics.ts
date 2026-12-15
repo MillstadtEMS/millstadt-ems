@@ -3,6 +3,14 @@
  *
  * Targets: complete beginners (EMT students, first-week nursing students).
  * All explanations are original / paraphrased — no source text is copied.
+ * Adult teaching material, draft reviewed for obvious conflicts 2026-12-14.
+ * Wide QRS classification: AHA 2025 adult tachyarrhythmia algorithm.
+ * https://cpr.heart.org/en/resuscitation-science/cpr-and-ecc-guidelines/algorithms/
+ * J point: 2025 ACS Table 3, https://doi.org/10.1161/CIR.0000000000001309
+ * Conduction: 2018 ACC/AHA/HRS, https://doi.org/10.1161/CIR.0000000000000628
+ * QT: 2009 AHA/ACCF/HRS, https://doi.org/10.1161/CIRCULATIONAHA.108.191096
+ * Axis examples: https://litfl.com/ecg-axis-interpretation/ (accessed 2026-12-14).
+ * Management rules belong in clinical.ts, never in the lesson renderer.
  */
 
 import type { BasicsConcept, BasicsConceptId, BasicsQuestion } from './basicsTypes';
@@ -14,7 +22,7 @@ export const BASICS_CONCEPTS: readonly BasicsConcept[] = [
     topic: 'paper',
     title: 'Small box on ECG paper',
     summary:
-      'At standard 25 mm/s paper speed, one small box (1 mm) represents 0.04 seconds (40 ms) horizontally and 0.1 mV vertically.',
+      'At 25 mm/s and 10 mm/mV, one small box (1 mm) represents 0.04 seconds (40 ms) horizontally and 0.1 mV vertically.',
     keyPoints: [
       '1 small box wide = 0.04 s.',
       '1 small box tall = 0.1 mV.',
@@ -82,8 +90,8 @@ export const BASICS_CONCEPTS: readonly BasicsConcept[] = [
     keyPoints: [
       'Q = first negative deflection of the QRS, before the R wave.',
       'Small septal Qs in I, aVL, V5, V6 are physiologic.',
-      'Pathologic Q wave: > 0.04 s (1 small box) wide, OR > 25% of the R-wave height, in 2 contiguous leads.',
-      'Pathologic Qs usually mean prior MI (electrical "scar").',
+      'Assess Q waves by lead, duration, depth and distribution across neighboring leads.',
+      'Abnormal Q waves may reflect an infarct or other changes in ventricular activation.',
     ],
   },
   {
@@ -117,11 +125,11 @@ export const BASICS_CONCEPTS: readonly BasicsConcept[] = [
     topic: 'waves',
     title: 'QRS complex',
     summary:
-      'The QRS complex is ventricular depolarization — the combined Q, R, and S deflections. Normal duration is < 0.12 s. A wide QRS suggests bundle-branch block, ventricular ectopy/rhythm, hyperkalemia, or sodium-channel-blocker toxicity.',
+      'The QRS complex is ventricular depolarization — the combined Q, R, and S deflections. The adult tachyarrhythmia algorithm classifies a QRS of 0.12 s or more as wide. A wide QRS suggests bundle-branch block, ventricular ectopy/rhythm, hyperkalemia, or sodium-channel-blocker toxicity.',
     keyPoints: [
       'QRS = ventricular depolarization.',
       'Not every complex has all three waves; naming follows what is present (QS, RS, qRs, etc.).',
-      'Normal QRS duration < 0.12 s (3 small boxes); narrow = supraventricular origin.',
+      'A narrow QRS often suggests a supraventricular source.',
       'Wide and bizarre = think ventricular until proven otherwise.',
     ],
   },
@@ -190,7 +198,7 @@ export const BASICS_CONCEPTS: readonly BasicsConcept[] = [
       'Normally isoelectric — sits on the baseline (compared against the TP segment).',
       'ST elevation = injury/STEMI (in the right pattern), early repolarization, pericarditis, LV aneurysm.',
       'ST depression = ischemia, reciprocal change, digoxin effect, LVH strain.',
-      'Measured 0.04–0.08 s after the J point (the "J+80 ms" point).',
+      'When assessing for STEMI, measure ST elevation at the J point.',
     ],
   },
   {
@@ -202,7 +210,7 @@ export const BASICS_CONCEPTS: readonly BasicsConcept[] = [
     keyPoints: [
       'From end of T to start of next P.',
       'This IS the baseline / isoelectric line.',
-      'Use the TP segment, not the PR segment, when judging ST elevation/depression.',
+      'Identify a stable reference. PR displacement can distort comparisons.',
       'Disappears at fast heart rates as the T crowds into the next P.',
     ],
   },
@@ -214,8 +222,8 @@ export const BASICS_CONCEPTS: readonly BasicsConcept[] = [
       'The J point is the JUNCTION between the end of the QRS and the start of the ST segment. It is the anatomic landmark used to decide whether the ST segment is elevated, depressed, or normal.',
     keyPoints: [
       'The exact "corner" where the QRS ends and the ST segment begins.',
-      'STEMI criteria are defined as J-point elevation relative to the TP baseline.',
-      'A notched / elevated J point with concave-up ST = "J-point notching" of benign early repolarization.',
+      'STEMI criteria depend on J-point elevation and the leads involved.',
+      'A notched J point with a concave ST segment can occur in early repolarization. Check symptoms and prior ECGs.',
       'A prominent dome-shaped J wave (Osborn wave) is classic for hypothermia.',
     ],
   },
@@ -229,7 +237,7 @@ export const BASICS_CONCEPTS: readonly BasicsConcept[] = [
       'Zero-voltage reference — the level of the TP segment.',
       'A "wandering baseline" (slow drift) is usually patient movement or breathing artifact.',
       'Don\'t confuse fine baseline tremor (Parkinson, shivering) with atrial flutter / fibrillation.',
-      'All ST measurements use this line, not the PR segment.',
+      'If the baseline is unclear, check other leads and repeat the recording.',
     ],
   },
   {
@@ -252,11 +260,11 @@ export const BASICS_CONCEPTS: readonly BasicsConcept[] = [
     topic: 'intervals',
     title: 'PR interval',
     summary:
-      'Measured from the START of the P wave to the START of the QRS. Normal PR is 0.12–0.20 s (3–5 small boxes). Long PR = first-degree AV block. Short PR + delta wave = pre-excitation (WPW).',
+      'Measured from the START of the P wave to the START of the QRS. Normal PR is 0.12–0.20 s (3–5 small boxes). A prolonged PR with every P conducted suggests first-degree AV block. Short PR + delta wave = pre-excitation (WPW).',
     keyPoints: [
       'P start → QRS start. Includes the P wave AND the PR segment.',
       'Normal PR: 0.12–0.20 s (3–5 small boxes).',
-      '> 0.20 s = first-degree AV block.',
+      'First-degree AV block requires a PR over 0.20 s and 1-to-1 conduction.',
       '< 0.12 s with a delta wave = WPW.',
     ],
   },
@@ -265,11 +273,11 @@ export const BASICS_CONCEPTS: readonly BasicsConcept[] = [
     topic: 'intervals',
     title: 'QRS duration',
     summary:
-      'The QRS duration is the WIDTH of the QRS complex, measured from the start of the first deflection (Q or R) to the end of the last (S, J point). Normal is < 0.12 s (3 small boxes). Wide QRS suggests a problem with ventricular conduction.',
+      'The QRS duration is the WIDTH of the QRS complex, measured from the start of the first deflection (Q or R) to the end of the last (S, J point). Width and shape both matter when evaluating conduction.',
     keyPoints: [
-      'Normal QRS < 0.12 s (< 3 small boxes).',
-      '0.10–0.12 s = "incomplete" bundle-branch block / IVCD.',
-      '> 0.12 s = "wide complex": BBB, ventricular rhythm, hyperK, Na-channel blocker.',
+      'The adult tachyarrhythmia algorithm uses 0.12 s (3 small boxes) as the boundary.',
+      'Bundle-branch block requires characteristic QRS morphology.',
+      'A wide complex (≥ 0.12 s) can result from bundle-branch block, ventricular rhythm, hyperkalemia or sodium channel blockade.',
       'Measure in the lead where the QRS is widest.',
     ],
   },
@@ -278,11 +286,11 @@ export const BASICS_CONCEPTS: readonly BasicsConcept[] = [
     topic: 'intervals',
     title: 'QT interval',
     summary:
-      'Measured from the START of the QRS to the END of the T wave. Rate-corrected QTc > 460 ms (men) or > 470 ms (women) is prolonged. Long QT predisposes to torsades.',
+      'Measured from the START of the QRS to the END of the T wave. Interpret the corrected interval in context of patient characteristics, rate and correction method. Long QT predisposes to torsades.',
     keyPoints: [
       'QRS start → end of T wave (where T returns to baseline).',
-      'QT shortens with faster heart rates — use QTc (Bazett: QT / √RR in seconds).',
-      'Bedside rule: QT < half the R–R interval is usually reassuring.',
+      'QT usually shortens with faster rates. Rate correction estimates QTc.',
+      'Check the end of the T wave and the correction method. Very irregular rhythms make QTc estimates unreliable.',
       'Drugs, hypoK, hypoMg, hypoCa, and congenital LQTS all prolong QT.',
     ],
   },
@@ -304,7 +312,7 @@ export const BASICS_CONCEPTS: readonly BasicsConcept[] = [
     topic: 'intervals',
     title: 'P–P interval',
     summary:
-      'The P–P interval is the distance between two consecutive P waves. It measures the ATRIAL rate. In normal sinus rhythm the P–P and R–R are equal. They diverge in AV block, where atria and ventricles fire independently.',
+      'The P–P interval is the distance between two consecutive P waves. It measures the ATRIAL rate. In normal sinus rhythm the P–P and R–R are equal. They often differ in complete heart block, when atria and ventricles fire independently.',
     keyPoints: [
       'P-peak to next P-peak.',
       'P–P = R–R in normal sinus.',
@@ -343,10 +351,10 @@ export const BASICS_CONCEPTS: readonly BasicsConcept[] = [
     topic: 'axis',
     title: 'Cardiac axis quadrant method',
     summary:
-      'Look at the QRS direction in leads I and aVF. Both up = normal. I up + aVF down = left axis. I down + aVF up = right axis. Both down = extreme axis (rare and concerning).',
+      'Look at the QRS direction in leads I and aVF. Both up = normal. If I is upright and aVF points down, check lead II. I down + aVF up = right axis. Both down = extreme axis (rare and concerning).',
     keyPoints: [
       'I + aVF both upright → normal axis.',
-      'I up, aVF down → left axis deviation.',
+      'I upright with aVF down can be normal if II is upright. A negative II favors left axis deviation.',
       'I down, aVF up → right axis deviation.',
       'Both down → extreme/northwest axis.',
     ],
@@ -500,7 +508,7 @@ export const BASICS_QUESTIONS: readonly BasicsQuestion[] = [
     ],
     correctChoiceId: 'a',
     explanation:
-      'The QRS represents ventricular depolarization. Normal duration is < 0.12 s; a wider QRS suggests ventricular ectopy, bundle-branch block, or drug/electrolyte effect.',
+      'The QRS represents ventricular depolarization. A wide QRS can reflect ventricular ectopy, bundle-branch block or drug and electrolyte effects.',
   },
   {
     id: 'q.waves.t-represents',
@@ -533,7 +541,7 @@ export const BASICS_QUESTIONS: readonly BasicsQuestion[] = [
     ],
     correctChoiceId: 'b',
     explanation:
-      'Normal PR is 0.12–0.20 seconds (3–5 small boxes). Longer than 0.20 s is first-degree AV block; shorter than 0.12 s with a delta wave is WPW.',
+      'Normal PR is 0.12–0.20 seconds (3–5 small boxes). With every P conducted, a PR over 0.20 s indicates first-degree AV block. A short PR with a delta wave suggests pre-excitation.',
   },
   {
     id: 'q.intervals.long-pr',
@@ -549,14 +557,14 @@ export const BASICS_QUESTIONS: readonly BasicsQuestion[] = [
     ],
     correctChoiceId: 'a',
     explanation:
-      'A consistently prolonged PR interval (> 0.20 s) with every P conducted is first-degree AV block. No beats are dropped — just slow conduction through the AV node.',
+      'A consistently prolonged PR interval (> 0.20 s) with every P conducted is first-degree AV block. Every atrial impulse conducts to the ventricles after a delay.',
   },
   {
     id: 'q.intervals.qrs-width',
     conceptId: 'basics.waves.qrs',
     topic: 'intervals',
     difficulty: 'beginner',
-    prompt: 'What is the upper limit of normal QRS duration?',
+    prompt: 'At what duration does the adult tachyarrhythmia algorithm classify a QRS as wide?',
     choices: [
       { id: 'a', text: '0.04 seconds' },
       { id: 'b', text: '0.08 seconds' },
@@ -565,7 +573,7 @@ export const BASICS_QUESTIONS: readonly BasicsQuestion[] = [
     ],
     correctChoiceId: 'c',
     explanation:
-      'Normal QRS is < 0.12 seconds (3 small boxes). Wider QRS suggests ventricular origin, bundle-branch block, hyperkalemia, or sodium-channel-blocker toxicity.',
+      'A QRS of at least 0.12 seconds (3 small boxes) is wide. Consider ventricular origin, bundle-branch block, hyperkalemia, or sodium-channel-blocker toxicity.',
   },
   // ── Rate ──────────────────────────────────────────────────────────
   {
@@ -634,7 +642,7 @@ export const BASICS_QUESTIONS: readonly BasicsQuestion[] = [
     ],
     correctChoiceId: 'a',
     explanation:
-      'Both I and aVF positive = normal axis. I up + aVF down = left axis. I down + aVF up = right axis. Both negative = extreme axis (rare and concerning).',
+      'Both I and aVF positive = normal axis. If I is upright and aVF points down, check lead II. I down + aVF up = right axis. Both negative = extreme axis (rare and concerning).',
   },
   {
     id: 'q.axis.lad',
@@ -642,7 +650,7 @@ export const BASICS_QUESTIONS: readonly BasicsQuestion[] = [
     topic: 'axis',
     difficulty: 'intermediate',
     prompt:
-      'Lead I shows an upright QRS and aVF shows a negative QRS. The axis is:',
+      'The QRS is positive in lead I and negative in both II and aVF. Which axis is most likely?',
     choices: [
       { id: 'a', text: 'Normal' },
       { id: 'b', text: 'Left axis deviation' },
@@ -651,7 +659,7 @@ export const BASICS_QUESTIONS: readonly BasicsQuestion[] = [
     ],
     correctChoiceId: 'b',
     explanation:
-      'I positive + aVF negative = left axis deviation. Causes include LAFB, LVH, inferior MI, and WPW.',
+      'When I is positive and aVF is negative, check II. A negative QRS in II supports left axis deviation.',
   },
   // ── Approach ──────────────────────────────────────────────────────
   {

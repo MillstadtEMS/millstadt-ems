@@ -8,7 +8,7 @@ export const dynamic = "force-dynamic";
 
 export default async function GamesPage() {
   const session = await currentEmployee();
-  if (!session) redirect("/lounge/login");
+  if (!session) redirect("/lounge/login?next=/lounge/games");
   const row = await getEmployee(session.id);
   const me = {
     firstName: session.firstName,

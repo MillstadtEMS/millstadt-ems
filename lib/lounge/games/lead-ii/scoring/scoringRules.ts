@@ -128,3 +128,8 @@ export function scoreWrong(wrongAttemptIndex: number): number {
 
 /** Three wrongs ends the question — caller advances to the next rhythm. */
 export const MAX_WRONGS_PER_QUESTION = 3;
+
+export function maxPickScore(level: LevelId) {
+  return TIER_BASE[level] + Math.max(...SPEED_BONUS_BANDS.map(b => b.bonus))
+    + Math.max(...STREAK_BONUSES.map(b => b.bonus));
+}

@@ -11,6 +11,7 @@
  * respiratory phase, so the same window always produces the same samples.
  */
 
+import { slotsInWindow } from './beatGrid';
 import type {
   ECGEvent,
   ECGSettings,
@@ -22,21 +23,6 @@ import { evaluateBeat, sampleTimes } from './gaussianBeat';
 const RESP_RATE_HZ = 14 / 60; // 14 breaths per minute
 const VARIATION_FRACTION = 0.18; // R-R varies ±18 % around base
 
-/** Compute beat starts from t=0 to (tEnd + slack), deterministically. */
-function computeBeatStarts(baseRr: number, tEnd: number): number[] {
-  const out: number[] = [];
-  let beatStart = 0;
-  out.push(0);
-  // Integrate forward until we cover the requested window plus padding.
-  while (beatStart < tEnd + 1.0) {
-    const phase = 2 * Math.PI * RESP_RATE_HZ * beatStart;
-    const nextRr = baseRr * (1 + VARIATION_FRACTION * Math.sin(phase));
-    beatStart += nextRr;
-    out.push(beatStart);
-  }
-  return out;
-}
-
 export function sinusArrhythmiaGenerator(
   settings: ECGSettings,
   tStart: number,
@@ -44,7 +30,13 @@ export function sinusArrhythmiaGenerator(
 ): GeneratedECGSignal {
   const hr = resolveHrFor('sinus.arrhythmia', settings.heartRate);
   const baseRr = 60 / hr;
-  const beatStarts = computeBeatStarts(baseRr, tEnd);
+  // Integrate the sinusoidal variation analytically on the nominal grid.
+  // This keeps breathing phase continuous even on a random seek. Include
+  // the maximal delay in the search window.
+  const omega = 2 * Math.PI * RESP_RATE_HZ;
+  const scale = VARIATION_FRACTION / omega;
+  const beatStarts = slotsInWindow(tStart - 2 * scale, tEnd, baseRr)
+    .map(({ time }) => time + scale * (1 - Math.cos(omega * time)));
   const times = sampleTimes(tStart, tEnd, settings.sampleRateHz);
   const points = new Array<{ t: number; mv: number }>(times.length);
 

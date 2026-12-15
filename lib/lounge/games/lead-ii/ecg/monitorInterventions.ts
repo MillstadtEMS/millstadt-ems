@@ -1,7 +1,7 @@
 /**
  * Real-world monitor intervention artifacts.
  *
- * This layer sits AFTER the rhythm generators and BEFORE Skia rendering. It
+ * This layer sits AFTER the rhythm generators and BEFORE screen rendering. It
  * lets the app teach what the monitor looks like while an intervention is
  * happening:
  *
@@ -9,9 +9,9 @@
  * - defib/cardiovert: high-amplitude shock spike, brief blanking, then result
  * - CPR: large rhythmic compression artifact contaminating the tracing
  * - movement/lead artifact: chaotic VF/VT-looking noise over a perfusing rhythm
- * - transcutaneous pacing: spikes, blanking/artifact, capture threshold, and
+ * - transcutaneous pacing: spikes, artifact, capture threshold, and
  *   failure-to-capture when current is too low or the patient is hyperkalemic
- * - sync mode: visible markers on R waves, with a hyperkalemia T-wave risk mode
+ * - sync mode: visible QRS markers and delivery on the next reliable R wave
  *
  * Pure TypeScript. No React, RN, or Skia imports.
  */
@@ -20,16 +20,15 @@ import type {
   ECGEvent,
   ECGSettings,
   ECGPoint,
-  GeneratedECGSignal,
   RhythmId,
 } from './types';
+import { MONITOR_RULES } from '../clinical';
 import { DEFAULT_ARTIFACT } from './artifacts';
 import { DEFAULT_SAMPLE_RATE_HZ } from './constants';
 import { simulateWindow, type SimulationResult } from './simulator';
 import {
   evaluateAbsBeat,
   gaussian,
-  sampleTimes,
   wideBeatComponents,
 } from './generators/gaussianBeat';
 
@@ -51,7 +50,7 @@ export type SyncMarkerMode = 'off' | 'r-wave' | 't-wave-risk';
 
 export interface MonitorInterventionScript {
   kind: MonitorInterventionKind;
-  /** Seconds since this canvas/script started. */
+  /** Intervention request in absolute simulation seconds. */
   startSec: number;
   /** Rhythm shown before the effect takes hold. Defaults to current settings. */
   preRhythmId?: RhythmId;
@@ -64,7 +63,7 @@ export interface MonitorInterventionScript {
   pacingMilliamp?: number;
   captureThresholdMa?: number;
   mechanicalCaptureThresholdMa?: number;
-  /** Optional teaching text the UI can display. */
+  /** Teaching text for review only. */
   label?: string;
 }
 
@@ -73,19 +72,7 @@ export interface MonitorSimulationResult extends SimulationResult {
   scriptEvents: readonly ECGEvent[];
 }
 
-const DEFAULT_RESULT: MonitorSimulationResult = {
-  samples: [],
-  signal: null,
-  generated: false,
-  syncMarkers: [],
-  scriptEvents: [],
-};
-
-const PAUSE_START_SEC = 0.75;
-const PAUSE_END_SEC = 3.1;
-const SHOCK_AT_SEC = 0.95;
-const SHOCK_BLANK_END_SEC = 1.55;
-const MAX_TCP_MA = 200;
+const { maxCurrentMa: MAX_TCP_MA } = MONITOR_RULES;
 
 function withSettings(
   base: ECGSettings,
@@ -111,7 +98,7 @@ function sawtooth(phase: number): number {
 }
 
 function flutterOnlyMv(t: number): number {
-  const flutterRrSec = 60 / 300;
+  const flutterRrSec = 60 / MONITOR_RULES.flutterWavesPerMinute;
   return 0.22 * sawtooth(t / flutterRrSec);
 }
 
@@ -134,8 +121,7 @@ function pauseMv(t: number, rel: number, kind: MonitorInterventionKind): number 
   return 0.018 * Math.sin(2 * Math.PI * 0.7 * t) + escape1 + escape2;
 }
 
-function shockArtifactMv(rel: number): number {
-  const d = rel - SHOCK_AT_SEC;
+function shockArtifactMv(d: number): number {
   return (
     gaussian(d, 0, 0.004, 8.5) -
     gaussian(d, 0.010, 0.006, 7.0) +
@@ -144,13 +130,13 @@ function shockArtifactMv(rel: number): number {
 }
 
 function cprArtifactMv(t: number): number {
-  // 110/min compression fundamental with a broad, ugly monitor baseline swing.
-  const hz = 110 / 60;
+  const hz = MONITOR_RULES.compressionsPerMinute / 60;
   const phase = (t * hz) % 1;
   const broad = 1 - 2 * Math.abs(phase - 0.5);
   return (
-    1.15 * (broad - 0.5) +
-    0.28 * Math.sin(2 * Math.PI * hz * t + 0.3) +
+    2.75 * (broad - 0.5) +
+    0.45 * Math.sin(2 * Math.PI * hz * t + 0.3) +
+    0.32 * Math.sin(2 * Math.PI * 9.4 * t) +
     0.12 * Math.sin(2 * Math.PI * hz * 3 * t)
   );
 }
@@ -177,46 +163,28 @@ function pacedSpikeMv(t: number, spikeT: number, ma: number): number {
   );
 }
 
-const PACED_CAPTURE_BEAT = wideBeatComponents({ centerSec: 0.055, polarity: 1 });
+const PACED_CAPTURE_BEAT = wideBeatComponents({ centerSec: 0.085, polarity: 1 });
 
 function tcpCaptureThresholdFor(script: MonitorInterventionScript): number {
-  if (typeof script.captureThresholdMa === 'number') return script.captureThresholdMa;
-  return 150;
-}
-
-function tcpMechanicalThresholdFor(script: MonitorInterventionScript): number {
-  if (typeof script.mechanicalCaptureThresholdMa === 'number') {
-    return script.mechanicalCaptureThresholdMa;
-  }
-  return tcpCaptureThresholdFor(script) + 20;
+  return script.captureThresholdMa ?? MONITOR_RULES.captureThresholdMa;
 }
 
 export function tcpHasElectricalCapture(script: MonitorInterventionScript): boolean {
   const ma = script.pacingMilliamp ?? 0;
-  return ma >= tcpCaptureThresholdFor(script) && ma <= MAX_TCP_MA;
+  return script.kind === 'tcp' && ma > 0 && ma <= MAX_TCP_MA && ma >= tcpCaptureThresholdFor(script);
 }
 
 export function tcpHasMechanicalCapture(script: MonitorInterventionScript): boolean {
-  const ma = script.pacingMilliamp ?? 0;
-  return tcpHasElectricalCapture(script) && ma >= tcpMechanicalThresholdFor(script) && ma <= MAX_TCP_MA;
+  // The patient may have no effective mechanical response even at maximum
+  // output. Never infer perfusion from the presence of a paced QRS.
+  const threshold = script.mechanicalCaptureThresholdMa ?? tcpCaptureThresholdFor(script);
+  return tcpHasElectricalCapture(script) && (script.pacingMilliamp ?? 0) >= threshold;
 }
 
 export function tcpInstructionFor(script: MonitorInterventionScript): string {
-  const threshold = tcpCaptureThresholdFor(script);
-  const mechanicalThreshold = tcpMechanicalThresholdFor(script);
-  const ma = script.pacingMilliamp ?? 0;
-  if (threshold > MAX_TCP_MA) {
-    return 'No capture at max output: suspect hyperkalemia/acidosis/pad-vector problem and treat causes.';
-  }
-  if (ma < threshold) {
-    if (ma >= 80) return 'No capture yet: myocardial blips without capture. Keep increasing current.';
-    if (ma >= 70) return 'No capture yet: pacer spikes only, no electrical capture.';
-    return `No capture yet. Increase current toward threshold (${threshold} mA), then add 5-10 mA.`;
-  }
-  if (ma < mechanicalThreshold) {
-    return 'Electrical capture. Confirm a pulse before calling mechanical capture.';
-  }
-  return 'Electrical and mechanical capture: radial pulse present.';
+  return tcpHasElectricalCapture(script)
+    ? 'Check for a matching pulse and reassess perfusion.'
+    : 'Check for a wide complex following each stimulus.';
 }
 
 function simulateTcpWindow(
@@ -225,77 +193,77 @@ function simulateTcpWindow(
   tEnd: number,
   script: MonitorInterventionScript,
 ): MonitorSimulationResult {
-  const underlying = simulateWindow(settings, tStart, tEnd);
-  const times = sampleTimes(tStart, tEnd, settings.sampleRateHz || DEFAULT_SAMPLE_RATE_HZ);
-  const points = new Array<ECGPoint>(times.length);
-  const pacingRateBpm = script.pacingRateBpm ?? 70;
-  const ma = Math.max(0, Math.min(MAX_TCP_MA, script.pacingMilliamp ?? 0));
-  const rr = 60 / pacingRateBpm;
-  const threshold = tcpCaptureThresholdFor(script);
-  const captured = ma >= threshold && threshold <= MAX_TCP_MA;
-  const firstSlot = Math.floor((tStart - script.startSec - 0.1) / rr);
-  const lastSlot = Math.ceil((tEnd - script.startSec + 0.8) / rr);
-  const spikeTimes: number[] = [];
-  for (let s = firstSlot; s <= lastSlot; s++) {
-    const spikeT = script.startSec + s * rr;
-    if (spikeT >= tStart - 0.8 && spikeT < tEnd + 0.8) spikeTimes.push(spikeT);
-  }
-
-  for (let i = 0; i < times.length; i++) {
-    const t = times[i]!;
-    let mv = atIndex(underlying.samples, i);
-    for (const spikeT of spikeTimes) {
-      mv += pacedSpikeMv(t, spikeT, ma);
-      const afterSpike = t - spikeT;
-      if (afterSpike >= 0 && afterSpike <= 0.080) {
-        // Defibrillator monitors blank a short period around TCP output; a
-        // little artifact remains so students learn it can mimic capture.
-        mv *= 0.18;
-        mv += 0.06 * Math.sin(2 * Math.PI * 55 * afterSpike);
-      }
-      if (captured && Math.abs(t - spikeT) < 0.8) {
-        mv += evaluateAbsBeat(t, spikeT, PACED_CAPTURE_BEAT);
-      } else if (!captured) {
-        mv += 0.10 * Math.sin(2 * Math.PI * 18 * afterSpike) * Math.exp(-Math.abs(afterSpike) * 8);
+  const underlying = simulateMonitorWindow(settings, tStart, tEnd);
+  const ma = script.pacingMilliamp ?? 0;
+  if (!(ma > 0 && ma <= MAX_TCP_MA) || tEnd <= script.startSec || !underlying.signal) return underlying;
+  const requestedRate = script.pacingRateBpm ?? MONITOR_RULES.pacingRateBpm;
+  const rate = requestedRate > 0 && Number.isFinite(requestedRate)
+    ? Math.min(requestedRate, MONITOR_RULES.maxPacingRateBpm)
+    : MONITOR_RULES.pacingRateBpm;
+  const rr = 60 / rate;
+  const captured = tcpHasElectricalCapture(script);
+  // After capture the paced complexes replace intrinsic complexes. Adding
+  // both would count two independent ventricular rates and invent pulses.
+  const events = underlying.signal.events.filter(e => !captured || e.tSec < script.startSec);
+  const points = underlying.samples.map(({ t, mv }) => ({
+    t,
+    mv: captured && t >= script.startSec ? 0 : mv,
+  }));
+  const scriptEvents: ECGEvent[] = [];
+  // Evaluate each paced complex only over its support, including the tail of
+  // the preceding spike in narrow windows. Never pace before activation.
+  const first = Math.max(0, Math.floor((tStart - script.startSec - 0.8) / rr));
+  for (let slot = first; ; slot++) {
+    const spikeT = script.startSec + slot * rr;
+    if (spikeT >= tEnd) break;
+    const from = Math.max(0, Math.floor((spikeT - tStart) * settings.sampleRateHz));
+    for (let i = from; i < points.length; i++) {
+      const p = points[i]!;
+      const dt = p.t - spikeT;
+      if (dt < 0) continue;
+      if (dt > 0.8) break;
+      p.mv += pacedSpikeMv(p.t, spikeT, ma);
+      if (captured) {
+        p.mv += evaluateAbsBeat(p.t, spikeT, PACED_CAPTURE_BEAT);
+      } else {
+        p.mv += 0.10 * Math.sin(2 * Math.PI * 18 * dt) * Math.exp(-dt * 8);
       }
     }
-    points[i] = { t, mv };
-  }
-
-  const events: ECGEvent[] = [...(underlying.signal?.events ?? [])];
-  for (const spikeT of spikeTimes) {
-    if (spikeT >= tStart && spikeT < tEnd) {
-      events.push({
-        kind: 'paced-spike',
-        tSec: spikeT,
-        meta: { chamber: 'ventricular', external: true, ma, thresholdMa: threshold, captured },
+    if (spikeT >= tStart) {
+      scriptEvents.push({
+        kind: 'paced-spike', tSec: spikeT,
+        meta: { chamber: 'ventricular', external: true, ma, captured },
       });
     }
     const rT = spikeT + PACED_CAPTURE_BEAT.r.centerFraction;
     if (captured && rT >= tStart && rT < tEnd) {
       events.push({
-        kind: 'qrs-wide',
-        tSec: rT,
-        meta: { paced: 'transcutaneous', captured: true, hrBpm: pacingRateBpm },
+        kind: 'qrs-wide', tSec: rT,
+        meta: { paced: 'transcutaneous', captured: true, hrBpm: rate },
       });
     }
   }
-
-  const signal: GeneratedECGSignal = {
-    rhythmId: settings.rhythmId,
-    windowStartSec: tStart,
-    windowEndSec: tEnd,
-    sampleRateHz: settings.sampleRateHz,
-    points,
-    events,
-  };
+  events.push(...scriptEvents);
+  events.sort((a, b) => a.tSec - b.tSec);
   return {
+    ...underlying,
     samples: points,
-    signal,
-    generated: true,
-    syncMarkers: [],
-    scriptEvents: events.filter((e) => e.kind === 'paced-spike'),
+    signal: { ...underlying.signal, points, events },
+    scriptEvents,
   };
+}
+
+/** Resolve against the pre-intervention rhythm, independent of the render
+ * window. No usable marker means no discharge, even if the script names a
+ * successful conversion. The caller can disarm or time out safely. */
+export function shockTime(settings: ECGSettings, script: MonitorInterventionScript): number | null {
+  if (script.kind.startsWith('defib-')) return script.startSec;
+  if (!script.kind.startsWith('sync-')) return null;
+  const pre = withSettings(settings, script.preRhythmId, script.preHeartRate);
+  if (syncRiskModeForRhythm(pre.rhythmId) === 'off') return null;
+  const end = script.startSec + MONITOR_RULES.syncTimeoutSec;
+  const events = simulateWindow(pre, script.startSec, end).signal?.events ?? [];
+  return syncMarkerEvents(events, 'r-wave')[0]?.tSec ?? null;
 }
 
 export function simulateMonitorWindow(
@@ -305,103 +273,83 @@ export function simulateMonitorWindow(
   script?: MonitorInterventionScript | null,
 ): MonitorSimulationResult {
   if (!script) {
-    const base = simulateWindow(settings, tStart, tEnd);
-    return { ...base, syncMarkers: [], scriptEvents: [] };
+    return { ...simulateWindow(settings, tStart, tEnd), syncMarkers: [], scriptEvents: [] };
   }
   if (script.kind === 'tcp') return simulateTcpWindow(settings, tStart, tEnd, script);
-
-  const preSettings = withSettings(settings, script.preRhythmId, script.preHeartRate);
-  const postSettings = withSettings(settings, script.postRhythmId, script.postHeartRate);
-  const pre = simulateWindow(preSettings, tStart, tEnd);
-  const post = simulateWindow(postSettings, tStart, tEnd);
-  if (!pre.generated && !post.generated) return DEFAULT_RESULT;
-
-  const basePoints = post.samples.length > 0 ? post.samples : pre.samples;
-  const points = new Array<ECGPoint>(basePoints.length);
-  const blockStart = script.startSec + PAUSE_START_SEC;
-  const blockEnd = script.startSec + PAUSE_END_SEC;
-  const shockT = script.startSec + SHOCK_AT_SEC;
-  const shockBlankEnd = script.startSec + SHOCK_BLANK_END_SEC;
-
-  for (let i = 0; i < basePoints.length; i++) {
-    const t = basePoints[i]!.t;
-    const rel = t - script.startSec;
-    let mv = atIndex(post.samples, i);
-
-    if (script.kind.startsWith('adenosine')) {
-      if (t < blockStart) mv = atIndex(pre.samples, i);
-      else if (t < blockEnd) mv = pauseMv(t, rel, script.kind);
-      else mv = atIndex(post.samples, i);
-    } else if (script.kind === 'cpr-artifact') {
-      mv = atIndex(post.samples, i) + cprArtifactMv(t);
-    } else if (script.kind === 'movement-artifact') {
-      mv = atIndex(post.samples, i) + movementArtifactMv(t);
-    } else {
-      if (t < shockT) mv = atIndex(pre.samples, i);
-      else if (t < shockBlankEnd) mv = shockArtifactMv(rel);
-      else mv = atIndex(post.samples, i);
-    }
-    points[i] = { t, mv };
-  }
-
-  const events: ECGEvent[] = [];
-  events.push(...(pre.signal?.events ?? []).filter((e) => e.tSec < script.startSec + PAUSE_START_SEC));
-  events.push(...(post.signal?.events ?? []).filter((e) => {
-    if (script.kind.startsWith('adenosine')) return e.tSec >= blockEnd;
-    if (script.kind === 'cpr-artifact' || script.kind === 'movement-artifact') return true;
-    return e.tSec >= shockBlankEnd;
-  }));
-
+  const pre = withSettings(settings, script.preRhythmId, script.preHeartRate);
+  const post = withSettings(settings, script.postRhythmId, script.postHeartRate);
+  const motion = script.kind === 'movement-artifact';
+  const cpr = script.kind === 'cpr-artifact';
+  const adenosine = script.kind.startsWith('adenosine');
+  const sync = script.kind.startsWith('sync-');
+  const start = script.startSec;
+  const inWindow = (t: number) => t >= tStart && t < tEnd;
   const scriptEvents: ECGEvent[] = [];
-  if (script.kind.startsWith('adenosine')) {
-    scriptEvents.push({
-      kind: 'adenosine-block',
-      tSec: blockStart,
-      meta: { startSec: blockStart, endSec: blockEnd, revealsFlutter: script.kind.includes('flutter') },
-    });
-    // If adenosine reveals flutter, preserve flutter-wave events through the
-    // block even while QRS complexes disappear.
-    if (script.kind === 'adenosine-av-block-reveal-flutter') {
-      for (let ft = Math.ceil(blockStart / 0.2) * 0.2; ft < blockEnd; ft += 0.2) {
-        scriptEvents.push({ kind: 'flutter-wave', tSec: ft, meta: { revealedByAdenosine: true } });
-      }
-    }
-  } else if (script.kind === 'cpr-artifact') {
-    for (let t = Math.ceil(tStart * 2) / 2; t < tEnd; t += 0.5) {
-      scriptEvents.push({ kind: 'cpr-artifact', tSec: t, meta: { compressionArtifact: true } });
-    }
-  } else if (script.kind === 'movement-artifact') {
-    for (let t = Math.ceil(tStart * 2) / 2; t < tEnd; t += 0.5) {
-      scriptEvents.push({ kind: 'motion-artifact', tSec: t, meta: { patientMovement: true, canMimicVfib: true } });
+  let points: ECGPoint[];
+  let events: ECGEvent[];
+  let syncMarkers: readonly ECGEvent[] = [];
+  if (motion || cpr) {
+    const base = simulateWindow(settings, tStart, tEnd);
+    if (!base.signal) return { ...base, syncMarkers, scriptEvents };
+    points = base.samples.map(({ t, mv }) => ({
+      t,
+      mv: t < start ? mv : cpr ? 0.18 * mv + cprArtifactMv(t - start) : mv + movementArtifactMv(t - start),
+    }));
+    events = [...base.signal.events];
+    const period = cpr ? 60 / MONITOR_RULES.compressionsPerMinute : MONITOR_RULES.motionBeatSec;
+    for (let i = Math.max(0, Math.floor((tStart - start) / period)); ; i++) {
+      const t = start + i * period;
+      if (t >= tEnd) break;
+      if (inWindow(t)) scriptEvents.push({ kind: cpr ? 'cpr-artifact' : 'motion-artifact', tSec: t });
     }
   } else {
-    scriptEvents.push({
-      kind: 'shock-artifact',
-      tSec: shockT,
-      meta: {
-        synchronized: script.kind.startsWith('sync'),
-        converted: script.kind.endsWith('conversion'),
-      },
+    const onset = adenosine ? start + MONITOR_RULES.pauseStartSec : shockTime(pre, script);
+    const before = simulateWindow(pre, tStart, tEnd);
+    const preEvents = before.signal?.events ?? [];
+    if (sync) {
+      syncMarkers = syncMarkerEvents(preEvents, syncRiskModeForRhythm(pre.rhythmId))
+        .filter(e => onset === null || e.tSec <= onset);
+    }
+    if (onset === null || tEnd <= onset) return { ...before, syncMarkers, scriptEvents };
+    const resume = adenosine ? start + MONITOR_RULES.pauseEndSec : onset + MONITOR_RULES.shockBlankSec;
+    const after = tEnd > resume ? simulateWindow(post, tStart, tEnd) : null;
+    if (!before.signal) return { ...before, syncMarkers, scriptEvents };
+    points = before.samples.map(({ t, mv }, i) => {
+      if (t < onset) return { t, mv };
+      if (after && t >= resume) return { t, mv: atIndex(after.samples, i) };
+      return { t, mv: adenosine ? pauseMv(t, t - start, script.kind) : shockArtifactMv(t - onset) };
     });
+    // Retain the marked QRS itself, suppress all detections while blanked.
+    events = preEvents.filter(e => e.tSec < onset || (sync && e.tSec === onset));
+    events.push(...(after?.signal?.events ?? []).filter(e => e.tSec >= resume));
+    if (adenosine) {
+      if (inWindow(onset)) {
+        scriptEvents.push({
+          kind: 'adenosine-block', tSec: onset,
+          meta: { startSec: onset, endSec: resume, revealsFlutter: script.kind.includes('flutter') },
+        });
+      }
+      if (script.kind === 'adenosine-av-block-reveal-flutter') {
+        const period = 60 / MONITOR_RULES.flutterWavesPerMinute;
+        for (let i = Math.ceil(onset / period); i * period < resume; i++) {
+          if (inWindow(i * period)) scriptEvents.push({ kind: 'flutter-wave', tSec: i * period, meta: { revealedByAdenosine: true } });
+        }
+      }
+    } else if (inWindow(onset)) {
+      const converted = script.kind === 'defib-conversion' || script.kind === 'sync-cardioversion-conversion';
+      scriptEvents.push({ kind: 'shock-artifact', tSec: onset, meta: { synchronized: sync, converted } });
+    }
   }
-
   events.push(...scriptEvents);
   events.sort((a, b) => a.tSec - b.tSec);
-
-  const signal: GeneratedECGSignal = {
-    rhythmId: postSettings.rhythmId,
-    windowStartSec: tStart,
-    windowEndSec: tEnd,
-    sampleRateHz: settings.sampleRateHz,
-    points,
-    events,
-  };
   return {
     samples: points,
-    signal,
+    signal: {
+      rhythmId: post.rhythmId, windowStartSec: tStart, windowEndSec: tEnd,
+      sampleRateHz: settings.sampleRateHz, points, events,
+    },
     generated: true,
-    syncMarkers: [],
-    scriptEvents,
+    syncMarkers, scriptEvents,
   };
 }
 
@@ -411,18 +359,12 @@ export function syncMarkerEvents(
 ): readonly ECGEvent[] {
   if (mode === 'off') return [];
   if (mode === 't-wave-risk') return events.filter((e) => e.kind === 't-wave');
-  return events.filter(
-    (e) => e.kind === 'qrs-narrow' || e.kind === 'qrs-wide' || e.kind === 'pvc',
-  );
+  const markers = events.filter(e => e.kind === 'qrs-narrow' || e.kind === 'qrs-wide' || e.kind === 'pvc');
+  markers.sort((a, b) => a.tSec - b.tSec);
+  // A single ectopic complex may emit both a PVC annotation and a wide QRS.
+  return markers.filter((e, i) => i === 0 || markers[i - 1]!.tSec !== e.tSec);
 }
 
 export function syncRiskModeForRhythm(rhythmId: RhythmId): SyncMarkerMode {
-  if (
-    rhythmId === 'electrolyte.hyperk-peaked-t' ||
-    rhythmId === 'electrolyte.hyperk-progression' ||
-    rhythmId === 'electrolyte.hyperk-sine-wave'
-  ) {
-    return 't-wave-risk';
-  }
-  return 'r-wave';
+  return MONITOR_RULES.unreliableSync.some(id => id === rhythmId) ? 'off' : 'r-wave';
 }

@@ -1,0 +1,114 @@
+.scene {
+  position:relative; isolation:isolate; flex:1; min-height:0; overflow:clip;
+  display:flex; flex-direction:column; align-items:center; justify-content:center;
+  color:#f5f8ff; text-align:center; background:radial-gradient(ellipse at 50% 39%,#102a44 0,#071525 36%,#02070f 75%,#000307);
+}
+.scene::before {
+  content:""; position:absolute; inset:0; z-index:-1;
+  background-image:linear-gradient(#679dc317 1px, transparent 1px),linear-gradient(90deg,#679dc317 1px,transparent 1px);
+  background-size:clamp(25px,3vw,45px) clamp(25px,3vw,45px);
+  mask-image:radial-gradient(ellipse 75% 44% at center,#000,transparent)
+}
+.top {position:absolute; right:10px; top:8px; display:flex; align-items:center; gap:6px; z-index:3}
+.top button {background:transparent; border:0; color:#acbcd2}
+.art {width:min(1150px,100%); position:relative; margin-top:1vh;}
+.credit {color:#d8dfea; font-size:clamp(11px,1.6vmin,16px); font-weight:620; letter-spacing:.32em; text-transform:uppercase; margin:0 0 1.6vh .32em;}
+.brand {margin:auto; position:relative; width:min(44dvh,74vw,440px); aspect-ratio:1;}
+.brand::before {content:""; position:absolute; inset:-6%; border-radius:50%; background:radial-gradient(#1387fd22 0,#1c5fff0d 55%,transparent 71%)}
+.brand img {width:100%; height:100%; position:relative; object-fit:contain; filter:drop-shadow(0 8px 20px #01061188); animation:emerge 2.4s ease-out both;}
+.scene[data-phase=charging] .brand img {animation:illuminate 2.75s ease-in-out both;}
+.scene[data-phase=return] .brand img,.scene[data-phase=shock] .brand img,.scene[data-phase=hold] .brand img {animation:none;}
+.trace {position:absolute; left:0; bottom:-5%; width:100%; height:min(21dvh,31vw); pointer-events:none; mask-image:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent);}
+.scene[data-phase=ready] .trace {opacity:.75; animation:emerge 2s both; transform:translateX(26%)}
+.flash {position:absolute; inset:0; background:radial-gradient(ellipse,#d5fff3 0,#71ffc766 32%,transparent 70%); opacity:0; pointer-events:none;}
+.scene[data-phase=shock] .flash {animation:burst .31s ease-out;}
+.title {margin-top:2vh; line-height:.92;}
+.title h1 {font:900 clamp(54px,min(12.6dvh,18vw),135px)/.94 system-ui,sans-serif; letter-spacing:-.067em; font-style:italic; text-shadow:0 4px 35px #2679d254; padding-right:.09em;}
+.title em {color:#66ffc0; text-shadow:0 0 24px #18ffae4f;}
+.title p {margin-top:1.7dvh; font-size:clamp(9px,1.7vmin,15px); text-transform:uppercase; font-weight:660; letter-spacing:.3em; color:#99b4ce}
+.launch {position:relative; height:56px; margin-top:4dvh; display:grid; align-items:center;}
+.launch button {background:linear-gradient(120deg,#a6ffe1,#54f6b4); color:#021b16; text-transform:uppercase; width:min(200px,54vw); height:52px; font-weight:850; border-radius:9px; letter-spacing:.13em; box-shadow:0 0 32px #35ffb51a; border:1px solid #b5ffdf}
+.launch .replay {position:absolute; left:calc(100% + 6px); top:3px; width:44px; height:48px; color:var(--muted); border:0; box-shadow:none; background:transparent;}
+.meter {color:#ffdc8d; font:650 13px/1.3 ui-monospace,monospace; letter-spacing:.16em; text-transform:uppercase;}
+.meter > div {width:min(245px,74vw); margin-top:10px; height:5px; background:#243142}
+.meter > div > div {transform:scaleX(0); transform-origin:left center; height:100%; background:currentColor; box-shadow:0 0 16px currentColor}
+.scene[data-phase=return] .meter {color:#65ffc4}
+.scene > small {position:absolute; bottom:1.4dvh; max-width:94%; color:#94a7bd; font-size:clamp(10px,1.4vmin,13px); line-height:1.2;}
+@keyframes emerge {from {opacity:0} to {opacity:1}}
+@keyframes illuminate {0%{opacity:.12} 90%,100%{opacity:1}}
+@keyframes burst {0%{opacity:.8}100%{opacity:0}}
+@media(max-width:550px) and (orientation:portrait) {
+  .brand {width:min(85vw,42dvh)}
+  .art {margin-top:0}
+  .trace {height:29vw; bottom:-2%}
+  .credit {font-size:11px}
+  .title {margin-top:4dvh}
+  .title p {font-size:10px; letter-spacing:.22em}
+}
+@media(max-height:520px) and (orientation:landscape) {
+  .scene {display:grid; grid-template-columns:52% 48%; grid-template-rows:1fr 1fr; padding:8dvh 4vw;}
+  .art {grid-column:1; grid-row:1/3}
+  .brand {width:62dvh}
+  .credit {font-size:10px}
+  .trace {height:32dvh}
+  .title {align-self:end; margin:0;}
+  .title h1 {font-size:10vw}
+  .title p {font-size:9px; letter-spacing:.17em}
+  .launch {align-self:start; margin:5dvh auto}
+  .launch button {max-width:26vw; height:46px; font-size:12px}
+  .top {top:0}
+}
+@media(prefers-reduced-motion:reduce) {
+ .scene .brand img,.scene[data-phase=ready] .trace {animation:none}
+}
+
+/* On a station display the title art belongs to the whole viewport. */
+@media(min-width:900px) and (min-height:521px) {
+  .art {width:100%; margin-top:0;}
+  .brand {width:min(51dvh,46vw)}
+  .credit {font-size:clamp(13px,1.86dvh,25px); letter-spacing:.36em; margin-bottom:.5dvh}
+  .title {margin-top:1.5dvh}
+  .title h1 {font-size:min(14dvh,15vw); letter-spacing:-.05em}
+  .title p {font-size:clamp(12px,1.8dvh,24px)}
+  .launch {height:max(52px,6dvh); margin-top:3dvh}
+  .launch button {height:100%; width:clamp(220px,20vw,360px); font-size:clamp(14px,1.85dvh,22px)}
+  .launch .replay {width:44px;}
+  .trace {height:23dvh; bottom:-4%}
+  .scene[data-phase=ready] .trace {transform:translateX(42.5%) scaleX(1.62)}
+}
+@media(max-height:680px) and (min-width:900px) and (min-height:521px) {
+  .brand {width:45dvh}
+  .credit {font-size:11px}
+  .title h1 {font-size:12dvh}
+  .launch {margin-top:2.2dvh}
+}
+
+/* The charge and crest give way to the owner's complete illustration.
+   Reveal only the lower right of the printed trace as the beats return. */
+.poster {display:none}
+.scene[data-revealed=true] {background:#000; padding:52px 0 max(44px,6dvh); gap:2.6dvh}
+.scene[data-revealed=true]::before {display:none}
+.scene[data-revealed=true] :is(.art,.title) {display:none}
+.scene[data-revealed=true] .poster {display:flex; min-height:0; width:100%; align-items:center; justify-content:center; position:relative; flex:0 1 auto}
+.poster img {
+  width:min(98vw,calc((100dvh - 162px - 5dvh) * 1.5)); height:auto; max-height:100%; object-fit:contain;
+  mask-image:linear-gradient(#000,#000), linear-gradient(#000,#000);
+  mask-position:top,left;
+  mask-repeat:no-repeat;
+  mask-size:100% 85.2%,var(--edge,100%) 100%;
+}
+.scene[data-phase=hold] .poster img {mask-image:none}
+.scene[data-revealed=true] .launch {margin-top:0; flex:none}
+.scene[data-revealed=true] .launch button:not(.replay) {background:#fff42c; border-color:#fffda7; box-shadow:0 0 28px #ffe30022; color:#0b0b0d}
+.scene[data-revealed=true] .flash {background:radial-gradient(ellipse,#fff9b0,#ffd22e33 31%,transparent 65%)}
+@media(max-height:520px) and (orientation:landscape) {
+  .scene[data-revealed=true] {display:grid; padding:4dvh 3vw 10dvh; grid-template-columns:65% 35%; grid-template-rows:minmax(0,1fr); gap:0}
+  .scene[data-revealed=true] .poster img {width:min(60vw,120dvh)}
+  .scene[data-revealed=true] .launch {align-self:center; justify-self:center}
+  .scene[data-revealed=true] .launch button:not(.replay) {width:19vw}
+  .scene[data-revealed=true] small {width:100%; left:3%}
+  .scene[data-revealed=true] .meter > div {width:25vw}
+}
+@media(prefers-reduced-motion:reduce) {
+  .scene[data-phase=shock] .flash {animation:none}
+}

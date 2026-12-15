@@ -61,7 +61,7 @@ export function atrialPacedGenerator(
 ): GeneratedECGSignal {
   const hr = resolveHrFor('pacer.atrial', settings.heartRate);
   const rr = 60 / hr;
-  const firstSlot = Math.floor((tStart - 0.10) / rr);
+  const firstSlot = Math.floor((tStart - 0.70) / rr);
   const lastSlot = Math.ceil((tEnd + 0.10) / rr);
 
   const times = sampleTimes(tStart, tEnd, settings.sampleRateHz);
@@ -105,7 +105,7 @@ export function ventricularPacedGenerator(
 ): GeneratedECGSignal {
   const hr = resolveHrFor('pacer.ventricular', settings.heartRate);
   const rr = 60 / hr;
-  const firstSlot = Math.floor((tStart - 0.10) / rr);
+  const firstSlot = Math.floor((tStart - 0.70) / rr);
   const lastSlot = Math.ceil((tEnd + 0.10) / rr);
 
   const times = sampleTimes(tStart, tEnd, settings.sampleRateHz);
@@ -159,7 +159,7 @@ export function avPacedGenerator(
 ): GeneratedECGSignal {
   const hr = resolveHrFor('pacer.av', settings.heartRate);
   const rr = 60 / hr;
-  const firstSlot = Math.floor((tStart - 0.10) / rr);
+  const firstSlot = Math.floor((tStart - 0.70) / rr);
   const lastSlot = Math.ceil((tEnd + 0.10) / rr);
 
   const times = sampleTimes(tStart, tEnd, settings.sampleRateHz);
@@ -216,7 +216,7 @@ export function failureToPaceGenerator(
 ): GeneratedECGSignal {
   const hr = resolveHrFor('pacer.failure-to-pace', settings.heartRate);
   const rr = 60 / hr;
-  const firstSlot = Math.floor((tStart - 0.10) / rr);
+  const firstSlot = Math.floor((tStart - 0.70) / rr);
   const lastSlot = Math.ceil((tEnd + 0.10) / rr);
   const isMissing = (s: number) => s > 0 && s % FTP_SKIP_INTERVAL === 0;
 
@@ -277,7 +277,7 @@ export function failureToCaptureGenerator(
 ): GeneratedECGSignal {
   const hr = resolveHrFor('pacer.failure-to-capture', settings.heartRate);
   const rr = 60 / hr;
-  const firstSlot = Math.floor((tStart - 0.10) / rr);
+  const firstSlot = Math.floor((tStart - 0.70) / rr);
   const lastSlot = Math.ceil((tEnd + 0.10) / rr);
   const isNoCapture = (s: number) => s > 0 && s % FTC_NO_CAPTURE_INTERVAL === 0;
 
@@ -350,9 +350,9 @@ function failureToSenseLikeGenerator(
     tEnd: number,
   ): GeneratedECGSignal {
     void settings.heartRate;
-    const firstISlot = Math.floor((tStart - 0.10) / intrinsicRrSec);
+    const firstISlot = Math.floor((tStart - 0.70) / intrinsicRrSec);
     const lastISlot = Math.ceil((tEnd + 0.10) / intrinsicRrSec);
-    const firstPSlot = Math.floor((tStart - 0.10) / pacedRrSec);
+    const firstPSlot = Math.floor((tStart - 0.70) / pacedRrSec);
     const lastPSlot = Math.ceil((tEnd + 0.10) / pacedRrSec);
 
     const times = sampleTimes(tStart, tEnd, settings.sampleRateHz);
@@ -423,7 +423,7 @@ export function oversensingGenerator(
 ): GeneratedECGSignal {
   const hr = resolveHrFor('pacer.oversensing', settings.heartRate);
   const rr = 60 / hr;
-  const firstSlot = Math.floor((tStart - 0.10) / rr);
+  const firstSlot = Math.floor((tStart - 0.70) / rr);
   const lastSlot = Math.ceil((tEnd + 0.10) / rr);
   const isInhibited = (s: number) => s > 0 && s % OVERSENSE_INHIBIT_INTERVAL === 0;
 
@@ -478,7 +478,7 @@ export function pmtGenerator(
 ): GeneratedECGSignal {
   const hr = resolveHrFor('pacer.pmt', settings.heartRate);
   const rr = 60 / hr;
-  const firstSlot = Math.floor((tStart - 0.10) / rr);
+  const firstSlot = Math.floor((tStart - 0.70) / rr);
   const lastSlot = Math.ceil((tEnd + 0.10) / rr);
 
   const times = sampleTimes(tStart, tEnd, settings.sampleRateHz);
@@ -525,7 +525,7 @@ export function runawayPacemakerGenerator(
 ): GeneratedECGSignal {
   const hr = resolveHrFor('pacer.runaway', settings.heartRate);
   const rr = 60 / hr;
-  const firstSlot = Math.floor((tStart - 0.10) / rr);
+  const firstSlot = Math.floor((tStart - 0.70) / rr);
   const lastSlot = Math.ceil((tEnd + 0.10) / rr);
 
   const times = sampleTimes(tStart, tEnd, settings.sampleRateHz);

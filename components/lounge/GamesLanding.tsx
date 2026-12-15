@@ -37,7 +37,7 @@ const GAMES: GameDef[] = [
     key: "lead-ii",
     href: "/lounge/games/lead-ii",
     title: "Lead II",
-    iconSrc: "/lounge/games/lead-ii-icon.png",
+    iconSrc: "/lounge/games/lead-ii-pads.png",
     alt: "Lead II",
     apiBase: "/api/lounge/games/lead-ii",
     borderColor: "rgba(47,245,135,0.40)",

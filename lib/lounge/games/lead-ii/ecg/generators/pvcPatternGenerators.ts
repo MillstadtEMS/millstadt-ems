@@ -19,6 +19,7 @@
  * the post-run sinus resumes one full `rr` after the LAST PVC fires.
  */
 
+import { slotsInWindow } from './beatGrid';
 import type {
   ECGEvent,
   ECGSettings,
@@ -46,8 +47,8 @@ interface PvcPatternConfig {
   rhythmId: RhythmId;
   /** How many consecutive PVCs fire at each "ectopy slot". */
   runLength: number;
-  /** Slot-based predicate: which slots are PVC slots? */
-  isEctopySlot: (slot: number) => boolean;
+  firstEctopy: number;
+  period: number;
   patternLabel: 'couplet' | 'triplet' | 'bigeminy' | 'trigeminy';
 }
 
@@ -65,24 +66,18 @@ function pvcPatternGenerator(cfg: PvcPatternConfig) {
       | { kind: 'pvc'; tBeat: number; slot: number; runIndex: number; runLength: number };
     const plan: Plan[] = [];
 
-    let nextNaturalT = 0;
-    let slot = 0;
-    while (nextNaturalT < tEnd + 1.0) {
-      if (cfg.isEctopySlot(slot)) {
-        // First PVC fires premature at the slot's natural sinus time.
-        let pvcT = nextNaturalT - PREMATURE_OFFSET_SEC;
+    const duration = (cfg.runLength - 1) * RUN_INTERNAL_RR_SEC;
+    const shift = duration - PREMATURE_OFFSET_SEC;
+    const grid = slotsInWindow(tStart - duration, tEnd, rr, cfg.period, shift, cfg.firstEctopy + 1);
+    for (const { time, index: slot } of grid) {
+      if (slot >= cfg.firstEctopy && (slot - cfg.firstEctopy) % cfg.period === 0) {
         for (let r = 0; r < cfg.runLength; r++) {
-          plan.push({ kind: 'pvc', tBeat: pvcT, slot, runIndex: r, runLength: cfg.runLength });
-          if (r < cfg.runLength - 1) pvcT += RUN_INTERNAL_RR_SEC;
+          const tBeat = time - PREMATURE_OFFSET_SEC + r * RUN_INTERNAL_RR_SEC;
+          plan.push({ kind: 'pvc', tBeat, slot, runIndex: r, runLength: cfg.runLength });
         }
-        // Next sinus fires `rr` after the LAST PVC of the run (full
-        // compensatory-pause behavior at the end of the burst).
-        nextNaturalT = pvcT + rr;
       } else {
-        plan.push({ kind: 'sinus', tBeat: nextNaturalT, slot });
-        nextNaturalT += rr;
+        plan.push({ kind: 'sinus', tBeat: time, slot });
       }
-      slot++;
     }
 
     const times = sampleTimes(tStart, tEnd, settings.sampleRateHz);
@@ -138,7 +133,8 @@ function pvcPatternGenerator(cfg: PvcPatternConfig) {
 export const pvcCoupletGenerator = pvcPatternGenerator({
   rhythmId: 'vent.pvc-couplet',
   runLength: 2,
-  isEctopySlot: (slot) => slot > 0 && slot % 8 === 0,
+  firstEctopy: 8,
+  period: 8,
   patternLabel: 'couplet',
 });
 
@@ -146,7 +142,8 @@ export const pvcCoupletGenerator = pvcPatternGenerator({
 export const pvcTripletGenerator = pvcPatternGenerator({
   rhythmId: 'vent.pvc-triplet',
   runLength: 3,
-  isEctopySlot: (slot) => slot > 0 && slot % 8 === 0,
+  firstEctopy: 8,
+  period: 8,
   patternLabel: 'triplet',
 });
 
@@ -154,7 +151,8 @@ export const pvcTripletGenerator = pvcPatternGenerator({
 export const bigeminyGenerator = pvcPatternGenerator({
   rhythmId: 'vent.bigeminy',
   runLength: 1,
-  isEctopySlot: (slot) => slot > 0 && slot % 2 === 1,
+  firstEctopy: 1,
+  period: 2,
   patternLabel: 'bigeminy',
 });
 
@@ -162,6 +160,7 @@ export const bigeminyGenerator = pvcPatternGenerator({
 export const trigeminyGenerator = pvcPatternGenerator({
   rhythmId: 'vent.trigeminy',
   runLength: 1,
-  isEctopySlot: (slot) => slot > 0 && slot % 3 === 2,
+  firstEctopy: 2,
+  period: 3,
   patternLabel: 'trigeminy',
 });

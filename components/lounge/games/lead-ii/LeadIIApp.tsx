@@ -1,675 +1,202 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
-import Link from "next/link";
-import {
-  rhythmsForLevel,
-  tierForRhythm,
-  LEVEL_LABEL,
-  type LevelId,
-} from "@/lib/lounge/games/lead-ii/levels/levelRhythms";
-import { generateAnswerChoices } from "@/lib/lounge/games/lead-ii/quiz/answerChoices";
-import { displayNameFor } from "@/lib/lounge/games/lead-ii/levels/rhythmDisplay";
-import { getRateControl } from "@/lib/lounge/games/lead-ii/ecg/rhythmRateControl";
-import {
-  scoreCorrect,
-  scoreWrong,
-  MAX_WRONGS_PER_QUESTION,
-} from "@/lib/lounge/games/lead-ii/scoring/scoringRules";
-import { RHYTHM_BY_ID, RHYTHM_CATALOG } from "@/lib/lounge/games/lead-ii/ecg/rhythmCatalog";
-import type { RhythmId } from "@/lib/lounge/games/lead-ii/ecg/types";
-import EcgLiveCanvas from "./EcgLiveCanvas";
-import { LEAD_II_COLORS, LEAD_II_FONT } from "./theme";
-import { beep as audioBeep, ding, buzzer, chime, isMuted, setMuted } from "./LeadIIAudio";
+import Image from "next/image";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { Activity, ArrowLeft, ArrowRight, BookOpen, MonitorPlay, ScanLine, ChartNoAxesColumn, ChevronRight, GraduationCap, HeartPulse, Pause, Play, Radio, RotateCcw, Timer, Trophy, X } from "lucide-react";
+import { advance, CALLS, createPatient, DRAFT, type Patient } from "@/lib/lounge/games/lead-ii/patient";
+import { blank, completeRun, dispatch, readHistory, type History, type Run, type RunMode } from "@/lib/lounge/games/lead-ii/runs";
+import type { LevelId } from "@/lib/lounge/games/lead-ii/levels/levelRhythms";
+import { defaultSeed } from "@/lib/lounge/games/lead-ii/quiz/rng";
+import { stopAudio, unlockAudio } from "./MonitorAudio";
+import Console, { type Result } from "./Console";
+import Debrief from "./Debrief";
+import TitleSequence from "./TitleSequence";
+import Sound from "./Sound";
+import RecordPanel from "./RecordPanel";
+import Quiz, { Learn } from "./Quiz";
+import RhythmLab from "./RhythmLab";
+import Scores from "./Scores";
+import { PublicBoard, ShareScore } from "./PublicBoard";
+import Basics from "./Basics";
+import Layer from "./Layer";
+import s from "./Panel.module.css";
+import m from "./Missions.module.css";
 
-/** Same per-level round length as the native TimedScreen. */
-const ROUND_SECONDS_BY_LEVEL: Record<LevelId, number> = {
-  beginner: 120,
-  intermediate: 90,
-  expert: 90,
-};
+type Screen = "intro" | "home" | "calls" | "scores" | "lab" | "learn" | "quiz" | "basics" | "dispatch" | "play" | "debrief";
+const difficulty = ["","Foundation","Intermediate","Advanced"];
 
-type Route =
-  | { name: "intro" }
-  | { name: "select" }
-  | { name: "timed"; level: LevelId }
-  | { name: "learn"; level: LevelId };
-
-export default function LeadIIApp({
-  playerName,
-  initialLevel,
-}: {
-  playerName: string;
-  initialLevel?: LevelId;
+export default function LeadIIApp({ playerName, initialLevel, playerKey = playerName, access = "public" }: {
+  playerName: string; playerKey?:string; access?:"staff" | "public" | "preview"; initialLevel?: LevelId;
 }) {
-  const [route, setRoute] = useState<Route>(
-    initialLevel ? { name: "timed", level: initialLevel } : { name: "intro" },
-  );
-  return (
-    <div style={{ background: LEAD_II_COLORS.black, minHeight: "100vh", fontFamily: LEAD_II_FONT, color: LEAD_II_COLORS.phosphor }}>
-      <TopBar />
-      <div style={{ padding: "12px 14px 60px" }}>
-        {route.name === "intro" && <IntroScreen onAdvance={() => setRoute({ name: "select" })} />}
-        {route.name === "select" && (
-          <LevelSelect
-            playerName={playerName}
-            onTimed={(level) => setRoute({ name: "timed", level })}
-            onLearn={(level) => setRoute({ name: "learn", level })}
-          />
-        )}
-        {route.name === "timed" && (
-          <TimedScreen
-            level={route.level}
-            playerName={playerName}
-            onExit={() => setRoute({ name: "select" })}
-          />
-        )}
-        {route.name === "learn" && (
-          <LearnScreen level={route.level} onExit={() => setRoute({ name: "select" })} />
-        )}
-      </div>
-    </div>
-  );
-}
-
-// ── Top bar ──────────────────────────────────────────────────────────────
-function TopBar() {
-  const [muted, setMutedState] = useState(isMuted);
-  return (
-    <div style={{
-      display: "flex", justifyContent: "space-between", alignItems: "center",
-      padding: "10px 14px", borderBottom: `1px solid ${LEAD_II_COLORS.shellEdge}`,
-      background: LEAD_II_COLORS.panel,
-    }}>
-      <Link href="/lounge/games" style={{ color: LEAD_II_COLORS.amber, fontFamily: LEAD_II_FONT, fontSize: 18, textDecoration: "none", letterSpacing: "0.06em" }}>
-        ← GAMES
-      </Link>
-      <button
-        type="button"
-        onClick={() => { const next = !muted; setMuted(next); setMutedState(next); }}
-        style={{
-          background: LEAD_II_COLORS.black, border: `1px solid ${LEAD_II_COLORS.shellEdge}`, color: muted ? LEAD_II_COLORS.danger : LEAD_II_COLORS.phosphor,
-          fontFamily: LEAD_II_FONT, fontSize: 18, padding: "4px 14px", borderRadius: 4, cursor: "pointer",
-        }}
-      >
-        {muted ? "🔇 MUTED" : "🔊 SOUND"}
-      </button>
-    </div>
-  );
-}
-
-// ── Intro screen ─────────────────────────────────────────────────────────
-function IntroScreen({ onAdvance }: { onAdvance: () => void }) {
-  const [step, setStep] = useState(0);
-  useEffect(() => {
-    chime();
-    const t1 = setTimeout(() => setStep(1), 700);
-    const t2 = setTimeout(() => setStep(2), 1800);
-    const t3 = setTimeout(() => setStep(3), 2900);
-    return () => { clearTimeout(t1); clearTimeout(t2); clearTimeout(t3); };
+  const localOnly = access !== "staff";
+  const root = useRef<HTMLDialogElement>(null);
+  const [screen, navigate] = useState<Screen>(initialLevel ? "quiz" : "intro");
+  const [run, setRun] = useState<Run>();
+  const [free, setFree] = useState<Patient>();
+  const [result, setResult] = useState<Result>();
+  const [paused, pause] = useState(false);
+  const [history, setHistory] = useState<History>(blank);
+  const [publicScore, offer] = useState<ReturnType<typeof completeRun>["submission"]>(null);
+  const [posting, report] = useState("");
+  const storage = "lead-ii.adult.v1." + playerKey;
+  const live = screen === "play" || screen === "quiz" || screen === "learn" || screen === "lab";
+  useLayoutEffect(() => {
+    const el = root.current!;
+    const original = document.documentElement.style.overflow;
+    document.documentElement.style.overflow = "hidden";
+    el.showModal();
+    return () => {
+      document.documentElement.style.overflow = original;
+      el.close();
+      stopAudio();
+    };
   }, []);
-  return (
-    <div
-      onClick={onAdvance}
-      style={{
-        minHeight: "70vh", display: "flex", flexDirection: "column",
-        alignItems: "center", justifyContent: "center", textAlign: "center",
-        cursor: "pointer", padding: "30px 16px",
-      }}
-    >
-      <div style={{
-        fontSize: "clamp(48px, 12vw, 120px)", color: LEAD_II_COLORS.phosphor,
-        textShadow: `0 0 18px ${LEAD_II_COLORS.phosphor}88`,
-        letterSpacing: "0.08em", lineHeight: 1, opacity: step >= 1 ? 1 : 0,
-        transition: "opacity 600ms ease-out",
-      }}>
-        LEAD II
-      </div>
-      <div style={{
-        fontSize: "clamp(18px, 4vw, 32px)", color: LEAD_II_COLORS.amber,
-        marginTop: 8, letterSpacing: "0.16em", opacity: step >= 2 ? 1 : 0,
-        transition: "opacity 600ms ease-out",
-      }}>
-        RHYTHM TRAINER
-      </div>
-      <div style={{
-        marginTop: 36, color: LEAD_II_COLORS.phosphorDim, fontSize: 18,
-        opacity: step >= 3 ? 1 : 0,
-        transition: "opacity 600ms ease-out",
-        letterSpacing: "0.12em",
-      }}>
-        TAP TO BEGIN
-      </div>
-    </div>
-  );
-}
-
-// ── Level select ─────────────────────────────────────────────────────────
-function LevelSelect({
-  playerName,
-  onTimed,
-  onLearn,
-}: {
-  playerName: string;
-  onTimed: (level: LevelId) => void;
-  onLearn: (level: LevelId) => void;
-}) {
-  const [scope, setScope] = useState<"timed" | "learn">("timed");
-  const description: Record<LevelId, string> = {
-    beginner:     "Sinus + classic emergencies. 9 rhythms.",
-    intermediate: "PACs, PVCs, SVT, paced rhythms — 19 total.",
-    expert:       "AV blocks, torsades, escape rhythms — 29 total.",
-  };
-  return (
-    <div style={{ maxWidth: 720, margin: "0 auto" }}>
-      <div style={{ textAlign: "center", marginTop: 24 }}>
-        <div style={{ color: LEAD_II_COLORS.amber, fontSize: 18, letterSpacing: "0.2em" }}>{"// SELECT MODE //"}</div>
-        <h2 style={{ color: LEAD_II_COLORS.phosphor, margin: "6px 0 0", fontFamily: LEAD_II_FONT, fontSize: 40, letterSpacing: "0.06em" }}>
-          HELLO, {playerName.toUpperCase()}
-        </h2>
-      </div>
-
-      <div style={{ display: "flex", gap: 8, justifyContent: "center", marginTop: 22 }}>
-        <ModeTab active={scope === "timed"} onClick={() => setScope("timed")}>TIMED</ModeTab>
-        <ModeTab active={scope === "learn"} onClick={() => setScope("learn")}>LEARN</ModeTab>
-      </div>
-
-      <p style={{ color: LEAD_II_COLORS.phosphorDim, textAlign: "center", marginTop: 12, fontSize: 18, lineHeight: 1.55 }}>
-        {scope === "timed"
-          ? "A two-minute (90 s on hard) round. Faster + first try = more points. Leaderboard tracks your personal best."
-          : "Free-play mode. Pick a rhythm, watch the trace, no clock and no scoring."}
-      </p>
-
-      <div style={{ display: "grid", gap: 12, marginTop: 24 }}>
-        {(["beginner", "intermediate", "expert"] as LevelId[]).map((level) => (
-          <button
-            key={level}
-            type="button"
-            onClick={() => scope === "timed" ? onTimed(level) : onLearn(level)}
-            style={{
-              background: LEAD_II_COLORS.panel,
-              border: `2px solid ${LEAD_II_COLORS.shellEdge}`,
-              borderLeft: `6px solid ${level === "beginner" ? LEAD_II_COLORS.phosphor : level === "intermediate" ? "#7dd3fc" : LEAD_II_COLORS.amber}`,
-              borderRadius: 4,
-              padding: "16px 20px",
-              textAlign: "left",
-              cursor: "pointer",
-              color: LEAD_II_COLORS.phosphor,
-              fontFamily: LEAD_II_FONT,
-              transition: "transform 120ms ease-out",
-            }}
-            onMouseDown={(e) => (e.currentTarget.style.transform = "translateY(1px)")}
-            onMouseUp={(e) => (e.currentTarget.style.transform = "translateY(0)")}
-          >
-            <div style={{ fontSize: 30, letterSpacing: "0.08em" }}>{LEVEL_LABEL[level].toUpperCase()}</div>
-            <div style={{ color: LEAD_II_COLORS.phosphorDim, fontSize: 18, marginTop: 4 }}>{description[level]}</div>
-          </button>
-        ))}
-      </div>
-    </div>
-  );
-}
-
-function ModeTab({ active, onClick, children }: { active: boolean; onClick: () => void; children: React.ReactNode }) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      style={{
-        background: active ? LEAD_II_COLORS.phosphor : "transparent",
-        color: active ? LEAD_II_COLORS.black : LEAD_II_COLORS.phosphor,
-        border: `1px solid ${LEAD_II_COLORS.phosphor}`,
-        padding: "6px 18px", borderRadius: 2,
-        fontFamily: LEAD_II_FONT, fontSize: 20, letterSpacing: "0.10em",
-        cursor: "pointer",
-      }}
-    >
-      {children}
-    </button>
-  );
-}
-
-// ── Timed screen — mirrors the native game loop ──────────────────────────
-type TimedPhase = "ready" | "playing" | "ended";
-
-function TimedScreen({ level, playerName, onExit }: { level: LevelId; playerName: string; onExit: () => void }) {
-  const pool = useMemo(() => rhythmsForLevel(level), [level]);
-  const roundSeconds = ROUND_SECONDS_BY_LEVEL[level];
-
-  const [phase, setPhase] = useState<TimedPhase>("ready");
-  const [current, setCurrent] = useState<RhythmId>(() => pickRhythm(pool));
-  const [choices, setChoices] = useState(() => buildChoices(current));
-  const [secondsLeft, setSecondsLeft] = useState(roundSeconds);
-  const [score, setScore] = useState(0);
-  const [streak, setStreak] = useState(0);
-  const [wrongAttempts, setWrongAttempts] = useState(0);
-  const [lockedOut, setLockedOut] = useState<Set<string>>(new Set());
-  const [stats, setStats] = useState({ correct: 0, wrong: 0, bestStreak: 0 });
-  // When the player picks the right answer we flash THAT button green for a
-  // beat before advancing, so the visual feedback matches the audio ding and
-  // the player can see WHICH answer was correct.
-  const [correctRevealed, setCorrectRevealed] = useState(false);
-  const startRef = useRef<number>(0);
-  const submittedToBoard = useRef(false);
-  // Shuffled-bag rotation: every rhythm in the pool gets drawn before any
-  // repeat the bag refills with a new Fisher-Yates shuffle. When a refill
-  // happens we also guarantee the first item isn't the same as the last
-  // one shown, so the seam between bags can't accidentally repeat.
-  const bagRef = useRef<RhythmId[]>([]);
-  const lastShownRef = useRef<RhythmId | null>(null);
-
-  function drawFromBag(): RhythmId {
-    if (bagRef.current.length === 0) {
-      bagRef.current = shuffleRhythms(pool, lastShownRef.current);
-    }
-    const next = bagRef.current.shift()!;
-    lastShownRef.current = next;
-    return next;
-  }
-
-  const bpm = useMemo(() => defaultBpmFor(current), [current]);
-  const canvasWidth = useResponsiveWidth();
-  const canvasHeight = 220;
-
-  function nextQuestion() {
-    const next = drawFromBag();
-    setCurrent(next);
-    setChoices(buildChoices(next));
-    setWrongAttempts(0);
-    setLockedOut(new Set());
-    setCorrectRevealed(false);
-    startRef.current = monotonicNow();
-  }
-
-  // Countdown
   useEffect(() => {
-    if (phase !== "playing") return;
-    const t = setInterval(() => {
-      setSecondsLeft((s) => {
-        if (s <= 1) {
-          clearInterval(t);
-          setPhase("ended");
-          return 0;
-        }
-        return s - 1;
-      });
-    }, 1000);
-    return () => clearInterval(t);
-  }, [phase]);
-
-  // Save round to leaderboard after end.
-  useEffect(() => {
-    if (phase !== "ended" || submittedToBoard.current) return;
-    submittedToBoard.current = true;
-    void fetch("/api/lounge/games/lead-ii/score", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        score,
-        level,
-        questionsAnswered: stats.correct + stats.wrong,
-        correct: stats.correct,
-        wrong: stats.wrong,
-        durationMs: roundSeconds * 1000,
-      }),
-    });
-  }, [phase, score, level, stats.correct, stats.wrong, roundSeconds]);
-
-  function startRound() {
-    submittedToBoard.current = false;
-    setScore(0); setStreak(0); setSecondsLeft(roundSeconds);
-    setStats({ correct: 0, wrong: 0, bestStreak: 0 });
-    setWrongAttempts(0); setLockedOut(new Set());
-    // Reset the bag for a fresh shuffle every round.
-    bagRef.current = [];
-    lastShownRef.current = null;
-    const next = drawFromBag();
-    setCurrent(next);
-    setChoices(buildChoices(next));
-    startRef.current = monotonicNow();
-    setPhase("playing");
-  }
-
-  function answer(picked: RhythmId) {
-    if (phase !== "playing" || lockedOut.has(picked) || correctRevealed) return;
-    const isCorrect = picked === current;
-    if (isCorrect) {
-      ding();
-      setCorrectRevealed(true);
-      const secs = (monotonicNow() - startRef.current) / 1000;
-      const result = scoreCorrect(current, {
-        timeToAnswerSec: secs,
-        currentStreak: streak,
-        wrongAttemptsOnThisQuestion: wrongAttempts,
-      });
-      setScore((s) => s + result.total);
-      setStreak((s) => {
-        const next = s + 1;
-        setStats((st) => ({ ...st, correct: st.correct + 1, bestStreak: Math.max(st.bestStreak, next) }));
-        return next;
-      });
-      setTimeout(nextQuestion, 800);
-    } else {
-      buzzer();
-      const penalty = scoreWrong(wrongAttempts);
-      setScore((s) => Math.max(0, s + penalty));
-      setStreak(0);
-      setStats((st) => ({ ...st, wrong: st.wrong + 1 }));
-      const nextWrong = wrongAttempts + 1;
-      setWrongAttempts(nextWrong);
-      setLockedOut((s) => new Set(s).add(picked));
-      if (nextWrong >= MAX_WRONGS_PER_QUESTION) {
-        setTimeout(nextQuestion, 900);
-      }
-    }
-  }
-
-  if (phase === "ready") {
-    return (
-      <div style={{ maxWidth: 720, margin: "0 auto" }}>
-        <Banner title={`TIMED · ${LEVEL_LABEL[level].toUpperCase()}`}>
-          <p style={{ color: LEAD_II_COLORS.phosphorDim, fontSize: 18, marginTop: 6 }}>
-            {pool.length} rhythms in rotation. {roundSeconds === 120 ? "Two-minute round" : "Ninety-second round"}.
-            First-try answers and speed score the highest.
-          </p>
-          <div style={{ display: "flex", gap: 10, marginTop: 16, flexWrap: "wrap" }}>
-            <PixelButton onClick={startRound}>BEGIN ROUND</PixelButton>
-            <PixelButton onClick={onExit} variant="ghost">EXIT</PixelButton>
-          </div>
-        </Banner>
-      </div>
-    );
-  }
-
-  if (phase === "ended") {
-    return (
-      <div style={{ maxWidth: 720, margin: "0 auto" }}>
-        <Banner title="TIME UP">
-          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 14, marginTop: 14 }}>
-            <Stat label="FINAL" value={String(score)} accent={LEAD_II_COLORS.phosphor} />
-            <Stat label="BEST STREAK" value={String(stats.bestStreak)} accent={LEAD_II_COLORS.amber} />
-            <Stat label="CORRECT" value={String(stats.correct)} accent={LEAD_II_COLORS.phosphor} />
-            <Stat label="WRONG" value={String(stats.wrong)} accent={LEAD_II_COLORS.danger} />
-          </div>
-          <div style={{ display: "flex", gap: 10, marginTop: 18, flexWrap: "wrap" }}>
-            <PixelButton onClick={startRound}>REPLAY</PixelButton>
-            <PixelButton onClick={onExit} variant="ghost">BACK</PixelButton>
-          </div>
-        </Banner>
-      </div>
-    );
-  }
-
-  return (
-    <div style={{ maxWidth: 820, margin: "0 auto" }}>
-      <HudStrip
-        playerName={playerName}
-        level={level}
-        score={score}
-        streak={streak}
-        correct={stats.correct}
-        wrong={stats.wrong}
-        secondsLeft={secondsLeft}
-      />
-      <div style={{
-        marginTop: 10, padding: 10,
-        background: LEAD_II_COLORS.panel,
-        border: `2px solid ${LEAD_II_COLORS.shellEdge}`,
-        borderRadius: 4,
-      }}>
-        <EcgLiveCanvas
-          rhythmId={current}
-          heartRate={bpm}
-          width={canvasWidth}
-          height={canvasHeight}
-        />
-        <div style={{ marginTop: 6, color: LEAD_II_COLORS.phosphorDim, fontSize: 18, fontFamily: LEAD_II_FONT, letterSpacing: "0.08em", textAlign: "right" }}>
-          II  ·  25 mm/s  ·  10 mm/mV  ·  {bpm > 0 ? `${bpm} BPM` : "—"}
-        </div>
-      </div>
-
-      <div style={{ marginTop: 12, color: LEAD_II_COLORS.amber, fontSize: 22, letterSpacing: "0.12em", textAlign: "center" }}>
-        WHAT IS THIS RHYTHM?
-      </div>
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: 10, marginTop: 8 }}>
-        {choices.map((choice) => {
-          const locked = lockedOut.has(choice.rhythmId);
-          const isCorrectReveal = correctRevealed && choice.rhythmId === current;
-          return (
-            <button
-              key={choice.rhythmId}
-              type="button"
-              onClick={() => answer(choice.rhythmId)}
-              disabled={locked || correctRevealed}
-              style={{
-                padding: "14px 16px",
-                background: isCorrectReveal
-                  ? LEAD_II_COLORS.phosphor
-                  : locked
-                    ? "rgba(255,94,79,0.18)"
-                    : LEAD_II_COLORS.panel,
-                border: `2px solid ${
-                  isCorrectReveal ? LEAD_II_COLORS.phosphor
-                  : locked ? LEAD_II_COLORS.danger
-                  : LEAD_II_COLORS.shellEdge
-                }`,
-                color: isCorrectReveal
-                  ? LEAD_II_COLORS.black
-                  : locked
-                    ? LEAD_II_COLORS.danger
-                    : LEAD_II_COLORS.phosphor,
-                fontFamily: LEAD_II_FONT,
-                fontSize: 22,
-                fontWeight: isCorrectReveal ? 900 : 400,
-                letterSpacing: "0.04em",
-                textAlign: "left",
-                cursor: locked || correctRevealed ? "not-allowed" : "pointer",
-                borderRadius: 4,
-                boxShadow: isCorrectReveal ? `0 0 22px ${LEAD_II_COLORS.phosphor}88` : "none",
-                transition: "background 120ms ease-out, box-shadow 120ms ease-out",
-              }}
-            >
-              {choice.label.toUpperCase()}
-            </button>
-          );
-        })}
-      </div>
-      {wrongAttempts > 0 && (
-        <p style={{ color: LEAD_II_COLORS.danger, marginTop: 8, fontSize: 18 }}>
-          {wrongAttempts < MAX_WRONGS_PER_QUESTION
-            ? `Wrong (${wrongAttempts}/${MAX_WRONGS_PER_QUESTION}). Try again.`
-            : `Out of attempts — moving on.`}
-        </p>
-      )}
-    </div>
-  );
-}
-
-function HudStrip({ playerName, level, score, streak, correct, wrong, secondsLeft }: {
-  playerName: string; level: LevelId; score: number; streak: number;
-  correct: number; wrong: number; secondsLeft: number;
-}) {
-  void streak;
-  const mm = String(Math.floor(secondsLeft / 60)).padStart(2, "0");
-  const ss = String(secondsLeft % 60).padStart(2, "0");
-  return (
-    <div style={{
-      display: "grid", gridTemplateColumns: "repeat(6, minmax(0, 1fr))", gap: 6,
-      padding: "10px 12px", background: LEAD_II_COLORS.panel,
-      border: `1px solid ${LEAD_II_COLORS.shellEdge}`, borderRadius: 4,
-    }}>
-      <HudCell label="PLAYER" value={playerName.toUpperCase().slice(0, 10)} />
-      <HudCell label="LEVEL" value={LEVEL_LABEL[level].toUpperCase()} />
-      <HudCell label="RIGHT" value={String(correct)} accent={LEAD_II_COLORS.phosphor} />
-      <HudCell label="WRONG" value={String(wrong)} accent={LEAD_II_COLORS.danger} />
-      <HudCell label="SCORE" value={String(score)} accent={LEAD_II_COLORS.amber} />
-      <HudCell label="TIME" value={`${mm}:${ss}`} accent={secondsLeft <= 10 ? LEAD_II_COLORS.danger : LEAD_II_COLORS.phosphor} />
-    </div>
-  );
-}
-function HudCell({ label, value, accent = LEAD_II_COLORS.phosphor }: { label: string; value: string; accent?: string }) {
-  return (
-    <div style={{ minWidth: 0 }}>
-      <div style={{ color: LEAD_II_COLORS.phosphorDim, fontSize: 10, letterSpacing: "0.16em" }}>{label}</div>
-      <div style={{ color: accent, fontFamily: LEAD_II_FONT, fontSize: 22, lineHeight: 1, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{value}</div>
-    </div>
-  );
-}
-
-function Banner({ title, children }: { title: string; children: React.ReactNode }) {
-  return (
-    <div style={{
-      marginTop: 30,
-      padding: "22px 22px",
-      background: LEAD_II_COLORS.panel,
-      border: `2px solid ${LEAD_II_COLORS.shellEdge}`,
-      borderRadius: 6,
-    }}>
-      <div style={{ color: LEAD_II_COLORS.amber, fontSize: 28, letterSpacing: "0.16em" }}>{title}</div>
-      {children}
-    </div>
-  );
-}
-
-function Stat({ label, value, accent }: { label: string; value: string; accent: string }) {
-  return (
-    <div style={{ background: LEAD_II_COLORS.black, border: `1px solid ${LEAD_II_COLORS.shellEdge}`, padding: "10px 14px", borderRadius: 4 }}>
-      <div style={{ color: LEAD_II_COLORS.phosphorDim, fontSize: 12, letterSpacing: "0.18em" }}>{label}</div>
-      <div style={{ color: accent, fontFamily: LEAD_II_FONT, fontSize: 36 }}>{value}</div>
-    </div>
-  );
-}
-
-function PixelButton({ children, onClick, variant }: { children: React.ReactNode; onClick: () => void; variant?: "ghost" }) {
-  const ghost = variant === "ghost";
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      style={{
-        background: ghost ? "transparent" : LEAD_II_COLORS.phosphor,
-        color: ghost ? LEAD_II_COLORS.phosphor : LEAD_II_COLORS.black,
-        border: `2px solid ${LEAD_II_COLORS.phosphor}`,
-        padding: "10px 20px",
-        fontFamily: LEAD_II_FONT,
-        fontSize: 22,
-        letterSpacing: "0.10em",
-        borderRadius: 4,
-        cursor: "pointer",
-      }}
-    >
-      {children}
-    </button>
-  );
-}
-
-// ── Learn screen ─────────────────────────────────────────────────────────
-function LearnScreen({ level, onExit }: { level: LevelId; onExit: () => void }) {
-  const pool = useMemo(() => rhythmsForLevel(level), [level]);
-  const [picked, setPicked] = useState<RhythmId>(pool[0]);
-  const bpm = defaultBpmFor(picked);
-  const canvasWidth = useResponsiveWidth();
-
-  const def = RHYTHM_BY_ID.get(picked);
-
-  return (
-    <div style={{ maxWidth: 820, margin: "0 auto" }}>
-      <Banner title={`LEARN · ${LEVEL_LABEL[level].toUpperCase()}`}>
-        <p style={{ color: LEAD_II_COLORS.phosphorDim, fontSize: 18 }}>
-          Pick any rhythm in the pool below. No clock, no scoring — just watch the trace.
-        </p>
-        <div style={{ display: "flex", gap: 10, marginTop: 14, flexWrap: "wrap" }}>
-          <PixelButton onClick={onExit} variant="ghost">EXIT</PixelButton>
-        </div>
-      </Banner>
-
-      <div style={{ marginTop: 14, padding: 10, background: LEAD_II_COLORS.panel, border: `2px solid ${LEAD_II_COLORS.shellEdge}`, borderRadius: 4 }}>
-        <EcgLiveCanvas rhythmId={picked} heartRate={bpm} width={canvasWidth} height={220} />
-        <div style={{ marginTop: 6, color: LEAD_II_COLORS.phosphorDim, fontSize: 16, fontFamily: LEAD_II_FONT, letterSpacing: "0.08em", textAlign: "right" }}>
-          II  ·  25 mm/s  ·  10 mm/mV  ·  {bpm > 0 ? `${bpm} BPM` : "—"}
-        </div>
-      </div>
-
-      <div style={{ marginTop: 12 }}>
-        <div style={{ color: LEAD_II_COLORS.amber, fontSize: 20, letterSpacing: "0.12em" }}>
-          NOW SHOWING — {displayNameFor(picked).toUpperCase()}
-        </div>
-        <p style={{ color: LEAD_II_COLORS.phosphorDim, marginTop: 4, fontSize: 16, lineHeight: 1.55 }}>
-          Family: {def?.family ?? "?"} · Difficulty: {def?.difficulty ?? "?"}.
-        </p>
-      </div>
-
-      <div style={{ marginTop: 16, display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: 8 }}>
-        {pool.map((id) => (
-          <button
-            key={id}
-            type="button"
-            onClick={() => setPicked(id)}
-            style={{
-              background: id === picked ? LEAD_II_COLORS.phosphor : LEAD_II_COLORS.panel,
-              color: id === picked ? LEAD_II_COLORS.black : LEAD_II_COLORS.phosphor,
-              border: `1px solid ${LEAD_II_COLORS.shellEdge}`,
-              padding: "8px 12px", borderRadius: 4,
-              fontFamily: LEAD_II_FONT, fontSize: 18,
-              cursor: "pointer", textAlign: "left",
-            }}
-          >
-            {displayNameFor(id).toUpperCase()}
-          </button>
-        ))}
-      </div>
-    </div>
-  );
-}
-
-// ── Helpers ──────────────────────────────────────────────────────────────
-function pickRhythm(pool: readonly RhythmId[], avoid?: RhythmId): RhythmId {
-  const candidates = avoid ? pool.filter((id) => id !== avoid) : pool;
-  return candidates[Math.floor(Math.random() * candidates.length)] ?? pool[0];
-}
-function shuffleRhythms(pool: readonly RhythmId[], avoidFirst: RhythmId | null): RhythmId[] {
-  const shuffled = [...pool];
-  for (let index = shuffled.length - 1; index > 0; index -= 1) {
-    const swapIndex = Math.floor(Math.random() * (index + 1));
-    [shuffled[index], shuffled[swapIndex]] = [shuffled[swapIndex], shuffled[index]];
-  }
-  if (avoidFirst && shuffled.length > 1 && shuffled[0] === avoidFirst) {
-    [shuffled[0], shuffled[1]] = [shuffled[1], shuffled[0]];
-  }
-  return shuffled;
-}
-function monotonicNow() {
-  return typeof performance === "undefined" ? Date.now() : performance.now();
-}
-function buildChoices(correct: RhythmId) {
-  const tier = tierForRhythm(correct) ?? "beginner";
-  return generateAnswerChoices({
-    correctRhythmId: correct,
-    rhythmCatalog: RHYTHM_CATALOG,
-    quizMode: "live",
-    difficultyMode: tier === "expert" ? "expert" : tier === "intermediate" ? "intermediate" : "beginner",
-    maxChoices: 4,
-  }).choices;
-}
-function defaultBpmFor(id: RhythmId): number {
-  const rc = getRateControl(id);
-  if (!rc) return 80;
-  if (rc.kind === "adjustable") return rc.defaultBpm;
-  if (rc.kind === "locked-fixed") return rc.fixedBpm;
-  return 0;
-}
-function useResponsiveWidth(): number {
-  const [w, setW] = useState<number>(() => {
-    if (typeof window === "undefined") return 720;
-    return Math.min(800, Math.max(320, window.innerWidth - 80));
-  });
-  useEffect(() => {
-    if (typeof window === "undefined") return;
-    const onResize = () => setW(Math.min(800, Math.max(320, window.innerWidth - 80)));
-    window.addEventListener("resize", onResize);
-    return () => window.removeEventListener("resize", onResize);
+    try { setHistory(readHistory(localStorage.getItem(storage))); } catch { /* Private storage disabled. */ }
+  }, [storage]);
+  useLayoutEffect(() => {
+    root.current?.querySelector<HTMLElement>("[data-focus]")?.focus({preventScroll:true});
+  }, [screen]);
+  const home = useCallback(() => {
+    stopAudio();
+    pause(false);
+    setResult(undefined);
+    setRun(undefined);
+    setFree(undefined);
+    navigate("home");
   }, []);
-  // Suppress unused warning by tying to audioBeep import that side-effects.
-  void audioBeep;
-  return w;
+  const suspend = useCallback(() => { stopAudio(); pause(true); }, []);
+  function resume() { unlockAudio(); pause(false); }
+  useEffect(() => {
+    if (!live) return;
+    function hide() { if (document.hidden) suspend(); }
+    document.addEventListener("visibilitychange", hide);
+    window.addEventListener("pagehide", suspend);
+    window.addEventListener("blur", suspend);
+    return () => {
+      document.removeEventListener("visibilitychange", hide);
+      window.removeEventListener("pagehide", suspend);
+      window.removeEventListener("blur", suspend);
+    };
+  }, [live, suspend]);
+
+  function prepare(mode:RunMode, id?:string, prior?:Run) {
+    unlockAudio();
+    setResult(undefined);
+    setRun(dispatch(mode,defaultSeed(),id,history.last,prior));
+    navigate("dispatch");
+  }
+  const finish = useCallback((r:Result) => {
+    if (!run) return;
+    const {completed, history:updated, submission} = completeRun(run,r.patient,history);
+    setRun(completed);
+    setHistory(updated);
+    setResult(r);
+    navigate("debrief");
+    try { localStorage.setItem(storage,JSON.stringify(updated)); } catch { /* Keep session bests. */ }
+    offer(access === "public" ? submission : null);
+    report("");
+    if (localOnly && submission) {
+      report("Local result");
+    } else if (submission) {
+      report("Saving…");
+      void fetch("/api/lounge/games/lead-ii/score",{
+        method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify(submission),
+      }).then(async response => {
+        if (!response.ok || !(await response.json()).ok) throw new Error("Score unavailable");
+        report("Score saved to the lounge.");
+      }).catch(() => report("Score unavailable on the lounge board."));
+    }
+  }, [history, run, storage, localOnly, access]);
+
+  const shift = run?.mode === "shift";
+  const guided = run?.mode === "guided";
+  const more = shift && result?.patient.outcome === "won";
+  const patient = run?.patient ?? free;
+
+  return <dialog aria-label="Lead II training" className={s.app} ref={root}
+    onCancel={e => { e.preventDefault(); if (live) suspend(); else home(); }}>
+    {screen === "intro" ? <TitleSequence enter={home}/> : <>
+      <header className={s.header}>
+        <Activity size={26} aria-hidden/><strong>Lead II</strong>
+        <span>{DRAFT}</span>
+        <Sound/>
+        {live && <button onClick={suspend} aria-label="Pause"><Pause size={18}/></button>}
+        {screen === "home" ? <a href={access === "public" ? "/" : "/lounge/games"}>
+          <ArrowLeft size={16}/>{access === "public" ? "Home" : "Games"}</a> :
+          <button onClick={home}><X size={16}/> Quit</button>}
+      </header>
+      {screen === "home" && <main className={s.scroll}><div className={m.home}>
+        <div className={m.mast}>
+          <h1 tabIndex={-1} data-focus className={m.wordmark}>
+            <Image src="/lounge/games/lead-ii-pads.png" width={1536} height={1024}
+              alt="Millstadt EMS Lead II" unoptimized/>
+          </h1>
+          <RecordPanel history={history}/>
+        </div>
+        <div className={m.feature}>
+          <Radio size={32} aria-hidden/>
+          <div><h2>Run a Call</h2><p>13 adult calls. Your first one has a walkthrough.</p></div>
+          <div className={m.actions}>
+            <button className={!history.guided ? s.go : undefined} onClick={() => prepare("guided")}>Guided call <ChevronRight size={16}/></button>
+            <button className={history.guided ? s.go : undefined} onClick={() => navigate("calls")}>Choose call <ChevronRight size={16}/></button>
+          </div>
+        </div>
+        <div className={m.tiles}>
+          <button onClick={() => {unlockAudio(); navigate("learn");}}>
+            <MonitorPlay/><b>Learn Rhythms</b><span>Watch one strip at a time</span></button>
+          <button onClick={() => {unlockAudio(); setFree(advance(createPatient(defaultSeed()),12)); navigate("play");}}>
+            <HeartPulse/><b>Free Monitor</b><span>Try all 81 rhythms</span></button>
+          <button onClick={() => prepare("shift")}><Timer/><b>Shift</b><span>{history.longestShift ? "Longest run · "+history.longestShift+(history.longestShift===1 ? " call" : " calls") : "How many calls can you clear?"}</span></button>
+          <button onClick={() => { unlockAudio(); navigate("quiz"); }}><GraduationCap/><b>Rhythm Quiz</b><span>Beat the clock</span></button>
+          <button onClick={() => navigate("basics")}><BookOpen/><b>ECG Basics</b><span>27 lessons · 18 questions</span></button>
+          <button onClick={() => {unlockAudio(); navigate("lab");}}><ScanLine/><b>Rhythm Lab</b><span>Field to EP · Compare AVNRT</span></button>
+        </div>
+        <div className={m.foot}>
+          <div className={s.row}>{access === "preview" ? <span>Preview · Local scores only</span> : <button onClick={() => navigate("scores")}><Trophy size={16}/>Leaderboards</button>}
+          <button onClick={() => navigate("intro")}><RotateCcw size={16}/>Replay opening</button></div>
+          <p className={m.note}>Training simulation only. This is not a medical device or a substitute for protocol. All patients are fictional.</p>
+        </div>
+      </div></main>}
+      {screen === "calls" && <main className={s.scroll}><div className={m.home}>
+        <div className={m.welcome}><h1 tabIndex={-1} data-focus>Run a Call</h1>
+          <button className={s.go} onClick={() => prepare("call")}>Random dispatch <Radio size={17}/></button></div>
+        <div className={m.cases}>{[1,2,3].map(tier =>
+          <section key={tier}><h2><ChartNoAxesColumn size={18}/>{difficulty[tier]}</h2>
+            {CALLS.filter(c => c.difficulty === tier).map(c => <button key={c.id} onClick={() => prepare("call",c.id)}>
+              <span>{c.id}</span>{c.title}<ChevronRight size={17}/></button>)}
+          </section>)}</div>
+      </div></main>}
+      {screen === "dispatch" && run && <main className={s.scroll}><section className={m.brief}>
+        <p className={s.kicker}><Radio size={20}/> {guided ? "Guided call" : shift ? "Shift · Call "+(run.cleared+1)+" · "+run.points+" points" : "Dispatch"} · {difficulty[run.patient.scenario!.difficulty]}</p>
+        <h1 tabIndex={-1} data-focus>{run.patient.scenario?.title}</h1>
+        <p className={m.story}>{run.patient.dispatch}</p>
+        <p>Your partner can assist with CPR and ventilation. {guided ? "Follow the prompts below the screen." :
+          "Use Impression to log what you see. Check the patient again after treatment."}</p>
+        {shift && <p>One missed call ends your shift.</p>}
+        <button className={s.go} onClick={() => {unlockAudio(); navigate("play");}}>Enter scene <ArrowRight size={18}/></button>
+        <p className={m.note}>Time starts when you enter. Keys 1–5 switch panels. Esc pauses.</p>
+      </section></main>}
+      {screen === "play" && patient && <Console initial={patient} paused={paused} guided={guided} finish={finish} quit={home}/>}
+      {screen === "debrief" && result && run && <Debrief result={result} quit={home}
+        nextLabel={more ? "Next dispatch" : shift ? "New shift" : guided ? "Choose call" : "Run again"}
+        again={() => guided ? navigate("calls") : prepare(run.mode,shift ? undefined : run.patient.caseId,more ? run : undefined)}
+        summary={<><div className={m.summary} role="status">
+          <Trophy size={17}/>{shift ? "Shift · "+run.cleared+" cleared · "+run.points+" points" :
+            guided ? "Guided practice" : "Best call "+history.bestCall+" · Streak "+history.streak}
+          <span>{posting}</span>
+          {!guided && <RecordPanel history={history} compact/>}
+        </div>
+        {publicScore && <ShareScore summary={publicScore}/>}</>}/>}
+      {screen === "learn" && <Learn level="beginner" paused={paused} back={home}/>}
+      {screen === "quiz" && <Quiz localOnly={localOnly} publicPlay={access === "public"} playerName={playerKey} initialLevel={initialLevel} paused={paused} onExit={home}/>}
+      {screen === "lab" && <RhythmLab player={playerKey} paused={paused} quit={home}/>}
+      {access === "public" && screen === "scores" && <PublicBoard/>}
+      {!localOnly && screen === "scores" && <Scores playerKey={playerKey}/>}
+      {screen === "basics" && <Basics onExit={home}/>}
+      {paused && <Layer title="Paused" quit={home} close={resume}>
+        <button className={s.go} onClick={resume}><Play size={18}/>Resume</button>
+      </Layer>}
+    </>}
+  </dialog>;
 }

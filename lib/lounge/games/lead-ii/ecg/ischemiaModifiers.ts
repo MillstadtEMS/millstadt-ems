@@ -13,43 +13,37 @@
  *     concordant or excessively-discordant ST changes that satisfy the
  *     criteria. Educational simulation — does not claim diagnostic accuracy.
  *
- * Implementation: ST elevation/depression is rendered as a constant offset
- * applied to the time window between QRS-end and T-wave onset in the
- * affected leads. This is a single-lead approximation — we don't model the
- * full ST segment morphology, just the elevation/depression magnitude.
+ * Approximate ST contour. Smooth the transition at both ends of the
+ * shift so the trace has no artificial second vertical deflection.
  */
 
 import type { GeneratedECGSignal } from './types';
 import type { ECGLead } from './leadTypes';
 import type { TwelveLeadECG } from './twelveLeadTypes';
 
-/**
- * For each beat in `events`, find the ST window (from QRS-end ≈ R+40ms
- * to T-onset ≈ T-50ms) and add `elevationMv` to the signal.
- *
- * Negative `elevationMv` produces ST depression.
- */
 function applyStShift(
   signal: GeneratedECGSignal,
   elevationMv: number,
 ): GeneratedECGSignal {
-  if (Math.abs(elevationMv) < 1e-6) return signal;
-  // ST window: 40ms after QRS-R to 50ms before T-wave center.
-  // Sometimes events lack T markers (e.g., AFib has only QRS) — we still
-  // shift a fixed 200ms window after each QRS as a fallback.
-  const qrsEvents = signal.events.filter(
-    (e) => e.kind === 'qrs-narrow' || e.kind === 'qrs-wide',
-  );
+  if (Math.abs(elevationMv) < 1e-6 || !signal.points.length) return signal;
   const tEvents = signal.events.filter((e) => e.kind === 't-wave');
+  // Morphology coefficients only. Keep the inherited QRS and T landmarks
+  // and shift magnitudes. Start the rise during S recovery and taper the
+  // shift into the T wave, shortening the ramps as the QT interval shortens.
+  const windows = signal.events
+    .filter((e) => e.kind === 'qrs-narrow' || e.kind === 'qrs-wide')
+    .map(({ tSec }) => {
+      const tWave = tEvents.find((t) => t.tSec > tSec)?.tSec ?? tSec + 0.290;
+      const start = tSec + 0.020;
+      const span = tWave - start;
+      return { start, rise: Math.min(0.028, span * 0.3), fall: span * 0.65, end: tWave + 0.030 };
+    });
 
   const points = signal.points.map((p) => {
-    for (const qrs of qrsEvents) {
-      const stStart = qrs.tSec + 0.040;
-      // Find the next T after this QRS, fall back to qrs + 0.250 s.
-      const nextT = tEvents.find((t) => t.tSec > qrs.tSec);
-      const stEnd = nextT ? nextT.tSec - 0.050 : qrs.tSec + 0.240;
-      if (p.t >= stStart && p.t <= stEnd) {
-        return { t: p.t, mv: p.mv + elevationMv };
+    for (const { start, rise, fall, end } of windows) {
+      if (p.t > start && p.t < end && rise > 0) {
+        const w = Math.min(1, (p.t - start) / rise, (end - p.t) / fall);
+        return { t: p.t, mv: p.mv + elevationMv * w * w * (3 - 2 * w) };
       }
     }
     return p;

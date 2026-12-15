@@ -1,14 +1,13 @@
 /**
  * Per-rhythm rate-control policy.
  *
- * Drives BOTH generator behavior AND UI lock state so the displayed HR, the
- * vitals HR, and the QRS event rate cannot contradict each other:
+ * Sets the generator preset and availability of the rate stepper. The
+ * monitor independently measures ventricular activity from QRS events.
  *
  *   - `adjustable`     : the generator honors `settings.heartRate` clamped
  *                        to `[minBpm, maxBpm]`. UI exposes the HR ± stepper.
- *   - `locked-fixed`   : the generator runs at `fixedBpm` regardless of
- *                        settings.heartRate. UI disables the HR stepper and
- *                        renders the rate as fixed.
+ *   - `locked-fixed`   : the preset is fixed. Irregular rhythms, missed
+ *                        beats and sensing faults can change measured HR.
  *   - `locked-zero`    : no electrical rate (vfib chaos / asystole flatline).
  *                        UI disables the HR stepper; vitals show 0.
  *
@@ -18,6 +17,7 @@
  * tests.
  */
 
+import { FIXED_RATES } from '../clinical';
 import type { RhythmId } from './canonicalRhythmIds';
 
 export type RhythmRateControl =
@@ -32,7 +32,7 @@ export type RhythmRateControl =
     }
   | {
       kind: 'locked-fixed';
-      /** What the generator actually produces, regardless of settings.heartRate. */
+      /** Nominal rate for a non-adjustable model. */
       fixedBpm: number;
       /** One short tag the UI can display next to the rate (e.g. 'FIXED 2:1'). */
       lockLabel?: string;
@@ -67,11 +67,11 @@ export const RHYTHM_RATE_CONTROL: Record<string, RhythmRateControl> = {
   // Slower than RVR; faster than a rate-controlled AFib (which would blur
   // visually into NSR).
   'atrial.fib':              { kind: 'locked-fixed', fixedBpm: 100, lockLabel: 'IRREG' },
-  'atrial.flutter':          { kind: 'locked-fixed', fixedBpm: 150, lockLabel: '2:1'   },
+  'atrial.flutter':          { kind: 'locked-fixed', fixedBpm: FIXED_RATES.flutter, lockLabel: FIXED_RATES.flutterRatio   },
   'vent.pea':                { kind: 'locked-fixed', fixedBpm: 30,  lockLabel: 'PULSELESS' },
-  'av-block.second-mobitz-i':  { kind: 'locked-fixed', fixedBpm: 60, lockLabel: 'CYCLE' },
-  'av-block.second-mobitz-ii': { kind: 'locked-fixed', fixedBpm: 50, lockLabel: 'CYCLE' },
-  'av-block.third-degree':   { kind: 'locked-fixed', fixedBpm: 35,  lockLabel: 'AV-DISSOC' },
+  'av-block.second-mobitz-i':  { kind: 'locked-fixed', fixedBpm: FIXED_RATES.wenckebach, lockLabel: 'CYCLE' },
+  'av-block.second-mobitz-ii': { kind: 'locked-fixed', fixedBpm: FIXED_RATES.mobitzII, lockLabel: 'CYCLE' },
+  'av-block.third-degree':   { kind: 'locked-fixed', fixedBpm: FIXED_RATES.completeBlock, lockLabel: 'AV-DISSOC' },
 
   // ── Locked-zero (no electrical activity) ──────────────────────────
   'vent.vfib':               { kind: 'locked-zero', lockLabel: 'VF' },
@@ -91,7 +91,7 @@ export const RHYTHM_RATE_CONTROL: Record<string, RhythmRateControl> = {
   'vent.aivr':               { kind: 'adjustable', minBpm: 40,  maxBpm: 120, defaultBpm: 55  },
   'vent.nsvt':               { kind: 'adjustable', minBpm: 60,  maxBpm: 100, defaultBpm: 75  },
   'vent.vfib-fine':          { kind: 'locked-zero', lockLabel: 'FINE VF' },
-  'av-block.2-1':            { kind: 'locked-fixed', fixedBpm: 40, lockLabel: '2:1' },
+  'av-block.2-1':            { kind: 'locked-fixed', fixedBpm: FIXED_RATES.twoToOne, lockLabel: '2:1' },
 
   // ── Phase 5: expert pack ──────────────────────────────────────────
   // Polymorphic / unusual VTs
