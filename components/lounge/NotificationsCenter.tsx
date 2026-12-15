@@ -42,6 +42,10 @@ const KIND_META: Record<NotificationRow["kind"], { emoji: string; color: string 
 export function useNotifications() {
   const [items, setItems] = useState<NotificationRow[]>([]);
   const [unread, setUnread] = useState(0);
+  const [status, setStatus] = useState<"loading" | "ready" | "unavailable">("loading");
+  const [readFailed, setReadFailed] = useState(false);
+  const generation = useRef(0);
+  const markingAll = useRef(false);
   // Last-seen ID must live in STATE (not a ref) so dismissing the toast
   // triggers a re-render. Persisted to localStorage so it survives reloads
   // and stays in sync between the toast (in LoungeShell) and the list page
@@ -49,16 +53,23 @@ export function useNotifications() {
   const [lastSeenId, setLastSeenId] = useState<string | null>(() => readSeenId());
 
   const load = useCallback(async () => {
+    const current = ++generation.current;
     try {
       const r = await fetch("/api/lounge/notifications");
-      if (!r.ok) return;
+      if (!r.ok) throw new Error("Notifications unavailable");
       const d = await r.json();
-      setItems(Array.isArray(d.notifications) ? d.notifications : []);
+      if (generation.current !== current) return;
+      if (!Array.isArray(d?.notifications)) throw new Error("Missing notifications");
+      setStatus("ready");
+      setReadFailed(false);
+      setItems(d.notifications);
       setUnread(typeof d.unread === "number" ? d.unread : 0);
       // Pick up dismissals made by other hook instances since last poll.
       const fromStorage = readSeenId();
       if (fromStorage) setLastSeenId((cur) => (cur === fromStorage ? cur : fromStorage));
-    } catch { /* ignore */ }
+    } catch {
+      if (current === generation.current) setStatus("unavailable");
+    }
   }, []);
 
   useEffect(() => {
@@ -74,6 +85,7 @@ export function useNotifications() {
     };
     window.addEventListener("storage", onStorage);
     return () => {
+      generation.current++;
       window.clearTimeout(firstLoad);
       clearInterval(id);
       document.removeEventListener("visibilitychange", onVisible);
@@ -98,7 +110,19 @@ export function useNotifications() {
   }, [newest]);
 
   const markAllRead = useCallback(async () => {
-    await fetch("/api/lounge/notifications/read-all", { method: "POST" });
+    if (markingAll.current) return;
+    markingAll.current = true;
+    try {
+      const r = await fetch("/api/lounge/notifications/read-all", { method: "POST" });
+      if (!r.ok) throw new Error("Read status unavailable");
+    } catch {
+      setReadFailed(true);
+      return;
+    } finally {
+      markingAll.current = false;
+    }
+    generation.current++;
+    setReadFailed(false);
     setUnread(0);
     setItems((s) => s.map((n) => ({ ...n, readAt: n.readAt ?? new Date().toISOString() })));
     // Marking everything read should also dismiss any pending toast.
@@ -107,13 +131,18 @@ export function useNotifications() {
 
   const markOne = useCallback(async (id: string) => {
     const wasUnread = items.some((n) => n.id === id && !n.readAt);
-    await fetch(`/api/lounge/notifications/${id}/read`, { method: "POST" });
+    const response = await fetch(`/api/lounge/notifications/${id}/read`, { method: "POST" }).catch(() => null);
+    if (!response?.ok) {
+      setReadFailed(true);
+      return;
+    }
+    generation.current++;
     setItems((s) => s.map((n) => n.id === id ? { ...n, readAt: n.readAt ?? new Date().toISOString() } : n));
     if (wasUnread) setUnread((c) => Math.max(0, c - 1));
     if (newest && id === newest.id) { writeSeenId(id); setLastSeenId(id); }
   }, [items, newest]);
 
-  return { items, unread, newest, isNewSinceLast, markToastSeen, markAllRead, markOne, reload: load };
+  return { status, readFailed, items, unread, newest, isNewSinceLast, markToastSeen, markAllRead, markOne, reload: load };
 }
 
 /** Persistent bottom-right toast when a fresh notification arrives. */
@@ -186,7 +215,7 @@ export function NotificationsToast() {
 }
 
 export function NotificationsList() {
-  const { items, unread, markAllRead, markOne } = useNotifications();
+  const { status, readFailed, items, unread, markAllRead, markOne, reload } = useNotifications();
   const markedOnView = useRef(false);
 
   useEffect(() => {
@@ -205,7 +234,7 @@ export function NotificationsList() {
           What you&apos;ve missed
         </h1>
         <div style={{ display: "flex", alignItems: "center", gap: 14, color: "#94a3b8", fontSize: 13 }}>
-          <span>{unread} unread</span>
+          {status === "ready" && <span>{unread} unread</span>}
           {unread > 0 && (
             <button
               type="button"
@@ -218,7 +247,10 @@ export function NotificationsList() {
         </div>
       </header>
 
-      {items.length === 0 ? (
+      {status === "loading" && <p role="status">Loading notifications…</p>}
+      {status === "unavailable" && <p role="alert">Couldn’t refresh notifications. <button type="button" onClick={reload}>Try again</button></p>}
+      {readFailed && <p role="alert">Couldn’t confirm the read status. <button type="button" onClick={reload}>Refresh</button></p>}
+      {status === "ready" && items.length === 0 ? (
         <p style={{ color: "#64748b", fontSize: 14 }}>No notifications yet.</p>
       ) : (
         <ul style={{ listStyle: "none", margin: 0, padding: 0, display: "grid", gap: 8 }}>

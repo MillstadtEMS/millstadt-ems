@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import LoungePageHeader from "./LoungePageHeader";
 
 type Kind = "vehicle" | "building";
@@ -72,18 +72,35 @@ export default function MaintenanceClient({ isAdmin }: { isAdmin: boolean }) {
   const [composing, setComposing] = useState(false);
   const [loading, setLoading] = useState(true);
 
+  const [failed, setFailed] = useState(false);
+  const generation = useRef(0);
   const load = useCallback(async () => {
+    const current = ++generation.current;
     setLoading(true);
-    const [m, a] = await Promise.all([
-      fetch("/api/lounge/maintenance?scope=mine").then((r) => r.ok ? r.json() : { requests: [] }),
-      isAdmin ? fetch("/api/lounge/maintenance?scope=all").then((r) => r.ok ? r.json() : { requests: [] }) : Promise.resolve({ requests: [] }),
-    ]);
-    setMine(m.requests ?? []);
-    setAll(a.requests ?? []);
-    setLoading(false);
+    setFailed(false);
+    async function read(url: string): Promise<Req[]> {
+      const response = await fetch(url);
+      if (!response.ok) throw new Error("Unavailable");
+      const data = await response.json();
+      if (!Array.isArray(data?.requests)) throw new Error("Missing requests");
+      return data.requests;
+    }
+    try {
+      const [own, station] = await Promise.all([
+        read("/api/lounge/maintenance?scope=mine"),
+        isAdmin ? read("/api/lounge/maintenance?scope=all") : [],
+      ]);
+      if (current !== generation.current) return;
+      setMine(own);
+      setAll(station);
+    } catch {
+      if (current === generation.current) setFailed(true);
+    } finally {
+      if (current === generation.current) setLoading(false);
+    }
   }, [isAdmin]);
 
-  useEffect(() => { load(); }, [load]);
+  useEffect(() => { void load(); return () => { generation.current++; }; }, [load]);
 
   const visible = scope === "all" ? all : mine;
   const open = visible.filter((r) => r.status === "open" || r.status === "in_progress");
@@ -123,21 +140,26 @@ export default function MaintenanceClient({ isAdmin }: { isAdmin: boolean }) {
               headers: { "Content-Type": "application/json" },
               body: JSON.stringify(body),
             });
-            if (r.ok) { setComposing(false); await load(); }
+            if (!r.ok) throw new Error("Unconfirmed request");
+            setComposing(false);
+            await load();
           }}
         />
       )}
 
-      <Section title={`Open (${open.length})`} accent="#fbbf24">
-        {loading ? <p style={muted}>Loading…</p> :
-         open.length === 0 ? <p style={muted}>Nothing open. Nice.</p> :
-         open.map((r) => <Card key={r.id} req={r} isAdmin={isAdmin} onChange={load} />)}
-      </Section>
+      {failed && <p role="alert">Couldn’t refresh requests. <button type="button" onClick={load} style={ghostBtn}>Try again</button></p>}
+      {!failed && <>
+        <Section title={`Open (${open.length})`} accent="#fbbf24">
+          {loading ? <p style={muted}>Loading…</p> :
+           open.length === 0 ? <p style={muted}>Nothing open. Nice.</p> :
+           open.map((r) => <Card key={r.id} req={r} isAdmin={isAdmin} onChange={load} />)}
+        </Section>
 
-      <Section title={`Resolved (${done.length})`} accent="#64748b">
-        {done.length === 0 ? <p style={muted}>—</p> :
-         done.map((r) => <Card key={r.id} req={r} isAdmin={isAdmin} onChange={load} />)}
-      </Section>
+        <Section title={`Resolved (${done.length})`} accent="#64748b">
+          {done.length === 0 ? <p style={muted}>—</p> :
+           done.map((r) => <Card key={r.id} req={r} isAdmin={isAdmin} onChange={load} />)}
+        </Section>
+      </>}
     </div>
   );
 }
@@ -147,6 +169,7 @@ function ScopeBtn({ active, onClick, children }: { active: boolean; onClick: () 
     <button
       type="button"
       onClick={onClick}
+      aria-pressed={active}
       style={{
         padding: "8px 14px",
         background: active ? "rgba(240,180,41,0.15)" : "transparent",
@@ -278,11 +301,21 @@ function Composer({ onCancel, onSubmit }: {
   const [details, setDetails] = useState("");
   const [busy, setBusy] = useState(false);
 
+  const [failure, setFailure] = useState(false);
+  function switchKind(next: Kind) {
+    if (kind === next || busy) return;
+    setKind(next);
+    setCategory((next === "vehicle" ? VEHICLE_CATEGORIES : BUILDING_CATEGORIES)[0]);
+    setUnit("");
+    setCustomCategory("");
+  }
+
   const cats = kind === "vehicle" ? VEHICLE_CATEGORIES : BUILDING_CATEGORIES;
   const locations = kind === "vehicle" ? VEHICLE_UNITS : BUILDING_AREAS;
 
   async function go() {
-    if (!summary.trim()) return;
+    if (busy || !summary.trim()) return;
+    setFailure(false);
     if (category === "Other" && !customCategory.trim()) return;
     setBusy(true);
     try {
@@ -294,45 +327,49 @@ function Composer({ onCancel, onSubmit }: {
         summary: summary.trim(),
         details: details.trim() || undefined,
       });
+    } catch {
+      setFailure(true);
     } finally { setBusy(false); }
   }
 
   return (
     <section style={{ background: "#071428", border: "1px solid rgba(240,180,41,0.30)", borderRadius: 14, padding: 18, marginBottom: 14 }}>
-      <div style={{ display: "flex", gap: 8, marginBottom: 14 }}>
-        <KindTab active={kind === "vehicle"} onClick={() => { setKind("vehicle"); setCategory(VEHICLE_CATEGORIES[0]); }} label="🚑 Vehicle" />
-        <KindTab active={kind === "building"} onClick={() => { setKind("building"); setCategory(BUILDING_CATEGORIES[0]); }} label="🏠 Building" />
-      </div>
+      <fieldset disabled={busy} style={{ border: 0, margin: 0, padding: 0, minWidth: 0 }}>
+        <div style={{ display: "flex", gap: 8, marginBottom: 14 }}>
+          <KindTab active={kind === "vehicle"} onClick={() => switchKind("vehicle")} label="🚑 Vehicle" />
+          <KindTab active={kind === "building"} onClick={() => switchKind("building")} label="🏠 Building" />
+        </div>
 
-      <Field label={kind === "vehicle" ? "Unit" : "Area of station"}>
-        <select value={unitOrLocation} onChange={(e) => setUnit(e.target.value)} style={inp}>
-          <option value="">— select —</option>
-          {locations.map((u) => <option key={u} value={u}>{u}</option>)}
-        </select>
-      </Field>
-
-      <Field label="What's wrong?">
-        <select value={category} onChange={(e) => setCategory(e.target.value)} style={inp}>
-          {cats.map((c) => <option key={c} value={c}>{c}</option>)}
-        </select>
-      </Field>
-
-      {category === "Other" && (
-        <Field label="Describe (since you picked Other)">
-          <input value={customCategory} onChange={(e) => setCustomCategory(e.target.value)} placeholder="Short label for the issue" style={inp} />
+        <Field label={kind === "vehicle" ? "Unit" : "Area of station"}>
+          <select value={unitOrLocation} onChange={(e) => setUnit(e.target.value)} style={inp}>
+            <option value="">— select —</option>
+            {locations.map((u) => <option key={u} value={u}>{u}</option>)}
+          </select>
         </Field>
-      )}
 
-      <Field label="Quick summary">
-        <input value={summary} onChange={(e) => setSummary(e.target.value)} placeholder="One-line description for the ticket list" style={inp} />
-      </Field>
+        <Field label="What's wrong?">
+          <select value={category} onChange={(e) => setCategory(e.target.value)} style={inp}>
+            {cats.map((c) => <option key={c} value={c}>{c}</option>)}
+          </select>
+        </Field>
 
-      <Field label="Details (optional)">
-        <textarea value={details} onChange={(e) => setDetails(e.target.value)} rows={4} placeholder="When did you notice it? Any photos taken? Severity?" style={{ ...inp, resize: "vertical", minHeight: 90, fontFamily: "inherit" }} />
-      </Field>
+        {category === "Other" && (
+          <Field label="Describe (since you picked Other)">
+            <input value={customCategory} onChange={(e) => setCustomCategory(e.target.value)} placeholder="Short label for the issue" style={inp} />
+          </Field>
+        )}
 
-      <div style={{ display: "flex", justifyContent: "flex-end", gap: 10, marginTop: 12 }}>
-        <button type="button" onClick={onCancel} style={ghostBtn}>Cancel</button>
+        <Field label="Quick summary">
+          <input value={summary} onChange={(e) => setSummary(e.target.value)} placeholder="One-line description for the ticket list" style={inp} />
+        </Field>
+
+        <Field label="Details (optional)">
+          <textarea value={details} onChange={(e) => setDetails(e.target.value)} rows={4} placeholder="When did you notice it? Any photos taken? Severity?" style={{ ...inp, resize: "vertical", minHeight: 90, fontFamily: "inherit" }} />
+        </Field>
+      </fieldset>
+      {failure && <p role="alert">Couldn’t confirm this request. Check your open requests before trying again. Your draft is still here.</p>}
+      <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "flex-end", gap: 10, marginTop: 12 }}>
+        <button type="button" disabled={busy} onClick={onCancel} style={ghostBtn}>Cancel</button>
         <button type="button" onClick={go} disabled={busy || !summary.trim() || (category === "Other" && !customCategory.trim())} style={{ ...goldBtn, opacity: busy || !summary.trim() ? 0.5 : 1 }}>
           {busy ? "Submitting…" : "Submit Request"}
         </button>
@@ -346,6 +383,7 @@ function KindTab({ active, onClick, label }: { active: boolean; onClick: () => v
     <button
       type="button"
       onClick={onClick}
+      aria-pressed={active}
       style={{
         flex: 1,
         padding: "12px 16px",
@@ -379,8 +417,8 @@ const inp: React.CSSProperties = {
   color: "white",
   padding: "11px 13px",
   borderRadius: 10,
-  fontSize: 14,
-  outline: "none",
+  fontSize: 16,
+  minWidth: 0,
   width: "100%",
   fontFamily: "inherit",
 };

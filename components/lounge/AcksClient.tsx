@@ -3,7 +3,7 @@
 import Link from "next/link";
 import Image from "next/image";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import SignaturePad from "@/components/lounge/SignaturePad";
 import LoungePageHeader from "@/components/lounge/LoungePageHeader";
 
@@ -36,7 +36,13 @@ export default function AcksClient() {
   const router = useRouter();
   const [me, setMe] = useState<{ id: string; isAdmin: boolean } | null>(null);
   const [acks, setAcks] = useState<Ack[]>([]);
-  const [view, setView] = useState<"mine" | "admin">("mine");
+  const params = useSearchParams();
+  const view = me?.isAdmin && params.get("view") === "admin" ? "admin" : "mine";
+  const [loadedView, setLoadedView] = useState<"mine" | "admin" | null>(null);
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [changeFailed, setChangeFailed] = useState("");
+  const [posting, setPosting] = useState(false);
+  const generation = useRef(0);
   const [composing, setComposing] = useState(false);
   const [loading, setLoading] = useState(true);
 
@@ -51,11 +57,28 @@ export default function AcksClient() {
 
   const load = useCallback(async () => {
     const url = view === "admin" ? "/api/lounge/acks?admin=1" : "/api/lounge/acks";
-    const r = await fetch(url);
-    if (r.ok) setAcks((await r.json()).acks);
-    setLoading(false);
+    const current = ++generation.current;
+    setLoading(true);
+    setLoadFailed(false);
+    try {
+      const r = await fetch(url);
+      if (!r.ok) throw new Error("Unavailable");
+      const result = await r.json();
+      if (!Array.isArray(result?.acks)) throw new Error("Missing notices");
+      if (current === generation.current) setAcks(result.acks);
+    } catch {
+      if (current === generation.current) setLoadFailed(true);
+    } finally {
+      if (current === generation.current) {
+        setLoadedView(view);
+        setLoading(false);
+      }
+    }
   }, [view]);
-  useEffect(() => { if (me) load(); }, [me, load]);
+  useEffect(() => {
+    if (me) void load();
+    return () => { generation.current++; };
+  }, [me, load]);
 
   async function onCreate(input: {
     title: string;
@@ -63,21 +86,36 @@ export default function AcksClient() {
     category: string;
     requiresAcknowledgment: boolean;
   }) {
-    const res = await fetch("/api/lounge/acks", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(input),
-    });
-    if (res.ok) {
+    if (posting) return;
+    const startedIn = generation.current;
+    setPosting(true);
+    setChangeFailed("");
+    try {
+      const res = await fetch("/api/lounge/acks", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(input),
+      });
+      if (!res.ok) throw new Error("Unconfirmed notice");
       setComposing(false);
-      load();
+      if (generation.current === startedIn) await load();
+    } catch {
+      setChangeFailed("Couldn’t confirm this notice. Check the list before posting again. Your draft is still here.");
+    } finally {
+      setPosting(false);
     }
   }
 
   async function onDelete(id: string) {
     if (!confirm("Delete this notice?")) return;
-    const res = await fetch(`/api/lounge/acks/${id}`, { method: "DELETE" });
-    if (res.ok) setAcks((s) => s.filter((a) => a.id !== id));
+    setChangeFailed("");
+    try {
+      const res = await fetch(`/api/lounge/acks/${id}`, { method: "DELETE" });
+      if (!res.ok) throw new Error("Unconfirmed deletion");
+      setAcks((s) => s.filter((a) => a.id !== id));
+    } catch {
+      setChangeFailed("Couldn’t confirm deletion. Refresh the notices before trying again.");
+    }
   }
 
   if (!me) return <p style={{ color: "#94a3b8" }}>Loading…</p>;
@@ -93,7 +131,8 @@ export default function AcksClient() {
             <>
               <button
                 type="button"
-                onClick={() => setView(view === "mine" ? "admin" : "mine")}
+                disabled={posting}
+                onClick={() => router.replace(view === "mine" ? "/lounge/acks?view=admin" : "/lounge/acks", { scroll: false })}
                 style={ghostBtn}
               >
                 {view === "mine" ? "Admin view" : "My view"}
@@ -114,13 +153,17 @@ export default function AcksClient() {
 
       {composing && (
         <Composer
-          onCancel={() => setComposing(false)}
+          posting={posting}
+          onCancel={() => { setChangeFailed(""); setComposing(false); }}
           onCreate={onCreate}
         />
       )}
 
-      {loading ? (
+      {changeFailed && <p role="alert">{changeFailed}</p>}
+      {loading || loadedView !== view ? (
         <p style={{ color: "#64748b", marginTop: 24 }}>Loading…</p>
+      ) : loadFailed ? (
+        <p role="alert">Couldn’t load notices. <button type="button" style={ghostBtn} onClick={load}>Try again</button></p>
       ) : acks.length === 0 ? (
         <div
           style={{
@@ -163,9 +206,11 @@ export default function AcksClient() {
 // ── Composer ────────────────────────────────────────────────────────────
 
 function Composer({
+  posting,
   onCancel,
   onCreate,
 }: {
+  posting: boolean;
   onCancel: () => void;
   onCreate: (input: { title: string; body: string; category: string; requiresAcknowledgment: boolean }) => void;
 }) {
@@ -188,6 +233,8 @@ function Composer({
     >
       <div style={eyebrowStyle}>New notice</div>
       <input
+        disabled={posting}
+        aria-label="Notice title"
         value={title}
         onChange={(e) => setTitle(e.target.value)}
         placeholder="Title (e.g. New stretcher loading procedure)"
@@ -195,6 +242,8 @@ function Composer({
         autoFocus
       />
       <select
+        disabled={posting}
+        aria-label="Notice category"
         value={category}
         onChange={(e) => setCategory(e.target.value)}
         style={{ ...inputStyle, width: "auto" }}
@@ -204,6 +253,8 @@ function Composer({
         ))}
       </select>
       <textarea
+        disabled={posting}
+        aria-label="Notice details"
         value={body}
         onChange={(e) => setBody(e.target.value)}
         placeholder="Details. Be specific about what changed and what crew needs to do."
@@ -213,6 +264,7 @@ function Composer({
       <label style={{ display: "flex", alignItems: "center", gap: 10, fontSize: "0.9rem" }}>
         <input
           type="checkbox"
+          disabled={posting}
           checked={requiresAck}
           onChange={(e) => setRequiresAck(e.target.checked)}
           style={{ accentColor: "#f0b429" }}
@@ -220,14 +272,14 @@ function Composer({
         Require formal acknowledgment (recorded per employee)
       </label>
       <div style={{ display: "flex", gap: 10, justifyContent: "flex-end" }}>
-        <button type="button" onClick={onCancel} style={ghostBtn}>Cancel</button>
+        <button type="button" disabled={posting} onClick={onCancel} style={ghostBtn}>Cancel</button>
         <button
           type="button"
           onClick={() => onCreate({ title: title.trim(), body: body.trim(), category, requiresAcknowledgment: requiresAck })}
-          disabled={!title.trim() || !body.trim()}
+          disabled={posting || !title.trim() || !body.trim()}
           style={{ ...goldBtn, opacity: !title.trim() || !body.trim() ? 0.5 : 1 }}
         >
-          Post notice
+          {posting ? "Posting…" : "Post notice"}
         </button>
       </div>
     </section>
@@ -356,6 +408,9 @@ function UserAckCard({
       </header>
       <div
         ref={bodyRef}
+        role="region"
+        aria-label={ack.title}
+        tabIndex={0}
         style={{
           color: "#e2e8f0",
           fontSize: "0.95rem",
