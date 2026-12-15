@@ -3,6 +3,9 @@ import type { Point } from "./snowballFlight";
 import { isSnowballTimeout, snowballTimeoutEvent } from "./snowballTimeout";
 
 export const repeatMs = 150;
+// Taps still ring the bells, switch the lights or take the cocoa. A deliberate
+// hold throws at that exact spot without activating the control on release.
+const villageControl = "[data-snow-scene] :is([data-vehicle-light],[data-village-bells],[data-cocoa-mug])";
 
 export function snowballBlocked() {
   if (document.hidden || isSnowballTimeout()) return true;
@@ -15,6 +18,9 @@ export function snowballBlocked() {
 // tests claim a throw before it can hit the scene underneath.
 type Aim = (point: Point, pointerType: string, under: Element) => boolean;
 const overlays = new Set<Aim>();
+// A skater can cross the aim point partway through a village volley. Route
+// that shot to the same handler as a direct hit, without clicking a button.
+const movingTargets = new WeakMap<Element, (at: Point, type: string, target: Element) => void>();
 export function registerSnowTarget(aim: Aim) {
   overlays.add(aim);
   return () => { overlays.delete(aim); };
@@ -35,8 +41,8 @@ export function alreadyThrew() { return pageFired; }
 
 /**
  * One timer for the active gesture. Dedicated game buttons follow their moving
- * character. The public page follows the mouse instead. No fabricated clicks
- * or touch capture, so the browser can always start a scroll or pinch.
+ * character. A mouse can aim across the page, and a finger can aim inside
+ * the full-screen globe. Normal pages keep native scrolling and pinch zoom.
  */
 export function bindSnowballHold(
   root: HTMLElement | Document,
@@ -61,20 +67,35 @@ export function bindSnowballHold(
     fired = false;
     if (page) pageFired = false;
     if (!event.isPrimary || event.button || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey ||
-        !(event.target instanceof Element) || (page && !page.accepts(event.target)) || blocked()) return;
+        !(event.target instanceof Element) || blocked()) return;
     const { pointerId, pointerType, clientX, clientY, target } = event;
-    const steer = Boolean(page) && pointerType === "mouse";
+    const control = page && target.closest(villageControl);
+    if (page && !control && !page.accepts(target)) return;
+    const scene = page && target.closest("[data-snow-scene]");
+    const globe = scene?.closest("[data-globe]");
+    const steer = Boolean(page) && (pointerType === "mouse" || !!globe);
     let at = { x: clientX, y: clientY };
     tap = event;
     gesture = new AbortController();
     const options = { signal: gesture.signal, passive: true, capture: true };
     function next() {
       const under = root instanceof HTMLElement ? root : document.elementFromPoint(at.x, at.y);
-      if (!under || !under.isConnected || (page && (!page.accepts(under) || window.getSelection()?.isCollapsed === false)) ||
-          blocked()) { cancel(); return; }
+      if (!under || !under.isConnected || blocked() || (globe && !globe.hasAttribute("data-globe"))) {
+        cancel(); return;
+      }
+      const inScene = scene?.contains(under);
+      const button = inScene && under.closest("button[data-snow-target]");
+      const shoot = button && movingTargets.get(button);
+      if (page && !shoot && !(inScene && under.closest(villageControl)) &&
+          (!page.accepts(under) || (!inScene && window.getSelection()?.isCollapsed === false))) {
+        // Skip other controls without ending a volley across the village.
+        if (inScene) timer = window.setTimeout(next, repeatMs);
+        else cancel();
+        return;
+      }
       fired = true;
       if (page) pageFired = true;
-      fire(at, pointerType, under);
+      (shoot || fire)(at, pointerType, under);
       if (gesture) timer = window.setTimeout(next, repeatMs);
     }
     window.addEventListener("pointermove", e => {
@@ -95,8 +116,23 @@ export function bindSnowballHold(
     window.addEventListener("pagehide", cancel, options);
     window.addEventListener(snowballTimeoutEvent, cancel, options);
     document.addEventListener("visibilitychange", cancel, options);
-    if (pointerType === "mouse" && (!page || page.immediate(target))) next();
+    if (control) timer = window.setTimeout(next, 300);
+    else if (pointerType === "mouse" && (!page || page.immediate(target))) next();
     else timer = window.setTimeout(next, pointerType === "mouse" ? repeatMs : 200);
+  }
+  // Mobile browsers can suppress the compatibility click on artwork. Take
+  // the tap on release, after the village hunt has had first refusal.
+  function release(e: PointerEvent) {
+    if (!page || !tap || tap.pointerId !== e.pointerId || fired || !(tap.target instanceof Element)) return;
+    const scene = tap.target.closest("[data-snow-scene]");
+    if (!scene) return;
+    const start = tap;
+    tap = undefined;
+    if (e.defaultPrevented || !(e.target instanceof Element) || !scene.contains(e.target) ||
+        !page.accepts(e.target) || blocked() ||
+        Math.hypot(e.clientX - start.clientX, e.clientY - start.clientY) > tapSlop(start.pointerType)) return;
+    pageFired = true;
+    fire({ x: e.clientX, y: e.clientY }, start.pointerType, e.target);
   }
   function click(e: MouseEvent) {
     const start = tap;
@@ -113,6 +149,19 @@ export function bindSnowballHold(
   }
   const handlers = new AbortController();
   const signal = handlers.signal;
+  if (page) {
+    root.addEventListener("pointerup", release as EventListener, { signal });
+    root.addEventListener("click", e => {
+      if (fired && (e as MouseEvent).detail && e.target instanceof Element && e.target.closest(villageControl)) {
+        e.preventDefault();
+        e.stopPropagation();
+      }
+    }, { signal, capture: true });
+  }
+  if (!scope && root instanceof HTMLElement && root.matches("button[data-snow-target]")) {
+    movingTargets.set(root, fire);
+    signal.addEventListener("abort", () => movingTargets.delete(root));
+  }
   root.addEventListener("pointerdown", down as EventListener, { signal, capture: true, passive: true });
   root.addEventListener("click", click as EventListener, { signal, capture: !page });
   root.addEventListener("contextmenu", e => {

@@ -60,7 +60,7 @@ function CocoaStall() {
         width={398} height={500} sizes="(max-width: 720px) 100px, 13vw" unoptimized />
       <span className={styles.steam} aria-hidden="true"><i /><i /></span>
       {/* An easter egg, unmarked: click the mug she's holding out and it's yours. */}
-      <button type="button" ref={cocoa?.stallButton} className={styles.mugButton} disabled={!cocoa}
+      <button type="button" ref={cocoa?.stallButton} className={styles.mugButton} disabled={!cocoa} data-cocoa-mug=""
         aria-label="Take the mug of hot cocoa from the village stand" onClick={cocoa?.pour} />
       {cocoa?.serving ? (
         <div key={cocoa.serving} className={styles.delivery} aria-hidden="true">

@@ -1,10 +1,11 @@
 "use client";
 
 import Image from "next/image";
-import { Smartphone, X } from "lucide-react";
+import { Play, Smartphone, X } from "lucide-react";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type CSSProperties } from "react";
 import { useInView, usePageVisible } from "@/lib/motion";
 import { useWinterTheme } from "@/lib/seasonal/useWinterTheme";
+import { setSnowballTimeout, useSnowballTimeout } from "@/lib/seasonal/snowballTimeout";
 import WinterStreet, { WinterCocoaProvider, WinterStreetForeground } from "./WinterStreet";
 import { WinterVillageBellTower } from "./WinterVillageBells";
 import { WinterVillageHuntControls, WinterVillageHuntProvider, WinterVillageHuntTarget } from "./WinterVillageHunt";
@@ -152,6 +153,7 @@ function VillagePostcard() {
   const inView = useInView(viewport);
   const pageVisible = usePageVisible();
   const active = inView && pageVisible;
+  const timeout = useSnowballTimeout();
   // Snow globe mode: the village fills the screen sideways, like a game on a phone or tablet.
   const [globe, setGlobe] = useState(false);
 
@@ -204,6 +206,14 @@ function VillagePostcard() {
     };
   }, [globe, exitGlobe]);
 
+  const resume = timeout && (
+    <button type="button" className={styles.resume} onClick={() => {
+      setSnowballTimeout(false);
+      if (globe) globeExit.current?.focus({ preventScroll: true });
+    }}>
+      <Play size={15} fill="currentColor" aria-hidden="true" /> Resume snowballs
+    </button>
+  );
   return (
     <section ref={postcard} className={styles.postcard} data-globe={globe || undefined} aria-labelledby="winter-village-title">
       <div ref={viewport} id="winter-village-picture" className={styles.globeStage} role="group" aria-label="Illustrated Millstadt village">
@@ -212,6 +222,7 @@ function VillagePostcard() {
             <X size={18} aria-hidden="true" />
           </button>
         )}
+        {globe && resume}
         <div className={styles.artboard} data-visible={active} data-snow-scene="">
           <div className={styles.greetingBlock}>
             <h2 className={styles.greeting} id="winter-village-title">
@@ -291,6 +302,7 @@ function VillagePostcard() {
         </div>
       )}
       <div className={styles.controls} role="group" aria-label="Explore the Christmas village">
+        {!globe && resume}
         <button type="button" ref={globeButton} className={styles.globeButton} onClick={() => void enterGlobe()}
           aria-label="Play the snowball fight in snow globe mode, full screen and sideways">
           <Smartphone size={17} aria-hidden="true" />

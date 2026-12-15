@@ -3,7 +3,8 @@
 import Image from "next/image";
 import { createPortal } from "react-dom";
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
-import { visitorThrow } from "@/lib/seasonal/snowballFlight";
+import { snowballLayer, visitorThrow } from "@/lib/seasonal/snowballFlight";
+import { rinkToScreen } from "@/lib/seasonal/winterMotion";
 import { bindSnowballHold } from "@/lib/seasonal/snowballHold";
 import { isSnowballTimeout, snowballTimeoutEvent } from "@/lib/seasonal/snowballTimeout";
 import { tapSlop } from "@/lib/device/profile";
@@ -31,7 +32,7 @@ const people = {
 type Person = keyof typeof people;
 type Pose = "waiting" | "out" | "buried";
 type Fight = "idle" | "incoming" | "impact" | "windup" | "return" | "splat" | "recover";
-type Flight = { startX: number; startY: number; endX: number; endY: number };
+type Flight = { host: HTMLElement; startX: number; startY: number; endX: number; endY: number };
 
 function SnowFlight({ phase, line, person }: { phase: Fight; line: Flight; person: Person }) {
   if (phase !== "incoming" && phase !== "return" && phase !== "splat") return null;
@@ -44,7 +45,7 @@ function SnowFlight({ phase, line, person }: { phase: Fight; line: Flight; perso
   return createPortal(
     <div className={styles.lens} data-snow-flight={phase} data-person={person} style={style} aria-hidden="true">
       {phase === "splat" ? <div className={styles.splat}><i /><i /><i /><i /><i /><i /></div> : <div className={styles.ball} />}
-    </div>, document.body,
+    </div>, line.host,
   );
 }
 
@@ -176,7 +177,12 @@ export default function WinterSnowChief({ person }: { person: Person }) {
   const throwSnow = useCallback(() => {
     if (poseRef.current !== "out" || isSnowballTimeout() || !figure.current) return;
     const area = figure.current.getBoundingClientRect();
-    const faceX = area.left + area.width * chief.faceX, faceY = area.top + area.height * chief.faceY;
+    // Both portraits are landscape. In a turned globe their local x axis
+    // runs down the screen, just like the ice below them.
+    const { x: faceX, y: faceY } = rinkToScreen(area, {
+      x: Math.max(area.width, area.height) * chief.faceX,
+      y: Math.min(area.width, area.height) * chief.faceY,
+    });
     // Extra hits can land throughout the exchange without restarting the chief's return throw.
     if (busy.current) {
       void visitorThrow({ x: faceX, y: faceY });
@@ -184,6 +190,7 @@ export default function WinterSnowChief({ person }: { person: Person }) {
     }
     busy.current = true;
     setFlight({
+      host: snowballLayer(),
       startX: window.innerWidth * .59,
       startY: Math.min(window.innerHeight - 20, Math.max(faceY + 100, window.innerHeight * .91)),
       endX: faceX, endY: faceY,
@@ -199,6 +206,7 @@ export default function WinterSnowChief({ person }: { person: Person }) {
       const hand = palm.current?.getBoundingClientRect();
       if (!hand) { cancelFight(); return; }
       setFlight({
+        host: snowballLayer(),
         startX: hand.left + hand.width / 2, startY: hand.top + hand.height / 2,
         endX: window.innerWidth * .52, endY: window.innerHeight * .46,
       });

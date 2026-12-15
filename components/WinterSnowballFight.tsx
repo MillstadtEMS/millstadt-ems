@@ -5,7 +5,7 @@ import { bindSnowballHold, hitSnowTarget, snowballBlocked as guarded } from "@/l
 import { villageImpact } from "@/lib/seasonal/villageImpact";
 import { useWinterTheme } from "@/lib/seasonal/useWinterTheme";
 import { useSnowballTimeout } from "@/lib/seasonal/snowballTimeout";
-import { flinch, throwSnowball, visitorThrow, windUp, type Arm, type Point, type WindUp } from "@/lib/seasonal/snowballFlight";
+import { flinch, snowballLayer, throwSnowball, visitorThrow, windUp, type Arm, type Point, type WindUp } from "@/lib/seasonal/snowballFlight";
 
 // One big snowball fight across the site each winter. Any element tagged data-snow-fighter can
 // throw and be hit: the parade crowd, Snoopy and the Grinch, carolers, skaters, the snowbank
@@ -43,7 +43,9 @@ const sceneSelector = targetSelector + ',[data-snow-ambush-host] [data-snow-targ
 
 function onScreen(el: Element) {
   const r = el.getBoundingClientRect();
-  if (r.width < 10 || r.height < 10 || r.bottom < 70 || r.top > window.innerHeight - 24 || r.right < 0 || r.left > window.innerWidth) return false;
+  const globe = document.querySelector("[data-globe]");
+  if (globe && !globe.contains(el)) return false;
+  if (r.width < 10 || r.height < 10 || r.bottom < (globe ? 0 : 70) || r.top > window.innerHeight - (globe ? 0 : 24) || r.right < 0 || r.left > window.innerWidth) return false;
   if (el.closest('[data-snow-off="true"]')) return false;
   const style = getComputedStyle(el);
   return style.visibility !== "hidden" && style.display !== "none" && Number(style.opacity) > .2;
@@ -78,17 +80,23 @@ function bodyOf(el: HTMLElement): Point {
   return { x: r.left + r.width * rand(.38, .62), y: r.top + r.height * rand(.2, .48) };
 }
 
+const laughing = new WeakMap<HTMLElement, HTMLElement>();
 function hoHoHo(el: HTMLElement) {
+  if (laughing.get(el)?.isConnected) return;
   const r = el.getBoundingClientRect();
+  const turned = el.closest("[data-globe]") && window.matchMedia("(orientation: portrait)").matches;
   const bubble = document.createElement("span");
   bubble.textContent = "Ho ho ho!";
   bubble.setAttribute("aria-hidden", "true");
   Object.assign(bubble.style, {
-    position: "fixed", left: r.left + r.width / 2 + "px", top: r.top - 6 + "px", zIndex: "45", pointerEvents: "none",
+    position: "fixed", left: (turned ? r.right + 6 : r.left + r.width / 2) + "px",
+    top: (turned ? r.top + r.height / 2 : r.top - 6) + "px", zIndex: "45", pointerEvents: "none",
     padding: ".25em .6em", borderRadius: "999px", background: "#fff8ea", color: "#a3141f", whiteSpace: "nowrap",
-    font: "800 clamp(.72rem, 1vw, 1rem)/1.2 Georgia, serif", boxShadow: "0 2px 6px #0b1a3555", translate: "-50% -100%",
+    font: "800 clamp(.72rem, 1vw, 1rem)/1.2 Georgia, serif", boxShadow: "0 2px 6px #0b1a3555",
+    translate: "-50% -100%", transformOrigin: "50% 100%", rotate: turned ? "90deg" : "none",
   });
-  document.body.appendChild(bubble);
+  snowballLayer().appendChild(bubble);
+  laughing.set(el, bubble);
   bubble.animate([
     { transform: "scale(.6)", opacity: 0 }, { transform: "scale(1.06)", opacity: 1, offset: .12 },
     { transform: "scale(1)", opacity: 1, offset: .8 }, { transform: "translateY(-8px)", opacity: 0 },

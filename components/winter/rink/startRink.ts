@@ -1,7 +1,7 @@
 import { isPageVisible, isTesla, prefersReducedMotion } from "@/lib/motion";
 import { screenToRink } from "@/lib/seasonal/winterMotion";
 import { claimPerson } from "@/lib/seasonal/cast";
-import { throwSnowball, visitorThrow, windUp, type Point } from "@/lib/seasonal/snowballFlight";
+import { snowballLayer, throwSnowball, visitorThrow, windUp, type Point } from "@/lib/seasonal/snowballFlight";
 import { isSnowballTimeout } from "@/lib/seasonal/snowballTimeout";
 import { rinkKnockdownEvent, rinkRescueEvent, type RinkKnockdown, type RinkRescueState } from "../../WinterRinkRescue";
 import { snowHit } from "../../WinterSnowballFight";
@@ -274,8 +274,8 @@ export function startRink(layer: HTMLElement, rink: HTMLElement, say: (message: 
       void throwSnowball({ from, to, splat: "none", onImpact: () => {
         if (disposed) return;
         if (skater) land(skater, to, from, false);
-        else if (target.isConnected) { snowHit(target, from); puff(document.body, to.x, to.y, 15, true); }
-        else puff(document.body, to.x, to.y, 12, true);
+        else if (target.isConnected) { snowHit(target, from); puff(snowballLayer(), to.x, to.y, 15, true); }
+        else puff(snowballLayer(), to.x, to.y, 12, true);
       } });
     });
   }

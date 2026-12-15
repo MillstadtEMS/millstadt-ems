@@ -263,13 +263,26 @@
 /* The real red fish stand on the front snowbank, centred between Jen's and Kenny's snowbank spots
    (33% and 67.5%) so it covers neither of them, below the vehicles' wheels. */
 .fishStand {
+  container-type: inline-size;
   pointer-events: none;
   position: absolute; left: 38.8%; bottom: 2.2%; width: 22.9%; aspect-ratio: 917 / 709;
   filter: drop-shadow(0 3px 3px #27365788);
 }
 .fishHouse { position: absolute; inset: 0; width: 100%; height: 100%; }
 /* Santa stands in front of the gable with his sign; his rod and the trout swing to the right. */
-.fishSanta { pointer-events: auto; position: absolute; left: 60%; bottom: -1.5%; width: 16.5%; aspect-ratio: 276 / 640; }
+.fishSanta { pointer-events: auto; position: absolute; left: 60cqw; bottom: -1.5%; width: 16.5%; aspect-ratio: 276 / 640; }
+/* Aim anywhere on the 917 × 709 stand, including the roof, pole and
+   counter. The clear sky in this WebP overlaps the trucks behind it.
+   Keep the reaction and other characters' aim anchored to Santa himself. */
+.fishSanta::before {
+  content: "";
+  position: absolute;
+  left: -60cqw;
+  bottom: 1.16cqw;
+  width: 100cqw;
+  aspect-ratio: 917 / 709;
+  clip-path: polygon(0 67%, 11% 60%, 57% 60%, 57% 0, 66% 0, 66% 59%, 83% 49%, 100% 61%, 100% 100%, 0 100%);
+}
 .fishCheer { position: absolute; inset: 0; transform-origin: 50% 98%; animation: fishCheer 2.6s cubic-bezier(.3,.7,.4,1) infinite; }
 .fishCheer img { position: absolute; z-index: 1; inset: 0; width: 100%; height: 100%; }
 .fishingPole { position: absolute; z-index: 0; left: 0; top: 0; width: 173.9%; height: 100%; overflow: visible; }
@@ -306,7 +319,7 @@
   height: 17%;
   pointer-events: none;
 }
-/* Only phones and tablets have anything here (snow globe mode); desktops get no bar at all. */
+/* The village offers a way back into the fight when the ribbon is out of view. */
 .controls {
   display: none;
   justify-content: center;
@@ -335,6 +348,7 @@
 .controls > button:focus-visible { outline: 2px solid #ffe0a0; outline-offset: -3px; }
 .controls > button:enabled:hover { background: #e8efd415; }
 .controls > .globeButton { display: none; }
+.controls:has(.resume) { display: flex; }
 /* Phones and tablets get snow globe mode. */
 @media (hover: none) and (pointer: coarse), (max-width: 1024px) {
   .controls { display: flex; }
@@ -398,7 +412,29 @@
   .globeHint svg { animation: none; rotate: -90deg; }
 }
 @keyframes globeHintStill { 0% { opacity: 1; } 100% { opacity: 0; visibility: hidden; } }
-.postcard[data-globe] .artboard { border-radius: 14px; box-shadow: 0 0 0 2px #e4d3a3aa, 0 18px 50px #000a; }
+.postcard[data-globe] .artboard {
+  border-radius: 14px;
+  box-shadow: 0 0 0 2px #e4d3a3aa, 0 18px 50px #000a;
+  /* The globe locks scrolling. Reserve a single finger for aiming. */
+  touch-action: pinch-zoom;
+}
+.globeStage > .resume {
+  position: absolute;
+  z-index: 20;
+  left: 10px;
+  top: 10px;
+  display: inline-flex;
+  align-items: center;
+  gap: .45rem;
+  min-height: 44px;
+  padding: .5rem .85rem;
+  color: #fff3d9;
+  background: #0b2a20f5;
+  border: 1px solid #d9c38c;
+  border-radius: 999px;
+  font: 700 .86rem/1.2 system-ui, sans-serif;
+  cursor: pointer;
+}
 .globeExit {
   position: absolute;
   z-index: 20;
@@ -414,7 +450,7 @@
   border-radius: 50%;
   cursor: pointer;
 }
-.globeExit:focus-visible { outline: 2px solid #ffe0a0; outline-offset: 2px; }
+.globeExit:focus-visible, .resume:focus-visible { outline: 2px solid #ffe0a0; outline-offset: 2px; }
 
 /* Keep the countdown above the shop roofs even on a turned snow globe.
    At phone widths, put both in the blue band above the original 2:1 canvas.

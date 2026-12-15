@@ -290,6 +290,7 @@ export function WinterVillageHuntTarget() {
     function up(e: PointerEvent) {
       if (start?.pointerId !== e.pointerId) return;
       if (Math.hypot(start.x - e.clientX, start.y - e.clientY) < tapSlop(e.pointerType) && check(e.clientX, e.clientY, e.pointerType !== "mouse")) {
+        e.preventDefault(); // This release discovered the thief. Don't also throw at the scenery.
         discovery.current = { x: e.clientX, y: e.clientY, at: performance.now() };
       }
       start = undefined;

@@ -7,6 +7,7 @@ test("a hold follows aim, ignores other releases, and stops on scroll or cancell
   t.mock.timers.enable({ apis: ["setTimeout"] });
   class Surface extends EventTarget {
     isConnected = true;
+    closest() { return null; }
     hasAttribute() { return false; }
     toggleAttribute() {}
   }
@@ -59,6 +60,92 @@ test("a hold follows aim, ignores other releases, and stops on scroll or cancell
   dispose();
   t.mock.timers.tick(500);
   assert.equal(shots.length, 6);
+});
+
+test("village taps fire once on release and globe holds track a finger over moving targets and lights", t => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  let full = true;
+  class Surface extends EventTarget {
+    constructor(readonly kind: string) { super(); }
+    isConnected = true;
+    toggleAttribute() {}
+    hasAttribute(name: string) { return name === "data-globe" && full; }
+    contains() { return true; }
+    matches(selector: string) { return selector === "button[data-snow-target]" && this.kind === "skater"; }
+    closest(selector: string): Surface | null {
+      if (selector === "[data-snow-scene]") return scene;
+      if (selector === "[data-globe]") return full ? scene : null;
+      if (selector.includes("[data-vehicle-light]") && this.kind === "light") return this;
+      return this.matches(selector) ? this : null;
+    }
+  }
+  const scene = new Surface("village"), skater = new Surface("skater"), light = new Surface("light");
+  let under = scene;
+  const win = Object.assign(new EventTarget(), { setTimeout, clearTimeout, getSelection: () => ({ isCollapsed: false }) });
+  const doc = Object.assign(new EventTarget(), {
+    documentElement: scene, querySelectorAll: () => [], elementFromPoint: () => under,
+  });
+  const globals = { window: win, document: doc, Element: Surface, HTMLElement: Surface };
+  for (const [key, value] of Object.entries(globals)) Object.defineProperty(globalThis, key, { value, configurable: true });
+  t.after(() => { for (const key of Object.keys(globals)) Reflect.deleteProperty(globalThis, key); });
+  const shots: (number | string)[] = [];
+  const unbind = bindSnowballHold(doc as unknown as Document, at => shots.push(at.x), {
+    accepts: element => (element as unknown) === scene, immediate: () => false,
+  });
+  const off = bindSnowballHold(skater as unknown as HTMLElement, () => shots.push("skater"));
+  function touch(type: string, x = 10, claimed = false) {
+    const e = Object.assign(new Event(type, { cancelable: true }), {
+      pointerType: "touch", pointerId: 4, clientX: x, clientY: 50, isPrimary: true, detail: 1, buttons: 1, button: 0,
+    });
+    Object.defineProperty(e, "target", { value: under });
+    if (claimed) e.preventDefault();
+    if (type === "pointerup" || type === "pointermove") win.dispatchEvent(e);
+    if (type !== "pointermove") doc.dispatchEvent(e);
+    return e.defaultPrevented;
+  }
+  touch("pointerdown");
+  touch("pointerup");
+  assert.deepEqual(shots, [10]); // No synthetic click required.
+  touch("click");
+  touch("pointerdown");
+  touch("pointerup", 10, true); // Gift found.
+  touch("click");
+  assert.deepEqual(shots, [10]);
+  touch("pointerdown");
+  touch("pointermove", 81);
+  t.mock.timers.tick(200);
+  under = skater;
+  t.mock.timers.tick(150);
+  under = light;
+  touch("pointermove", 94);
+  t.mock.timers.tick(150);
+  under = scene;
+  touch("pointermove", 112);
+  t.mock.timers.tick(150);
+  full = false;
+  t.mock.timers.tick(150);
+  touch("pointerup", 112);
+  touch("click", 112);
+  assert.deepEqual(shots, [10, 81, "skater", 94, 112]);
+  touch("pointerdown");
+  touch("pointermove", 81); // Ordinary scrolling outside full screen.
+  t.mock.timers.tick(400);
+  touch("pointerup", 81);
+  assert.equal(shots.length, 5);
+  under = light;
+  touch("pointerdown");
+  t.mock.timers.tick(200);
+  touch("pointerup");
+  assert.equal(touch("click"), false); // A normal tap switches the lights.
+  assert.equal(shots.length, 5);
+  touch("pointerdown");
+  t.mock.timers.tick(300);
+  t.mock.timers.tick(150);
+  touch("pointerup");
+  assert.equal(touch("click"), true); // A hold never switches the lights.
+  assert.equal(shots.length, 7);
+  off();
+  unbind();
 });
 
 test("one painted character can claim a throw, and unmounted targets cannot claim it again", () => {

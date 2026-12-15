@@ -39,7 +39,7 @@ export function clearSnowballEffects() {
   mitt = null;
 }
 
-function layer() {
+export function snowballLayer() {
   // A native fullscreen element sits above the document, including fixed overlays.
   // Attach to the unrotated postcard, never the CSS-rotated rink inside it.
   const parent = document.fullscreenElement?.matches("[data-globe]") ? document.fullscreenElement : document.body;
@@ -105,7 +105,7 @@ export function throwSnowball(options: ThrowOptions): Promise<void> {
     const s = viewer ? s0 + (s1 - s0) * t * t : s0 * (1 - .22 * t + .06 * Math.sin(Math.PI * t));
     frames.push({ transform: `translate(${x - size / 2}px, ${y - size / 2}px) rotate(${spin * t}deg) scale(${s})`, offset: t });
   }
-  const host = layer();
+  const host = snowballLayer();
   const pieces = [ball(size), ball(size * .86, .32), ball(size * .7, .16)];
   // A ball that was held keeps the fine rim it had in the hand (no change at the hand-off).
   if (options.fromSize) pieces[0].style.boxShadow += `, 0 0 0 ${(1 / s0).toFixed(3)}px rgba(40, 56, 74, .5)`;
@@ -120,7 +120,7 @@ export function throwSnowball(options: ThrowOptions): Promise<void> {
 
 /** A snow burst at a point: powder in the air, a low puff on the ground, or a splat on the glass. */
 export function burst(at: Point, kind: Exclude<Splat, "none">, size = 18) {
-  const host = layer();
+  const host = snowballLayer();
   if (kind === "glass") return glassSplat(at, size);
   const still = reducedMotion();
   // A quick, compact puff: it reads as a hit and is gone in about a fifth of a second.
@@ -159,7 +159,7 @@ export function burst(at: Point, kind: Exclude<Splat, "none">, size = 18) {
 }
 
 function glassSplat(at: Point, size: number) {
-  const host = layer();
+  const host = snowballLayer();
   // Kept small and brief so it never blocks the page: a smack on the glass, then it slides away.
   const d = Math.min(110, Math.max(54, size * .9));
   const el = document.createElement("div");
@@ -351,7 +351,7 @@ function windUpHolding(el: HTMLElement, facing: 1 | -1, scale: number): WindUp {
   // of them stays in front of it); it goes up to the sky layer only as it leaves the hand.
   const inside = holdsInside(el);
   if (inside) { piece.style.zIndex = "3"; piece.style.pointerEvents = "none"; el.appendChild(piece); }
-  else layer().appendChild(piece);
+  else snowballLayer().appendChild(piece);
   const start = performance.now();
   let frame = 0, last: Held | null = null, state: "held" | "thrown" | "dropped" = "held";
   const draw = (t: number) => {
@@ -514,7 +514,7 @@ function windUpArm(el: HTMLElement, facing: 1 | -1, scale: number, arm: Arm, pic
         const { at, size } = now;
         const piece = ball(size, 1);
         piece.style.transform = `translate(${at.x - size / 2}px, ${at.y - size / 2}px)`;
-        layer().appendChild(piece);
+        snowballLayer().appendChild(piece);
         piece.animate([{ translate: "0 0", opacity: 1 }, { translate: `${-f * 4}px ${Math.max(14, size * 1.4)}px`, opacity: 0 }],
           { duration: 240, easing: "ease-in" }).finished.then(() => piece.remove(), () => piece.remove());
       }
@@ -527,7 +527,7 @@ function windUpArm(el: HTMLElement, facing: 1 | -1, scale: number, arm: Arm, pic
 function packFlecks(hand: { x: number; y: number }, onScreen: (p: { x: number; y: number }) => Point | null, size: number, inside: HTMLElement | null = null) {
   const at = inside ? hand : onScreen(hand);
   if (!at) return;
-  const host = inside ?? layer();
+  const host = inside ?? snowballLayer();
   for (let i = 0; i < 3; i++) {
     const r = Math.max(2, size * rand(.16, .24));
     const fleck = document.createElement("i");
@@ -587,7 +587,7 @@ export function flightTime(from: Point, to: Point, speed = 1150) {
 }
 
 function showMitten(start: Point, to: Point) {
-  const host = layer();
+  const host = snowballLayer();
   const w = mittenWidth(), h = w * 88 / 64;
   if (!mitt?.isConnected) {
     mitt = document.createElement("div");
