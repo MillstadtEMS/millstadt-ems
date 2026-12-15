@@ -4,15 +4,11 @@ import { notFound } from "next/navigation";
 import { ArrowLeft, Star } from "lucide-react";
 import PrintPageButton from "@/components/kids/PrintPageButton";
 import { BADGES, KIDS_ACTIVITIES } from "@/lib/kids/activities";
-import { arcadeAward } from "@/lib/kids/games";
+import { collections, badgeSlug } from "@/lib/kids/games";
 import MissionArt from "../../activities/MissionArt";
 import s from "./award.module.css";
 
-function badgeSlug(name: string) {
-  return name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
-}
-
-const allBadges = Array.from(new Set([...BADGES, ...KIDS_ACTIVITIES.map(a => a.badge), arcadeAward]));
+const allBadges = Array.from(new Set([...BADGES, ...KIDS_ACTIVITIES.map(a => a.badge), ...collections.map(group => group.award)]));
 
 export function generateStaticParams() {
   return allBadges.map(badge => ({ slug: badgeSlug(badge) }));
@@ -24,11 +20,11 @@ export default async function PrintableBadgePage({ params }: { params: Promise<{
   if (!badge) notFound();
 
   const activity = KIDS_ACTIVITIES.find(a => a.badge === badge);
-  const arcade = badge === arcadeAward;
+  const arcade = collections.find(group => group.award === badge);
   return (
     <div className={s.award}>
       <div className={s.buttons + " print-hide"}>
-        <Link href={arcade ? "/kids-club/games" : "/kids-club/activities#badges"}>
+        <Link href={arcade ? "/kids-club/games#" + arcade.id : "/kids-club/activities#badges"}>
           <ArrowLeft size={19} aria-hidden />{arcade ? "Games" : "Badges"}
         </Link>
         <PrintPageButton label="Print certificate" />
@@ -36,7 +32,7 @@ export default async function PrintableBadgePage({ params }: { params: Promise<{
       <article className={s.paper}>
         <div className={s.brand}>Millstadt EMS Kids Club</div>
         <div className={s.stars} aria-hidden>
-          {[0,1,2,3,4,5].map(i => <Star key={i} size={26} fill="#ffcf26" />)}
+          {Array.from({length:arcade?.games.length ?? 6}, (_, i) => <Star key={i} size={arcade && arcade.games.length > 6 ? 19 : 26} fill="#ffcf26" />)}
         </div>
         <h1>Certificate of Achievement</h1>
         <div className={s.line}>Write your name here</div>
@@ -46,7 +42,7 @@ export default async function PrintableBadgePage({ params }: { params: Promise<{
           {activity ? <MissionArt id={activity.id} /> : <Image src="/kids-club/rescue-crew.webp" alt="" width={330} height={220} unoptimized />}
         </div>
         {activity && <p>For completing <b>{activity.title}</b></p>}
-        {arcade && <p>For earning a star in all six Kids Club games.</p>}
+        {arcade && <p>For earning all {arcade.games.length} stars in <b>{arcade.title}</b>.</p>}
         <strong>Way to go, rescue crew!</strong>
         <div className={s.sign}><span>Grown-up signature</span><span>Date</span></div>
       </article>

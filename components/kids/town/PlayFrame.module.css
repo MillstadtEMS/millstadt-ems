@@ -1,0 +1,26 @@
+.frame { color:#122957; width:min(100%,750px); margin:auto; line-height:1.24; text-align:center }
+.progress,.actions,.help,.progress div { display:flex; align-items:center; gap:9px }
+.progress { min-height:44px; justify-content:space-between; font-size:1rem }
+.progress b { font-weight:1000; white-space:nowrap }
+.progress div { margin-right:auto; gap:4px }
+.progress i { aspect-ratio:1; width:clamp(7px,1.65vw,13px); border:1px solid #355582; border-radius:50%; background:#e4ecf8 }
+.progress i[data-done=true] { background:#16c992; border-color:#086c53 }
+.listen,.actions button { color:#122957; font-weight:1000; font-size:1rem; display:inline-flex; align-items:center; justify-content:center; gap:5px; border:2px solid currentColor; border-radius:14px; padding:7px 13px; background:#fff; min-height:44px; box-shadow:0 2px #122957 }
+.listen { background:#e5f3ff }
+.task { font-weight:1000; font-size:clamp(1.18rem,3.1vw,1.62rem); margin:10px auto 16px; max-width:43ch; text-wrap:balance; outline:none }
+.play { min-width:0 }
+.help { justify-content:space-between; flex-wrap:wrap; text-align:left; margin-top:15px; background:#e6f4ff; padding:10px 12px 12px; border-radius:17px; font-weight:900; font-size:clamp(1rem,2.3vw,1.15rem) }
+.help p { flex:1 1 170px }
+.help p:empty,.actions:empty,.help:has(p:empty):has(.actions:empty) {display:none}
+.actions { flex:none; margin-inline-start:auto }
+.help[data-solved=true] { background:#bcf7dd }
+.actions .next { background:#ffda39; min-width:104px }
+.actions button:hover,.listen:hover { background:#fff6bf }
+@media (max-width:520px) {
+ .progress { gap:6px; font-size:.93rem }
+ .progress div { gap:3px }
+ .task { margin:8px 0 12px }
+ .help { padding:9px; gap:7px; margin-top:11px }
+ .listen,.actions button { font-size:.93rem; padding:6px 9px }
+}
+@media (max-width:365px) { .progress div { display:none } }

@@ -1,7 +1,7 @@
 import { strict as assert } from "node:assert";
 import { readFileSync, readdirSync } from "node:fs";
 import { KIDS_ACTIVITIES, MONTHLY_FEATURED_SLUGS, COLORING_PAGES } from "../lib/kids/activities";
-import { games, readStars } from "../lib/kids/games";
+import { games, readStars, collections, collectionFor, scoreFor, badgeSlug } from "../lib/kids/games";
 import { deal } from "../lib/kids/play";
 import "./test-kids-roads";
 
@@ -12,11 +12,27 @@ for (const size of [4, 5]) {
     for (const r of rounds) assert.deepEqual([...r.options].sort(), ["correct", "first", "second"]);
   }
 }
-assert.equal(games.length, 6);
-assert.equal(new Set(games.map(g => g.id)).size, 6);
+assert.equal(games.length, 68);
+assert.equal(new Set(games.map(g => g.id)).size, games.length);
 assert.deepEqual(readStars(null), []);
 assert.deepEqual(readStars("bad,pack,pack,roads"), ["roads", "pack"]);
-assert.equal(readStars(games.map(g => g.id).join(",")).length, 6);
+assert.equal(readStars(games.map(g => g.id).join(",")).length, games.length);
+assert.equal(collections.length, 9);
+assert.equal(new Set(collections.map(group => badgeSlug(group.award))).size, 9);
+const oldStars = readStars("roads,pack,paint,pairs,call,choices");
+assert.equal(badgeSlug(collections[2].award), "rescue-crew-all-star");
+for (const group of collections) {
+  assert.equal(group.games.length, group.id === "clinic" ? 10 : ["first", "quest", "crew"].includes(group.id) ? 6 : 8);
+  assert.equal(scoreFor(group, oldStars), group.id === "crew" ? 6 : 0);
+  const stars = group.games.map(game => game.id);
+  for (const game of group.games) {
+    assert.equal(collectionFor(game), group);
+    assert.ok(!collections.some(g => g.id === (game.id as string)));
+  }
+  assert.equal(scoreFor(group, [...stars, ...stars]), group.games.length);
+  assert.ok(!KIDS_ACTIVITIES.some(a => badgeSlug(a.badge) === badgeSlug(group.award)));
+  for (const other of collections) if (other !== group) assert.equal(scoreFor(other, stars), 0);
+}
 assert.equal(new Set(KIDS_ACTIVITIES.map(a => a.badge)).size, 24);
 assert.equal(new Set(KIDS_ACTIVITIES.map(a => a.slug)).size, 24);
 assert.equal(MONTHLY_FEATURED_SLUGS.length, 12);
