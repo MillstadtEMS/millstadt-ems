@@ -1,0 +1,239 @@
+/* Screen presentation for seven requests, the full application and testimonials.
+   These share a direct security panel. Keep unrelated forms and printouts separate. */
+@media screen {
+  /* Put the request heading, introduction and numbered sections on the same measure. */
+  .mems-main-pad section:has(> .wrap > a[href="/forms"] + p + h1) > .wrap,
+  .mems-main-pad .wrap:has(> form > [aria-label="Security check"]) {
+    max-width: 57.5rem;
+    padding-inline: clamp(.875rem, 3.5vw, 2rem);
+  }
+
+  .mems-main-pad section:has(> .wrap > a[href="/forms"] + p + h1) > .wrap {
+    & > a { font-size: .875rem; letter-spacing: .035em; margin-bottom: .625rem; }
+    & > p { font-size: .75rem; line-height: 1.55; letter-spacing: .09em; margin-bottom: .625rem; }
+    & h1 { line-height: 1.12 !important; text-shadow: none; }
+    & h1 + div { margin-top: 1rem; max-width: 65ch; }
+  }
+
+  .mems-main-pad .wrap.pt-8:has(> form > [aria-label="Security check"]) {
+    padding-top: clamp(1.25rem, 3.5vw, 2rem);
+  }
+
+  .mems-main-pad > .py-12:has(> .wrap > form > [aria-label="Security check"]) {
+    padding-block: clamp(1.25rem, 3.5vw, 2rem);
+  }
+
+  .mems-main-pad form:has(> [aria-label="Security check"]) {
+    --application-pad: clamp(.875rem, 3.5vw, 1.75rem);
+    --application-focus: var(--wf-berry, var(--color-focus));
+
+    & > .p-5.mb-4, & > [aria-label="Security check"] {
+      padding: var(--application-pad);
+      border-radius: .75rem !important;
+      margin-bottom: 1.25rem;
+    }
+    & > .p-5.mb-4 > .flex:first-child {
+      gap: .75rem;
+      margin-bottom: 1.25rem;
+      padding-bottom: 1rem;
+      border-bottom: 1px solid var(--wf-line, #ffffff38);
+    }
+    & h2 {
+      font-size: clamp(1.2rem, 3vw, 1.5rem);
+      line-height: 1.2;
+      letter-spacing: -.02em;
+      font-weight: 800;
+      text-transform: none;
+      overflow-wrap: anywhere;
+    }
+
+    /* Keep month/date controls and repeated employment blocks within the column. */
+    & .grid > *, & .flex > :not(.shrink-0) { min-width: 0; }
+    & .grid.gap-6 { gap: 1.125rem 1.25rem; }
+    & .p-5.mb-4 [class~="bg-[#0d0d0d]"] {
+      padding: clamp(.75rem, 2vw, 1.125rem);
+      border-radius: .5rem;
+    }
+    & .justify-between:has(> button, > span + span), & .flex:has(> button[type="submit"]) { flex-wrap: wrap; gap: .5rem; }
+    & label.block {
+      color: var(--wf-pine, #e4edf9);
+      font-size: .9375rem;
+      line-height: 1.4;
+      font-weight: 700;
+      letter-spacing: normal;
+      text-transform: none;
+      margin-bottom: .4rem;
+      overflow-wrap: anywhere;
+    }
+    & label.block > span.ml-2 { font-size: .8125rem; letter-spacing: normal; }
+    & .text-xs { font-size: .875rem; line-height: 1.5; }
+    & .flex > span.text-red-400 { font-weight: 700; overflow-wrap: anywhere; }
+    & :is(input.w-full, textarea, select) {
+      min-width: 0;
+      max-width: 100%;
+      padding: .75rem;
+      font-size: max(16px, 1rem) !important;
+      line-height: 1.5;
+      transition-property: border-color, box-shadow, background-color;
+    }
+    & :is(input.w-full, select) { min-height: 3rem; }
+    & textarea { min-height: 7rem; }
+    & :is(input.w-full, textarea, select):focus {
+      outline: 3px solid var(--application-focus);
+      outline-offset: 3px;
+    }
+
+    /* The label is the tap target. Leave the testimonial switch's hidden peer alone. */
+    & label.cursor-pointer {
+      min-height: 3rem;
+      max-width: 100%;
+      gap: .625rem;
+      overflow-wrap: anywhere;
+    }
+    & label.cursor-pointer.px-4 { padding: .75rem; border-radius: .5rem !important; }
+    & label.cursor-pointer > input:is([type="checkbox"], [type="radio"]) {
+      min-width: 1.25rem;
+      min-height: 1.25rem;
+      flex-shrink: 0;
+    }
+    & label.cursor-pointer > span.text-sm { font-size: .9375rem; letter-spacing: normal; }
+    & label.cursor-pointer:has(> span.ml-auto) { flex-wrap: wrap; }
+    & .grid.grid-cols-2:has(> label.cursor-pointer) {
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+    }
+    & .peer:focus-visible + div {
+      outline: 3px solid var(--application-focus);
+      outline-offset: 3px;
+    }
+    & :is(button, a, input.w-full, textarea, select, label.cursor-pointer, label.cursor-pointer input, [role="alert"]) {
+      scroll-margin-block: calc(var(--public-header-height, 132px) + 3rem) calc(5.75rem + env(safe-area-inset-bottom));
+    }
+
+    /* Separate the check, retry, submit and recovery actions even at 320px. */
+    & > [aria-label="Security check"] { margin-top: 1.5rem; }
+    & > [aria-label="Security check"] + :is(button, div) { margin-top: 1rem; }
+    & button, & a {
+      max-width: 100%;
+      overflow-wrap: anywhere;
+      line-height: 1.4;
+      letter-spacing: .025em;
+    }
+    & button[type="button"] {
+      min-height: 2.875rem;
+      padding: .5rem .75rem;
+      border: 1px solid currentColor;
+      border-radius: .5rem;
+      text-transform: none;
+    }
+    & button[type="submit"], & a[href="/careers"] {
+      min-height: 3.25rem;
+      padding: 1rem;
+      font-size: 1rem;
+      border-radius: .5rem;
+    }
+    & > [role="alert"] {
+      margin-top: 1rem;
+      padding: 1rem;
+      border-left: .25rem solid #ff998f;
+      background: #351825;
+      overflow-wrap: anywhere;
+    }
+    & > [role="alert"] > p { font-size: 1rem; color: #ffe6df; }
+    & :is(div:has(> div > a[download]), [class~="bg-amber-950/30"]) {
+      padding: var(--application-pad);
+      overflow-wrap: anywhere;
+      & a:not([href^="mailto:"]) { min-height: 3rem; padding-inline: .75rem; }
+      & div:has(> a[download]) { flex-wrap: wrap; }
+    }
+    & a[href^="mailto:"].underline { color: #ffdc82 !important; text-underline-offset: .175em; }
+
+    /* Preserve the drawing surface, pointer mapping and disabled state. */
+    & .bg-white:has(canvas) {
+      & span[style] {
+        color: #425069 !important;
+        font-size: .8125rem !important;
+        letter-spacing: .04em !important;
+      }
+      & button {
+        min-width: 3.25rem;
+        color: #941632 !important;
+        font-size: .875rem !important;
+      }
+      & button:disabled { color: #526076 !important; }
+      & button:focus-visible { outline-color: #173f72; }
+    }
+  }
+
+  /* A fourth license column forces the expiry picker into a narrow track. */
+  @media (min-width: 40rem) {
+    .mems-main-pad form:has(> [aria-label="Security check"]) .grid:has(> input.w-full:nth-child(4)) {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  @media (max-width: 47.99rem) {
+    .mems-main-pad form:has(> [aria-label="Security check"]) .grid.items-end {
+      grid-template-columns: minmax(0, 1fr);
+      & > div { grid-column: 1 / -1; }
+    }
+  }
+
+  .mems-main-pad .text-center.p-8:has(> h3 + p + a[href="/forms"]),
+  .mems-main-pad .max-w-2xl > h2 + p + .text-center.p-12:has(> h3 + p) {
+    padding: clamp(1.25rem, 4vw, 3rem);
+    overflow-wrap: anywhere;
+    & h3 { text-transform: none; line-height: 1.2; letter-spacing: normal; }
+  }
+}
+
+/* Winter uses its own light fields, dark ink and cranberry focus ring. */
+@media screen and (forced-colors: none) {
+  html:not([data-mems-season="winter"]) .mems-main-pad form:has(> [aria-label="Security check"]) {
+    & > .p-5.mb-4 {
+      border-color: #40556d !important;
+      box-shadow: none !important;
+    }
+    & :is(input.w-full, textarea, select), & label.cursor-pointer.px-4 {
+      border-color: #758fae !important;
+      color-scheme: dark;
+    }
+    & label.cursor-pointer.px-4:is(:hover, :focus-within) { border-color: #c3d7e9 !important; }
+    & label.cursor-pointer.px-4:has(input:checked) {
+      background: #243753 !important;
+      border-color: var(--color-focus) !important;
+      box-shadow: inset 0 0 0 1px var(--color-focus) !important;
+    }
+    & :is(.text-slate-500, .text-slate-600):not(.bg-white *) { color: #b8cbe1; }
+    & label.block:has(+ :is(input,textarea):focus) { color: var(--color-focus); }
+  }
+  .mems-main-pad form:has(> [aria-label="Security check"]) > p.text-slate-600 { color: #c7d7ec; }
+}
+
+@media screen {
+  .application-guide {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .5rem 1.5rem;
+    padding: 1.25rem clamp(.875rem, 3.5vw, 2rem) .25rem;
+    max-width: 57.5rem;
+    color: var(--color-paper);
+    font-weight: 700;
+  }
+  .application-guide select {
+    min-width: 0;
+    width: min(26rem, 100%);
+    padding: .7rem .8rem;
+    background: #10253b;
+    color: #fff;
+    border: 1px solid #7593b0;
+    border-radius: .55rem;
+    font-size: 1rem;
+    min-height: 48px;
+  }
+  .application-guide select:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 3px; }
+  .mems-main-pad form:has(> [aria-label="Security check"]) :is(h2, input, select, textarea, button) {
+    scroll-margin-block: calc(var(--public-header-height, 130px) + 1rem) 6rem;
+  }
+  html:has(.mems-main-pad form > [aria-label="Security check"]) { scroll-behavior: auto; }
+}
+@media print { .application-guide { display: none; } }

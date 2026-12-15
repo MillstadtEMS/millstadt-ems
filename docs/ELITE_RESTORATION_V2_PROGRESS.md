@@ -49,3 +49,9 @@ fe9488a passed the required checks, build, security and 32 seasonal and vehicle 
 ## Public pages
 
 3fb1440 passed 47 seasonal and motion tests plus the required checks, build and security. The public pass adds task-based menu lookup, compact home spacing, a season-only divider import, better footage clearance, photo navigation, easier reading and route-specific improvements. See PUBLIC_DESIGN_REVIEW.md and WINTER_WORLD_QA.md. The helper’s separate sign-in artwork change is unnecessary. The ported HTTP test checks the current hashed year-round artwork byte for byte. No sign-in changes. The HTTP cases cover two Chicago midnights in one production process with a test-only clock.
+
+## Application and request review
+
+3f7cc24 passed 47 winter checks, build, security, the required checks and the HTTP boundary suite. The open-tab preview also passed both dates with the expected room and share card. A native browser check covered 273 controls across the two employment paths, six other requests and testimonials. It found 163 controls with no linked label or explicit accessible name and 86 undersized text controls at 320px in the full application. Detached copies passed all 148 native checks. The first focus readings were taken before scrolling settled and need a corrected test.
+
+The owner requested a complete form review without changing the original protected files. Add screen styles, an application section index and progressive links between existing label elements and the fields next to them. Use specific accessible names for grouped license and education fields. Do not read field values, submit, attach, sign, print, contact a provider or change validation, security or delivery.

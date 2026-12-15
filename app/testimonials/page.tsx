@@ -1,3 +1,4 @@
+import PublicFormGuide from "@/components/forms/PublicFormGuide";
 import interior from "@/components/site/Interior.module.css";
 import { PublicPageHero } from "@/components/site/PublicChrome";
 import type { Metadata } from "next";
@@ -98,6 +99,7 @@ export default async function TestimonialsPage() {
             <p className="text-slate-400 text-base leading-relaxed mb-10">
               Did Millstadt EMS respond to your call? Were you at an event we attended? We&apos;d love to hear about your experience.
             </p>
+            <PublicFormGuide />
             <SubmitForm />
           </div>
         </div>
