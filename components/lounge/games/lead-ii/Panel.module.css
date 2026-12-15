@@ -206,3 +206,12 @@
  .vitals span {font-size:clamp(17px,1.25vw,30px)}
  .vitals small {font-size:clamp(12px,.86vw,20px)}
 }
+.logline {display:flex; background:#10232e; align-items:center;}
+.logline .report {flex:1; border:0}
+.logline > button {border-color:#365766; color:#c6e7f9; margin-right:5px; background:#132e3e;}
+@media(max-width:680px),(max-height:520px) {
+  .logline > button {font-size:12px; padding:5px}
+}
+@media(max-height:520px) and (orientation:landscape) {
+ .logline {grid-column:1;}
+}

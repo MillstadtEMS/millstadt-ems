@@ -25,3 +25,5 @@ import "./lead-ii/effects";
 import "./lead-ii/sweep";
 import "./lead-ii/paper";
 import "./lead-ii/patient";
+import "./lead-ii/quiz";
+import "./lead-ii/runs";

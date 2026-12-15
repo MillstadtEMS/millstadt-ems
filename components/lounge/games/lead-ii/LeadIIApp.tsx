@@ -1,51 +1,67 @@
 "use client";
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { Activity, ArrowLeft, ChevronRight, HeartPulse, Pause, Play, X } from "lucide-react";
-import { advance, createPatient, DRAFT, type Patient } from "@/lib/lounge/games/lead-ii/patient";
+import { Activity, ArrowLeft, ArrowRight, BookOpen, ChartNoAxesColumn, ChevronRight, GraduationCap, HeartPulse, Pause, Play, Radio, RotateCcw, Timer, Trophy, X } from "lucide-react";
+import { advance, CALLS, createPatient, DRAFT, type Patient } from "@/lib/lounge/games/lead-ii/patient";
+import { blank, completeRun, dispatch, rank, readHistory, type History, type Run, type RunMode } from "@/lib/lounge/games/lead-ii/runs";
 import type { LevelId } from "@/lib/lounge/games/lead-ii/levels/levelRhythms";
-import TitleSequence from "./TitleSequence";
-import Sound from "./Sound";
+import { defaultSeed } from "@/lib/lounge/games/lead-ii/quiz/rng";
 import { stopAudio, unlockAudio } from "./MonitorAudio";
-import LegacyQuiz from "./LegacyQuiz";
 import Console, { type Result } from "./Console";
 import Debrief from "./Debrief";
-import { defaultSeed } from "@/lib/lounge/games/lead-ii/quiz/rng";
+import TitleSequence from "./TitleSequence";
+import Sound from "./Sound";
+import Quiz from "./Quiz";
+import Basics from "./Basics";
 import Layer from "./Layer";
 import s from "./Panel.module.css";
+import m from "./Missions.module.css";
 
-export default function LeadIIApp({ playerName, initialLevel }: { playerName: string; initialLevel?: LevelId }) {
+type Screen = "intro" | "home" | "calls" | "quiz" | "basics" | "dispatch" | "play" | "debrief";
+const difficulty = ["","Foundation","Intermediate","Advanced"];
+
+export default function LeadIIApp({ playerName, initialLevel, playerKey = playerName }: {
+  playerName: string; playerKey?:string; initialLevel?: LevelId;
+}) {
   const root = useRef<HTMLDialogElement>(null);
-  const [intro, setIntro] = useState(!initialLevel);
-  const [quiz, setQuiz] = useState(!!initialLevel);
-  const [dispatch, brief] = useState<Patient>();
-  const [result, finish] = useState<Result>();
-  function guided() {
-    finish(undefined);
-    unlockAudio();
-    brief(createPatient(defaultSeed(),"01"));
-  }
-  const [patient, start] = useState<Patient>();
+  const [screen, navigate] = useState<Screen>(initialLevel ? "quiz" : "intro");
+  const [run, setRun] = useState<Run>();
+  const [free, setFree] = useState<Patient>();
+  const [result, setResult] = useState<Result>();
   const [paused, pause] = useState(false);
-
+  const [history, setHistory] = useState<History>(blank);
+  const [posting, report] = useState("");
+  const storage = "lead-ii.adult.v1." + playerKey;
+  const live = screen === "play" || screen === "quiz";
   useLayoutEffect(() => {
     const el = root.current!;
     const original = document.documentElement.style.overflow;
     document.documentElement.style.overflow = "hidden";
     el.showModal();
-
     return () => {
-
       document.documentElement.style.overflow = original;
-      el.close(); stopAudio();
+      el.close();
+      stopAudio();
     };
   }, []);
-  const quit = useCallback(() => { stopAudio(); pause(false); finish(undefined); brief(undefined); start(undefined); setQuiz(false); }, []);
-  const complete = useCallback((r:Result) => { finish(r); start(undefined); }, []);
+  useEffect(() => {
+    try { setHistory(readHistory(localStorage.getItem(storage))); } catch { /* Private storage disabled. */ }
+  }, [storage]);
+  useLayoutEffect(() => {
+    root.current?.querySelector<HTMLElement>("[data-focus]")?.focus({preventScroll:true});
+  }, [screen]);
+  const home = useCallback(() => {
+    stopAudio();
+    pause(false);
+    setResult(undefined);
+    setRun(undefined);
+    setFree(undefined);
+    navigate("home");
+  }, []);
   const suspend = useCallback(() => { stopAudio(); pause(true); }, []);
   function resume() { unlockAudio(); pause(false); }
   useEffect(() => {
-    if (!patient && !quiz) return;
+    if (!live) return;
     function hide() { if (document.hidden) suspend(); }
     document.addEventListener("visibilitychange", hide);
     window.addEventListener("pagehide", suspend);
@@ -55,40 +71,112 @@ export default function LeadIIApp({ playerName, initialLevel }: { playerName: st
       window.removeEventListener("pagehide", suspend);
       window.removeEventListener("blur", suspend);
     };
-  }, [patient, quiz, suspend]);
+  }, [live, suspend]);
+
+  function prepare(mode:RunMode, id?:string, prior?:Run) {
+    unlockAudio();
+    setResult(undefined);
+    setRun(dispatch(mode,defaultSeed(),id,history.last,prior));
+    navigate("dispatch");
+  }
+  const finish = useCallback((r:Result) => {
+    if (!run) return;
+    const {completed, history:updated, submission} = completeRun(run,r.patient,history);
+    setRun(completed);
+    setHistory(updated);
+    setResult(r);
+    navigate("debrief");
+    try { localStorage.setItem(storage,JSON.stringify(updated)); } catch { /* Keep session bests. */ }
+    report("");
+    if (submission) {
+      report("Saving…");
+      void fetch("/api/lounge/games/lead-ii/score",{
+        method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify(submission),
+      }).then(async response => {
+        if (!response.ok || !(await response.json()).ok) throw new Error("Score unavailable");
+        report("Score saved to the lounge.");
+      }).catch(() => report("Score unavailable on the lounge board."));
+    }
+  }, [history, run, storage]);
+
+  const shift = run?.mode === "shift";
+  const guided = run?.mode === "guided";
+  const more = shift && result?.patient.outcome === "won";
+  const patient = run?.patient ?? free;
+
   return <dialog aria-label="Lead II training" className={s.app} ref={root}
-    onCancel={e => { e.preventDefault(); if (intro) { stopAudio(); setIntro(false); } else if (patient || quiz) suspend(); else quit(); }}>
-    {intro ? <TitleSequence enter={() => {stopAudio();setIntro(false);}}/> : <>
-    <header className={s.header}>
-      <Activity size={26} aria-hidden/><strong>Lead II</strong>
-      <span>{DRAFT}</span>
-      <Sound/>
-      {patient || quiz ? <><button onClick={suspend} aria-label="Pause"><Pause size={18}/></button>
-        <button onClick={quit}><X size={16}/> Quit</button></> : result || dispatch ? <button onClick={quit}><X size={16}/> Quit</button> : <a href="/lounge/games"><ArrowLeft size={16}/>Games</a>}
-    </header>
-    {patient ? <Console initial={patient} paused={paused} guided={!!patient.caseId} finish={complete} quit={quit}/>
-    : result ? <Debrief result={result} again={guided} nextLabel="Practice again" quit={quit}/>
-    : dispatch ? <main className={s.scroll}><div className={s.home}>
-      <p className={s.kicker}>Dispatch · Guided call</p>
-      <h1>{dispatch.scenario?.title}</h1>
-      <p>{dispatch.dispatch}</p>
-      <p>Your partner can assist with compressions and ventilation. Follow the blue prompts. Time starts when you enter.</p>
-      <button className={s.go} onClick={() => { unlockAudio(); start(dispatch); brief(undefined); }}>Enter scene<ChevronRight/></button>
-    </div></main>
-    : quiz ? <div className={s.scroll}><LegacyQuiz playerName={playerName} initialLevel={initialLevel}/></div>
-    : <main className={s.scroll}>
-      <div className={s.home}>
-        <p className={s.kicker}>Adult simulation</p>
-        <h1>Lead II</h1>
-        <p>Training simulation only. This is not a medical device or a substitute for protocol.</p>
-        <button className={s.go} onClick={guided}>Guided call<ChevronRight/></button>
-        <button onClick={() => { unlockAudio(); start(advance(createPatient(41),12)); }}><HeartPulse/>Free Monitor<ChevronRight/></button>
-        <button onClick={() => setQuiz(true)}>Rhythm Quiz</button>
-      </div>
-    </main>}
-    {paused && <Layer title="Paused" quit={quit} close={resume}>
-      <button className={s.go} onClick={resume}><Play size={18}/>Resume</button>
-    </Layer>}
+    onCancel={e => { e.preventDefault(); if (live) suspend(); else home(); }}>
+    {screen === "intro" ? <TitleSequence enter={home}/> : <>
+      <header className={s.header}>
+        <Activity size={26} aria-hidden/><strong>Lead II</strong>
+        <span>{DRAFT}</span>
+        <Sound/>
+        {live && <button onClick={suspend} aria-label="Pause"><Pause size={18}/></button>}
+        {screen === "home" ? <a href="/lounge/games"><ArrowLeft size={16}/>Games</a> :
+          <button onClick={home}><X size={16}/> Quit</button>}
+      </header>
+      {screen === "home" && <main className={s.scroll}><div className={m.home}>
+        <div className={m.welcome}>
+          <div><p className={s.kicker}>Millstadt EMS · Adult simulation</p>
+          <h1 tabIndex={-1} data-focus>Lead II</h1></div>
+          <div className={m.record}>
+            <span><b>{rank(history.won)}</b>Rank</span>
+            <span><b>{history.bestCall}</b>Best call</span>
+            <span><b>{history.bestShift}</b>Best shift</span>
+            <span><b>{history.streak} / {history.bestStreak}</b>Streak / best</span>
+          </div>
+        </div>
+        <div className={m.feature}>
+          <Radio size={32} aria-hidden/>
+          <div><h2>Run a Call</h2><p>Take a dispatch. Assess the patient, work the monitor and review your decisions.</p></div>
+          <div className={m.actions}>
+            <button className={!history.guided ? s.go : undefined} onClick={() => prepare("guided")}>Guided call <ChevronRight size={16}/></button>
+            <button className={history.guided ? s.go : undefined} onClick={() => navigate("calls")}>Choose call <ChevronRight size={16}/></button>
+          </div>
+        </div>
+        <div className={m.tiles}>
+          <button onClick={() => {unlockAudio(); setFree(advance(createPatient(defaultSeed()),12)); navigate("play");}}>
+            <HeartPulse/><b>Free Monitor</b><span>81 rhythms · No score</span></button>
+          <button onClick={() => prepare("shift")}><Timer/><b>Shift</b><span>Endless calls · Best {history.longestShift} cleared</span></button>
+          <button onClick={() => { unlockAudio(); navigate("quiz"); }}><GraduationCap/><b>Rhythm Quiz</b><span>Timed and learn modes</span></button>
+          <button onClick={() => navigate("basics")}><BookOpen/><b>ECG Basics</b><span>Lessons and 18 questions</span></button>
+        </div>
+        <div className={s.row}><button onClick={() => navigate("intro")}><RotateCcw size={16}/>Replay opening</button></div>
+        <p className={m.note}>Training simulation only. This is not a medical device or a substitute for protocol. All patients are fictional. Results on this device are for practice.</p>
+      </div></main>}
+      {screen === "calls" && <main className={s.scroll}><div className={m.home}>
+        <div className={m.welcome}><h1 tabIndex={-1} data-focus>Run a Call</h1>
+          <button className={s.go} onClick={() => prepare("call")}>Random dispatch <Radio size={17}/></button></div>
+        <div className={m.cases}>{[1,2,3].map(tier =>
+          <section key={tier}><h2><ChartNoAxesColumn size={18}/>{difficulty[tier]}</h2>
+            {CALLS.filter(c => c.difficulty === tier).map(c => <button key={c.id} onClick={() => prepare("call",c.id)}>
+              <span>{c.id}</span>{c.title}<ChevronRight size={17}/></button>)}
+          </section>)}</div>
+      </div></main>}
+      {screen === "dispatch" && run && <main className={s.scroll}><section className={m.brief}>
+        <p className={s.kicker}><Radio size={20}/> {guided ? "Guided call" : shift ? "Shift · Call "+(run.cleared+1)+" · "+run.points+" points" : "Dispatch"} · {difficulty[run.patient.scenario!.difficulty]}</p>
+        <h1 tabIndex={-1} data-focus>{run.patient.scenario?.title}</h1>
+        <p className={m.story}>{run.patient.dispatch}</p>
+        <p>Your partner can assist with compressions and ventilation. {guided ? "Follow the prompts below the screen." :
+          "Record your initial impression for recognition points. Reassess the pulse and pressure after treatment."}</p>
+        {shift && <p>Each successful call adds points. The shift ends on a missed objective.</p>}
+        <button className={s.go} onClick={() => {unlockAudio(); navigate("play");}}>Enter scene <ArrowRight size={18}/></button>
+        <p className={m.note}>The clock starts on entry. Use keys 1–5 to switch controls or Esc to pause.</p>
+      </section></main>}
+      {screen === "play" && patient && <Console initial={patient} paused={paused} guided={guided} finish={finish} quit={home}/>}
+      {screen === "debrief" && result && run && <Debrief result={result} quit={home}
+        nextLabel={more ? "Next dispatch" : shift ? "New shift" : guided ? "Choose call" : "Run again"}
+        again={() => guided ? navigate("calls") : prepare(run.mode,shift ? undefined : run.patient.caseId,more ? run : undefined)}
+        summary={<div className={m.summary} role="status">
+          <Trophy size={17}/>{shift ? "Shift · "+run.cleared+" cleared · "+run.points+" points" :
+            guided ? "Guided practice · Off the leaderboard" : rank(history.won)+" · Best call "+history.bestCall+" · Streak "+history.streak}
+          <span>{posting}</span>
+        </div>}/>}
+      {screen === "quiz" && <Quiz playerName={playerKey} initialLevel={initialLevel} paused={paused} onExit={home}/>}
+      {screen === "basics" && <Basics onExit={home}/>}
+      {paused && <Layer title="Paused" quit={home} close={resume}>
+        <button className={s.go} onClick={resume}><Play size={18}/>Resume</button>
+      </Layer>}
     </>}
   </dialog>;
 }

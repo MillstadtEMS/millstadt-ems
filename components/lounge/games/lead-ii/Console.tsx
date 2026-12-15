@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Bell, BellOff, CirclePause, Printer, Settings2, Zap } from "lucide-react";
-import { act, advance, controls, guide, SETTINGS, type Action, type Patient } from "@/lib/lounge/games/lead-ii/patient";
+import { act, advance, controls, guide, IMPRESSIONS, SETTINGS, type Action, type Patient } from "@/lib/lounge/games/lead-ii/patient";
 import { MONITOR_RULES as presets } from "@/lib/lounge/games/lead-ii/clinical";
 import { decideAlarm, type AlarmSeverity } from "@/lib/lounge/games/lead-ii/ecg/monitorAlarms";
 import { listLiveMonitorRhythms } from "@/lib/lounge/games/lead-ii/ecg/rhythmSelectors";
@@ -43,7 +43,7 @@ export default function Console({initial, paused, guided, finish, quit}: {
   const lastFiredMs = useRef<Partial<Record<AlarmSeverity,number>>>({});
   const [p, show] = useState(initial);
   const [bank, switchTo] = useState<Bank>(free ? "Source" : "Patient");
-  const [overlay, open] = useState<"limits"|"care"|"clear"|PaperSheet|null>(null);
+  const [overlay, open] = useState<"impression"|"limits"|"care"|"clear"|PaperSheet|null>(null);
   const [lead, setLead] = useState<ECGLead>("II");
   const [gain, setGain] = useState(10);
   const [frozen, freeze] = useState(false);
@@ -128,6 +128,11 @@ export default function Console({initial, paused, guided, finish, quit}: {
     window.addEventListener("keydown",shortcuts);
     return () => window.removeEventListener("keydown",shortcuts);
   },[free,paused,overlay]);
+  function dismiss() {
+    if (overlay && typeof overlay !== "string" && overlay.kind === "12-lead") send("reviewed");
+    else open(null);
+  }
+
   const menu = controls(p);
   const rate = getRateControl(p.rhythm);
   function send(id: Action, value?: number|RhythmId) {
@@ -201,8 +206,11 @@ export default function Console({initial, paused, guided, finish, quit}: {
         {read("NIBP", p.bpAt ? count(p.bpAt) : p.nibp, "mmHg")}
       </div>
     </div>
-    <div className={s.report} role="status">
+    <div className={s.logline}><div className={s.report} role="status">
       <span>{p.message}</span>{instruction && <strong>{instruction}</strong>}
+    </div>
+      {!free && <button disabled={off || p.outcome !== "playing"} onClick={() => open("impression")}
+        aria-label="Initial impression">{p.impression == null ? "Impression" : "Impression ✓"}</button>}
     </div>
     <div className={s.dock}>
       <div className={s.tabs}>
@@ -259,10 +267,15 @@ export default function Console({initial, paused, guided, finish, quit}: {
       </div>
     </div>
     {overlay && <Layer title={typeof overlay !== "string" ? (overlay.kind === "strip" ? "Rhythm strip" : "12-lead ECG")
-      : overlay === "limits" ? "Alarm limits" : overlay === "care" ? "Patient care"
+      : overlay === "impression" ? "Initial impression" : overlay === "limits" ? "Alarm limits" : overlay === "care" ? "Patient care"
       : pending === "shock" ? "Confirm shock" : "Confirm medication"}
-      close={() => open(null)} quit={quit} wide={typeof overlay !== "string"}>
-      {typeof overlay !== "string" ? <Paper sheet={overlay}/> : overlay === "limits" ?
+      close={dismiss} quit={quit} wide={typeof overlay !== "string"}>
+      {typeof overlay !== "string" ? <Paper sheet={overlay}/> : overlay === "impression" ?
+        <div className={s.stack}>
+          <p>Choose the initial finding. The clock keeps running. Revisions reduce recognition credit.</p>
+          {IMPRESSIONS.map((label,i) => <button key={label} aria-pressed={p.impression === i}
+            onClick={() => send("impression",i)}>{label}</button>)}
+        </div> : overlay === "limits" ?
         <div className={s.stack}>
           {(["hrLow","hrHigh","spo2Low"] as const).map((field,i) =>
             <Stepper key={field} {...presets.limits[field]} name={["HR low","HR high","SpO₂ low"][i]}

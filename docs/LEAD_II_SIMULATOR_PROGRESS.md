@@ -41,3 +41,9 @@ All six checks including 29 simulator tests passed. Production build passed.
 Integrated the existing Millstadt EMS crest, a slow reveal, an engine-generated VF → discharge → sinus waveform with synchronized Web Audio and a frozen Lead II title frame. The title artwork uses a separate cinematic scale. Power on provides the first gesture for browser sound. Skip, mute and reduced motion are supported. Increased the title art and removed desktop dock width caps while retaining the live instrument scale.
 
 Verified phone and desktop title in the browser, including final frozen state. All six checks and production build passed.
+
+## Calls, Shift and study modes
+
+Added thirteen adult scenarios at three levels with seeded dispatch variations, a non-diagnostic initial impression, timed care, safety and interruption penalties. Debrief is redacted during play. The walkthrough stays unranked. Shift scores successful calls until a missed objective, increases difficulty with the streak and avoids repeating the immediately preceding call. Personal records are keyed to the signed-in employee on this device. No case data is included in submitted summaries.
+
+Reconnected timed and untimed quiz levels to the new sweep and existing scoring rules. Retired the old canvas. Added Basics lessons and question practice. ABG continues importing the unmodified legacy sound module. Reused the existing session and leaderboard table.

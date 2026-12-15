@@ -25,7 +25,7 @@ export default async function LeadIIPage({ searchParams }: { searchParams: Promi
 
   return (
     <LoungeShell me={me}>
-      <LeadIIApp playerName={session.firstName} initialLevel={initialLevel} />
+      <LeadIIApp playerName={session.firstName} playerKey={session.id} initialLevel={initialLevel} />
     </LoungeShell>
   );
 }

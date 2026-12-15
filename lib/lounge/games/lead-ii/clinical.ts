@@ -119,6 +119,132 @@ export const CASES: Scenario[] = [
     rhythm: 'vent.vfib', goal: 'defib', initial: pulseless, deadline: 360,
     why: 'Chaotic activity without a pulse needs rapid defibrillation. Resume CPR immediately after the shock. An organized trace alone does not establish circulation. At the rhythm check, verify a pulse if organized.',
   },
+  // AHA 2025 Adult Bradycardia. Atropine has no durable effect in this
+  // fictional patient. Controlled pacing restores a stronger pulse.
+  {
+    id: '02', title: 'Near faint at breakfast', difficulty: 1,
+    dispatch: 'An adult turned pale and almost fell while making coffee.',
+    alternate: 'An adult needed help sitting down after sudden dizziness.',
+    appearance: 'Drowsy and clammy. Dizzy even when supine. IV access established.',
+    diagnosis: 'Symptomatic sinus bradycardia',
+    rhythm: 'sinus.bradycardia', goal: 'pace', initial: [34,72,44,92,23,22], deadline: 260,
+    why: 'Hypotension and poor mentation suggest inadequate perfusion. Address reversible causes. This patient is unlikely to respond to atropine. Pacing or a vasoactive infusion may be appropriate. With pacing, verify improved pulse and pressure. Plan pain control when feasible.',
+  },
+  // ACC/AHA 2025 ACS, references above. PCI alert and eligible aspirin
+  // administration are the exercise endpoint, not completion of care.
+  {
+    id: '03', title: 'Dinner interrupted', difficulty: 2,
+    dispatch: 'An adult has nausea, sweating and pressure high in the abdomen.',
+    alternate: 'An adult feels clammy and describes indigestion radiating to the shoulder.',
+    appearance: 'Awake. Persistent pressure at rest and nausea. No known aspirin contraindication.',
+    diagnosis: 'Inferior STEMI',
+    rhythm: 'ischemia.inferior-stemi', goal: 'pci', initial: [78,116,70,97,35,18], deadline: 630,
+    why: 'Look for ST elevation in II, III and aVF with reciprocal changes. Obtain the 12-lead within 10 minutes. Screen for aspirin contraindications and alert the receiving PCI center promptly. Consider right-sided leads. Oxygen is not routine when saturation is at least 90%.',
+  },
+  // AHA 2025 Adult Cardiac Arrest. Hypoxia is the suspected reversible
+  // factor. The partner assists ventilation. The player selects oxygen.
+  {
+    id: '04', title: 'Trouble breathing', difficulty: 2,
+    dispatch: 'An adult became unresponsive after several minutes of severe breathing trouble.',
+    alternate: 'An adult worker gasped and collapsed after struggling for air.',
+    appearance: 'Unresponsive, blue lips, no normal breathing.',
+    diagnosis: 'Pulseless electrical activity',
+    rhythm: 'vent.pea', goal: 'nonshock', initial: [30,0,0,0,0,0], deadline: 390,
+    why: 'An organized trace does not prove a pulse. Start CPR, support ventilation with oxygen, give epinephrine promptly and treat reversible causes. Hypoxia was suspected here. Do not shock this tracing.',
+  },
+  {
+    id: '05', title: 'Found down', difficulty: 2,
+    dispatch: 'A family member found an adult unresponsive after a reported breathing emergency.',
+    alternate: 'An adult stopped breathing after worsening shortness of breath.',
+    appearance: 'Unresponsive. No chest rise.',
+    diagnosis: 'Asystole',
+    rhythm: 'vent.asystole', goal: 'nonshock', initial: pulseless, deadline: 390,
+    why: 'Check leads and confirm the tracing. Prioritize CPR, ventilation with oxygen, early epinephrine and reversible causes. Shock and pacing do not treat established asystolic arrest. Recovery here is a fictional response to reversal of hypoxia.',
+  },
+  // AHA 2025 adult tachyarrhythmia and electrical cardioversion. A stable
+  // regular wide case and an unstable one use the same morphology.
+  {
+    id: '06', title: 'Sudden chest pressure', difficulty: 2,
+    dispatch: 'An adult felt a sudden pounding heartbeat and is now hard to keep awake.',
+    alternate: 'An adult became confused after sudden racing in the chest.',
+    appearance: 'New confusion, weak pulse and crushing pressure with sudden racing heartbeat.',
+    diagnosis: 'Unstable monomorphic ventricular tachycardia with a pulse',
+    rhythm: 'vent.vtach-stable', goal: 'sync', initial: [190,68,42,93,22,26], deadline: 180,
+    why: 'Shock and altered mentation were caused by the rapid rhythm. Check pulse and R-wave markers. Synchronized cardioversion starts at 100 J here. Sedate when feasible without delaying urgent treatment. Recheck synchronization before another attempt.',
+  },
+  {
+    id: '07', title: 'Palpitations at rest', difficulty: 3,
+    dispatch: 'An adult reports a steady pounding in the chest while reading.',
+    alternate: 'An adult felt a racing heartbeat after sitting down at work.',
+    appearance: 'Alert, warm, speaking in full sentences. No chest pain, dyspnea or faintness.',
+    diagnosis: 'Stable monomorphic ventricular tachycardia',
+    rhythm: 'vent.vtach-stable', goal: 'infuse', initial: [164,126,78,98,36,18], deadline: 260,
+    why: 'Assess perfusion, monitor pressure, review a 12-lead when feasible and seek expert input. Consider a monitored antiarrhythmic infusion. In this scenario it is 150 mg over 10 minutes. This is separate from an arrest bolus. Continue monitoring for instability.',
+  },
+  {
+    id: '08', title: 'Abrupt pounding', difficulty: 1,
+    dispatch: 'A seated adult reports a racing heartbeat that started like a switch flipped.',
+    alternate: 'An adult felt sudden regular pounding in the chest while watching a show.',
+    appearance: 'Alert, warm and well perfused. Sudden regular pounding, no chest pain.',
+    diagnosis: 'Regular narrow-complex SVT',
+    rhythm: 'atrial.svt', goal: 'svt', initial: [182,124,74,98,34,17], deadline: 210,
+    why: 'Try a vagal maneuver in a stable patient. Adenosine can interrupt AV node-dependent circuits. Observe the transient pause and reassess. Do not generalize this choice to irregular wide complexes.',
+  },
+  {
+    id: '09', title: 'Uneven pounding', difficulty: 2,
+    dispatch: 'An adult reports fatigue and intermittent pounding for several days.',
+    alternate: 'An adult describes tiring easily and feeling intermittent fluttering in the chest.',
+    appearance: 'Alert with warm skin. No chest pain. Unclear onset, medications unknown.',
+    diagnosis: 'Atrial fibrillation with rapid ventricular response',
+    rhythm: 'atrial.fib-rvr', goal: 'consult', initial: [130,132,76,98,34,18], deadline: 230,
+    why: 'Irregular ventricular intervals and no consistent P waves. In this stable patient with unclear onset, assess pressure, obtain a 12-lead and consult for rate control and underlying causes. If the rate causes instability, urgent synchronized cardioversion is appropriate.',
+  },
+  // AHA 2025 ALS Part 9. Immediate pacing can be considered for unstable
+  // high-degree block without IV or IO access.
+  {
+    id: '10', title: 'Repeated blackouts', difficulty: 3,
+    dispatch: 'An adult has had two brief blackouts in a waiting area.',
+    alternate: 'An adult is drifting in and out of consciousness after a brief faint.',
+    appearance: 'Barely responsive, cool and clammy. IV and IO access not yet available.',
+    diagnosis: 'Complete heart block',
+    rhythm: 'av-block.third-degree', goal: 'block', initial: [35,66,40,93,21,24], deadline: 155,
+    why: 'Atrial and ventricular activity are independent. In unstable high-grade block without IV or IO access, consider prompt pacing. Reassess the pulse and pressure after capture, arrange expert care and address discomfort if feasible.',
+  },
+  // AHA 2025 ALS Part 9. Sustained polymorphic VT cannot be reliably
+  // synchronized. The patient in this case has no pulse.
+  {
+    id: '11', title: 'Collapse after illness', difficulty: 3,
+    dispatch: 'An adult collapsed after days of vomiting. A witness recalls prior prolonged QT.',
+    alternate: 'An adult suddenly became unresponsive. A relative reports a long QT history.',
+    appearance: 'Unresponsive and gasping. Recent new medication and gastrointestinal losses.',
+    diagnosis: 'Torsades de pointes · pulseless sustained polymorphic VT',
+    rhythm: 'vent.torsades', goal: 'defib', initial: [215,0,0,0,0,0], deadline: 335,
+    why: 'Sustained polymorphic VT needs immediate high-energy unsynchronized shock. Resume CPR promptly. With long QT, address contributing drugs and electrolytes. Magnesium may be considered for recurrent torsades.',
+  },
+  // KDIGO Acute Hyperkalemia conference report (2020) Figure 3, ED context
+  // https://kdigo.org/wp-content/uploads/2018/04/KDIGO-Acute-Hyperkalemia-conf-report-FINAL.pdf
+  // AHA 2025 Part 10 §15 https://cpr.heart.org/en/resuscitation-science/cpr-and-ecc-guidelines/adult-and-pediatric-special-circumstances-of-resuscitation/
+  // Patient has a pulse. Drug preparation, dose and scope need local review.
+  {
+    id: '12', title: 'Progressive weakness', difficulty: 3,
+    dispatch: 'An adult missed dialysis and is too weak to stand.',
+    alternate: 'An adult awaiting dialysis feels profoundly weak and nauseated.',
+    appearance: 'Drowsy, generalized weakness. A recent critical lab result is available from medical control.',
+    diagnosis: 'Hyperkalemia with ECG changes',
+    rhythm: 'electrolyte.hyperk-progression', goal: 'calcium', initial: [60,96,58,95,30,21], deadline: 260,
+    why: 'The tracing cycles through compressed teaching stages. It does not model natural progression. The history, lab and ECG suggest cardiac toxicity. Ordered IV calcium can stabilize the myocardium. It does not lower potassium. Arrange urgent definitive treatment. Benefit of calcium during hyperkalemic arrest remains uncertain.',
+  },
+  // AHA 2025 Adult BLS: assess responsiveness, breathing and pulse. The
+  // loose contact and its correction are fictional signal model assumptions.
+  {
+    id: '13', title: 'Lightheaded in transit', difficulty: 1,
+    dispatch: 'An adult briefly felt lightheaded while riding a shuttle.',
+    alternate: 'An adult at a transit stop felt briefly dizzy and is now talking.',
+    appearance: 'Alert and joking. Normal breathing, warm and dry skin. One electrode edge is lifting.',
+    diagnosis: 'Lead motion artifact over sinus rhythm',
+    rhythm: 'sinus.normal', goal: 'repair', initial: [76,122,76,98,37,16], deadline: 150,
+    why: 'A talking patient with a palpable pulse and strong pleth needs reassessment. Correct electrode contact and reassess. A chaotic trace by itself never establishes cardiac arrest.',
+  },
 ];
 
 // Synthetic physiology and response model (2026-12-14). Values are for
@@ -127,9 +253,8 @@ export const CASES: Scenario[] = [
 export const MODEL = {
   captureMa: [60,65,70,75,80], adequatePacedBpm: [60,90],
   perfusionDelay: 3, atropineDelay: 15, oxygenDelay: 20, calciumDelay: 60,
-  afterCare: 5, infusionCheck: 12, pacingCheck: 2, noFlowLimit: 100,
-  freeRecoverySec: 15, maxTimeline: 500,
-  goodRecognition: 10, goodTreatment: 45, introDeadline: 360,
+  infusionCheck: 12, untreatedChange: 90, supportBeforeReview: 15,
+  maxTimeline: 500, goodPulse: 10, goodRecognition: 30, goodTreatment: 45,
   shockResponse: 'sinus.normal', noOutput: 'vent.pea', inducedArrest: 'vent.vfib',
   calciumResponse: 'electrolyte.hyperk-peaked-t',
 } as const;
@@ -177,13 +302,15 @@ export function shockResponse(p: Patient) {
 // here. The 2nd-dose branch models a variable response, not a success rate.
 export function adenosineResponse(p: Patient) {
   const regular = narrow.includes(p.rhythm);
-  const allowed = regular || (monomorphic.includes(p.rhythm) && p.scenario?.goal !== 'sync');
+  const diagnosticTrial = monomorphic.includes(p.rhythm) && p.scenario?.goal !== 'sync';
+  const freeReveal = !p.scenario && fibrillation.includes(p.rhythm);
+  const allowed = (regular || diagnosticTrial || freeReveal) && p.pulse && p.connected && !p.cpr && !p.pacing;
   const converts = regular && (!p.caseId || p.seed % 2 === 0 || p.adenosine > 0);
   const kind = converts ? 'adenosine-svt-conversion'
     : p.rhythm.startsWith('atrial.flutter') ? 'adenosine-av-block-reveal-flutter'
     : p.rhythm.startsWith('atrial.fib') ? 'adenosine-af-no-conversion'
     : 'adenosine-generic-pause';
-  return { allowed, converts, kind } as const;
+  return { allowed, converts, kind, diagnosticTrial, freeReveal } as const;
 }
 
 // Fictional training values. Oxygen and worsening perfusion change over
@@ -211,12 +338,16 @@ export function physiology(p: Patient) {
   const perfusing = paced && p.pacerRate >= MODEL.adequatePacedBpm[0] && p.pacerRate <= MODEL.adequatePacedBpm[1];
   const [ ,sbp,dbp,saturation,co2,resp] = perfusing ? restored : reference(p);
   const pulse = !effect && !arrest(p.rhythm) && !(p.pacing && p.noOutput && p.current >= capture(p).captureThresholdMa);
+  // The ventilation trace during CPR is schematic. Partner airway care is
+  // abstracted. Display cadence uses the AHA 2025 advanced-airway example,
+  // not an instruction to bag at that rate without an advanced airway.
   if (!pulse) return {
     pulse, spo2: 0, rr: p.cpr ? 10 : 0, etco2: p.cpr ? (p.oxygen ? 18 : 12) : 0, perfusion: 0,
     pressure: 'Failed', perfusing: false,
   };
+  const stable = p.scenario && ['consult', 'infuse', 'svt'].includes(p.scenario.goal);
   const decline = p.scenario && p.scenario.goal !== 'repair' && !perfusing && p.recoveredAt == null && p.infusionAt == null
-    ? Math.min(1, time / p.scenario.deadline) : 0;
+    ? Math.min(stable ? 0.35 : 1, time / p.scenario.deadline) : 0;
   const wobble = Math.sin(time / 5 + (p.seed % 13));
   const oxygen = Math.min(since(p.oxygenAt) / MODEL.oxygenDelay, 1);
   const systolic = Math.round(sbp + wobble * 3 - decline * 28);
@@ -233,10 +364,12 @@ export function physiology(p: Patient) {
 }
 export function assessment(p: Patient) {
   if (p.cpr) return 'Compressions in progress. Pulse cannot be judged during compressions.';
-  if (!p.pulse) return 'Unresponsive. No normal breathing.';
+  if (!p.pulse) return p.scenario && arrest(p.scenario.rhythm)
+    ? p.scenario.appearance : 'Unresponsive. No normal breathing.';
   if (physiology(p).perfusing) return 'More alert. Skin is warming. Recheck circulation.';
   if (p.recoveredAt != null) return 'Skin color improving. Reassess circulation and prepare ongoing care.';
-  if (p.scenario && p.scenario.goal !== 'repair' && p.time > p.scenario.deadline * 0.6) return 'More pale and diaphoretic. Responds slowly to voice.';
+  if (p.scenario && !['repair','consult','infuse','svt'].includes(p.scenario.goal) && p.time > p.scenario.deadline * 0.6) return 'More pale and diaphoretic. Responds slowly to voice.';
+  if (p.scenario?.goal === 'repair' && !p.motion) return 'Alert and comfortable. Electrodes secure.';
   return p.scenario?.appearance ?? (p.perfusion < 0.6 ? 'Pale, cool skin. Slow to respond.' : 'Awake and talking. Breathing spontaneously.');
 }
 export function pulseCheck(p: Patient) {
@@ -251,7 +384,8 @@ export function pulseCheck(p: Patient) {
 export function cycleResponse(p: Patient) {
   const enough = p.compressed >= ALS.cprSec * ALS.compressionFraction;
   const ready = p.scenario?.goal === 'defib' ? p.shockAt != null
-    : p.scenario?.goal === 'nonshock' && p.oxygen && p.lastEpi != null;
+    : p.scenario?.goal === 'nonshock' && p.oxygenAt != null && p.lastEpi != null
+      && p.time - Math.max(p.oxygenAt, p.lastEpi) >= MODEL.supportBeforeReview;
   return ready && enough && arrest(p.rhythm);
 }
 export function drugAllowed(p: Patient, drug: 'epi' | 'amiodarone' | 'atropine' | 'aspirin' | 'calcium') {
@@ -259,7 +393,7 @@ export function drugAllowed(p: Patient, drug: 'epi' | 'amiodarone' | 'atropine' 
   if (!goal) return true;
   if (p.recoveredAt != null) return false;
   switch (drug) {
-    case 'epi': return goal === 'nonshock';
+    case 'epi': return goal === 'nonshock' && p.connected && p.pulseAt != null && !p.pulse;
     case 'amiodarone': return goal === 'infuse';
     case 'atropine': return goal === 'pace';
     case 'aspirin': return goal === 'pci';
@@ -282,9 +416,70 @@ export function completion(p: Patient) {
     }
     case 'repair': return p.assessed && p.treatmentAt != null;
     case 'pci': return p.twelveDone != null && p.pci && p.aspirin;
-    case 'consult': return p.consulted && p.assessed && p.twelveDone != null && p.pressureAt != null;
-    case 'infuse': return p.consulted && p.pressureAt != null && p.infusionAt != null && p.time >= p.infusionAt + MODEL.infusionCheck;
+    case 'consult': return p.consulted && p.assessed && p.reviewed && p.pressureAt != null;
+    case 'infuse': return p.consulted && p.reviewed && p.pressureAt != null && p.infusionAt != null && p.time >= p.infusionAt + MODEL.infusionCheck;
     case 'calcium': return p.recoveredAt != null && p.consulted && p.pulseAt >= p.recoveredAt;
     default: return false;
   }
+}
+
+
+// Seed changes the dispatch, adult age, morphology, capture threshold and
+// individual response. Cases are written for adult physiology only.
+export function dispatchFor(scenario: Scenario, seed: number) {
+  const age = 36 + (seed % 47);
+  return 'Age ' + age + ' · ' + (seed % 2 ? scenario.dispatch : scenario.alternate);
+}
+
+// These time courses and outcomes are fictional training branches, not
+// drug kinetics or treatment targets (2026-12-14). In Free Monitor the
+// selected responsive example can improve after the infusion finishes.
+export function untreatedCourse(p: Patient): RhythmId | undefined {
+  if (p.cpr || p.firstCpr != null || p.shockAt != null || p.effect || p.pacing) return;
+  if (p.caseId === '01' && p.rhythm === 'vent.vfib') return 'vent.vfib-fine';
+  if (p.caseId === '04' && p.rhythm === 'vent.pea') return 'vent.asystole';
+}
+export function atropineResponse(p: Patient) {
+  return !p.scenario && p.rhythm === 'sinus.bradycardia' && !p.pacing;
+}
+export function infusionResponse(p: Patient) {
+  return !p.scenario && monomorphic.includes(p.rhythm);
+}
+export function targetLabel(c?: Scenario) {
+  switch (c?.goal) {
+    case 'sync': return 'Synchronized shock';
+    case 'defib': return 'Effective defibrillation';
+    case 'nonshock': return 'Epinephrine';
+    case 'svt': return 'Adenosine';
+    case 'pace':
+    case 'block': return 'Effective pacing';
+    case 'calcium': return 'Calcium';
+    case 'consult': return 'Medical consultation';
+    case 'infuse': return 'Infusion started';
+    case 'pci': return 'PCI center notification';
+    case 'repair': return 'Electrodes secured';
+    default: return 'Key intervention';
+  }
+}
+
+// Working impressions are categories of observations from the initial exam.
+// Only the list is sent to UI controls. Priority mapping remains internal
+// until the call closes. Grouping is for practice (2026-12-14), based on
+// the AHA algorithms and case sources above, not a diagnostic classifier.
+const priorities = {
+  defib: 'No pulse · shock indicated',
+  nonshock: 'No pulse · no shock indicated',
+  brady: 'Pulse · slow with poor perfusion',
+  sync: 'Pulse · fast, regular and unstable',
+  infuse: 'Pulse · stable wide complexes',
+  svt: 'Pulse · stable, regular and narrow',
+  consult: 'Pulse · stable, irregular and narrow',
+  pci: 'Pulse · regional ST changes',
+  calcium: 'Pulse · systemic cause with ECG changes',
+  repair: 'Pulse · patient and tracing disagree',
+};
+export const IMPRESSIONS: readonly string[] = Object.values(priorities);
+export function initialPriority(scenario: Scenario) {
+  const goal = scenario.goal;
+  return priorities[goal === 'pace' || goal === 'block' ? 'brady' : goal];
 }

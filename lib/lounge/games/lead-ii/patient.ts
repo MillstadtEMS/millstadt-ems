@@ -4,15 +4,20 @@ import { DEFAULT_SAMPLE_RATE_HZ } from './ecg/constants';
 import { resolveHrFor } from './ecg/rhythmRateControl';
 import { hasTwelveLeadPattern } from './ecg/twelveLeadRegistry';
 import { shockTime, tcpHasMechanicalCapture, type MonitorInterventionScript } from './ecg/monitorInterventions';
-import { ALS, CASES, MONITOR_RULES, SETTINGS, type Scenario } from './clinical';
+import {
+  ALS, CASES, MONITOR_RULES, MODEL, SETTINGS, type Scenario, capture, arrest,
+  assessment, physiology, pulseCheck, shockResponse, adenosineResponse,
+  initialRate, cycleResponse, completion, drugAllowed, dispatchFor, untreatedCourse,
+  atropineResponse, infusionResponse, targetLabel, IMPRESSIONS, initialPriority,
+} from './clinical';
 
-export { SETTINGS, DRAFT } from './clinical';
+export { SETTINGS, DRAFT, IMPRESSIONS } from './clinical';
 export const CALLS = CASES.map(({ id, title, difficulty, dispatch }) => ({ id, title, difficulty, dispatch }));
 
 export type Action = 'connect' | 'assess' | 'pulse' | 'oxygen' | 'cpr' | 'cycle' | 'leads' | 'vagal' | 'consult' | 'pci'
   | 'sync' | 'charge' | 'shock' | 'pace' | 'bp' | 'twelve' | 'motion' | 'noOutput'
   | 'epi' | 'adenosine' | 'amiodarone' | 'atropine' | 'aspirin' | 'calcium'
-  | 'pacerRate' | 'current' | 'energy' | 'rate' | 'rhythm';
+  | 'reviewed' | 'impression' | 'pacerRate' | 'current' | 'energy' | 'rate' | 'rhythm';
 export type Control = {
   id: Action;
   label: string;
@@ -69,7 +74,11 @@ export type Patient = {
   events: LogEntry[];
   unsafe: string[];
   treatmentAt?: number;
-  recognitionAt?: number;
+  initialPulseAt?: number;
+  impression?: number;
+  impressionAt?: number;
+  revisions: number;
+  reviewed: boolean;
   pulseAt?: number;
   assessed: boolean;
   consulted: boolean;
@@ -82,6 +91,9 @@ export type Patient = {
   atropine: number;
   lastEpi?: number;
   lastAtropine?: number;
+  atropineCheck?: number;
+  infusionEnd?: number;
+  reassessAt?: number;
   pacerAt: number;
   capturedAt?: number;
   effect?: Effect;
@@ -95,6 +107,7 @@ export type Patient = {
   interruption: number;
   firstCpr?: number;
   shockAt?: number;
+  postShockCycle?: boolean;
   standbyAt?: number;
   pressureAt?: number;
   twelveDone?: number;
@@ -107,11 +120,6 @@ export function ecgSettings(p: Patient): ECGSettings {
     variantSeed: p.seed, artifact: DEFAULT_ARTIFACT,
   };
 }
-
-import {
-  MODEL, capture, arrest, assessment, physiology, pulseCheck,
-  shockResponse, adenosineResponse, initialRate,
-} from './clinical';
 
 function change(p: Patient, rhythm: RhythmId, requested = NaN) {
   p.rhythm = rhythm;
@@ -128,7 +136,7 @@ export function createPatient(seed: number, caseId?: string, freeRhythm: RhythmI
   const motion = scenario?.goal === 'repair';
   const p: Patient = {
     seed, time: 0, caseId, scenario,
-    dispatch: scenario ? (seed % 2 ? scenario.dispatch : scenario.alternate) : '',
+    dispatch: scenario ? dispatchFor(scenario, seed) : '',
     connected: !scenario, rhythm: scenario?.rhythm ?? freeRhythm, rate: 0,
     spo2: 0, etco2: 0, rr: 0, perfusion: 0, pulse: false,
     motion, noOutput: false, motionAt: 0, cpr: false, cycleLeft: 0, oxygen: false,
@@ -136,7 +144,7 @@ export function createPatient(seed: number, caseId?: string, freeRhythm: RhythmI
     energy: ALS.defibJ, charge: 'off', chargeAt: 0, nibp: '—', bpAt: 0,
     twelveAt: 0, twelve: false, message: scenario ? 'On scene. Assess and connect.' : 'Monitor connected.',
     outcome: 'playing', events: [], unsafe: [], assessed: false,
-    consulted: false, vagal: false, pci: false, aspirin: false, adenosine: 0,
+    revisions: 0, reviewed: false, consulted: false, vagal: false, pci: false, aspirin: false, adenosine: 0,
     atropine: 0, compressed: 0, interruption: 0, reason: '',
   };
   change(p, p.rhythm, initialRate(p));
@@ -167,8 +175,15 @@ function project(p: Patient) {
         pacingMilliamp: p.current, ...capture(p),
       } : undefined);
   p.script = script;
-  if (script?.kind === 'tcp' && tcpHasMechanicalCapture(script)) p.capturedAt ??= p.time;
-  else p.capturedAt = undefined;
+  if (script?.kind === 'tcp' && tcpHasMechanicalCapture(script)) {
+    if (p.capturedAt == null) {
+      p.capturedAt = p.time;
+      p.reassessAt = p.time + MODEL.perfusionDelay;
+    }
+  } else {
+    p.capturedAt = undefined;
+    p.reassessAt = undefined;
+  }
   const vitals = physiology(p);
   p.pulse = vitals.pulse;
   p.perfusion = vitals.perfusion;
@@ -241,7 +256,13 @@ function shock(p: Patient) {
 }
 function adenosine(p: Patient) {
   const response = adenosineResponse(p);
-  if (!response.allowed && p.scenario) return unsafe(p, 'Team held the dose. Recheck the indication before giving this drug.');
+  if (!response.allowed) return unsafe(p, 'Team held the dose. Recheck the indication before giving this drug.');
+  if (response.diagnosticTrial) {
+    // AV nodal block does not suppress the ventricular complexes.
+    p.adenosine++;
+    say(p, 'Diagnostic trial given. Ventricular complexes persist.');
+    return;
+  }
   const rhythm = response.converts ? MODEL.shockResponse : p.rhythm;
   const script: MonitorInterventionScript = {
     kind: response.kind, startSec: p.time, preRhythmId: p.rhythm, preHeartRate: p.rate,
@@ -249,8 +270,9 @@ function adenosine(p: Patient) {
   };
   p.effect = { script, trigger: p.time + MONITOR_RULES.pauseStartSec, end: p.time + MONITOR_RULES.pauseEndSec };
   p.adenosine++;
-  if (response.converts) p.treatmentAt ??= p.time;
-  say(p, 'Rapid IV dose and saline flush given.');
+  if (p.scenario?.goal === 'svt') p.treatmentAt ??= p.time;
+  say(p, response.freeReveal ? 'Demonstration only. This is not a recommended treatment for this tracing.'
+    : 'Rapid IV dose and saline flush given.');
 }
 
 function startCycle(p: Patient) {
@@ -285,8 +307,6 @@ function setValue(p: Patient, id: Action, n: number) {
   if (id === 'rate' && !p.scenario && !p.effect) p.rate = resolveHrFor(p.rhythm, n);
 }
 
-import { cycleResponse, completion, drugAllowed } from './clinical';
-
 function treat(p: Patient, id: 'epi' | 'amiodarone' | 'atropine' | 'aspirin' | 'calcium') {
   if (!drugAllowed(p, id)) {
     unsafe(p, id === 'calcium' && !p.consulted ? 'Order required. Contact medical control.'
@@ -306,6 +326,7 @@ function treat(p: Patient, id: 'epi' | 'amiodarone' | 'atropine' | 'aspirin' | '
     case 'atropine':
       p.atropine += ALS.atropineMg;
       p.lastAtropine = p.time;
+      p.atropineCheck = p.time + MODEL.atropineDelay;
       say(p, 'Atropine given. Monitor response.');
       break;
     case 'calcium':
@@ -315,6 +336,7 @@ function treat(p: Patient, id: 'epi' | 'amiodarone' | 'atropine' | 'aspirin' | '
       break;
     case 'amiodarone':
       p.infusionAt = p.time;
+      p.infusionEnd = p.time + ALS.infusionMin * 60;
       p.treatmentAt ??= p.time;
       say(p, 'Infusion started. Monitor pressure and consult medical control.');
       break;
@@ -332,11 +354,25 @@ export function act(previous: Patient, action: Action, value?: number | RhythmId
   const p = { ...previous };
   const control = controls(p).find(c => c.id === action);
   if (control?.disabled) return previous;
-  if (!control && !['pacerRate', 'current', 'energy', 'rate', 'rhythm'].includes(action)) return previous;
+  if (!control && !['impression', 'reviewed', 'pacerRate', 'current', 'energy', 'rate', 'rhythm'].includes(action)) return previous;
   if (control) note(p, control.label);
   if (p.twelveAt && (control?.group === 'drugs' ||
     ['cpr','motion','pace','current','pacerRate','rate','shock','leads','vagal'].includes(action))) cancelAcquisition(p);
   switch (action) {
+    case 'impression':
+      if (!p.scenario || !p.connected || typeof value !== 'number' || !Number.isInteger(value)
+        || IMPRESSIONS[value] == null || value === p.impression) return previous;
+      if (p.impression != null) p.revisions++;
+      p.impression = value;
+      p.impressionAt = p.time;
+      note(p, 'Initial impression · ' + IMPRESSIONS[value]);
+      p.message = 'Initial impression recorded. Review it in the debrief.';
+      break;
+    case 'reviewed':
+      if (!p.twelve || p.reviewed) return previous;
+      p.reviewed = true;
+      note(p, '12-lead reviewed');
+      break;
     case 'connect':
       p.connected = true;
       p.connectedAt = p.time;
@@ -348,7 +384,7 @@ export function act(previous: Patient, action: Action, value?: number | RhythmId
       break;
     case 'pulse':
       p.pulseAt = p.time;
-      p.recognitionAt ??= p.time;
+      p.initialPulseAt ??= p.time;
       say(p, pulseCheck(p));
       break;
     case 'cpr': cpr(p); break;
@@ -356,7 +392,7 @@ export function act(previous: Patient, action: Action, value?: number | RhythmId
     case 'oxygen':
       p.oxygen = !p.oxygen;
       p.oxygenAt = p.oxygen ? p.time : undefined;
-      say(p, !p.oxygen ? 'Oxygen off.' : p.pulse ? 'Supplemental oxygen applied.' : 'Partner ventilates with bag-mask and oxygen.');
+      say(p, !p.oxygen ? 'Oxygen off.' : p.pulse ? 'Supplemental oxygen applied.' : 'Partner supports ventilation with oxygen.');
       break;
     case 'leads':
       if (p.motion) p.treatmentAt ??= p.time;
@@ -370,7 +406,7 @@ export function act(previous: Patient, action: Action, value?: number | RhythmId
         : 'Medical control contacted. Arrange monitored transport and reassessment.');
       break;
     case 'pci':
-      if (p.twelveDone == null) say(p, 'Receiving team requests a tracing.');
+      if (p.twelveDone == null || !p.reviewed) say(p, 'Receiving team requests a tracing.');
       else if (p.scenario && p.scenario.goal !== 'pci') unsafe(p, 'Alert questioned. Reassess the tracing and symptoms.');
       else {
         p.pci = true;
@@ -411,6 +447,7 @@ export function act(previous: Patient, action: Action, value?: number | RhythmId
     case 'bp': p.bpAt = p.time + SETTINGS.bpSec; say(p, 'Cuff inflating.'); break;
     case 'twelve':
       p.twelve = false;
+      p.reviewed = false;
       if (p.motion || p.cpr) cancelAcquisition(p);
       else {
         p.twelveAt = p.time + SETTINGS.twelveSec;
@@ -458,10 +495,13 @@ function settle(p: Patient) {
       else {
         p.treatmentAt ??= p.time;
         p.shockAt = p.time;
-        if (p.scenario?.goal === 'defib') {
-          startCycle(p);
-          say(p, 'Shock delivered. Resume CPR now.');
-        }
+      }
+      // The operator cannot infer conversion from shock delivery. Continue
+      // CPR after a shock during arrest, even when the energy was too low.
+      if (p.scenario && arrest(p.rhythm)) {
+        p.postShockCycle = true;
+        startCycle(p);
+        say(p, 'Shock delivered. Resume CPR now.');
       }
     } else if (p.standbyAt != null && p.time >= p.standbyAt) {
       disarm(p);
@@ -483,12 +523,33 @@ function settle(p: Patient) {
       }
     }
   }
+  if (p.scenario && p.time >= MODEL.untreatedChange) {
+    const deteriorated = untreatedCourse(p);
+    if (deteriorated) {
+      change(p, deteriorated);
+      if (p.twelveAt) cancelAcquisition(p);
+      say(p, 'Trace changed. Reassess the patient.');
+    }
+  }
+  if (p.atropineCheck != null && p.time >= p.atropineCheck) {
+    p.atropineCheck = undefined;
+    if (atropineResponse(p)) recover(p, MODEL.shockResponse);
+    else if (!p.pacing && p.recoveredAt == null) say(p, 'No sustained response. Reassess perfusion.');
+  }
+  if (p.infusionEnd != null && p.time >= p.infusionEnd) {
+    p.infusionEnd = undefined;
+    if (infusionResponse(p)) recover(p, MODEL.shockResponse);
+  }
+  if (p.reassessAt != null && p.time >= p.reassessAt) {
+    p.reassessAt = undefined;
+    say(p, 'Recheck pulse and cuff pressure during pacing.');
+  }
   if (p.cycleAt != null && p.time >= p.cycleAt) {
+    p.postShockCycle = false;
     if (cycleResponse(p)) recover(p, MODEL.shockResponse);
     else {
       p.cycleAt = undefined;
       say(p, 'Cycle complete. Check rhythm. Minimize interruptions.');
-      if (p.cpr) startCycle(p);
     }
   }
   if (p.calciumAt != null && p.time >= p.calciumAt + MODEL.calciumDelay && p.recoveredAt == null &&
@@ -528,9 +589,10 @@ export function advance(previous: Patient, dt: number): Patient {
   while (p.time < end && p.outcome === 'playing') {
     let next = end;
     for (const at of [p.chargeAt, p.standbyAt, p.bpAt, p.twelveAt, p.effect?.trigger, p.effect?.end,
+      p.atropineCheck, p.infusionEnd, p.reassessAt, MODEL.untreatedChange,
       p.cycleAt, p.scenario?.deadline, p.calciumAt != null ? p.calciumAt + MODEL.calciumDelay : undefined,
       p.infusionAt != null ? p.infusionAt + MODEL.infusionCheck : undefined,
-      p.capturedAt != null ? p.capturedAt + MODEL.perfusionDelay : undefined]) {
+    ]) {
       if (at != null && at > p.time && at < next) next = at;
     }
     const elapsed = next - p.time;
@@ -549,15 +611,18 @@ export function guide(p: Patient) {
   if (p.recoveredAt != null) return p.cpr ? 'Stop CPR for the rhythm check.' : 'Trace organized? Check pulse now.';
   if (p.firstCpr == null) return 'Start CPR. Your partner assists ventilation.';
   if (!p.connected) return 'Connect monitor and pads. Keep compressions going.';
-  if (p.shockAt != null) {
+  if (p.cpr && !p.cycleAt) return 'Pause briefly for a rhythm check. Resume CPR if indicated.';
+  if (p.postShockCycle) {
     if (!p.cpr) return 'Resume CPR immediately.';
-    if (!p.oxygen) return 'Apply O₂ for bag-mask ventilation.';
+    if (!p.oxygen) return 'Apply O₂ for assisted ventilation.';
     if (p.effect) return 'Continue compressions.';
     return 'Continue CPR or tap Finish CPR cycle to advance the clock.';
   }
+  if (p.charge === 'pending') return 'Stand clear. If no reliable markers, disarm and reassess.';
   if (p.sync) return 'No consistent R waves. Turn sync off.';
-  if (p.energy !== ALS.defibJ) return 'Select ' + ALS.defibJ + ' J on this simulated unit.';
-  if (p.charge === 'ready') return p.cpr ? 'Pause CPR briefly to confirm the tracing. Clear everyone.' : 'Confirm everyone is clear. Deliver shock.';
+  if (p.energy !== ALS.defibJ) return p.charge !== 'off'
+    ? 'Disarm and check the energy setting.' : 'Select ' + ALS.defibJ + ' J on this simulated unit.';
+  if (p.charge === 'ready') return p.cpr ? 'Pause CPR briefly to confirm the tracing. Clear everyone.' : 'Confirm shockable rhythm and clear everyone before shock.';
   if (!p.cpr) return 'Resume CPR during charging.';
   if (p.charge === 'charging') return 'Continue CPR during charging.';
   return 'Open Defib and charge to ' + ALS.defibJ + ' J. Continue CPR.';
@@ -567,9 +632,12 @@ export function guide(p: Patient) {
 export function debrief(p: Patient) {
   const good: string[] = [];
   const late: string[] = [];
+  if (p.outcome === 'playing' || !p.scenario) {
+    return { title: 'Exercise in progress', score: 0, good, late, why: '', events: [] as LogEntry[] };
+  }
   const passed = p.outcome === 'won';
   let score = passed ? 40 : 0;
-  function timed(time: number | undefined, target: number, label: string) {
+  function timed(time: number | undefined, target: number, label: string, points: number) {
     if (time == null) {
       late.push(label + ' not completed.');
       return;
@@ -577,17 +645,45 @@ export function debrief(p: Patient) {
     const seconds = Math.round(time);
     const onTime = seconds <= target;
     (onTime ? good : late).push(label + ' at ' + seconds + ' s' + (onTime ? '.' : '. Try to respond sooner.'));
-    score += Math.round(20 * Math.min(1, target / Math.max(1, seconds)));
+    score += Math.round(points * Math.min(1, target / Math.max(1, seconds)));
   }
-  timed(p.recognitionAt, MODEL.goodRecognition, 'First pulse assessment');
-  timed(p.treatmentAt, MODEL.goodTreatment, 'Key intervention');
+  timed(p.initialPulseAt, MODEL.goodPulse, 'First pulse assessment', 10);
+  const expected = initialPriority(p.scenario);
+  if (p.impression != null && IMPRESSIONS[p.impression] === expected) {
+    timed(p.impressionAt, MODEL.goodRecognition, 'Recognized ' + expected.toLowerCase(), 10);
+    if (p.revisions) {
+      // Keep care and recognition independent. Revisions restart the clock
+      // and affect only the recognition component.
+      const credit = Math.round(10 * Math.min(1, MODEL.goodRecognition / Math.max(1, Math.round(p.impressionAt!))));
+      score -= Math.min(credit, p.revisions * 2);
+      late.push('Recognition timed from your final revision. Check the patient before choosing.');
+    }
+  } else {
+    late.push((p.impression == null ? 'No initial impression recorded. ' : 'Reconsider the initial impression. ')
+      + 'Initial findings fit “' + expected + '”.');
+  }
+  timed(p.treatmentAt, MODEL.goodTreatment, targetLabel(p.scenario), 20);
   if (p.firstCpr != null && ['defib','nonshock'].includes(p.scenario?.goal ?? '')) {
-    const text = 'Compressions interrupted for ' + Math.ceil(p.interruption) + ' s total.';
-    (p.interruption <= ALS.pulseCheckLimitSec ? good : late).push(text);
+    const text = 'Compressions interrupted for ' + Math.ceil(p.interruption) + ' s total. Minimize hands-off time.';
+    (p.interruption ? late : good).push(text);
     score -= Math.ceil(p.interruption);
   }
-  if (p.scenario?.goal === 'pace' && !p.atropine) late.push('Consider atropine when appropriate. Prepare pacing without delay.');
-  if (p.scenario?.goal === 'svt' && !p.vagal) late.push('Consider a vagal maneuver first in a stable patient.');
+  if (p.scenario?.goal === 'pace' && !p.atropine) {
+    score -= 5;
+    late.push('Consider atropine when appropriate. Prepare pacing without delay.');
+  }
+  if (p.scenario?.goal === 'svt' && !p.vagal) {
+    score -= 5;
+    late.push('Consider a vagal maneuver first in a stable patient.');
+  }
+  if (p.scenario?.goal === 'pci' && p.twelveDone != null && p.twelveDone > ALS.twelveTargetSec) {
+    score -= 5;
+    late.push('The initial 12-lead was delayed. Early recognition speeds reperfusion.');
+  }
+  if (p.scenario?.goal === 'defib' && !p.oxygen) {
+    score -= 5;
+    late.push('Use oxygen with assisted ventilation during resuscitation.');
+  }
   if (passed) {
     good.push(p.reason);
     if (p.assessed) score += 10;
