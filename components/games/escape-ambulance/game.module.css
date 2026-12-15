@@ -1,0 +1,1356 @@
+@font-face {
+  font-family: "Patch Nunito";
+  src: url(/games/escape-ambulance/nunito.woff2) format("woff2");
+  font-weight: 200 1000;
+  font-display: swap;
+}
+.stage {
+  --ink: #0b2148;
+  --edge: #051633;
+  --shine: inset 0 2px 0 #ffffff40;
+  --navy: linear-gradient(175deg, #27538b, #102f62 56%, #0b2550);
+  --sun: linear-gradient(#fff477, #ffda33 45%, #ffc018 68%, #ffae0d);
+  --shadow:
+    var(--shine), inset 0 -3px #02122e3d, 0 3px var(--edge), 0 6px 14px #0004;
+  --margin: clamp(12px, 2.2vmin, 30px);
+  --top: max(env(safe-area-inset-top), var(--margin));
+  --left: max(env(safe-area-inset-left), var(--margin));
+  --right: max(env(safe-area-inset-right), var(--margin));
+  --bottom: max(env(safe-area-inset-bottom), var(--margin));
+  --target: clamp(44px, 6.7vmin, 68px);
+  position: fixed;
+  inset: 0;
+  isolation: isolate;
+  overflow: hidden;
+  height: 100dvh;
+  width: 100%;
+  color: #fff;
+  background: #091939;
+  font:
+    900 clamp(16px, 2.3vmin, 23px)/1.16 "Patch Nunito",
+    system-ui,
+    sans-serif;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+  overscroll-behavior: none;
+}
+.stage :where(button, a) {
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  touch-action: manipulation;
+  text-decoration: none;
+  transition:
+    filter 0.14s,
+    translate 0.14s,
+    scale 0.14s;
+}
+.stage :where(button:disabled) {
+  cursor: default;
+}
+.stage :where(svg) {
+  stroke-width: 2.8;
+  flex: none;
+  width: 1.25em;
+  height: 1.25em;
+}
+.stage :is(button, a):focus-visible,
+.stage[data-pad] :is(button, a):focus {
+  outline: 4px solid #fff23e;
+  outline-offset: 2px;
+  box-shadow: 0 0 0 8px #0565db;
+  z-index: 5;
+}
+.stage :where(button, a):active:not(:disabled) {
+  translate: 0 3px;
+}
+@media (hover: hover) {
+  .stage :where(button, a):hover:not(:disabled) {
+    filter: brightness(1.12);
+  }
+  .play:hover,
+  .gold:hover,
+  .help:hover {
+    scale: 1.04;
+  }
+}
+.surface,
+.cover,
+.victory,
+.intro,
+.room,
+.shade,
+.confetti {
+  position: absolute;
+  inset: 0;
+}
+.cover,
+.victory {
+  background: #318deb url(/games/escape-ambulance/cover.webp) center/100% 100%
+    no-repeat;
+  pointer-events: none;
+}
+.victory {
+  background-image: url(/games/escape-ambulance/victory.webp);
+  animation: zoom 0.65s ease-out;
+}
+.cover i,
+.twinkle {
+  position: absolute;
+  width: clamp(19px, 3vmin, 38px);
+  aspect-ratio: 1;
+  background: #fff;
+  clip-path: polygon(
+    50% 0,
+    61% 37%,
+    100% 50%,
+    61% 61%,
+    50% 100%,
+    39% 61%,
+    0 50%,
+    39% 37%
+  );
+  opacity: 0;
+  animation: spark 5s ease-in-out infinite;
+  pointer-events: none;
+}
+.top,
+.bottom,
+.cluster,
+.medals,
+.actions,
+.keys,
+.row,
+.slots,
+.stats,
+.stats > span,
+.instructions p {
+  display: flex;
+  align-items: center;
+  gap: clamp(8px, 1.25vmin, 16px);
+  justify-content: center;
+}
+.top,
+.bottom {
+  position: absolute;
+  left: var(--left);
+  right: var(--right);
+  top: var(--top);
+  justify-content: space-between;
+  z-index: 3;
+  pointer-events: none;
+}
+.bottom {
+  top: auto;
+  bottom: var(--bottom);
+  align-items: flex-end;
+}
+.top :where(a, button),
+.bottom button {
+  pointer-events: auto;
+}
+.circle,
+.close,
+.brand,
+.help,
+.play,
+.gold,
+.standard,
+.small,
+.count,
+.belt,
+.pack,
+.turn,
+.hint,
+.choice {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4em;
+  min-height: var(--target);
+  padding: 0.4em 0.95em;
+  border: 3px solid var(--edge);
+  background: var(--navy);
+  box-shadow: var(--shadow);
+  border-radius: 1em;
+  color: white;
+  font-weight: 1000;
+  line-height: 1.1;
+  white-space: nowrap;
+}
+.circle,
+.close,
+.choice {
+  width: var(--target);
+  height: var(--target);
+  padding: 0;
+  border-radius: 50%;
+}
+.circle svg,
+.close svg {
+  width: 52%;
+  height: 52%;
+}
+.brand {
+  padding: 0 0.8em 0 0.16em;
+  gap: 0;
+  border-radius: 24px;
+}
+.brand span,
+.badge {
+  width: calc(var(--target) * 1.4);
+  height: calc(var(--target) * 1.18);
+}
+.badge {
+  filter: drop-shadow(0 2px 2px #000b);
+  width: calc(var(--target) * 1.14);
+  height: var(--target);
+}
+.brand svg {
+  width: 1.55em;
+  height: 1.55em;
+}
+.intro {
+  pointer-events: none;
+}
+.title {
+  position: absolute;
+  left: 2.6%;
+  top: 13.2%;
+  width: 46%;
+  height: 49%;
+  background: url(/games/escape-ambulance/title.svg) center/contain no-repeat;
+  filter: drop-shadow(0 0.9vmin 0.3vmin #06194940);
+  animation: land 0.62s cubic-bezier(0.3, 1.6, 0.55, 1);
+}
+.launch {
+  position: absolute;
+  left: 25.6%;
+  top: 65.5%;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: clamp(16px, 3dvh, 34px);
+}
+.launch button {
+  pointer-events: auto;
+}
+.play,
+.gold,
+.hint,
+.turn {
+  color: var(--ink);
+  background: var(--sun);
+  box-shadow:
+    inset 0 3px 1px #fff9,
+    inset 0 -4px #ed860f,
+    0 3px var(--edge),
+    0 6px 12px #0005;
+}
+.play {
+  position: relative;
+  font-size: clamp(29px, min(4.2vw, 6.7dvh), 83px);
+  font-weight: 1000;
+  letter-spacing: -0.03em;
+  text-transform: uppercase;
+  border-width: clamp(3px, 0.54vmin, 7px);
+  border-radius: 2em;
+  gap: 0.35em;
+  min-width: 5.7em;
+  min-height: 0;
+  padding: 0.25em 0.86em 0.35em 0.7em;
+  text-shadow: 0 0.04em #ffef7d;
+  box-shadow:
+    inset 0 0.08em 0.02em #fffbc3,
+    inset 0 -0.14em #f38607,
+    inset 0 -0.18em #ffac0d,
+    0 0.08em var(--edge),
+    0 0.18em 0.22em #06153052;
+  animation: arrive 0.65s cubic-bezier(0.26, 1.5, 0.6, 1) 0.16s backwards;
+}
+.play svg {
+  stroke-width: 3.8;
+  width: 0.86em;
+  height: 0.86em;
+}
+.play:before {
+  content: "";
+  position: absolute;
+  left: 6%;
+  top: 13%;
+  width: 10%;
+  height: 10%;
+  border-radius: 50%;
+  background: #fff9;
+  rotate: -22deg;
+}
+.help {
+  font-size: clamp(15px, 2.5vmin, 29px);
+  border-radius: 2em;
+  min-height: 2.4em;
+  padding: 0.55em 1em;
+}
+.help svg {
+  color: #ffdd4d;
+}
+@media (min-aspect-ratio: 2/1) {
+  .cover,
+  .victory {
+    background-size: cover;
+    background-position: 50% 44%;
+  }
+}
+@media (min-aspect-ratio: 1/1) and (max-aspect-ratio: 3/2) {
+  .cover,
+  .victory {
+    background-size: auto 100%;
+    background-position: 72% center;
+  }
+  .title {
+    width: 49%;
+    top: 14%;
+  }
+  .launch {
+    top: 61%;
+    left: 27%;
+  }
+}
+@media (max-aspect-ratio: 1/1) {
+  .cover,
+  .victory {
+    background-size: auto min(80%, 105vw);
+    background-position: 81% bottom;
+    background-color: #2d99f8;
+  }
+  .cover:after,
+  .victory:after {
+    content: "";
+    position: absolute;
+    inset: 0 0 auto;
+    height: calc(100% - min(80%, 105vw) + 18%);
+    background:
+      radial-gradient(ellipse at center, #8cdeff80, transparent 67%),
+      linear-gradient(#228afa, #399dff 66%, #399dff00 91%);
+  }
+  .cover i {
+    display: none;
+  }
+  .title {
+    top: max(10%, calc(var(--top) + 65px));
+    left: 5%;
+    width: 90%;
+    height: 32%;
+  }
+  .launch {
+    top: auto;
+    bottom: calc(var(--bottom) + 1vh);
+    left: 50%;
+    gap: 14px;
+  }
+  .play {
+    font-size: clamp(30px, 8.6vw, 54px);
+  }
+  .cover {
+    background-position: 83% 100%;
+    background-size: auto 68%;
+  }
+  .cover:after {
+    height: 49%;
+  }
+  .help {
+    font-size: 16px;
+  }
+}
+.room {
+  background: #091935;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+  overscroll-behavior: none;
+  animation: turn 0.38s ease-out;
+}
+.room::-webkit-scrollbar {
+  display: none;
+}
+.scene {
+  position: relative;
+  height: 100%;
+  width: 100%;
+  max-width: 222dvh;
+  margin: auto;
+  background:
+    linear-gradient(#07163759, transparent 18%, transparent 79%, #04143785),
+    url(/games/escape-ambulance/bay.webp) center/100% 100%;
+}
+.room[data-room="cab"] .scene {
+  background-image:
+    linear-gradient(#0716374d, transparent 18%, transparent 79%, #04143785),
+    url(/games/escape-ambulance/cab.webp);
+}
+.spot,
+.paw {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  min-width: 36px;
+  min-height: 36px;
+  touch-action: pan-x pinch-zoom;
+  border: 0;
+  padding: 0;
+  border-radius: 25px;
+  background: transparent;
+  isolation: isolate;
+}
+.spot span {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  translate: -50% -50%;
+  opacity: 0;
+  pointer-events: none;
+  font-weight: 1000;
+  font-size: clamp(14px, 2vmin, 22px);
+  background: #081e42ed;
+  color: white;
+  padding: 0.55em 0.72em;
+  border-radius: 0.9em;
+  width: max-content;
+  max-width: calc(100% + 48px);
+  text-wrap: balance;
+  line-height: 1.08;
+}
+.spot[data-spot="blanket"] span,
+.spot[data-spot="radio"] span {
+  left: 0;
+  translate: 0 -50%;
+}
+.spot[data-spot="map"] span,
+.spot[data-spot="bag"] span {
+  left: auto;
+  right: 0;
+  translate: 0 -50%;
+}
+.spot > svg {
+  position: absolute;
+  right: 12%;
+  bottom: 8%;
+  padding: 3px;
+  border-radius: 50%;
+  width: clamp(18px, 3.5vmin, 34px);
+  height: auto;
+  stroke-width: 4;
+  color: #053656;
+  background: #96ffb9;
+  border: 2px solid var(--ink);
+}
+.spot:focus-visible span,
+.stage[data-pad] .spot:focus span {
+  opacity: 1;
+}
+@media (hover: hover) {
+  .spot:hover {
+    background: #fff3;
+    border: 2px solid #ffeb6f9c;
+  }
+  .spot:hover span {
+    opacity: 1;
+  }
+}
+.twinkle {
+  width: clamp(23px, 4vmin, 50px);
+  top: 36%;
+  left: 44%;
+  animation-name: glow;
+  animation-duration: 5.2s;
+}
+.paw {
+  width: clamp(44px, 6vmin, 68px);
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  rotate: -14deg;
+}
+.paw .art {
+  width: 58%;
+  height: 58%;
+  filter: drop-shadow(0 2px 2px #1a0d0aa6);
+}
+.paw:last-child {
+  rotate: 0;
+}
+.collectedPaw {
+  display: grid;
+  place-items: center;
+  position: absolute;
+  left: 82.1%;
+  top: 71.5%;
+  translate: -50% -50%;
+  color: #132449;
+  background: #a2ffaf;
+  box-shadow: 0 2px #071426;
+  border-radius: 50%;
+  border: 2px solid var(--ink);
+  pointer-events: none;
+  width: clamp(27px, 4%, 64px);
+  aspect-ratio: 1;
+}
+.collectedPaw svg {
+  width: 70%;
+  height: 70%;
+  stroke-width: 4;
+}
+.paw[data-spot="paw5"] .art {
+  opacity: 0;
+}
+.spot[data-lit="true"],
+.paw[data-lit="true"] {
+  animation: look 1.35s infinite alternate;
+  outline: 4px solid #ffe42b;
+  outline-offset: -3px;
+  background: #ffd94423;
+}
+.pan {
+  display: none;
+}
+.belt,
+.count,
+.pack,
+.hint,
+.turn {
+  font-size: clamp(15px, 2.4vmin, 23px);
+  border-radius: 24px;
+  padding: 0.35em 0.8em;
+}
+.belt {
+  border-radius: 40px;
+  padding: 0.18em 0.44em;
+}
+.medals {
+  gap: 0.28em;
+}
+.medals > span {
+  width: calc(var(--target) * 0.84);
+  aspect-ratio: 1;
+  display: block;
+}
+.art {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: center/contain no-repeat;
+  flex: none;
+}
+.medals [data-got="false"] {
+  filter: grayscale(1) brightness(0.84);
+  opacity: 0.64;
+}
+.count .art,
+.pack .art,
+.stats .art {
+  width: 1.7em;
+  height: 1.7em;
+}
+.count {
+  gap: 0.22em;
+}
+.pack,
+.turn {
+  min-height: calc(var(--target) * 1.08);
+  padding-inline: 1em;
+}
+.pack svg,
+.turn svg {
+  width: 1.4em;
+  height: 1.4em;
+}
+.bubble {
+  display: flex;
+  gap: 0.64em;
+  align-items: center;
+  background: #fffbed;
+  border: 3px solid var(--edge);
+  border-radius: 24px;
+  color: var(--ink);
+  text-align: left;
+  line-height: 1.18;
+  font-size: clamp(15px, 2.3vmin, 23px);
+  max-width: min(44%, 650px);
+  min-height: var(--target);
+  padding: 0.54em 1em 0.54em 0;
+  margin-left: 1em;
+  box-shadow: 0 4px 0 #071936b0;
+}
+.patch {
+  display: block;
+  aspect-ratio: 1;
+  border: 3px solid var(--ink);
+  border-radius: 100%;
+  background: url(/games/escape-ambulance/victory.webp) 59% 6%/420% auto;
+  flex: none;
+  width: clamp(68px, 13dvh, 125px);
+  box-shadow:
+    inset 0 0 0 3px #ffcc34,
+    0 3px #07193633;
+}
+.bubble .patch {
+  width: 3.4em;
+  margin: -0.75em 0 -0.75em -0.65em;
+}
+@media (max-aspect-ratio: 5/4) {
+  .stage[data-view="play"] {
+    --target: clamp(44px, 9vw, 62px);
+    background: radial-gradient(circle at top, #255690, #071935);
+  }
+  .room {
+    top: calc(var(--top) + var(--target) + 16px);
+    bottom: calc(var(--bottom) + var(--target) + 105px);
+    border-block: 3px solid var(--edge);
+    container-type: size;
+  }
+  .scene {
+    min-width: 154cqh;
+    max-width: none;
+  }
+  .pan {
+    display: flex;
+    position: absolute;
+    bottom: calc(var(--bottom) + var(--target) + 110px);
+    align-items: center;
+    left: 50%;
+    translate: -50% 0;
+    background: #051432a8;
+    border-radius: 20px;
+    font-size: 13px;
+    gap: 0;
+    text-shadow: 0 1px 2px #000;
+    white-space: nowrap;
+  }
+  .pan button {
+    display: grid;
+    place-items: center;
+    width: 42px;
+    height: 38px;
+    border-radius: 18px;
+  }
+  .pan svg {
+    width: 24px;
+    height: 24px;
+    color: #ffe373;
+  }
+  .bottom {
+    display: grid;
+    grid-template-columns: auto auto;
+    justify-content: space-between;
+    row-gap: 13px;
+  }
+  .bubble {
+    grid-row: 1;
+    grid-column: 1/3;
+    max-width: none;
+    min-height: 68px;
+    font-size: clamp(14px, 3.5vw, 17px);
+    margin-left: 10px;
+    line-height: 1.12;
+  }
+  .pack {
+    justify-self: start;
+  }
+  .turn {
+    justify-self: end;
+  }
+  .hint span {
+    display: none;
+  }
+  .hint {
+    width: var(--target);
+    border-radius: 50%;
+  }
+}
+@media (max-width: 530px) {
+  .badge {
+    width: 42px;
+  }
+  .top,
+  .cluster {
+    gap: 5px;
+  }
+  .count {
+    padding-inline: 0.45em;
+  }
+  .belt {
+    padding: 0.12em 0.25em;
+  }
+  .medals {
+    gap: 1px;
+  }
+  .medals > span {
+    width: 8.2vw;
+  }
+}
+@media (max-width: 365px) {
+  .badge {
+    width: 30px;
+  }
+  .count {
+    font-size: 13px;
+  }
+  .belt {
+    padding: 0;
+  }
+  .top {
+    left: 6px;
+    right: 6px;
+  }
+}
+.shade {
+  background: #0313339e;
+  backdrop-filter: blur(6px);
+  display: grid;
+  place-items: center;
+  padding: max(10px, env(safe-area-inset-top))
+    max(10px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom))
+    max(10px, env(safe-area-inset-left));
+  z-index: 8;
+}
+.dialog,
+.finish {
+  color: var(--ink);
+  border: 4px solid var(--edge);
+  box-shadow:
+    0 6px 0 var(--edge),
+    0 22px 80px #00103288,
+    inset 0 -6px #efd8af;
+  background: linear-gradient(135deg, #fffefa, #fff6da);
+  border-radius: 30px;
+  max-width: 100%;
+  text-align: center;
+  line-height: 1.22;
+  outline: none;
+}
+.dialog {
+  width: min(576px, 100%);
+  max-height: 100%;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  animation: arrive 0.21s ease-out;
+}
+.dialog header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  color: white;
+  padding: 12px 14px 12px 24px;
+  border-bottom: 3px solid var(--ink);
+  background: var(--navy);
+  box-shadow: var(--shine);
+  text-align: left;
+}
+.dialog h2 {
+  color: white;
+  font-size: clamp(21px, 4.8vw, 31px);
+  font-weight: 1000;
+  line-height: 1.05;
+  letter-spacing: -0.035em;
+}
+.close {
+  width: 44px;
+  height: 44px;
+  min-height: 0;
+  flex: none;
+  background: linear-gradient(#ff8974, #f63b43);
+  border-color: #071d3e;
+}
+.content,
+.finish,
+.instructions,
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: clamp(12px, 2.4dvh, 22px);
+  align-items: center;
+}
+.content {
+  padding: clamp(14px, 3dvh, 30px) clamp(12px, 3vw, 24px)
+    clamp(20px, 4dvh, 36px);
+  font-size: clamp(16px, 3.5vw, 20px);
+  font-weight: 850;
+}
+.content p {
+  margin: 0;
+  text-wrap: balance;
+  max-width: 100%;
+}
+.content .fine {
+  font-size: 0.8em;
+  color: #2e5076;
+}
+.instructions,
+.list {
+  gap: 10px;
+  width: 100%;
+  align-items: stretch;
+}
+.instructions p {
+  text-align: left;
+  justify-content: flex-start;
+  text-wrap: pretty;
+  font-size: 0.94em;
+}
+.instructions p svg {
+  width: 1.55em;
+  height: 1.55em;
+  color: #0649a7;
+}
+.gold,
+.standard,
+.small,
+.trail {
+  min-height: 48px;
+  padding: 0.6em 1.1em;
+  font-size: clamp(16px, 3.75vw, 21px);
+}
+.small,
+.trail {
+  background: linear-gradient(white, #cde8ff);
+  color: var(--ink);
+  border: 2px solid var(--ink);
+  box-shadow:
+    var(--shine),
+    0 3px var(--ink);
+}
+.small {
+  min-height: 44px;
+  font-size: clamp(14px, 3vw, 17px);
+  padding: 0.5em 0.9em;
+}
+.small:disabled {
+  opacity: 0.5;
+}
+.actions {
+  flex-wrap: wrap;
+  row-gap: 12px;
+}
+.actions .gold,
+.actions .standard {
+  padding-inline: 0.75em;
+}
+.trail {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0.35em 0.75em;
+  text-align: left;
+  border-radius: 18px;
+  text-transform: capitalize;
+}
+.trail:disabled {
+  background: #ccf4d9;
+}
+.trail span {
+  flex: 1;
+}
+.trail small {
+  display: block;
+  text-transform: none;
+  font-weight: 800;
+  font-size: 0.77em;
+}
+.trail .art {
+  height: clamp(38px, 7dvh, 62px);
+  aspect-ratio: 1;
+  width: auto;
+}
+.row,
+.keys,
+.slots {
+  width: 100%;
+  gap: clamp(4px, 1vw, 9px);
+}
+.slots > span,
+.row > span,
+.choice,
+.card {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  width: 100%;
+  max-width: min(15dvh, 84px);
+  height: auto;
+  min-height: 0;
+  min-width: 0;
+  border-radius: 18%;
+  position: relative;
+}
+.slots > span,
+.row > span {
+  background: #ffe6a6;
+  border: 2px dashed #b78531;
+  font-size: 1.45em;
+  font-weight: 1000;
+}
+.row > span {
+  border: 0;
+  background: none;
+  max-width: min(12dvh, 72px);
+}
+.slots .next {
+  border: 3px solid #0663bc;
+  background: #9ceeff;
+}
+.slots .wrong {
+  border: 3px solid #e53643;
+  background: #ffd8c8;
+  animation: wiggle 0.26s ease-out;
+}
+.choice {
+  background: linear-gradient(white, #cbe7ff);
+  color: var(--ink);
+  border-radius: 23%;
+}
+.picture {
+  width: 72%;
+  height: 72%;
+  stroke-width: 2.1;
+}
+.reward {
+  position: relative;
+  width: clamp(100px, 23dvh, 184px);
+  aspect-ratio: 1;
+  animation: land 0.45s cubic-bezier(0.22, 1.6, 0.65, 1);
+}
+.reward .art {
+  position: relative;
+  filter: drop-shadow(0 6px 5px #90540a4d);
+  animation: bob 3.3s ease-in-out infinite;
+}
+.reward:before {
+  position: absolute;
+  inset: -15%;
+  content: "";
+  border-radius: 50%;
+  animation: spin 30s linear infinite;
+  background: repeating-conic-gradient(
+    #ffc72760 0deg 12deg,
+    transparent 12deg 25deg
+  );
+  mask-image: radial-gradient(closest-side, black 40%, transparent 100%);
+}
+.cards {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: clamp(6px, 1.6vmin, 14px);
+  width: min(100%, 57dvh, 410px);
+}
+.cards[data-big="true"] {
+  width: min(100%, 49dvh, 410px);
+}
+.card {
+  max-width: none;
+  border: 3px solid var(--ink);
+  background: linear-gradient(140deg, #37bbff, #1252d2);
+  color: #ffffffe6;
+  box-shadow:
+    inset 0 0 0 3px #ffffff6b,
+    0 3px var(--ink);
+  padding: 0;
+}
+.card > svg {
+  width: 55%;
+  height: 55%;
+}
+.card[data-face="true"] {
+  background: #fff2b3;
+  color: var(--ink);
+}
+.card[data-face="true"] .picture {
+  width: 74%;
+  height: 74%;
+  animation: arrive 0.18s ease-out;
+}
+.card[data-match="true"] {
+  background: #acfabf;
+}
+.card .check {
+  position: absolute;
+  right: -4px;
+  top: -4px;
+  background: #7bfa92;
+  border: 2px solid var(--ink);
+  border-radius: 50%;
+  width: 35%;
+  height: 35%;
+  stroke-width: 4;
+}
+.finish {
+  position: absolute;
+  left: 4%;
+  top: 51%;
+  translate: 0 -50%;
+  width: min(37%, 620px);
+  padding: clamp(16px, 3.3vmin, 38px) 10px;
+  gap: 1.7vmin;
+  animation: arrive 0.5s 0.2s backwards;
+}
+.finish h2 {
+  font-size: min(4.4vw, 7.2dvh);
+  font-weight: 1000;
+  line-height: 1;
+  letter-spacing: -0.05em;
+}
+.finish p {
+  font-size: clamp(14px, 2.35vmin, 23px);
+  margin: 0;
+}
+.trophy {
+  width: 9vmin;
+  height: 9vmin;
+  stroke-width: 2;
+}
+.stats {
+  gap: 1em;
+}
+.stats > span {
+  gap: 4px;
+}
+.confetti {
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 4;
+}
+.confetti i {
+  position: absolute;
+  top: -20px;
+  width: 12px;
+  height: 17px;
+  animation: fall 3s linear 2;
+}
+@keyframes fall {
+  to {
+    transform: translate(4vw, 110dvh) rotate(720deg) rotateX(800deg);
+  }
+}
+@keyframes arrive {
+  from {
+    scale: 0.82;
+    opacity: 0;
+  }
+}
+@keyframes land {
+  from {
+    translate: 0 -6%;
+    opacity: 0;
+    scale: 0.6;
+  }
+}
+@keyframes turn {
+  from {
+    scale: 1.06;
+    opacity: 0.18;
+  }
+}
+@keyframes zoom {
+  from {
+    scale: 1.27;
+    opacity: 0;
+  }
+}
+@keyframes look {
+  from {
+    box-shadow:
+      0 0 8px 3px #ffc91d,
+      inset 0 0 8px 3px #fff;
+  }
+  to {
+    box-shadow:
+      0 0 16px 8px #ffb800,
+      inset 0 0 24px 5px #ffe059;
+  }
+}
+@keyframes glow {
+  0%,
+  70%,
+  100% {
+    opacity: 0;
+    scale: 0.4;
+  }
+  85% {
+    opacity: 0.95;
+    scale: 1.04;
+    rotate: 180deg;
+  }
+}
+@keyframes spark {
+  0%,
+  70%,
+  100% {
+    opacity: 0;
+    scale: 0;
+  }
+  85% {
+    opacity: 1;
+    scale: 1.4;
+    rotate: 90deg;
+  }
+}
+@keyframes spin {
+  to {
+    rotate: 360deg;
+  }
+}
+@keyframes bob {
+  50% {
+    translate: 0 -5%;
+  }
+}
+@keyframes wiggle {
+  33% {
+    translate: -6px;
+  }
+  66% {
+    translate: 5px;
+  }
+}
+@media (max-aspect-ratio: 1/1) {
+  .finish {
+    top: auto;
+    translate: -50% 0;
+    bottom: var(--bottom);
+    left: 50%;
+    width: min(550px, 94%);
+    gap: clamp(8px, 1.4dvh, 14px);
+    padding-block: 15px 20px;
+  }
+  .finish h2 {
+    font-size: min(9vw, 5dvh);
+  }
+  .trophy {
+    display: none;
+  }
+  .victory {
+    background-size: auto 67%;
+    background-position: 61% top;
+  }
+  .victory:after {
+    display: none;
+  }
+}
+@media (max-height: 540px) {
+  .stage {
+    --margin: 9px;
+    --target: 42px;
+  }
+  .dialog header {
+    padding: 5px 8px 5px 16px;
+  }
+  .dialog h2 {
+    font-size: 22px;
+  }
+  .dialog .close {
+    width: 38px;
+    height: 38px;
+  }
+  .content {
+    padding-block: 10px 18px;
+    gap: 9px;
+    font-size: 16px;
+  }
+  .content .patch {
+    width: 55px;
+  }
+  .bubble {
+    font-size: 13px;
+    padding-block: 6px;
+    max-width: 49%;
+    border-radius: 16px;
+  }
+  .pack,
+  .turn,
+  .count,
+  .belt,
+  .hint,
+  .brand,
+  .circle {
+    border-radius: 16px;
+  }
+  .bubble .patch {
+    width: 42px;
+  }
+  .hint span {
+    display: none;
+  }
+  .hint {
+    width: var(--target);
+  }
+  .trophy {
+    display: none;
+  }
+  .finish {
+    top: 56%;
+    gap: 9px;
+    padding: 10px 6px 16px;
+  }
+  .finish p {
+    font-size: 13px;
+  }
+  .finish .gold,
+  .finish .standard,
+  .small,
+  .standard,
+  .gold {
+    font-size: 15px;
+    min-height: 40px;
+    padding: 0.4em 0.85em;
+  }
+  .list {
+    flex-direction: row;
+    gap: 6px;
+  }
+  .trail {
+    width: 33%;
+    flex-direction: column;
+    gap: 3px;
+    text-align: center;
+    font-size: 14px;
+  }
+  .trail > svg {
+    display: none;
+  }
+  .instructions {
+    gap: 4px;
+  }
+  .content:has(.instructions) .patch {
+    display: none;
+  }
+  .slots > span,
+  .row > span,
+  .choice {
+    max-width: 13dvh;
+  }
+  .cards,
+  .cards[data-big="true"] {
+    width: min(100%, 65dvh);
+  }
+  .cards[data-big="true"] {
+    grid-template-columns: repeat(6, 1fr);
+    width: min(100%, 98dvh);
+  }
+  .launch {
+    gap: 12px;
+  }
+  .title {
+    top: 14%;
+    height: 48%;
+  }
+  .play {
+    font-size: clamp(24px, 6.4dvh, 34px);
+  }
+  .help {
+    min-height: 36px;
+    padding: 0.35em 0.8em;
+  }
+}
+@media (max-height: 400px) {
+  .pack span {
+    display: none;
+  }
+  .pack,
+  .turn {
+    padding-inline: 10px;
+  }
+  .bubble {
+    font-size: 12px;
+  }
+  .brand span {
+    height: 40px;
+    width: 48px;
+  }
+  .top {
+    top: max(5px, env(safe-area-inset-top));
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .opening {
+    position: absolute;
+    inset: 0;
+    z-index: 9;
+    pointer-events: none;
+    perspective: 130vmin;
+    animation: vanish 0.22s 0.94s forwards;
+  }
+  .opening div {
+    position: absolute;
+    inset: 0 50% 0 0;
+    transform-origin: left center;
+    background: url(/games/escape-ambulance/bay.webp) 41.1% 51%/615% auto
+      no-repeat #122242;
+    animation: openLeft 0.87s 0.35s cubic-bezier(0.66, 0, 0.26, 1) both;
+  }
+  .opening div:nth-child(2) {
+    inset: 0 0 0 50%;
+    transform-origin: right center;
+    background-position: 60.5% 51%;
+    animation-name: openRight;
+  }
+  .opening span {
+    width: 27vmin;
+    aspect-ratio: 1;
+    display: block;
+    position: absolute;
+    left: 50%;
+    top: 55%;
+    filter: drop-shadow(0 0 12px #fff697);
+    animation: turnKey 0.62s both;
+  }
+  .finish {
+    animation-delay: 0.85s;
+  }
+  @keyframes openLeft {
+    to {
+      transform: rotateY(-97deg);
+    }
+  }
+  @keyframes openRight {
+    to {
+      transform: rotateY(97deg);
+    }
+  }
+  @keyframes turnKey {
+    0% {
+      transform: translate(-50%, -35%) scale(1.4);
+    }
+    70% {
+      opacity: 1;
+      transform: translate(-50%, -35%) rotate(90deg);
+    }
+    100% {
+      opacity: 0;
+      transform: translate(-50%, -35%) rotate(90deg) scale(0.4);
+    }
+  }
+  @keyframes vanish {
+    to {
+      opacity: 0;
+      visibility: hidden;
+    }
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .opening {
+    display: none;
+  }
+
+  .stage *,
+  .stage *:before,
+  .stage *:after {
+    animation: none !important;
+    transition: none !important;
+  }
+  .twinkle {
+    opacity: 0.65;
+  }
+}

@@ -13,7 +13,7 @@ import { fullTitle, title } from "@/lib/games/medic-munch/copy";
 
 export const metadata = {
   title: "Games",
-  description: "Play Siren Run, " + GAME_NAME + ", " + titles["stand-clear"] + ", " + titles["scene-safe"] + " and " + fullTitle + ", try the Lead II cardiac monitor simulator or visit Kids Club for 68 family games.",
+  description: "Play Escape the Ambulance, Siren Run, " + GAME_NAME + ", " + titles["stand-clear"] + ", " + titles["scene-safe"] + " and " + fullTitle + ", try the Lead II cardiac monitor simulator or visit Kids Club for 68 family games.",
 };
 
 export default function GamesPage() {
@@ -24,6 +24,17 @@ export default function GamesPage() {
       <h1 className="mb-5 flex items-center gap-3 text-3xl font-black sm:text-4xl">
         <span className={styles.brand}><Brand /></span> EMS Arcade
       </h1>
+      <Link href="/games/escape-the-ambulance" data-snow-own-click="" prefetch={false} aria-label="Play Escape the Ambulance"
+        className={styles.scene}>
+        <Image src="/games/escape-ambulance/cover.webp" width={1672} height={941} alt="Patch with a magnifying glass and a golden key beside M3935"
+          sizes="(max-width: 719px) 100vw, 426px" loading="eager" className="h-full w-full object-cover object-right" />
+        <div>
+          <h2>Escape the Ambulance</h2>
+          <p>Patch needs a detective! Search M3935 for clues, piece together Millstadt and find the golden key. Can you spot all six hidden paw prints?</p>
+          <span><Play size={19} aria-hidden /> Play Escape the Ambulance</span>
+          <small>Play together with touch, mouse, keyboard or controller. Take your time and ask Patch for a hint anytime.</small>
+        </div>
+      </Link>
       <Link href="/games/siren-run" data-snow-own-click="" prefetch={false} aria-label="Play Siren Run"
         className={styles.scene}>
         <Image src="/games/siren-run/cover.webp" width={1672} height={941} alt="Millstadt ambulance M3935 jumping the hills by the water tower"

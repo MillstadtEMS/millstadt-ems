@@ -1,0 +1,349 @@
+.map,
+.echo {
+  --navy: #0b2346;
+  --lime: #b4f662;
+  color: var(--navy);
+  width: 100%;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+  align-items: center;
+  gap: clamp(10px, 2dvh, 16px);
+  padding-bottom: 4px;
+}
+.map .message,
+.echo .message {
+  color: inherit;
+  margin: 0;
+  font: inherit;
+  font-size: clamp(16px, 3.3vw, 20px);
+  font-weight: 900;
+  line-height: 1.2;
+  text-align: center;
+  text-wrap: balance;
+}
+.map button,
+.echo button {
+  cursor: pointer;
+  font: inherit;
+  font-weight: 950;
+  color: inherit;
+  padding: 0;
+  touch-action: manipulation;
+  min-width: 0;
+  min-height: 0;
+  transition:
+    filter 0.12s,
+    scale 0.12s,
+    translate 0.12s;
+}
+.map button:disabled,
+.echo button:disabled,
+.echo button[aria-disabled="true"] {
+  cursor: default;
+}
+.map button:focus-visible,
+.echo button:focus-visible {
+  outline: 3px solid #0871fe;
+  outline-offset: 3px;
+  z-index: 4;
+}
+.frame {
+  aspect-ratio: 1.5;
+  width: min(100%, 64dvh);
+  display: grid;
+  background: var(--navy);
+  border: 4px solid var(--navy);
+  border-radius: 14px;
+  box-shadow:
+    0 4px var(--navy),
+    0 8px 10px #0b234622;
+  isolation: isolate;
+  margin-block: 4px;
+}
+.map .tile {
+  position: relative;
+  border: 0;
+  background: url("/games/escape-ambulance/map.webp") no-repeat;
+  box-shadow:
+    inset 0 0 0 2px var(--navy),
+    inset 0 0 0 4px #fff8;
+  border-radius: 10px;
+  opacity: 1;
+}
+.frame .tile svg {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: clamp(18px, 4vmin, 28px);
+  height: auto;
+  color: var(--navy);
+  background: var(--lime);
+  border-radius: 50%;
+  border: 2px solid;
+  stroke-width: 4;
+  animation: stamp 0.22s ease-out;
+}
+.frame .tile b {
+  position: absolute;
+  top: 4px;
+  left: 4px;
+  display: grid;
+  place-items: center;
+  width: clamp(21px, 4vmin, 30px);
+  aspect-ratio: 1;
+  font-size: 14px;
+  font-weight: 1000;
+  background: #ffdc12;
+  color: var(--navy);
+  border: 2px solid;
+  border-radius: 50%;
+}
+.frame .tile:disabled {
+  box-shadow:
+    inset 0 0 0 2px var(--navy),
+    inset 0 0 0 5px var(--lime);
+}
+.frame .tile[data-hint="true"] {
+  box-shadow:
+    inset 0 0 0 2px var(--navy),
+    inset 0 0 0 7px #ffdc12,
+    inset 0 0 0 9px #713605;
+}
+.frame .tile[aria-pressed="true"] {
+  z-index: 2;
+  translate: 0 -5px;
+  scale: 1.04;
+  box-shadow:
+    inset 0 0 0 2px var(--navy),
+    inset 0 0 0 7px #20e4ff,
+    inset 0 0 0 9px var(--navy),
+    0 5px var(--navy);
+}
+.frame:is([data-peek="true"], [data-complete="true"]) {
+  background: var(--navy) url("/games/escape-ambulance/map.webp") center/100%
+    100% no-repeat;
+}
+.frame:is([data-peek="true"], [data-complete="true"]) .tile {
+  visibility: hidden;
+}
+.tools,
+.tools button,
+.tools strong,
+.display,
+.notes {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.tools {
+  width: 100%;
+  gap: clamp(6px, 1.6vw, 13px);
+  font-size: clamp(13px, 3.8vw, 17px);
+}
+.tools strong {
+  gap: 1px;
+  white-space: nowrap;
+  font-weight: 950;
+}
+.tools strong svg {
+  color: #08754b;
+}
+.tools svg {
+  width: 1.15em;
+  height: 1.15em;
+  stroke-width: 3;
+  flex: none;
+}
+.tools button {
+  padding: 0 clamp(6px, 2.4vw, 16px);
+  gap: 5px;
+  border: 2px solid var(--navy);
+  min-height: 44px;
+  border-radius: 14px;
+  background: linear-gradient(#fff, #d1eaff);
+  box-shadow:
+    0 3px var(--navy),
+    inset 0 2px #ffffff8c;
+  white-space: nowrap;
+}
+.tools button:last-child {
+  background: linear-gradient(#fff375, #ffbc14);
+}
+.tools button:disabled {
+  opacity: 0.58;
+}
+.tools button:active:not(:disabled),
+.tools button[aria-pressed="true"] {
+  translate: 0 2px;
+  box-shadow: 0 1px var(--navy);
+}
+.display {
+  background: linear-gradient(#092245, #153c65);
+  border: 3px solid #041833;
+  box-shadow:
+    inset 0 3px 6px #0005,
+    0 2px #fff;
+  padding: 10px;
+  border-radius: 18px;
+  color: white;
+  gap: 10px;
+  width: 100%;
+  flex-wrap: wrap;
+}
+.display b {
+  font-size: clamp(14px, 3.5vw, 17px);
+  color: #fff9db;
+  font-weight: 900;
+}
+.notes {
+  gap: clamp(4px, 1.2vw, 8px);
+}
+.notes span {
+  border-radius: 8px;
+  display: grid;
+  place-items: center;
+  width: clamp(25px, 7vw, 36px);
+  aspect-ratio: 1;
+  font-size: clamp(18px, 4vw, 23px);
+  line-height: 1;
+  font-weight: 1000;
+  background: #081e41;
+  color: #fff;
+}
+.notes span[data-note] {
+  color: var(--navy);
+  background: var(--tone);
+}
+.notes span[data-current="true"] {
+  outline: 3px solid #ffdf35;
+  outline-offset: 1px;
+}
+.notes span[data-hit="true"] {
+  background: var(--lime);
+  animation: stamp 0.18s ease-out;
+}
+.echo :is([data-note="1"], [data-note-color="1"]) {
+  --tone: #ff8073;
+}
+.echo :is([data-note="2"], [data-note-color="2"]) {
+  --tone: #5be0ff;
+}
+.echo :is([data-note="3"], [data-note-color="3"]) {
+  --tone: #ffd02c;
+}
+.echo :is([data-note="4"], [data-note-color="4"]) {
+  --tone: #95ef93;
+}
+.pads {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: clamp(6px, 1.5vw, 14px);
+  width: 100%;
+  margin: 5px 0 9px;
+}
+.pads .pad {
+  width: 100%;
+  aspect-ratio: 1.1;
+  font-size: clamp(30px, 8vw, 54px);
+  line-height: 1;
+  border: 3px solid var(--navy);
+  background: linear-gradient(#fff6, transparent 40%, #00000012), var(--tone);
+  text-shadow: 0 2px #fffd;
+  border-radius: clamp(15px, 4vw, 26px);
+  box-shadow:
+    inset 0 4px #fff8,
+    inset 0 -6px #09143b40,
+    0 5px var(--navy);
+}
+.pads .pad[aria-disabled="true"] {
+  filter: saturate(0.55) brightness(0.87);
+}
+.pads .pad[data-lit="true"],
+.pads .pad:active[aria-disabled="false"] {
+  filter: saturate(1.25) brightness(1.12);
+  scale: 1.065;
+  translate: 0 -3px;
+  box-shadow:
+    inset 0 0 0 5px white,
+    0 6px var(--navy),
+    0 0 20px 6px var(--tone);
+}
+@media (hover: hover) {
+  .tools button:hover:not(:disabled),
+  .pads .pad:hover[aria-disabled="false"],
+  .tile:hover:not(:disabled) {
+    filter: brightness(1.1);
+  }
+}
+@media (max-width: 410px) {
+  .map .tools button {
+    padding-inline: 6px;
+  }
+  .map .tools button svg {
+    display: none;
+  }
+}
+@media (max-height: 540px) {
+  .map,
+  .echo {
+    gap: 9px;
+  }
+  .map .message,
+  .echo .message {
+    font-size: 16px;
+  }
+  .map {
+    grid-template-columns: minmax(0, 1fr) minmax(128px, 33%);
+    grid-template-rows: auto 1fr;
+    column-gap: 14px;
+  }
+  .map .frame {
+    grid-column: 1;
+    grid-row: 1 / 3;
+    width: min(100%, max(245px, 85dvh));
+  }
+  .map .tools {
+    flex-direction: column;
+    align-self: start;
+    font-size: 14px;
+  }
+  .tools button {
+    min-height: 40px;
+    padding-inline: 9px;
+  }
+  .display {
+    padding: 6px;
+  }
+  .notes span {
+    width: 27px;
+    font-size: 17px;
+  }
+  .pads {
+    width: min(100%, max(268px, 84dvh));
+    margin-block: 1px 6px;
+  }
+  .pads .pad {
+    border-radius: 16px;
+    font-size: 38px;
+  }
+}
+@keyframes stamp {
+  0% {
+    scale: 0.72;
+  }
+  70% {
+    scale: 1.12;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .map *,
+  .echo * {
+    animation: none !important;
+    transition: none !important;
+  }
+  .pads .pad[data-lit="true"] {
+    translate: none;
+    scale: 1;
+  }
+}
