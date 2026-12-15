@@ -142,9 +142,18 @@ const HEADER_CSS = `
   max-width: 60ch;
 }
 .mas-page-header-actions {
-  flex-shrink: 0;
+  min-width: 0; max-width: 100%;
+  flex-shrink: 1;
   display: flex; gap: 8px; flex-wrap: wrap;
   align-items: center;
+}
+
+.mas-page-header-copy { overflow-wrap: anywhere; }
+.mas-page-header-actions :is(button, a) { max-width: 100%; min-height: 44px; white-space: normal; }
+@media (max-width: 480px) {
+  .mas-page-header-inner { gap: 14px; }
+  .mas-page-header-actions { width: 100%; }
+  .mas-page-header-actions > :is(button, a) { flex: 1 1 9rem; text-align: center; }
 }
 
 @keyframes mas-page-header-in {

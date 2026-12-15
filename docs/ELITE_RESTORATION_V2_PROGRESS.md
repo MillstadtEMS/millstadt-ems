@@ -63,3 +63,7 @@ a7379ce passed the required checks, build, security and seasonal HTTP tests. Dur
 ## Application review follow-up
 
 4ce5161 passed the release checks, build, security, both Chicago boundaries and 48 seasonal and vehicle checks. The first browser retest left one unlabeled field on the employment application. Its explanatory paragraph separates the five-year goals prompt from the text box. Associate the label and the optional description independently.
+
+## Employee lounge
+
+ce0cd63 passed all release checks and both seasonal test sets. The owner expanded the work to the lounge. Restore single-section disclosure on the desktop and mobile menus, including a single nested queue. Add keyboard and focus support, direct access to the wall, messages, forms, notices, credentials and polls, and make the date local to Millstadt. Restore browser zoom, readable inputs and wrapping subpage actions. Leave login, enforcement, role rules and APIs untouched. Added lounge navigation and board-boundary checks to the gates. Only fictional isolated reviews are authorized.

@@ -69,8 +69,16 @@ export default async function LoungeHome() {
 
         {blockingCerts.length > 0 && <CertAlertsBanner certs={expiring} />}
 
+        <nav className="mas-station-links" aria-label="Crew shortcuts">
+          <a href="#station-wall">Station Wall</a>
+          <Link href="/lounge/messages">Messages</Link>
+          <Link href="/lounge/acks">Notices{pendingAcks.length > 0 && <strong> ({pendingAcks.length})</strong>}</Link>
+          <Link href="/lounge/forms">My forms</Link>
+          <Link href="/lounge/certs">Credentials</Link>
+          <a href="#station-today">Today &amp; polls</a>
+        </nav>
         <div className="mas-home-grid">
-          <div className="mas-home-main">
+          <div className="mas-home-main" id="station-wall" tabIndex={-1}>
             <Wall
               me={{
                 id: session.id,
@@ -82,7 +90,7 @@ export default async function LoungeHome() {
             />
           </div>
 
-          <aside className="mas-home-rail">
+          <aside className="mas-home-rail" id="station-today" aria-label="Today and polls" tabIndex={-1}>
             <AtAGlanceCard pendingAcks={pendingAcks.length} dueCerts={expiring.length} />
             {/* Ops Inbox lives here for admins (used to be in the
                 sidebar — moved per request so the left nav stays
@@ -117,6 +125,7 @@ function HomeHero({
 }) {
   const now = new Date();
   const dateLine = now.toLocaleDateString("en-US", {
+    timeZone: "America/Chicago",
     weekday: "long",
     month: "long",
     day: "numeric",
@@ -141,11 +150,11 @@ function HomeHero({
         </h1>
         <p className="mas-hero-vibe">Virtual Breakroom</p>
         <p className="mas-hero-sub">
-          Welcome back, {firstName}. The station wall, shift events, messages, and crew tools are ready.
+          Welcome back, {firstName}.
         </p>
         <dl className="mas-hero-meta">
           <div>
-            <dt>Pending</dt>
+            <dt>Notices due</dt>
             <dd className={pendingAcks > 0 ? "is-warn" : ""}>
               <span className="mas-numeric">{pendingAcks}</span>
             </dd>
@@ -211,7 +220,7 @@ function AtAGlanceCard({ pendingAcks, dueCerts }: { pendingAcks: number; dueCert
 
 function LatestNoticeCard({ notice }: { notice: Ack | null }) {
   return (
-    <RailCard title="Pinned notice">
+    <RailCard title="Latest notice">
       {notice ? (
         <Link href="/lounge/acks" className="mas-rail-notice">
           <span className="mas-rail-notice-cat">{notice.category}</span>
@@ -283,6 +292,28 @@ const LANDING_CSS = `
   display: grid;
   gap: var(--mas-s-5);
 }
+
+ .mas-station-links {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  border: 1px solid var(--mas-border-strong);
+  border-radius: var(--mas-r-3);
+  overflow: hidden;
+  gap: 1px;
+  background: var(--mas-border-strong);
+}
+.mas-station-links a {
+  display: flex; align-items: center; justify-content: center; gap: 4px;
+  padding: 10px 6px; min-height: 48px;
+  font-size: .9rem; font-weight: 650; line-height: 1.22;
+  text-align: center; text-decoration: none;
+  color: var(--mas-ink); background: var(--mas-surface);
+}
+.mas-station-links a:is(:hover,:focus-visible) { background: #1a3957; color: #ffde87; outline-offset: -4px; }
+.mas-station-links strong { color: var(--mas-brand-gold); }
+.mas-home :is(#station-wall,#station-today) { scroll-margin-block-start: 5rem; min-width: 0; }
+@media (max-width: 1120px) { .mas-station-links { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 500px) { .mas-station-links { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 
 /* ── Hero ─────────────────────────────────────────────────────────── */
 .mas-hero {
@@ -363,7 +394,7 @@ const LANDING_CSS = `
   margin: var(--mas-s-3) 0 0;
   padding: 0;
   display: grid;
-  grid-template-columns: repeat(3, max-content);
+  grid-template-columns: max-content minmax(112px, max-content) max-content;
   gap: var(--mas-s-2);
 }
 .mas-hero-meta div {
@@ -595,14 +626,20 @@ const LANDING_CSS = `
     min-width: 0;
     padding: 9px 10px;
   }
+  .mas-hero-meta div { border-radius: 12px; }
   .mas-hero-meta dt {
     font-size: 9.5px;
     letter-spacing: 0.12em;
   }
   .mas-hero-meta dd {
-    font-size: 0.84rem;
+    font-size: 0.84rem; white-space: normal; overflow-wrap: anywhere;
   }
   .mas-cert-strip { grid-template-columns: 1fr; }
   .mas-cert-strip-cta { justify-self: start; }
+  .mas-home { gap: 14px; }
+  .mas-hero-copy { padding: 18px 14px; gap: 8px; }
+  .mas-hero-meta { gap: 5px; grid-template-columns: .95fr 1.15fr .9fr; margin-top: 4px; }
+  .mas-hero-meta div { padding: 8px 6px; }
+  .mas-hero-meta dt { font-size: .67rem; letter-spacing: .02em; line-height: 1.25; }
 }
 `;

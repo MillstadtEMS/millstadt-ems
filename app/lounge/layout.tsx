@@ -18,8 +18,6 @@ import { loungeDisplay, loungeMono } from "../fonts";
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  maximumScale: 1,
-  userScalable: false,
   themeColor: "#040d1a",
   viewportFit: "cover",
 };
@@ -204,6 +202,18 @@ html, body { max-width: 100vw; }
 }
 html[data-lounge-view="desktop"] body {
   min-width: 1100px;
+}
+
+.lounge-root .lounge-shell-main :is(a,button,input,select,textarea,summary,[tabindex]):focus-visible {
+  outline: 3px solid var(--mas-brand-gold, #f0b429);
+  outline-offset: 3px;
+  scroll-margin-block: 6rem;
+}
+@media (max-width: 899px) {
+  .lounge-root .lounge-shell-main :is(input:not([type=checkbox],[type=radio],[type=range],[type=file]),textarea,select) {
+    font-size: max(16px, 1rem) !important;
+    max-width: 100%;
+  }
 }
 
 /* Honor reduced-motion preferences across the lounge. */

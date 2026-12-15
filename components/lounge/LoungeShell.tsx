@@ -2,8 +2,8 @@
 
 import Link from "next/link";
 import Image from "next/image";
-import { usePathname, useRouter } from "next/navigation";
-import { Fragment, useEffect, useState } from "react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { Fragment, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import VersionWatcher from "./VersionWatcher";
 import PresenceHeartbeat from "./PresenceHeartbeat";
 import { NotificationsToast } from "./NotificationsCenter";
@@ -133,6 +133,9 @@ export default function LoungeShell({
   children: React.ReactNode;
 }) {
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const drawer = useRef<HTMLDialogElement>(null);
+  const opener = useRef<HTMLButtonElement>(null);
+  const drawerId = useId();
   const pathname = usePathname() || "/lounge";
   const router = useRouter();
 
@@ -272,9 +275,43 @@ export default function LoungeShell({
     };
   }, []);
 
+  function openMenu(event: React.MouseEvent<HTMLButtonElement>) {
+    opener.current = event.currentTarget;
+    setDrawerOpen(true);
+  }
+
+  // A native modal keeps keyboard focus and pointer input inside the drawer.
+  // Restore whichever button opened it, including the bottom More tab.
+  useLayoutEffect(() => {
+    const menu = drawer.current;
+    if (!drawerOpen || !menu) return;
+    const trigger = opener.current;
+    const root = document.documentElement;
+    const overflow = root.style.overflow;
+    const desktop = window.matchMedia("(min-width: 900px)");
+    const close = () => setDrawerOpen(false);
+    const closeOnDesktop = () => { if (desktop.matches) close(); };
+    desktop.addEventListener("change", closeOnDesktop);
+    window.addEventListener("popstate", close);
+    root.style.overflow = "hidden";
+    menu.showModal();
+    return () => {
+      desktop.removeEventListener("change", closeOnDesktop);
+      window.removeEventListener("popstate", close);
+      root.style.overflow = overflow;
+      menu.close();
+      if (trigger?.isConnected && trigger.getClientRects().length) trigger.focus({ preventScroll: true });
+    };
+  }, [drawerOpen]);
+
+  useEffect(() => { setDrawerOpen(false); }, [pathname]);
+
   const items = NAV.filter(
     (item) => (!item.adminOnly || me.isAdmin) && (!item.supervisorOnly || me.canViewAnalytics),
   );
+
+  const activeHref = activeLoungeLink(pathname, items);
+  const bottomTab = BOTTOM_TABS.find(tab => tab.kind === "link" && (tab.match ? tab.match(pathname) : tab.href === pathname));
 
   return (
     <div
@@ -286,6 +323,152 @@ export default function LoungeShell({
       }}
     >
       <style>{`
+        .lounge-sidebar-desktop {
+          background: #071527;
+          max-height: 100dvh !important;
+          scrollbar-width: thin;
+          scrollbar-color: #38516c transparent;
+          overscroll-behavior: contain;
+        }
+        .lounge-mobile-drawer {
+          position: fixed;
+          inset: 0;
+          width: 100%;
+          height: 100dvh;
+          max-width: none;
+          max-height: none;
+          margin: 0;
+          padding: 0;
+          border: 0;
+          overflow: hidden;
+          background: transparent;
+          color: #f8fafc;
+        }
+        .lounge-mobile-drawer::backdrop {
+          background: rgb(2 6 12 / .68);
+          backdrop-filter: blur(5px);
+          animation: lounge-drawer-fade 160ms ease-out;
+        }
+        .lounge-drawer-panel {
+          width: min(360px, calc(100vw - 24px));
+          height: 100%;
+          padding: 0 14px max(18px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
+          background: #071527;
+          border-right: 1px solid #31455d;
+          box-shadow: 8px 0 40px rgb(0 0 0 / .28);
+          overflow-y: auto;
+          overscroll-behavior: contain;
+          scroll-padding-block: 90px 16px;
+          animation: lounge-drawer-in 200ms cubic-bezier(.22,1,.36,1);
+        }
+        .lounge-brand {
+          display: flex;
+          align-items: center;
+          gap: 11px;
+          margin-bottom: 14px;
+          padding: 0 2px 14px;
+          border-bottom: 1px solid rgb(226 232 240 / .15);
+        }
+        .lounge-drawer-panel .lounge-brand {
+          position: sticky;
+          top: 0;
+          z-index: 1;
+          padding-top: max(14px, env(safe-area-inset-top));
+          background: #071527;
+        }
+        .lounge-brand-label {
+          color: #ffcf67;
+          font: 750 10.5px/1.35 var(--mas-font-body, system-ui);
+          letter-spacing: .1em;
+          text-transform: uppercase;
+        }
+        .lounge-brand .mas-display { font-size: 17px; font-weight: 750; line-height: 1.25; margin-top: 3px; }
+        .lounge-drawer-close {
+          display: grid;
+          place-items: center;
+          width: 44px;
+          height: 44px;
+          color: #e2e8f0;
+          background: #132740;
+          border: 1px solid #34516b;
+          border-radius: 12px;
+          cursor: pointer;
+        }
+        .lounge-menu-groups, .lounge-menu-settings { display: grid; gap: 6px; margin-top: 16px; }
+        .lounge-menu-settings { gap: 10px; padding-top: 14px; border-top: 1px solid rgb(226 232 240 / .13); }
+        .lounge-menu-settings > div { margin-top: 0 !important; }
+        :is(.lounge-menu-settings, .lounge-mobile-bar) button { min-height: 44px; }
+        .lounge-mobile-bar button { min-width: 44px; }
+        .lounge-nav-heading, .lounge-flyout-link {
+          display: flex;
+          align-items: center;
+          gap: 8px;
+          width: 100%;
+          min-height: 44px;
+          border-radius: 10px;
+          padding: 9px 11px;
+          font: 700 14px/1.35 var(--mas-font-body, system-ui);
+          letter-spacing: .005em;
+          text-align: left;
+          cursor: pointer;
+          color: #dce8f6;
+          background: #0d2036;
+          border: 1px solid #233a54;
+        }
+        .lounge-nav-heading svg { flex-shrink: 0; color: #a9c0db; transition: transform .15s ease; }
+        .lounge-nav-heading[aria-expanded="true"] { background: #16314d; border-color: #365470; color: #fff; }
+        .lounge-nav-heading[aria-expanded="true"] svg { transform: rotate(90deg); color: #ffcf67; }
+        .lounge-nav-heading[data-current] { box-shadow: inset 3px 0 #f0b429; }
+        .lounge-nav-group > div:not([hidden]) { display: grid; gap: 2px; padding-block: 4px; }
+        .lounge-flyout { margin: 0 0 4px 20px; padding-left: 8px; border-left: 1px solid #365470; }
+        .lounge-flyout .lounge-nav-heading {
+          padding-inline: 9px;
+          font-size: 13px;
+          background: #0c1c31;
+          border-color: #29425e;
+        }
+        .lounge-flyout-link {
+          font-size: 13px;
+          font-weight: 600;
+          text-decoration: none;
+          padding-inline: 9px;
+          color: #cbd5e1;
+          background: transparent;
+          border-color: transparent;
+        }
+        .lounge-flyout-link[aria-current] { color: #ffcf67; background: rgb(240 180 41 / .12); }
+        :is(.lounge-sidebar-desktop, .lounge-mobile-drawer, .lounge-mobile-bar, .lounge-bottom-nav) :is(a, button):focus-visible {
+          outline: 3px solid #ffcf67;
+          outline-offset: 2px;
+        }
+        .lounge-identity-compact { max-width: min(37vw, 225px); }
+        .lounge-identity-compact > div:last-child > span:first-child {
+          white-space: nowrap;
+          overflow: hidden;
+          text-overflow: ellipsis;
+        }
+        @media (hover: hover) {
+          .lounge-nav-heading:hover, .lounge-drawer-close:hover { border-color: #6493bd; }
+          .lounge-nav-link:not([aria-current]):hover, .lounge-flyout-link:not([aria-current]):hover {
+            background: rgb(148 190 231 / .12) !important;
+          }
+        }
+        @media (max-width: 520px) {
+          .lounge-identity-compact { padding: 3px !important; border-radius: 50% !important; }
+          /* The drawer retains the full identity. Keep the compact name
+             accessible without crowding the current page heading. */
+          .lounge-identity-compact > div:last-child {
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            overflow: hidden;
+            clip-path: inset(50%);
+          }
+        }
+        @media (prefers-reduced-motion: reduce) {
+          .lounge-mobile-drawer::backdrop, .lounge-drawer-panel { animation: none; }
+          .lounge-nav-heading svg { transition: none; }
+        }
         @media (max-width: 899px) {
           .lounge-shell-grid { grid-template-columns: 1fr !important; }
           .lounge-sidebar-desktop { display: none !important; }
@@ -308,18 +491,22 @@ export default function LoungeShell({
           backdropFilter: "saturate(180%) blur(12px)",
           WebkitBackdropFilter: "saturate(180%) blur(12px)",
           borderBottom: "1px solid rgba(255,255,255,0.06)",
-          padding: "12px 16px",
+          padding: "max(9px, env(safe-area-inset-top)) 12px 9px",
           alignItems: "center",
-          gap: 10,
+          gap: 8,
         }}
       >
         <button
           type="button"
           aria-label="Open lounge menu"
-          onClick={() => setDrawerOpen(true)}
+          aria-haspopup="dialog"
+          aria-expanded={drawerOpen}
+          aria-controls={drawerId}
+          onClick={openMenu}
           style={{
-            width: 38,
-            height: 38,
+            width: 44,
+            height: 44,
+            flexShrink: 0,
             display: "inline-flex",
             alignItems: "center",
             justifyContent: "center",
@@ -333,63 +520,41 @@ export default function LoungeShell({
         >
           <LoungeIcon name="menu" size={20} />
         </button>
-        <div style={{ display: "flex", flexDirection: "column", lineHeight: 1.1 }}>
-          <span style={{ color: "#f0b429", fontSize: 10, fontWeight: 900, letterSpacing: "0.22em", textTransform: "uppercase" }}>
-            Virtual Breakroom
+        <div style={{ display: "grid", flex: 1, minWidth: 0, gap: 3, lineHeight: 1.2 }}>
+          <span style={{ color: "#ffcf67", fontSize: 10, fontWeight: 800, letterSpacing: ".1em", textTransform: "uppercase" }}>
+            {me.isAdmin && pathname.startsWith("/admin") ? "Admin Console" : "Virtual Breakroom"}
           </span>
-          <span style={{ fontSize: 14, fontWeight: 800, color: "white" }}>
-            {currentPageLabel(pathname)}
+          <span style={{ fontSize: 15, fontWeight: 750, color: "white", overflowWrap: "anywhere" }}>
+            {items.find(item => item.href === activeHref)?.label ?? (me.isAdmin && pathname.startsWith("/admin") ? "Command Center" : "Employee Lounge")}
           </span>
         </div>
-        <div style={{ flex: 1 }} />
         <IdentityChip me={me} compact />
         <SignOutButton compact />
       </div>
 
       {/* Mobile drawer */}
-      {drawerOpen && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label="Lounge menu"
-          onClick={() => setDrawerOpen(false)}
-          className="lounge-mobile-drawer"
-          style={{
-            position: "fixed",
-            inset: 0,
-            zIndex: 80,
-            background: "rgba(2,6,12,0.6)",
-            backdropFilter: "blur(6px)",
-            WebkitBackdropFilter: "blur(6px)",
-            animation: "lounge-drawer-fade 160ms ease-out",
-          }}
-        >
-          <div
-            onClick={(e) => e.stopPropagation()}
-            style={{
-              position: "absolute",
-              top: 0,
-              bottom: 0,
-              left: 0,
-              width: "min(82vw, 320px)",
-              background: "#071428",
-              borderRight: "1px solid rgba(240,180,41,0.25)",
-              padding: "18px 14px max(env(safe-area-inset-bottom), 18px)",
-              overflowY: "auto",
-              animation: "lounge-drawer-in 220ms cubic-bezier(0.22,1,0.36,1)",
-            }}
-          >
-            <SidebarBody me={me} items={items} pathname={pathname} mobile badges={badges} onNavigate={() => setDrawerOpen(false)} />
+      <dialog
+        ref={drawer}
+        id={drawerId}
+        aria-label="Lounge menu"
+        className="lounge-mobile-drawer"
+        onCancel={event => { event.preventDefault(); setDrawerOpen(false); }}
+        onClick={event => { if (event.target === event.currentTarget) setDrawerOpen(false); }}
+      >
+        {drawerOpen && (
+          <div className="lounge-drawer-panel">
+            <SidebarBody me={me} items={items} pathname={pathname} activeHref={activeHref}
+              mobile badges={badges} onNavigate={() => setDrawerOpen(false)} />
           </div>
-        </div>
-      )}
+        )}
+      </dialog>
 
       {/* Two-column shell */}
       <div
         className="lounge-shell-grid"
         style={{
           display: "grid",
-          gridTemplateColumns: "260px minmax(0, 1fr)",
+          gridTemplateColumns: "clamp(258px, 22vw, 284px) minmax(0, 1fr)",
           maxWidth: 1480,
           margin: "0 auto",
           minHeight: "100vh",
@@ -408,13 +573,13 @@ export default function LoungeShell({
             overflowY: "auto",
           }}
         >
-          <SidebarBody me={me} items={items} pathname={pathname} badges={badges} />
+          <SidebarBody me={me} items={items} pathname={pathname} activeHref={activeHref} badges={badges} />
         </aside>
 
         {/* Main content */}
         <main
           className="lounge-shell-main"
-          style={{ padding: "22px 22px 80px" }}
+          style={{ padding: "22px 22px 80px", minWidth: 0 }}
         >
           {children}
         </main>
@@ -444,11 +609,7 @@ export default function LoungeShell({
       >
         <div style={{ display: "grid", gridTemplateColumns: "repeat(5, 1fr)", alignItems: "stretch" }}>
           {BOTTOM_TABS.map((tab) => {
-            const active = tab.kind === "more"
-              ? false
-              : tab.match
-                ? tab.match(pathname)
-                : pathname === tab.href;
+            const active = drawerOpen || !bottomTab ? tab.kind === "more" : tab === bottomTab;
             const sharedStyle: React.CSSProperties = {
               position: "relative",
               display: "flex",
@@ -461,9 +622,9 @@ export default function LoungeShell({
               background: "transparent",
               border: 0,
               borderTop: `2px solid ${active ? "#f0b429" : "transparent"}`,
-              fontSize: 10,
-              fontWeight: 800,
-              letterSpacing: "0.04em",
+              fontSize: 11,
+              fontWeight: 750,
+              lineHeight: 1.35,
               cursor: "pointer",
               fontFamily: "inherit",
             };
@@ -510,7 +671,10 @@ export default function LoungeShell({
                   key="more"
                   type="button"
                   aria-label="More lounge sections"
-                  onClick={() => setDrawerOpen(true)}
+                  aria-haspopup="dialog"
+                  aria-expanded={drawerOpen}
+                  aria-controls={drawerId}
+                  onClick={openMenu}
                   style={sharedStyle}
                 >
                   {iconNode}
@@ -520,7 +684,7 @@ export default function LoungeShell({
               );
             }
             return (
-              <Link key={tab.href} href={tab.href} style={sharedStyle}>
+              <Link key={tab.href} href={tab.href} aria-current={active ? "page" : undefined} style={sharedStyle}>
                 {iconNode}
                 <span>{tab.label}</span>
                 {active && <BottomTabIndicator />}
@@ -580,11 +744,12 @@ function BottomTabIndicator() {
 }
 
 function SidebarBody({
-  me, items, pathname, onNavigate, mobile = false, badges,
+  me, items, pathname, activeHref, onNavigate, mobile = false, badges,
 }: {
   me: SidebarMe;
   items: NavItem[];
   pathname: string;
+  activeHref?: string;
   onNavigate?: () => void;
   /** True only when this sidebar instance is the phone drawer. The
    *  "View desktop site" toggle is only meaningful on small screens, so
@@ -605,34 +770,22 @@ function SidebarBody({
 
   return (
     <>
-      <div style={{
-        display: "flex",
-        flexDirection: "column",
-        alignItems: "center",
-        gap: 8,
-        marginBottom: 14,
-        padding: "11px 10px 13px",
-        background: "linear-gradient(180deg, rgba(240,180,41,0.06) 0%, transparent 100%)",
-        border: "1px solid rgba(255,255,255,0.06)",
-        borderRadius: 14,
-      }}>
-        <div style={{ filter: "drop-shadow(0 6px 14px rgba(0,0,0,0.45)) drop-shadow(0 0 18px rgba(60,120,255,0.20))" }}>
-          <Image src="/images/millstadt-ems/crest.png" alt="" width={62} height={62} style={{ display: "block", objectFit: "contain" }} />
+      <div className="lounge-brand">
+        <Image src="/images/millstadt-ems/crest.png" alt="" width={46} height={46} style={{ flexShrink: 0, objectFit: "contain" }} />
+        <div style={{ flex: 1, minWidth: 0 }}>
+          <div className="lounge-brand-label">{adminMode ? "Admin Console" : "Employee Lounge"}</div>
+          <div className="mas-display">{adminMode ? "Command Center" : "Virtual Breakroom"}</div>
         </div>
-        <div style={{ lineHeight: 1.1, textAlign: "center" }}>
-          <div className="mas-mono" style={{ color: "#f0b429", fontSize: 10, fontWeight: 600, letterSpacing: "0.22em", textTransform: "uppercase" }}>
-            {adminMode ? "Admin Console" : "Employee Lounge"}
-          </div>
-          <div className="mas-display" style={{ color: "white", fontWeight: 700, fontSize: 17, marginTop: 5, letterSpacing: "-0.015em" }}>{adminMode ? "Command Center" : "Virtual Breakroom"}</div>
-        </div>
+        {mobile && (
+          <button type="button" className="lounge-drawer-close" aria-label="Close lounge menu" onClick={onNavigate}>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden>
+              <path d="M6 6l12 12M6 18L18 6" />
+            </svg>
+          </button>
+        )}
       </div>
 
-      <div style={{ display: "grid", gap: 8 }}>
-        <IdentityChip me={me} />
-        <SignOutButton />
-      </div>
-
-      {mobile && <ViewModeToggle />}
+      <IdentityChip me={me} />
 
       {/* Switch between the lounge and the dedicated admin console (admins
           only) — the one button that crosses between the two areas. */}
@@ -641,24 +794,64 @@ function SidebarBody({
       {/* Crew "alerts" mini-card for non-admins; admins use the wall Ops Inbox. */}
       {!me.isAdmin && <SidebarPulse isAdmin={me.isAdmin} badges={badges ?? EMPTY_BADGES} onNavigate={onNavigate} />}
 
-      <nav style={{ marginTop: 14, display: "flex", flexDirection: "column", gap: 9 }}>
-        {(adminMode ? ADMIN_NAV_SECTIONS : CREW_NAV_SECTIONS).map((section) => {
-          const sectionItems = pickNavItems(adminMode ? adminItems : crewItems, section.hrefs);
-          if (sectionItems.length === 0) return null;
-          return (
-            <NavSection
-              key={section.title}
-              title={section.title}
-              items={sectionItems}
-              pathname={pathname}
-              onNavigate={onNavigate}
-              badges={badges}
-            />
-          );
-        })}
-      </nav>
+      <SidebarNav key={pathname} pathname={pathname} activeHref={activeHref} badges={badges}
+        adminMode={adminMode} items={adminMode ? adminItems : crewItems} onNavigate={onNavigate} />
 
+      <div className="lounge-menu-settings">
+        {mobile && <ViewModeToggle />}
+        <SignOutButton />
+      </div>
     </>
+  );
+}
+
+type LoungeMenuState = { section: string | null; flyout: string | null };
+
+// A sidebar has one open group and, within that group, at most one flyout.
+export function toggleLoungeMenu(state: LoungeMenuState, section: string, flyout?: string): LoungeMenuState {
+  if (!flyout) return { section: state.section === section ? null : section, flyout: null };
+  return { section, flyout: state.section === section && state.flyout === flyout ? null : flyout };
+}
+
+export function activeLoungeLink(pathname: string, items: readonly Pick<NavItem, "href" | "external">[]) {
+  const route = pathname.replace(/\/+$/, "");
+  let href: string | undefined;
+  for (const item of items) {
+    if (isActive(route, item) && item.href.length > (href?.length ?? 0)) href = item.href;
+  }
+  return href;
+}
+
+export function initialLoungeMenu(adminMode: boolean, activeHref?: string): LoungeMenuState {
+  const groups = adminMode ? ADMIN_NAV_SECTIONS : CREW_NAV_SECTIONS;
+  return { section: groups.find(group => activeHref && group.hrefs.includes(activeHref))?.title ?? null, flyout: null };
+}
+
+function SidebarNav({ adminMode, items, pathname, activeHref, onNavigate, badges }: {
+  adminMode: boolean;
+  items: NavItem[];
+  pathname: string;
+  activeHref?: string;
+  onNavigate?: () => void;
+  badges?: ShellBadges;
+}) {
+  const sections = adminMode ? ADMIN_NAV_SECTIONS : CREW_NAV_SECTIONS;
+  // The nav alone remounts on a pathname change. Badge refreshes preserve
+  // manual choices and never reset the page, drawer or account controls.
+  const [menu, setMenu] = useState(() => initialLoungeMenu(adminMode, activeHref));
+  return (
+    <nav aria-label={adminMode ? "Admin Console" : "Employee Lounge"} className="lounge-menu-groups">
+      {sections.map(({ title, hrefs }) => {
+        const links = pickNavItems(items, hrefs);
+        if (!links.length) return null;
+        return (
+          <NavSection key={title} title={title} items={links} pathname={pathname}
+            activeHref={activeHref} badges={badges} onNavigate={onNavigate}
+            open={menu.section === title} flyout={menu.flyout}
+            onToggle={flyout => setMenu(previous => toggleLoungeMenu(previous, title, flyout))} />
+        );
+      })}
+    </nav>
   );
 }
 
@@ -672,7 +865,7 @@ function ModeSwitchButton({ adminMode, onNavigate }: { adminMode: boolean; onNav
       href={href}
       onClick={onNavigate}
       style={{
-        display: "flex", alignItems: "center", gap: 8, marginTop: 12,
+        display: "flex", alignItems: "center", gap: 8, marginTop: 12, minHeight: 44,
         padding: "10px 12px", borderRadius: 10,
         background: adminMode ? "rgba(148,163,184,0.10)" : "rgba(240,180,41,0.12)",
         border: `1px solid ${adminMode ? "rgba(148,163,184,0.28)" : "rgba(240,180,41,0.34)"}`,
@@ -818,7 +1011,7 @@ function PulseLink({
         gridTemplateColumns: "1fr auto",
         alignItems: "center",
         gap: 10,
-        minHeight: 34,
+        minHeight: 44,
         padding: "7px 9px",
         borderRadius: 10,
         textDecoration: "none",
@@ -873,114 +1066,94 @@ function hexToRgba(hex: string, alpha: number): string {
   return `rgba(${r},${g},${b},${alpha})`;
 }
 
+function MenuDisclosure({
+  title, count = 0, open, current, nested = false, onToggle, children,
+}: {
+  title: string;
+  count?: number;
+  open: boolean;
+  current: boolean;
+  nested?: boolean;
+  onToggle: () => void;
+  children: React.ReactNode;
+}) {
+  const trigger = useRef<HTMLButtonElement>(null);
+  const panelId = useId();
+  const Heading = nested ? "h3" : "h2";
+  return (
+    <div className={nested ? "lounge-flyout" : "lounge-nav-group"}
+      onKeyDown={event => {
+        // The native phone dialog owns Escape. Desktop closes the nearest
+        // open disclosure and gives keyboard focus back to its heading.
+        if (event.key !== "Escape" || !open || event.currentTarget.closest("dialog")) return;
+        event.preventDefault();
+        event.stopPropagation();
+        onToggle();
+        trigger.current?.focus();
+      }}>
+      <Heading style={{ margin: 0 }}>
+        <button type="button" ref={trigger} className="lounge-nav-heading" onClick={onToggle}
+          aria-controls={panelId} aria-expanded={open} data-current={current || undefined}>
+          <span style={{ flex: 1 }}>{title}</span>
+          {count > 0 && (nested || !open) && <UnreadPill count={count} />}
+          <svg aria-hidden width="16" height="16" viewBox="0 0 16 16" fill="none"
+            stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+            <path d="m5.5 3 5 5-5 5" />
+          </svg>
+        </button>
+      </Heading>
+      <div id={panelId} hidden={!open}>
+        {open && children}
+      </div>
+    </div>
+  );
+}
+
 function NavSection({
-  title, items, pathname, onNavigate, badges,
+  title, items, pathname, activeHref, onNavigate, badges, open, flyout, onToggle,
 }: {
   title: string;
   items: NavItem[];
   pathname: string;
+  activeHref?: string;
   onNavigate?: () => void;
   badges?: ShellBadges;
+  open: boolean;
+  flyout: string | null;
+  onToggle: (flyout?: string) => void;
 }) {
-  const containsActive = items.some((i) => isActive(pathname, i));
-  // Sections that contain the current page start expanded so the user
-  // can navigate between siblings (e.g., between Home Base tabs)
-  // without the menu collapsing on every click. Sections that don't
-  // contain the active route stay tucked away until the user opens
-  // them. On any navigation OUT of a category, that category collapses
-  // automatically because `containsActive` flips false at the new
-  // pathname.
-  const [open, setOpen] = useState<boolean>(containsActive);
-
-  // Re-sync the open state when the route changes — if the user
-  // navigates from one section into another, the previously-open
-  // section should close on its own rather than stay pinned by an
-  // earlier setState. Manual toggles still work because the user
-  // click happens AFTER the effect's initial sync for any given
-  // pathname.
-  useEffect(() => {
-    setOpen(containsActive);
-  }, [containsActive]);
-
-  function toggle() {
-    setOpen((cur) => !cur);
-  }
-
-  // Aggregate unread badge for the whole section so a collapsed section
-  // still shows the unread crew dot.
-  const sectionBadge = items.reduce((sum, i) => sum + badgeForItem(i, badges), 0);
-
+  const sectionBadge = items.reduce((sum, item) => sum + badgeForItem(item, badges), 0);
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: 2 }}>
-      <button
-        type="button"
-        onClick={toggle}
-        aria-expanded={open}
-        style={{
-          ...navSection,
-          width: "100%",
-          background: containsActive && !open ? "rgba(240,180,41,0.06)" : "transparent",
-          border: containsActive && !open ? "1px solid rgba(240,180,41,0.16)" : "1px solid transparent",
-          borderRadius: 10,
-          textAlign: "left",
-          cursor: "pointer",
-          fontFamily: "var(--font-mas-mono), ui-monospace, monospace",
-          display: "flex",
-          alignItems: "center",
-          gap: 6,
-        }}
-      >
-        <span style={{ display: "inline-block", width: 10, color: "#f0b429", transform: open ? "rotate(90deg)" : "none", transition: "transform 0.15s" }}>▸</span>
-        <span style={{ flex: 1 }}>{title}</span>
-        {!open && sectionBadge > 0 && (
-          <span style={{ background: "#ef4444", color: "white", fontSize: 9, fontWeight: 900, padding: "1px 6px", borderRadius: 999, minWidth: 16, textAlign: "center" }}>
-            {sectionBadge}
-          </span>
-        )}
-      </button>
-      {open && items.map((item) => (
-        <Fragment key={item.href}>
-          <NavRow
-            item={item}
-            active={isActive(pathname, item)}
-            onNavigate={onNavigate}
-            badge={badgeForItem(item, badges)}
-          />
-          {item.href === "/admin/submissions" && (
-            <SubNavDisclosure
-              title="Submission queues"
-              count={badges?.submissions ?? 0}
-              active={pathname.startsWith("/admin/submissions")}
-              storageKey="lounge-sidebar:admin-submissions"
-            >
-              <SubmissionsSubList pathname={pathname} onNavigate={onNavigate} />
-            </SubNavDisclosure>
-          )}
-          {item.href === "/admin/forms" && (
-            <SubNavDisclosure
-              title="Form library"
-              count={badges?.formRequests ?? 0}
-              active={pathname.startsWith("/admin/forms")}
-              storageKey="lounge-sidebar:admin-forms"
-            >
-              <FormsSubList pathname={pathname} onNavigate={onNavigate} />
-            </SubNavDisclosure>
-          )}
-          {/* "Request forms" only appears once you've clicked into Forms
-              (i.e. you're on the /lounge/forms page) — it doesn't sit in the
-              section list until then. */}
-          {item.href === "/lounge/forms" && pathname.startsWith("/lounge/forms") && (
-            <SubNavDisclosure
-              title="Request a form"
-              active={pathname.startsWith("/lounge/forms")}
-              storageKey="lounge-sidebar:crew-forms"
-            >
-              <CrewFormsSubList pathname={pathname} onNavigate={onNavigate} />
-            </SubNavDisclosure>
-          )}
-        </Fragment>
-      ))}
-    </div>
+    <MenuDisclosure title={title} count={sectionBadge} current={items.some(item => item.href === activeHref)}
+      open={open} onToggle={() => onToggle()}>
+      {items.map(item => {
+        const active = item.href === activeHref;
+        const disclosure = {
+          nested: true, current: active, open: flyout === item.href, onToggle: () => onToggle(item.href),
+        };
+        return (
+          <Fragment key={item.href}>
+            <NavRow item={item} active={active} onNavigate={onNavigate} badge={badgeForItem(item, badges)} />
+            {item.href === "/admin/submissions" && (
+              <MenuDisclosure {...disclosure} title="Submission queues" count={badges?.submissions}>
+                <SubmissionsSubList pathname={pathname} onNavigate={onNavigate} />
+              </MenuDisclosure>
+            )}
+            {item.href === "/admin/forms" && (
+              <MenuDisclosure {...disclosure} title="Form library" count={badges?.formRequests}>
+                <FormsSubList pathname={pathname} onNavigate={onNavigate} />
+              </MenuDisclosure>
+            )}
+            {/* Keep employee requests scoped to the Forms page. */}
+            {item.href === "/lounge/forms" && pathname.startsWith("/lounge/forms") && (
+              <MenuDisclosure {...disclosure} title="Request a form">
+                <CrewFormsSubList pathname={pathname} onNavigate={onNavigate} />
+              </MenuDisclosure>
+            )}
+          </Fragment>
+        );
+      })}
+    </MenuDisclosure>
   );
 }
 
@@ -1040,76 +1213,8 @@ function isVisitSubmission(formType: string): boolean {
 interface RegistryItem { id: string; label: string; bulkAssignable: boolean }
 interface FormsAdminPayload { registry: RegistryItem[] }
 
-function SubNavDisclosure({
-  title,
-  count = 0,
-  active,
-  storageKey,
-  children,
-}: {
-  title: string;
-  count?: number;
-  active: boolean;
-  storageKey: string;
-  children: React.ReactNode;
-}) {
-  // Same policy as NavSection: always start collapsed on a fresh
-  // page-load. Removing the localStorage persistence keeps the sidebar
-  // tidy when the user navigates back to the site.
-  const [open, setOpen] = useState<boolean>(false);
-
-  function toggle() {
-    setOpen((cur) => !cur);
-  }
-  void storageKey; // retained for compatibility — no longer used
-
-  return (
-    <div style={{ margin: "2px 0 6px 39px", display: "grid", gap: 4 }}>
-      <button
-        type="button"
-        onClick={toggle}
-        aria-expanded={open}
-        style={{
-          display: "flex",
-          alignItems: "center",
-          gap: 8,
-          width: "100%",
-          minHeight: 30,
-          padding: "5px 9px",
-          borderRadius: 9,
-          border: active ? "1px solid rgba(240,180,41,0.22)" : "1px solid rgba(255,255,255,0.055)",
-          background: active ? "rgba(240,180,41,0.08)" : "rgba(255,255,255,0.025)",
-          color: active ? "#f0b429" : "#94a3b8",
-          fontFamily: "inherit",
-          fontSize: 11,
-          fontWeight: 800,
-          letterSpacing: "0.08em",
-          textTransform: "uppercase",
-          cursor: "pointer",
-          textAlign: "left",
-        }}
-      >
-        <span aria-hidden style={{ transform: open ? "rotate(90deg)" : "none", transition: "transform 0.14s var(--mas-ease)" }}>
-          ▸
-        </span>
-        <span style={{ flex: 1 }}>{title}</span>
-        {count > 0 && <UnreadPill count={count} />}
-      </button>
-      {open && (
-        <div style={{
-          display: "grid",
-          gap: 1,
-          padding: "2px 0 2px 8px",
-          borderLeft: "1px solid rgba(125,211,252,0.18)",
-        }}>
-          {children}
-        </div>
-      )}
-    </div>
-  );
-}
-
 function FormsSubList({ pathname, onNavigate }: { pathname: string; onNavigate?: () => void }) {
+  const selectedType = useSearchParams().get("type");
   const [registry, setRegistry] = useState<RegistryItem[] | null>(null);
   useEffect(() => {
     let cancelled = false;
@@ -1133,16 +1238,11 @@ function FormsSubList({ pathname, onNavigate }: { pathname: string; onNavigate?:
         <Link
           key={r.id}
           href={`/admin/forms?type=${encodeURIComponent(r.id)}`}
+          aria-current={activeOnFormsPage && r.id === selectedType ? "page" : undefined}
           onClick={onNavigate}
-          style={{
-            display: "flex", alignItems: "center", gap: 8,
-            padding: "5px 10px", borderRadius: 8,
-            color: activeOnFormsPage ? "#cbd5e1" : "#94a3b8",
-            background: "transparent",
-            textDecoration: "none", fontSize: 12, fontWeight: 600,
-          }}
+          className="lounge-flyout-link"
         >
-          <span style={{ flex: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{r.label}</span>
+          <span style={{ flex: 1, minWidth: 0, overflowWrap: "anywhere" }}>{r.label}</span>
           {r.bulkAssignable && (
             <span style={{ color: "#f0b429", fontSize: 8, fontWeight: 900, letterSpacing: "0.14em", background: "rgba(240,180,41,0.10)", border: "1px solid rgba(240,180,41,0.30)", padding: "1px 5px", borderRadius: 4 }}>BULK</span>
           )}
@@ -1155,6 +1255,7 @@ function FormsSubList({ pathname, onNavigate }: { pathname: string; onNavigate?:
 interface CatalogItem { id: string; label: string }
 
 function CrewFormsSubList({ pathname, onNavigate }: { pathname: string; onNavigate?: () => void }) {
+  const requested = useSearchParams().get("request");
   const [catalog, setCatalog] = useState<CatalogItem[] | null>(null);
   useEffect(() => {
     let cancelled = false;
@@ -1181,16 +1282,11 @@ function CrewFormsSubList({ pathname, onNavigate }: { pathname: string; onNaviga
         <Link
           key={c.id}
           href={`/lounge/forms?request=${encodeURIComponent(c.id)}`}
+          aria-current={active && c.id === requested ? "page" : undefined}
           onClick={onNavigate}
-          style={{
-            display: "flex", alignItems: "center", gap: 8,
-            padding: "5px 10px", borderRadius: 8,
-            color: active ? "#cbd5e1" : "#94a3b8",
-            background: "transparent",
-            textDecoration: "none", fontSize: 12, fontWeight: 600,
-          }}
+          className="lounge-flyout-link"
         >
-          <span style={{ flex: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{c.label}</span>
+          <span style={{ flex: 1, minWidth: 0, overflowWrap: "anywhere" }}>{c.label}</span>
         </Link>
       ))}
     </div>
@@ -1198,6 +1294,7 @@ function CrewFormsSubList({ pathname, onNavigate }: { pathname: string; onNaviga
 }
 
 function SubmissionsSubList({ pathname, onNavigate }: { pathname: string; onNavigate?: () => void }) {
+  const selectedType = useSearchParams().get("type");
   const [cats, setCats] = useState<SubmissionCategory[] | null>(null);
   useEffect(() => {
     let cancelled = false;
@@ -1221,26 +1318,16 @@ function SubmissionsSubList({ pathname, onNavigate }: { pathname: string; onNavi
     <div style={{ display: "flex", flexDirection: "column", gap: 1, marginTop: 2 }}>
       {cats.map((c) => {
         const href = `/admin/submissions?type=${encodeURIComponent(c.formType)}`;
-        const active = pathname.startsWith("/admin/submissions") && typeof window !== "undefined" && new URL(window.location.href).searchParams.get("type") === c.formType;
+        const active = pathname.startsWith("/admin/submissions") && selectedType === c.formType;
         return (
           <Link
             key={c.formType}
             href={href}
+            aria-current={active ? "page" : undefined}
             onClick={onNavigate}
-            style={{
-              display: "flex",
-              alignItems: "center",
-              gap: 8,
-              padding: "5px 10px",
-              borderRadius: 8,
-              color: active ? "#f0b429" : "#cbd5e1",
-              background: active ? "rgba(240,180,41,0.10)" : "transparent",
-              textDecoration: "none",
-              fontSize: 12,
-              fontWeight: 600,
-            }}
+            className="lounge-flyout-link"
           >
-            <span style={{ flex: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{submissionLabel(c.formType)}</span>
+            <span style={{ flex: 1, minWidth: 0, overflowWrap: "anywhere" }}>{submissionLabel(c.formType)}</span>
             {c.unread > 0 && (
               <span style={{ background: "#ef4444", color: "white", fontSize: 9, fontWeight: 900, padding: "1px 6px", borderRadius: 999, minWidth: 16, textAlign: "center" }}>
                 {c.unread}
@@ -1263,26 +1350,20 @@ function badgeForItem(item: NavItem, badges?: ShellBadges): number {
   return 0;
 }
 
-const navSection: React.CSSProperties = {
-  color: "#94a3b8",
-  fontSize: 10,
-  fontWeight: 600,
-  letterSpacing: "0.20em",
-  textTransform: "uppercase",
-  padding: "2px 10px 5px",
-  fontFamily: "var(--font-mas-mono), ui-monospace, monospace",
-};
-
 function NavRow({ item, active, onNavigate, badge = 0 }: { item: NavItem; active: boolean; onNavigate?: () => void; badge?: number }) {
   const isAdminLink = item.adminOnly === true;
   return (
     <Link
       href={item.href}
+      aria-current={active ? "page" : undefined}
+      className="lounge-nav-link"
       onClick={onNavigate}
       style={{
         display: "flex",
         alignItems: "center",
-        gap: 12,
+        gap: 10,
+        minHeight: 46,
+        lineHeight: 1.35,
         padding: "8px 10px",
         borderRadius: 11,
         color: active ? "#f0b429" : isAdminLink ? "#c4b5fd" : "#cbd5e1",
@@ -1299,7 +1380,7 @@ function NavRow({ item, active, onNavigate, badge = 0 }: { item: NavItem; active
         aria-hidden
         style={{
           position: "relative",
-          width: 28, height: 28, borderRadius: 8,
+          width: 28, height: 28, borderRadius: 8, flexShrink: 0,
           display: "inline-flex", alignItems: "center", justifyContent: "center",
           background: active ? "rgba(240,180,41,0.18)" : "rgba(255,255,255,0.045)",
           border: `1px solid ${active ? "rgba(240,180,41,0.34)" : "rgba(255,255,255,0.07)"}`,
@@ -1309,7 +1390,7 @@ function NavRow({ item, active, onNavigate, badge = 0 }: { item: NavItem; active
         <LoungeIcon name={item.icon} size={17} />
         {badge > 0 && <UnreadDot count={badge} corner />}
       </span>
-      <span style={{ flex: 1 }}>{item.label}</span>
+      <span style={{ flex: 1, minWidth: 0, overflowWrap: "anywhere" }}>{item.label}</span>
       {badge > 0 && <UnreadPill count={badge} />}
       {item.external && (
         <span aria-hidden style={{ fontSize: 11, color: "#64748b" }}>↗</span>
@@ -1417,6 +1498,7 @@ function IdentityChip({ me, compact }: { me: SidebarMe; compact?: boolean }) {
   const accessLabel = me.isAdmin ? "Admin" : "User";
   return (
     <div
+      className={compact ? "lounge-identity-compact" : undefined}
       style={{
         display: "flex",
         alignItems: "center",
@@ -1453,7 +1535,7 @@ function IdentityChip({ me, compact }: { me: SidebarMe; compact?: boolean }) {
         )}
       </div>
       <div style={{ display: "flex", flexDirection: "column", lineHeight: 1.18, minWidth: 0, flex: 1 }}>
-        <span style={{ fontSize: compact ? 13 : 14, fontWeight: 800, color: "white" }}>
+        <span style={{ fontSize: compact ? 13 : 14, fontWeight: 750, color: "white", overflowWrap: "anywhere" }}>
           {me.firstName} {me.lastName}
         </span>
         <span
@@ -1550,17 +1632,8 @@ function LoungeIcon({ name, size = 18 }: { name: LoungeIconName; size?: number }
   );
 }
 
-function isActive(pathname: string, item: NavItem): boolean {
+function isActive(pathname: string, item: Pick<NavItem, "href" | "external">): boolean {
   if (item.external) return false; // SSO redirects, never "current"
   if (item.href === "/lounge") return pathname === "/lounge";
   return pathname === item.href || pathname.startsWith(item.href + "/");
-}
-
-function currentPageLabel(pathname: string): string {
-  for (const n of NAV) {
-    if (!n.external && isActive(pathname, n)) {
-      return n.label;
-    }
-  }
-  return "Employee Lounge";
 }
