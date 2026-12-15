@@ -147,7 +147,7 @@ test("every sampled street is passable, replays are exact and careful beginners 
   const mean = (scores: number[]) => scores.reduce((sum, n) => sum + n, 0) / scores.length;
   t.diagnostic(`${seeds.length} seeds, ${seeds.length * 6} distinct street samples, zero bumps, 100% replay agreement`);
   t.diagnostic(`Average points: beginner ${mean(beginners).toFixed(1)}, everyone ${mean(everyone).toFixed(1)}. Beginner won ${wins}/${seeds.length}.`);
-  assert.ok(mean(beginners) > 1.3 * mean(everyone));
+  assert.ok(mean(beginners) > 2 * mean(everyone));
   assert.ok(wins >= seeds.length * 0.85);
 });
 
@@ -158,4 +158,21 @@ test("Downtown practice goes directly to the last two streets", () => {
   assert.deepEqual(r.reports.map(a=>a.name), STREETS.slice(-2).map(a=>a.name));
   assert.equal(totals(r).seconds,94);
   assert.equal(totals(r).missed,23);
+});
+
+
+test("extra throws cost more within a street, with a fresh start on the next", () => {
+  const r = createRun(7);
+  let extras = 0;
+  while (r.phase !== "done") {
+    step(r);
+    for (const event of r.events) {
+      if (event.type === "streetStart") extras = 0;
+      if (event.type === "revealed") send(r, "throw", event.person.id);
+      if (event.type === "notNeeded") {
+        assert.equal(event.points, -200 - 100 * extras++);
+        assert.equal(event.person.points, event.points);
+      }
+    }
+  }
 });

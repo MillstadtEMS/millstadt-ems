@@ -423,10 +423,13 @@ function land(run: Run, pen: Pen) {
   const severity = severityOf(person.condition);
   if (severity === 0) {
     run.streak = 0;
-    person.points = SCORE.notNeeded;
-    addPoints(run, SCORE.notNeeded);
+    // A single mistake keeps its original cost. Discourage spamming both
+    // buttons without raising the cost of a first mistake on the next street.
+    const earlier = run.report.people.filter(p => p.outcome === "notNeeded").length;
+    person.points = SCORE.notNeeded - SCORE.notNeededAgain * earlier;
+    addPoints(run, person.points);
     settle(run, person, "toppled", "notNeeded");
-    run.events.push({ type: "notNeeded", person, points: SCORE.notNeeded });
+    run.events.push({ type: "notNeeded", person, points: person.points });
     return;
   }
   run.streak += 1;

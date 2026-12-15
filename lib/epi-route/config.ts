@@ -39,6 +39,7 @@ export const SCORE = {
   streakMax: 100,
   goodCall: 50,
   notNeeded: -200,
+  notNeededAgain: 100,
   bump: -50,
   cleanStreet: 500,
 } as const;

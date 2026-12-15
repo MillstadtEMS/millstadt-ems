@@ -18,7 +18,7 @@ export const words = {
   keys: "Click a neighbor, or press Space for the ring. Q and E throw left and right. Steer with ← → or A and D.",
   controls: "Controls", shortcuts: "P or Esc pauses. M toggles sound.",
   pad:"Use the stick or D-pad to steer. A or the trigger throws to the ring. LB and RB throw left and right. Start pauses or resumes.",
-  basics: "The ambulance drives itself. If they’re fine, drive on. Dodge obstacles after each decision. You start each street with six pens. A kit adds up to three. From street 4, we top you up to six every six neighbors.",
+  basics: "The ambulance drives itself. If they’re fine, drive on. Dodge obstacles after each decision. You start each street with six pens. Each extra throw costs 200 points, plus 100 for each earlier extra on this street. A kit adds up to three. From street 4, we top you up to six every six neighbors.",
   practiceIntro: "Practice again", pause: "Pause", resume: "Resume", paused: "Route paused",
   soundOff: "Mute sound", soundOn: "Turn sound on", low: "Reduced motion",
   return: "Back to start", continue: "Next street", again: "Play again", best: "Best",
