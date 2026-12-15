@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 534 318" fill-rule="evenodd" stroke-linejoin="round">
+  <defs>
+    <linearGradient id="ice" x2="0" y2="1">
+      <stop stop-color="white"/><stop offset=".5" stop-color="#fbffff"/><stop offset=".51" stop-color="#bcd9f3"/><stop offset="1" stop-color="#faffff"/>
+    </linearGradient>
+    <linearGradient id="gold" x2="0" y2="1">
+      <stop stop-color="#fff9ae"/><stop offset=".35" stop-color="#ffe938"/><stop offset=".54" stop-color="#ffd40d"/><stop offset=".55" stop-color="#ffaf00"/><stop offset="1" stop-color="#ff8518"/>
+    </linearGradient>
+    <path id="r" d="M0 0H69L86 17V61L70 75L88 114H54L39 80H32V114H0ZM32 26V55H52L55 52V29L52 26Z"/>
+    <path id="n" d="M0 114V0H32L59 53V0H89V114H58L30 61V114Z"/>
+    <g id="siren">
+      <path d="M87 0V27H34L31 30V41L34 44H70L87 60V97L70 114H0V87H53L56 84V73L53 70H17L0 53V17L17 0Z"/>
+      <path d="M95 0H129V114H95Z"/>
+      <use xlink:href="#r" x="138"/>
+      <path d="M232 0H312V27H264V44H305V70H264V87H312V114H232Z"/>
+      <use xlink:href="#n" x="321"/>
+    </g>
+    <g id="run" transform="translate(65,120) scale(1.3,1.13)">
+      <use xlink:href="#r"/>
+      <path d="M95 0H128V84L131 87H147L150 84V0H183V97L166 114H112L95 97Z"/>
+      <use xlink:href="#n" x="192"/>
+    </g>
+    <g id="both"><use xlink:href="#siren"/><use xlink:href="#run"/></g>
+  </defs>
+  <g transform="translate(84,41) rotate(-4) skewX(-12)">
+    <path d="M-36 137H117V233H-33L30 206L-6 195L32 174Z" fill="#071428"/>
+    <path d="M-3 143H65V169H24Z" fill="#ff2633"/>
+    <path d="M-11 179H65V195H10Z" fill="white"/>
+    <path d="M-25 229L20 205H65V229Z" fill="#159dff"/>
+    <use xlink:href="#both" stroke="#eefbff" stroke-width="29" y="6"/>
+    <use xlink:href="#both" stroke="#061328" stroke-width="25" y="8"/>
+    <use xlink:href="#both" stroke="#091427" stroke-width="24"/>
+    <use xlink:href="#both" stroke="#314768" stroke-width="7" y="6"/>
+    <use xlink:href="#both" stroke="#061328" stroke-width="7" y="2"/>
+    <use xlink:href="#siren" fill="url(#ice)"/>
+    <use xlink:href="#run" fill="url(#gold)" stroke="#fff380" stroke-width="2"/>
+    <path fill="white" d="M326 122L330 139L351 143L330 146L326 164L322 146L303 143L322 139Z"/>
+  </g>
+</svg>
