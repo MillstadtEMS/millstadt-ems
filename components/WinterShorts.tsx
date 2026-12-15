@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Pause, Play, RotateCcw, Volume2, VolumeX, X } from "lucide-react";
 import { playCue } from "@/lib/seasonal/chimneySound";
@@ -47,7 +47,8 @@ function Cinema({ exit }: { exit: () => void }) {
   const [take, setTake] = useState(0);
   const [cut, setCut] = useState<Cut>("loading");
 
-  useEffect(() => {
+  // Close while the dialog is still mounted so the browser restores focus to Play.
+  useLayoutEffect(() => {
     const dialog = display.current!;
     const previous = document.documentElement.style.overflow;
     document.documentElement.style.overflow = "hidden";

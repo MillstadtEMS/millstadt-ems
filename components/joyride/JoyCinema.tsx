@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Pause, Play, RotateCcw, Volume2, VolumeX, X } from "lucide-react";
 import { playCue } from "@/lib/seasonal/chimneySound";
 import { preload } from "../drive-by/passes";
@@ -28,7 +28,8 @@ export default function JoyCinema({ exit }: { exit: () => void }) {
   const [attempt, setAttempt] = useState(0);
   const line = lineAt(time);
 
-  useEffect(() => {
+  // Close while the dialog is still mounted so the browser restores focus to Play.
+  useLayoutEffect(() => {
     const el = dialog.current!;
     const old = document.documentElement.style.overflow;
     document.documentElement.style.overflow = "hidden";
