@@ -39,8 +39,13 @@
 .pad [role=status] { color: #ffcf78; font-size: 14px; }
 .lobby p { font-size: 15px; line-height: 1.5; color: #bfd4e3; margin: 0; text-align: left; }
 .cabinet > p { text-align:center; padding-inline: 12px; }
-.lobby .quote { font-size: 19px; color: white; font-weight: 750; margin: 8px 0; }
-.lobby .reply { color:#ffdc6a; font-size:18px; margin-bottom:16px; }
+.lobby .quote, .lobby .reply {
+  font-size:clamp(13px,3.75vw,15px); line-height:1.35; text-wrap:balance;
+  padding-inline:8px; overflow-wrap:anywhere;
+}
+.lobby .quote { color:white; font-weight:650; margin:6px 0; }
+.lobby .reply { color:#ffdc6a; margin-bottom:12px; }
+.lobby .listen { justify-self:center; margin-block:-6px; color:#92ddf4; }
 .cabinet .preview { width: min(66%, 32vh); margin: 12px auto 0; }
 .lobby .start {
   font-weight: 950; font-size: 20px; text-transform: uppercase; letter-spacing: .06em;

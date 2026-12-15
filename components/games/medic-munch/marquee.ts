@@ -73,9 +73,9 @@ export function lineup(c:C, variant:number) {
 
 export function end(c:C, person: keyof typeof names, score:number, level:number) {
   c.clearRect(0,0,720,252);
-  drawPerson(c,person,119,122,194,6,"right");
-  pixel(c,s.thanks,250,20,4,"#bed9ec");
-  pixel(c,names[person],250,68,Math.min(7,446/width(names[person])),colors[person]);
-  pixel(c,s.level+" "+level,250,151,3.5,"#62fbe2");
-  pixel(c,String(score),250,188,7,"#ffda38");
+  drawPerson(c,person,116,113,158,6,"right");
+  pixel(c,s.thanks,220,24,3.25,"#bed9ec");
+  pixel(c,names[person],220,64,Math.min(5.25,474/width(names[person])),colors[person]);
+  pixel(c,s.level+" "+level,220,125,3,"#62fbe2");
+  pixel(c,String(score),220,161,6,"#ffda38");
 }

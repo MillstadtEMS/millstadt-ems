@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { ChevronLeft, Play as Start } from "lucide-react";
+import { ChevronLeft, Play as Start, Volume2 } from "lucide-react";
 import { newGame } from "@/lib/games/medic-munch/engine";
 import { cast } from "@/lib/games/medic-munch/rules";
 import Brand from "./Brand";
@@ -51,7 +51,7 @@ function Status({run,previous}:{run:Run;previous:number}) {
   const answer=comeback(person,index);
   return <>
     <h2 className={styles.sr}>{s.thanks} {names[person]}. {s.level} {g.level}. {s.score} {g.score}.</h2>
-    <canvas aria-hidden ref={canvas} width={720} height={252} />
+    <canvas aria-hidden ref={canvas} width={720} height={220} />
     <p className={styles.quote}>“{lines[person][index]}”</p>
     {answer && <p className={styles.reply}><b>{s.medic}</b> “{answer}”</p>}
     <p>{g.score>previous?s.newBest:previous===g.score?s.tied:(previous-g.score)+" "+s.short}</p>
@@ -61,7 +61,8 @@ function Status({run,previous}:{run:Run;previous:number}) {
 type Screen="title"|"paused"|"playing"|"over";
 export default function MedicMunch() {
   const [box]=useState(()=>new Locker());
-  const [sound]=useState(()=>new Sound());
+  const [blocked,setBlocked]=useState(false);
+  const [sound]=useState(()=>new Sound(setBlocked));
   const [screen,show]=useState<Screen>("title");
   const [loaded,load]=useState(false);
   const [run,setRun]=useState<Run|null>(null);
@@ -120,26 +121,35 @@ export default function MedicMunch() {
     return ()=>rotation.removeEventListener("change",align);
   },[screen]);
 
+  function enableSound() {
+    sound.mute(false);
+    sound.preview();
+    setMuted(false);
+    box.set("mute","0");
+  }
+
   function toggle() {
-    sound.mute(!muted);
-    if(muted) sound.wake();
-    setMuted(!muted);
-    box.set("mute",muted?"0":"1");
+    if(muted || blocked) { enableSound(); return; }
+    sound.mute(true);
+    setMuted(true);
+    box.set("mute","1");
   }
 
   async function start() {
     if(!loaded || starting.current || lock.current) return;
     starting.current=true;
-    sound.wake();
+    // Start the actual audio in the click/keypress, before the async tab lock.
+    if(screen==="paused") sound.preview();
+    else { sound.wake(); sound.opening(); }
     const release=await box.claim().catch(()=>null);
     starting.current=false;
-    if(!release){warn(s.otherTab);return;}
-    if(document.hidden || !panel.current){release();return;}
+    if(!release){sound.silence();warn(s.otherTab);return;}
+    if(document.hidden || !panel.current){sound.silence();release();return;}
     // Re-read after acquiring the lock. A different tab may have finished
     // or paused this run while this title screen was open.
     const saved=box.snapshot();
     if(!saved && screen==="paused" && !box.failed) {
-      release();show("title");setRun(null);return;
+      sound.silence();release();show("title");setRun(null);return;
     }
     lock.current=release;
     const current=saved??(screen==="paused"?run:null);
@@ -153,7 +163,6 @@ export default function MedicMunch() {
     setRun(next);
     warn("");
     resume(!!current);
-    if(!current) sound.opening();
     show("playing");
   }
 
@@ -185,7 +194,7 @@ export default function MedicMunch() {
   });
 
   if(screen==="playing" && run) {
-    return createPortal(<Play run={run} box={box} sound={sound} muted={muted} resuming={resuming}
+    return createPortal(<Play run={run} box={box} sound={sound} blocked={blocked} muted={muted} resuming={resuming}
       rivals={boards?.week.scores??[]} best={previous} onStop={stop} onMute={toggle}/>,document.body);
   }
 
@@ -193,7 +202,7 @@ export default function MedicMunch() {
     <header className={styles.nav}>
       <a href="/games"><ChevronLeft size={16}/>{s.arcade}</a>
       <div className={styles.signature}><Brand />{screen==="title" && <span>{presents}</span>}</div>
-      <AudioButton muted={muted} onMute={toggle}/>
+      <AudioButton blocked={blocked} muted={muted} onMute={toggle}/>
     </header>
     <section className={styles.cabinet}>
       {screen==="title" || !run ? <Intro variant={variant}/> : <Status run={run} previous={previous}/>}
@@ -203,6 +212,9 @@ export default function MedicMunch() {
         <button className={styles.start} disabled={!loaded} onClick={start}>
           <Start size={22} fill="currentColor" />{screen==="paused"?s.resume:screen==="over"?s.retry:s.start}
         </button>
+        {screen==="title" && !muted && !blocked && <button className={styles.listen} onClick={enableSound}>
+          <Volume2 size={16} />{s.testSound}
+        </button>}
         {screen==="over" && <button onClick={()=>show("title")}>{s.home}</button>}
         {screen==="title" && <>
           <label className={styles.row}>{s.label}

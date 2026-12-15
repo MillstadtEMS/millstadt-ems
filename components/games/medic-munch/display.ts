@@ -102,41 +102,40 @@ function notice(c:C, a:string, b:string, color:string) {
   centered(c,b,336,407,3.5,w-24,cream);
 }
 
-// Leave room beside each portrait for two balanced lines of pixel text.
-function speech(c:C, text:string, x:number, y:number) {
-  const size=4;
-  if(width(text,size)<=486) {
-    centered(c,text,x,y+20,size,486,cream);
-    return;
-  }
-  let split=0, narrowest=Infinity;
-  for(let i=1;i<text.length;i++) {
-    if(text[i]!==" ") continue;
-    const widest=Math.max(width(text.slice(0,i)),width(text.slice(i+1)));
-    if(widest<narrowest) { split=i; narrowest=widest; }
-  }
-  const scale=Math.min(size,486/narrowest);
-  centered(c,text.slice(0,split),x,y,scale,486,cream);
-  centered(c,text.slice(split+1),x,y+40,scale,486,cream);
-}
-
+// Fit each complete thought beside its portrait, even on a narrow screen.
+// Keep the two speakers aligned and the maze visible above and below.
 function caught(c:C, who:NonNullable<Game["heldBy"]>, quip:number) {
   const index=quip%lines[who].length;
   const answer=comeback(who,index);
-  const y=answer?277:351;
-  const height=answer?302:154;
+  const height=answer?182:94;
+  const y=432-height/2;
   box(c,night,16,y-5,640,height+10);
   box(c,colors[who],21,y,630,height);
   box(c,"#08162d",25,y+4,622,height-8);
-  drawPerson(c,who,98,y+77,108,6,"right");
-  centered(c,s.thanks+" "+names[who],394,y+20,3.5,486,colors[who]);
-  speech(c,lines[who][index],394,y+61);
-  if(answer) {
-    box(c,"#36506e",40,y+149,592,3);
-    drawPerson(c,"medic",574,y+222,108,6,"left");
-    centered(c,s.medic,278,y+167,3.5,486,gold);
-    speech(c,answer,278,y+208);
+
+  function row(person:typeof who|"medic", label:string, line:string, start:number, color:string) {
+    drawPerson(c,person,68,start+43,72,6,"right");
+    pixel(c,label,114,start+15,2.5,color);
+    pixel(c,line,114,start+46,Math.min(3,516/width(line)),cream);
   }
+
+  row(who,s.thanks+" "+names[who],lines[who][index],y+4,colors[who]);
+  if(answer) {
+    box(c,"#36506e",38,y+90,596,2);
+    row("medic",s.medic,answer,y+92,gold);
+  }
+}
+
+function gulp(c:C, points:number, line:string, x:number, y:number) {
+  const score="+"+points;
+  const labelWidth=width(score,3);
+  const textWidth=width(line,2.75);
+  const w=Math.ceil(labelWidth+textWidth+52);
+  const left=Math.max(6,Math.min(W-w-6,Math.round(x-w/2)));
+  box(c,"#061229fa",left,y,w,44);
+  pixel(c,score,left+12,y+11,3,gold);
+  box(c,"#36506e",left+labelWidth+25,y+9,2,26);
+  pixel(c,line,left+labelWidth+40,y+12,2.75,cream);
 }
 
 export interface Rival { name:string; score:number; me:boolean }
@@ -218,11 +217,8 @@ export function display(canvas: HTMLCanvasElement) {
       if(g.phase==="caught" && g.heldBy) caught(c,g.heldBy,quip);
       if(g.phase==="clear") notice(c,s.clear,s.next+" "+(g.level+1),mint);
       if(g.phase==="gulp") {
-        const cx=Math.max(147,Math.min(W-147,px(m.x)));
-        const y=top+px(m.y)+(m.y<1000?34:-102);
-        box(c,"#061229f5",cx-146,y,292,70);
-        pixel(c,"+"+g.points,cx,y+6,4,gold,"center");
-        centered(c,s.gulp[(g.eaten-1)%s.gulp.length],cx,y+42,3,276,cream);
+        const y=top+px(m.y)+(m.y<1000?32:-76);
+        gulp(c,g.points,s.gulp[(g.eaten-1)%s.gulp.length],px(m.x),y);
       }
     }
     if(countdown) {
