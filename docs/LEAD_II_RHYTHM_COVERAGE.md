@@ -1,0 +1,27 @@
+# Lead II • Adult rhythm coverage
+
+**Draft: awaiting clinical review** · Sources and simulator checked December 14, 2026
+
+The [LITFL ECG A–Z](https://litfl.com/ecg-library/diagnosis/) groups clinical topics under many names. This crosswalk groups them by what a learner can actually compare on the monitor. Each of the **81 Free Monitor settings** counts once. A setting may represent a pattern, a variant of another rhythm or a clinical state. Availability alone does not establish accuracy.
+
+## What the reviewer can try
+
+| Topic and setting count | Available comparison | What to verify or develop |
+|---|---|---|
+| Sinus activity · 5 | Compare slow, normal and fast sinus activity with cyclic irregularity and a pause. | Measure P–P intervals across the pause. A dedicated [sinoatrial exit block](https://litfl.com/sinoatrial-exit-block-ecg-library/) comparison and alternating slow/fast episodes are missing. |
+| Atrial activity · 8 | Compare AF at two rates, fixed and variable flutter, focal atrial tachycardia, wandering atrial pacemaker, [MAT](https://litfl.com/multifocal-atrial-tachycardia-mat-ecg-library/) and atrial premature beats. | Confirm varying P shapes remain visible across a long strip. Add blocked premature atrial beats and [Ashman aberrancy](https://litfl.com/ashman-phenomenon/) to challenge an apparent pause or PVC. |
+| Regular narrow tachycardia · 3 | Compare obscured and retrograde atrial activity in the SVT, AVNRT and AVRT sources. | These are timing illustrations. A short strip cannot establish the circuit. The [pre-excitation](https://litfl.com/pre-excitation-syndromes-ecg-library/) patterns below do not simulate irregular pre-excited AF or wide antidromic AVRT. |
+| Junctional activity · 4 | Compare escape, [acceleration](https://litfl.com/accelerated-junctional-rhythm-ajr/), tachycardia and an early junctional beat. | Check whether the premature beat and the escape beat are distinguishable by timing. Automaticity cannot be inferred from a rate preset. |
+| AV conduction · 7 | Compare prolonged PR, both Mobitz examples, 2:1 conduction, high-grade 4:1 conduction, complete block and AV dissociation. | Use calipers to follow P waves independently of QRS complexes. Preserve uncertainty in [fixed-ratio block](https://litfl.com/av-block-2nd-degree-fixed-ratio-blocks/). Isolated 2:1 conduction does not establish the Mobitz subtype. A dedicated 3:1 example is missing. |
+| Ventricular ectopy and escape · 11 | Compare isolated and multifocal PVCs, grouped or repeating ectopy and R-on-T against ventricular escape, idioventricular rhythm and AIVR. | Escape and idioventricular sources overlap. Compare early and late beats before naming them. Review pleth strength after an early beat. |
+| Ventricular tachycardia · 7 | Contrast short runs and sustained uniform complexes with changing morphology, twisting amplitude and beat-to-beat alternation. [Fascicular](https://litfl.com/idiopathic-fascicular-left-ventricular-tachycardia/) and [outflow-tract](https://litfl.com/right-ventricular-outflow-tract-rvot-tachycardia/) examples are approximations. | Verify the baseline QT context before calling a twisting run torsades. Avoid grading VT origin by the simulated axis. Dedicated [capture, fusion and aberrantly conducted SVT](https://litfl.com/vt-versus-svt-ecg-library/) comparisons remain gaps. |
+| Arrest and mimics · 5 | Compare ventricular flutter, coarse and fine VF, asystole and organized activity without a pulse. Apply [motion](https://litfl.com/ecg-motion-artefacts-ecg-library/) to a well patient separately. | Verify pulse, pleth and responsiveness. Electrical organization alone cannot establish circulation or diagnose PEA. Artifact is a signal effect, outside the count. |
+| Implanted pacing · 10 | Compare atrial, ventricular and dual-chamber pacing with absent output, capture and sensing problems, device-mediated tachycardia and runaway pacing. | Inspect spike timing and subsequent depolarization. [Malfunction patterns](https://litfl.com/pacemaker-malfunction-ecg-library/) overlap. Actual device interrogation is outside the model. Test external pacing and pulse separately. |
+
+## Scope and review priorities
+
+The table accounts for **60 settings**. Three potassium-related examples and 18 diagnostic overlays complete the selector count. The overlays include bundle-branch and accessory-pathway patterns alongside ischemia and other morphologies. They do not create an arbitrary combination of rhythm and conduction defect. Additional written clues or timing drills do not increase the selector count.
+
+Before expanding scored practice, prioritize [irregular pre-excited tachycardia](https://litfl.com/atrial-fibrillation-in-pre-excitation/), a wide-complex comparison with visible capture or fusion, and paired baseline QT strips for [polymorphic VT](https://litfl.com/polymorphic-vt-and-torsades-de-pointes-tdp/). Check the [AHA 2025 adult ALS guidance](https://cpr.heart.org/en/resuscitation-science/cpr-and-ecc-guidelines/adult-advanced-life-support) on pre-excitation and polymorphic VT. Different clinical contexts can change the safe response to similar-looking signals.
+
+**Recheck after changes.** Compare the output of `listLiveMonitorRhythms`, `listSingleLeadRhythms` and `list12LeadRhythms` in `lib/lounge/games/lead-ii/ecg/rhythmSelectors.ts`. Review tracings with labels hidden before accepting any new scoring distinction. All links above were visited December 14, 2026.

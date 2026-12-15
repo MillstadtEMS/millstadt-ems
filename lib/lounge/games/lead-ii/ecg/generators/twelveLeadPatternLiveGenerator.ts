@@ -27,7 +27,7 @@ type LiveWaveformGenerator = (
   tEnd: number,
 ) => GeneratedECGSignal;
 
-const patternBaseGenerator = makeSinusGenerator({ minBpm: 40, maxBpm: 160 });
+const patternBaseGenerator = makeSinusGenerator({ minBpm: 40, maxBpm: 160 }, 2);
 
 const LIVE_PATTERN_DISPLAY_LEADS: Partial<Record<RhythmId, ECGLead>> = {
   'conduction.rbbb': 'V1',
@@ -80,10 +80,15 @@ function buildCharacteristics(
 function projectToTwelveLead(
   base: GeneratedECGSignal,
   baseRhythmId: RhythmId,
+  onlyLead?: ECGLead,
 ): TwelveLeadECG {
   const leads: Record<ECGLead, GeneratedECGSignal> = {} as Record<ECGLead, GeneratedECGSignal>;
   for (const lead of ECG_LEADS) {
-    leads[lead] = projectToLead(base, lead);
+    // The modifiers operate independently on each lead. For the live
+    // trace, avoid projecting unused arrays of samples.
+    leads[lead] = onlyLead && lead !== onlyLead
+      ? { ...base, points: [] }
+      : projectToLead(base, lead);
   }
 
   return {
@@ -106,11 +111,12 @@ function projectToTwelveLead(
   };
 }
 
-function generateTwelveLeadPatternLiveSignal(
+function projectPattern(
   settings: ECGSettings,
   tStart: number,
   tEnd: number,
-): GeneratedECGSignal {
+  onlyLead?: ECGLead,
+): TwelveLeadECG {
   const patternId = settings.rhythmId;
   const hr = resolveHrFor(patternId, settings.heartRate);
   const baseRhythmId = baseSinusRhythmIdForPatternRate(hr);
@@ -124,7 +130,7 @@ function generateTwelveLeadPatternLiveSignal(
     tEnd,
   );
 
-  let twelveLead = projectToTwelveLead(baseSignal, baseRhythmId);
+  let twelveLead = projectToTwelveLead(baseSignal, baseRhythmId, onlyLead);
   const patternIds = twelveLeadPatternChain(patternId);
   for (const id of patternIds) {
     const pattern = TWELVE_LEAD_REGISTRY[id];
@@ -132,12 +138,32 @@ function generateTwelveLeadPatternLiveSignal(
     twelveLead = pattern.apply(twelveLead);
   }
 
-  const lead = liveMonitorLeadForRhythm(patternId);
-  const signal = twelveLead.leads[lead] ?? twelveLead.leads.II;
-  return {
-    ...signal,
-    rhythmId: patternId,
-  };
+  // The extended event context is private. An R wave must only be
+  // delivered once across consecutive windows.
+  const leads = { ...twelveLead.leads };
+  for (const lead of onlyLead ? [onlyLead] : ECG_LEADS) {
+    const signal = leads[lead];
+    leads[lead] = { ...signal, events: signal.events.filter(({ tSec }) => tSec >= tStart && tSec < tEnd) };
+  }
+  return { ...twelveLead, leads };
+}
+
+export function generateTwelveLeadPatternWindow(
+  settings: ECGSettings,
+  tStart: number,
+  tEnd: number,
+): TwelveLeadECG {
+  return projectPattern(settings, tStart, tEnd);
+}
+
+export function generateTwelveLeadPatternLiveSignal(
+  settings: ECGSettings,
+  tStart: number,
+  tEnd: number,
+  lead = liveMonitorLeadForRhythm(settings.rhythmId),
+): GeneratedECGSignal {
+  const signal = projectPattern(settings, tStart, tEnd, lead).leads[lead];
+  return { ...signal, rhythmId: settings.rhythmId };
 }
 
 export const TWELVE_LEAD_PATTERN_LIVE_GENERATORS: Partial<Record<RhythmId, LiveWaveformGenerator>> =

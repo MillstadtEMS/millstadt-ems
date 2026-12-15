@@ -8,7 +8,7 @@ export const dynamic = "force-dynamic";
 
 export default async function LeadIIPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const session = await currentEmployee();
-  if (!session) redirect("/lounge/login");
+  if (!session) redirect("/lounge/login?next=/lounge/games/lead-ii");
   const row = await getEmployee(session.id);
   const me = {
     firstName: session.firstName,
@@ -25,7 +25,7 @@ export default async function LeadIIPage({ searchParams }: { searchParams: Promi
 
   return (
     <LoungeShell me={me}>
-      <LeadIIApp playerName={session.firstName} initialLevel={initialLevel} />
+      <LeadIIApp access={process.env.VERCEL_ENV === "preview" ? "preview" : "staff"} playerName={session.firstName} playerKey={session.id} initialLevel={initialLevel} />
     </LoungeShell>
   );
 }

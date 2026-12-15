@@ -72,8 +72,10 @@ export function sampleTimes(tStart: number, tEnd: number, sampleRateHz: number):
   if (tEnd <= tStart) return [];
   const dt = 1 / sampleRateHz;
   // Snap tStart up to the next sample grid line so sequential windows align.
-  const firstIndex = Math.ceil(tStart * sampleRateHz);
-  const lastIndex = Math.floor((tEnd - 1e-9) * sampleRateHz);
+  // Use identical rounding for both endpoints. Floating-point noise at
+  // e.g. 1.004 * 250 must not drop a sample between adjacent windows.
+  const firstIndex = Math.ceil(tStart * sampleRateHz - 1e-8);
+  const lastIndex = Math.ceil(tEnd * sampleRateHz - 1e-8) - 1;
   if (lastIndex < firstIndex) return [];
   const out = new Array<number>(lastIndex - firstIndex + 1);
   for (let i = 0; i <= lastIndex - firstIndex; i++) {

@@ -51,7 +51,7 @@ export function fascicularVtGenerator(
 ): GeneratedECGSignal {
   const hr = resolveHrFor('vent.fascicular-vt', settings.heartRate);
   const rr = 60 / hr;
-  const firstSlot = Math.floor((tStart - 0.10) / rr);
+  const firstSlot = Math.floor((tStart - 0.70) / rr);
   const lastSlot = Math.ceil((tEnd + 0.10) / rr);
 
   const times = sampleTimes(tStart, tEnd, settings.sampleRateHz);
@@ -106,7 +106,7 @@ export function rvotVtGenerator(
 ): GeneratedECGSignal {
   const hr = resolveHrFor('vent.rvot-vt', settings.heartRate);
   const rr = 60 / hr;
-  const firstSlot = Math.floor((tStart - 0.10) / rr);
+  const firstSlot = Math.floor((tStart - 0.70) / rr);
   const lastSlot = Math.ceil((tEnd + 0.10) / rr);
 
   const times = sampleTimes(tStart, tEnd, settings.sampleRateHz);

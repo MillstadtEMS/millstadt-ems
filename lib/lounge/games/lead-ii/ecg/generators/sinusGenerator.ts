@@ -48,6 +48,7 @@ const SINUS_PR_SEC = 0.16;
  */
 export function makeSinusGenerator(
   bounds: SinusBounds,
+  eventPaddingSec = 0,
 ): (settings: ECGSettings, tStart: number, tEnd: number) => GeneratedECGSignal {
   return (settings, tStart, tEnd) => {
     const hr = clamp(settings.heartRate, bounds.minBpm, bounds.maxBpm);
@@ -64,7 +65,7 @@ export function makeSinusGenerator(
     const times = sampleTimes(tStart, tEnd, settings.sampleRateHz);
     const points = new Array<{ t: number; mv: number }>(times.length);
 
-    const firstBeatIdx = Math.floor((tStart - 0.10) / rr);
+    const firstBeatIdx = Math.floor((tStart - 0.70) / rr);
     const lastBeatIdx = Math.ceil((tEnd + 0.10) / rr);
 
     for (let i = 0; i < times.length; i++) {
@@ -78,15 +79,19 @@ export function makeSinusGenerator(
       points[i] = { t, mv };
     }
 
+    // Live projection and ST modifiers need nearby landmarks even when
+    // only a few milliseconds of new samples are requested.
     const events: ECGEvent[] = [];
-    for (let b = firstBeatIdx; b <= lastBeatIdx; b++) {
+    const from = tStart - eventPaddingSec;
+    const to = tEnd + eventPaddingSec;
+    for (let b = Math.floor((from - 0.70) / rr); b <= Math.ceil(to / rr); b++) {
       const beatStart = b * rr;
       const pT = beatStart + beat.p.centerFraction;
       const rT = beatStart + beat.r.centerFraction;
       const tT = beatStart + beat.t.centerFraction;
-      if (pT >= tStart && pT < tEnd) events.push({ kind: 'p-wave', tSec: pT });
-      if (rT >= tStart && rT < tEnd) events.push({ kind: 'qrs-narrow', tSec: rT, meta: { hrBpm: hr } });
-      if (tT >= tStart && tT < tEnd) events.push({ kind: 't-wave', tSec: tT });
+      if (pT >= from && pT < to) events.push({ kind: 'p-wave', tSec: pT });
+      if (rT >= from && rT < to) events.push({ kind: 'qrs-narrow', tSec: rT, meta: { hrBpm: hr } });
+      if (tT >= from && tT < to) events.push({ kind: 't-wave', tSec: tT });
     }
 
     return {

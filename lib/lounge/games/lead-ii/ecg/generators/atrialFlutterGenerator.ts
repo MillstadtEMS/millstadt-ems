@@ -10,6 +10,7 @@
  *    amplitude so it reads unambiguously against the QRS baseline.
  */
 
+import { irregularGrid } from './beatGrid';
 import type {
   ECGEvent,
   ECGSettings,
@@ -68,7 +69,7 @@ export function atrialFlutterGenerator(
   // Flutter waves at integer multiples of flutterRrSec from t=0.
   const firstFlutter = Math.max(
     0,
-    Math.floor((tStart - 0.10) / flutterRrSec),
+    Math.floor((tStart - 0.70) / flutterRrSec),
   );
   const lastFlutter = Math.ceil((tEnd + 0.10) / flutterRrSec);
 
@@ -137,6 +138,14 @@ function hashUnit(i: number): number {
   return ((x ^ (x >>> 16)) >>> 0) / 0xffffffff;
 }
 
+// Count complete flutter waves, including the last interval at the wrap.
+// This locks the variable conduction pattern to the patient clock.
+function ratioFor(i: number): number {
+  const u = hashUnit(i);
+  return u < 0.5 ? 2 : u < 0.8 ? 3 : 4;
+}
+const conductionGrid = irregularGrid(ratioFor);
+
 export function atrialFlutterAtypicalGenerator(
   settings: ECGSettings,
   tStart: number,
@@ -144,27 +153,12 @@ export function atrialFlutterAtypicalGenerator(
 ): GeneratedECGSignal {
   void settings.heartRate;
   const flutterRrSec = 60 / FLUTTER_RATE_BPM;
-  const firstFlutter = Math.max(0, Math.floor((tStart - 0.10) / flutterRrSec));
+  const firstFlutter = Math.max(0, Math.floor((tStart - 0.70) / flutterRrSec));
   const lastFlutter = Math.ceil((tEnd + 0.10) / flutterRrSec);
 
-  // Walk flutter waves; pick a conduction ratio (2 / 3 / 4) for the NEXT
-  // QRS using the hash. After conducting, skip that many flutter waves
-  // before allowing another QRS.
-  const beatStartsForQrs: { tSec: number; ratio: number }[] = [];
-  let nextConductibleIndex = firstFlutter;
-  let pickIdx = 0;
-  while (nextConductibleIndex <= lastFlutter) {
-    const u = hashUnit(pickIdx++);
-    // Bias slightly toward 2:1 conduction (most common in real flutter).
-    const ratio = u < 0.5 ? 2 : u < 0.8 ? 3 : 4;
-    if (nextConductibleIndex >= firstFlutter) {
-      beatStartsForQrs.push({
-        tSec: nextConductibleIndex * flutterRrSec,
-        ratio,
-      });
-    }
-    nextConductibleIndex += ratio;
-  }
+  const beatStartsForQrs = conductionGrid(tStart, tEnd, flutterRrSec).map(({ time, index }) => {
+    return { tSec: time, ratio: ratioFor(index) };
+  });
 
   const times = sampleTimes(tStart, tEnd, settings.sampleRateHz);
   const points = new Array<{ t: number; mv: number }>(times.length);

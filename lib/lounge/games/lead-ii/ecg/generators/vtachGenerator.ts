@@ -83,7 +83,7 @@ export function vtachGenerator(
   const aScale = variant.ampScale;
   const wScale = variant.widthScale;
   const rr = 60 / hr;
-  const firstBeatIdx = Math.floor((tStart - 0.10) / rr);
+  const firstBeatIdx = Math.floor((tStart - 0.70) / rr);
   const lastBeatIdx = Math.ceil((tEnd + 0.10) / rr);
 
   const times = sampleTimes(tStart, tEnd, settings.sampleRateHz);

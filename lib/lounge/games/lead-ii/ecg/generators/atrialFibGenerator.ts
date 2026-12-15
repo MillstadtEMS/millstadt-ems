@@ -10,6 +10,7 @@
  * (regular sawtooth).
  */
 
+import { irregularGrid } from './beatGrid';
 import type {
   ECGEvent,
   ECGSettings,
@@ -42,20 +43,9 @@ function buildAfibBeat() {
 
 const AFIB_BEAT = buildAfibBeat();
 
-/** Beat starts integrated from t=0 forward to cover [tStart, tEnd). */
-function computeBeatStarts(baseRr: number, tEnd: number): number[] {
-  const out: number[] = [];
-  let beatStart = 0;
-  let i = 0;
-  out.push(beatStart);
-  while (beatStart < tEnd + 1.0) {
-    const u = hashUnit(i++);
-    const rr = baseRr * (MIN_RR_FRACTION + (MAX_RR_FRACTION - MIN_RR_FRACTION) * u);
-    beatStart += rr;
-    out.push(beatStart);
-  }
-  return out;
-}
+const afibGrid = irregularGrid(
+  (i) => MIN_RR_FRACTION + (MAX_RR_FRACTION - MIN_RR_FRACTION) * hashUnit(i),
+);
 
 /** Low-amplitude chaotic baseline (sums of phase-shifted sinusoids). */
 const AF_FREQS = AFIB_PROFILE.generator?.afBaselineFrequenciesHz ?? [6.5, 8.3, 9.7];
@@ -94,7 +84,7 @@ function generateAfibAtRate(
 ): GeneratedECGSignal {
   void settings.heartRate;
   const baseRr = 60 / baseHrBpm;
-  const beatStarts = computeBeatStarts(baseRr, tEnd);
+  const beatStarts = afibGrid(tStart, tEnd, baseRr).map(({ time }) => time);
   const times = sampleTimes(tStart, tEnd, settings.sampleRateHz);
   const points = new Array<{ t: number; mv: number }>(times.length);
 

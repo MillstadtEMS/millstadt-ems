@@ -10,6 +10,7 @@
  * sinus beat fires one full `rr` after the PJC — a non-compensatory pause.
  */
 
+import { slotsInWindow } from './beatGrid';
 import type {
   ECGEvent,
   ECGSettings,
@@ -51,19 +52,9 @@ export function pjcGenerator(
 
   type BeatPlan = { kind: 'sinus' | 'pjc'; tBeat: number };
   const plan: BeatPlan[] = [];
-  let nextSinusT = 0;
-  let slot = 0;
-  while (nextSinusT < tEnd + 1.0) {
-    if (isPjcSlot(slot)) {
-      const pjcT = nextSinusT - PREMATURE_OFFSET_SEC;
-      plan.push({ kind: 'pjc', tBeat: pjcT });
-      // Non-compensatory: SA reset → next sinus fires rr after the PJC.
-      nextSinusT = pjcT + rr;
-    } else {
-      plan.push({ kind: 'sinus', tBeat: nextSinusT });
-      nextSinusT += rr;
-    }
-    slot++;
+  // Each premature impulse resets the SA node and advances the grid.
+  for (const { time, index } of slotsInWindow(tStart, tEnd, rr, PJC_INTERVAL_SLOTS, -PREMATURE_OFFSET_SEC)) {
+    plan.push({ kind: isPjcSlot(index) ? 'pjc' : 'sinus', tBeat: time });
   }
 
   const times = sampleTimes(tStart, tEnd, settings.sampleRateHz);

@@ -1,0 +1,117 @@
+.paper {
+  min-width: 0;
+  width: 100%;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  color: #d9e6f2;
+  font: 500 13px/1.3 var(--font-mas-mono, ui-monospace), monospace;
+}
+.tools, .tools > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  align-items: center;
+  justify-content: space-between;
+}
+.tools button {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 9px;
+  background: #182633;
+  color: #e5f0fa;
+  border: 1px solid #405466;
+  border-radius: 6px;
+  font: inherit;
+  cursor: pointer;
+}
+.tools button[aria-pressed="true"] {
+  color: #071821;
+  background: #76def3;
+  border-color: #b2f2ff;
+  font-weight: 750;
+}
+.tools output {
+  color: #fff0ba;
+  font-variant-numeric: tabular-nums;
+}
+.paper small {
+  color: #bed0df;
+  font: 400 13px/1.35 system-ui, sans-serif;
+}
+.paper :focus-visible {
+  outline: 2px solid #ffe988;
+  outline-offset: 1px;
+}
+.scroller {
+  overflow: auto;
+  max-height: min(62dvh, 740px);
+  overscroll-behavior: contain;
+}
+.page {
+  position: relative;
+  overflow: hidden;
+  user-select: none;
+  margin: auto;
+  background: #fff9f3;
+}
+.graph {
+  display: block;
+  width: 100%;
+  height: auto;
+  font-family: ui-monospace, monospace;
+}
+.marker {
+  position: absolute;
+  inset-block: 0;
+  width: 44px;
+  transform: translateX(-50%);
+  cursor: ew-resize;
+  touch-action: none;
+  color: #0060b4;
+}
+.marker:last-child {
+  color: #772890;
+}
+.marker::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 21px;
+  width: 2px;
+  background: currentColor;
+}
+.marker span {
+  position: absolute;
+  left: 12px;
+  top: 0;
+  width: 20px;
+  line-height: 20px;
+  background: #0060b4;
+  text-align: center;
+  color: white;
+}
+.marker:last-child span {
+  background: #772890;
+  top: auto;
+  bottom: 0;
+}
+/* Keep lead names readable in the phone overview. Only type changes size.
+   The ECG grid, calibration pulse and tracing always share a single scale. */
+.page {
+  container-type: inline-size;
+}
+@container (max-width: 640px) {
+  .graph[data-format="12-lead"] g text {
+    font-size: 6px;
+  }
+}
+@container (max-width: 460px) {
+  .graph[data-format="12-lead"] g text {
+    font-size: 9px;
+  }
+  .graph[data-format="strip"] g text {
+    font-size: 6px;
+  }
+}

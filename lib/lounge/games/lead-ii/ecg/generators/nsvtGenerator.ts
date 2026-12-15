@@ -10,6 +10,7 @@
  * intermixes underlying sinus and finite VT runs.
  */
 
+import { slotsInWindow } from './beatGrid';
 import type {
   ECGEvent,
   ECGSettings,
@@ -52,24 +53,17 @@ export function nsvtGenerator(
     | { kind: 'wide'; tBeat: number; runIndex: number; runId: number };
   const plan: Plan[] = [];
 
-  let nextNaturalT = 0;
-  let slot = 0;
-  let runId = 0;
-  while (nextNaturalT < tEnd + 1.5) {
+  const runDuration = (RUN_LENGTH - 1) * RUN_INTERNAL_RR_SEC;
+  const grid = slotsInWindow(tStart - runDuration, tEnd, rr, RUN_SLOT_INTERVAL, runDuration, RUN_SLOT_INTERVAL + 1);
+  for (const { time, index: slot } of grid) {
     if (isRunStartSlot(slot)) {
-      let runT = nextNaturalT;
-      const myRunId = runId++;
+      const runId = slot / RUN_SLOT_INTERVAL - 1;
       for (let r = 0; r < RUN_LENGTH; r++) {
-        plan.push({ kind: 'wide', tBeat: runT, runIndex: r, runId: myRunId });
-        if (r < RUN_LENGTH - 1) runT += RUN_INTERNAL_RR_SEC;
+        plan.push({ kind: 'wide', tBeat: time + r * RUN_INTERNAL_RR_SEC, runIndex: r, runId });
       }
-      // Sinus resumes one full sinus-RR after the last wide beat.
-      nextNaturalT = runT + rr;
     } else {
-      plan.push({ kind: 'sinus', tBeat: nextNaturalT, slot });
-      nextNaturalT += rr;
+      plan.push({ kind: 'sinus', tBeat: time, slot });
     }
-    slot++;
   }
 
   const times = sampleTimes(tStart, tEnd, settings.sampleRateHz);

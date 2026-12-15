@@ -1,0 +1,77 @@
+.board {
+  width: min(100%, 980px);
+  margin: 0 auto;
+  display: grid;
+  gap: clamp(16px, 3dvh, 32px);
+  padding: clamp(18px, 5vw, 58px) clamp(12px, 3vw, 32px);
+}
+.board h1 {
+  margin-top: .12em;
+  font: 760 clamp(32px, 6vw, 68px)/1.08 system-ui, sans-serif;
+  letter-spacing: -.05em;
+}
+.actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.actions button, .actions select, .share summary {
+  min-height: 44px;
+  min-width: 44px;
+}
+.board .actions button { flex: 1 0 auto; }
+.rankings {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: clamp(14px, 2vw, 26px);
+  background: var(--plate);
+}
+.rankings h2 {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  font-size: clamp(18px, 2vw, 26px);
+  letter-spacing: -.025em;
+}
+.rankings svg, .rankings li:first-child span { color: var(--amber); }
+.rankings ol { padding: 0; margin: 12px 0 0; list-style: none; }
+.rankings li {
+  display: grid;
+  grid-template-columns: 2ch minmax(0, 1fr) auto;
+  align-items: center;
+  gap: clamp(8px, 2vw, 18px);
+  padding-block: 10px;
+  min-height: 48px;
+  border-top: 1px solid var(--line);
+  font-size: clamp(14px, 1.2vw, 18px);
+}
+.rankings span { color: var(--muted); }
+.rankings strong { color: var(--green); }
+.rankings b { overflow-wrap: anywhere; }
+.rankings p { margin-top: 12px; }
+.share {
+  width: 100%;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  padding: 14px;
+  margin-block: 8px;
+  border-left: 3px solid var(--cyan);
+  background: #0d1e29;
+  color: var(--ink);
+}
+.share label { font-weight: 700; }
+.share p { margin: 0; }
+.board .note, .share .note { color: var(--muted); font-size: 14px; line-height: 1.45; }
+.share .actions select { font-size: 16px; flex: 1 1 180px; max-width: 100%; }
+.share .actions button { flex: 1 0 auto; }
+.share .actions button:enabled {
+  background: var(--green);
+  color: #051e13;
+  border-color: transparent;
+  font-weight: 750;
+}
+.share summary { padding-block: 12px; cursor: pointer; color: var(--cyan); }
+.share [role=alert] { color: var(--amber); }

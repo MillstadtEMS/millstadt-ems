@@ -1,0 +1,204 @@
+.page, .play {
+  box-sizing: border-box;
+  height: 100%;
+  min-height: 0;
+  margin-inline: auto;
+  width: 100%;
+  overflow: auto;
+  overscroll-behavior: contain;
+  color: #e8f2f8;
+  font: 500 16px/1.45 system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+  color-scheme: dark;
+}
+.page {
+  max-width: 800px;
+  padding: clamp(12px, 4vmin, 36px);
+}
+.play {
+  display: grid;
+  padding-inline: 1.6vw;
+  margin-block: auto;
+  padding-block: clamp(4px, 1.5vmin, 14px);
+  grid-template-rows: auto minmax(136px, 1fr) auto;
+  gap: clamp(4px, 1.5vmin, 14px);
+}
+.page h2, .play h2 {
+  color: inherit;
+  margin: 0;
+  font: 700 clamp(18px, 4.5vmin, 30px)/1.15 system-ui, sans-serif;
+  letter-spacing: -.03em;
+}
+.page h3 {
+  color: inherit;
+  margin: 20px 0 12px;
+  font: 650 clamp(17px, 3vmin, 22px)/1.35 system-ui, sans-serif;
+}
+.page p, .play p, .page li {
+  margin: .6em 0;
+  line-height: 1.55;
+  color: #d5e3eb;
+}
+.page ul { margin: 0 0 1.3em; padding-inline-start: 1.3em; }
+.page details { border-bottom: 1px solid #334754; }
+.page summary { min-height: 44px; padding: 12px 0; cursor: pointer; font-weight: 620; }
+.page summary::marker, .page details[open] summary { color: #40dffa; }
+.page small, .play small { font-size: 14px; color: #a6bdc9; }
+.row, .toggle, .picker {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.page .row, .toggle, .picker { margin-block: 12px; }
+.page button, .play button, .page select, .play select {
+  font: 620 16px/1.25 system-ui, sans-serif;
+  border: 1px solid #334754;
+  border-radius: 8px;
+  color: inherit;
+  background: #13222e;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 10px 14px;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+.play select { width: 100%; }
+.picker select { flex: 1; min-width: 0; }
+.play button:focus-visible, .page :focus-visible, .play select:focus-visible {
+  outline: 3px solid #ffcf59;
+  outline-offset: -3px;
+}
+.page button:hover, .play button:hover { border-color: #40dffa; }
+.toggle button { flex: 1; }
+.page button[aria-pressed=true], .page .primary {
+  color: #050b10;
+  background: #51f598;
+  border-color: #51f598;
+  font-weight: 720;
+}
+.page button.suggested { border-color: #40dffa; }
+.levels { display: grid; gap: 10px; margin-top: 20px; }
+.levels button {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 6px;
+  align-items: baseline;
+  text-align: left;
+  padding: 18px;
+}
+.levels b { font-size: clamp(18px, 3.5vmin, 25px); }
+.levels span { color: #40dffa; font-size: 14px; }
+.levels small { grid-column: 1/-1; }
+.hud {
+  background: #13222e;
+  display: flex;
+  justify-content: space-evenly;
+  border-radius: 8px;
+  padding: 6px 0;
+}
+.hud span {
+  display: grid;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: .08em;
+  color: #a6bdc9;
+}
+.hud b {
+  font-size: clamp(17px, 3.5vmin, 25px);
+  line-height: 1.2;
+  letter-spacing: 0;
+  color: #e8f2f8;
+}
+.hud span:first-child b { color: #ffcf59; }
+.trace {
+  min-width: 0;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  background: #050b10;
+  border: 1px solid #334754;
+  border-radius: 8px;
+  overflow: hidden;
+}
+.scope { position: relative; height: 100%; min-width: 0; min-height: 0; }
+.scale {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 4px 10px;
+  font-size: 13px;
+  color: #a6bdc9;
+}
+.scale b { font-size: 17px; color: #51f598; }
+.scale b:last-child { margin-left: auto; }
+.answers strong {
+  display: block;
+  padding-bottom: 6px;
+  color: #ffcf59;
+}
+.choices {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.choices button { text-align: left; }
+.answers button { min-height: clamp(48px, 12vmin, 84px); }
+.answers b { color: #40dffa; margin-right: 10px; }
+.answers button[aria-disabled=true] { cursor: default; }
+.answers span { color: #ffb19f; }
+@media (max-width: 580px) {
+  .levels button { padding: 12px 10px; }
+  .levels span { font-size: 12px; }
+  .play { padding-inline: 0; }
+  .choices { gap: 6px; }
+  .page .choices { grid-template-columns: 1fr; }
+  .answers button { font-size: 14px; padding: 7px; }
+  .answers b { margin-right: 6px; }
+  .picker { flex-direction: column; }
+  .picker > * { width: 100%; }
+}
+@media (max-height: 520px) and (min-width: 540px) {
+  .play {
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+    grid-template-rows: auto minmax(136px, 1fr);
+  }
+  .play > .row, .hud { grid-column: 1/-1; }
+  .answers { min-height: 0; max-height: none; overflow: auto; }
+  .answers button { font-size: 14px; padding: 5px; }
+  .answers strong { font-size: 14px; }
+  .answers .choices { gap: 4px; }
+  .hud span { display: flex; align-items: center; gap: 8px; }
+}
+.library {
+  flex:1; min-height:0; display:grid; padding:clamp(6px,1.6vmin,26px) 2vw;
+  grid-template-rows:auto minmax(0,1fr) auto minmax(0,36dvh);
+  gap:clamp(6px,1.5vmin,20px);
+}
+.library h2 {font-size:clamp(17px,2.2vw,34px); letter-spacing:-.04em}
+.library h2:focus {outline:none}
+.library select {max-width:48%; font-size:clamp(14px,1.2vw,22px)}
+.reading {max-height:19dvh; overflow:auto; font-size:clamp(14px,1.2vw,22px); color:#bdced8}
+.reading h3 {font-size:clamp(18px,1.8vw,36px); line-height:1.2; color:#ffdb83; letter-spacing:-.025em}
+.reading small {display:block; margin:.2em 0; text-transform:capitalize; color:#a1bccc}
+.browse {display:flex; flex-direction:column; gap:10px; min-height:0}
+.browse .row {justify-content:start; color:#b7d3df; font-size:14px}
+.browse .row span {min-width:60px; text-align:center}
+.browse .row button:last-child {margin-left:auto}
+.rhythms {display:grid; grid-template-columns:repeat(auto-fit,minmax(min(22vw,275px),1fr)); gap:8px; overflow:auto; overscroll-behavior:contain; align-content:start}
+.library .rhythms button {min-height:clamp(48px,6.7dvh,86px); text-align:left; justify-content:start; font-size:clamp(14px,1.2vw,22px)}
+@media(max-width:760px) {
+  .rhythms {grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px}
+  .library .rhythms button {font-size:13px; padding:6px 8px}
+  .library .row button {padding:6px 10px}
+  .library .row {gap:3px}
+  .browse .row span {min-width:48px}
+}
+@media(max-height:520px) and (orientation:landscape) {
+  .library {grid-template-columns:minmax(0,1.4fr) minmax(0,1fr); grid-template-rows:auto minmax(0,1fr) auto; padding:4px}
+  .browse {grid-area:1/2/4/3}
+  .library .row button {font-size:12px; padding:5px}
+  .browse .row span {min-width:42px; font-size:12px}
+  .reading {max-height:25dvh; font-size:13px}
+  .reading h3 {font-size:16px}
+  .rhythms {grid-template-columns:1fr}
+}
