@@ -49,7 +49,7 @@ export function torsadesGenerator(
 ): GeneratedECGSignal {
   const hr = resolveHrFor('vent.torsades', settings.heartRate);
   const rr = 60 / hr;
-  const firstSlot = Math.floor((tStart - 0.10) / rr);
+  const firstSlot = Math.floor((tStart - 0.70) / rr);
   const lastSlot = Math.ceil((tEnd + 0.10) / rr);
 
   const envelopeAt = (beatStart: number) =>
@@ -134,7 +134,7 @@ export function polymorphicVtGenerator(
 ): GeneratedECGSignal {
   const hr = resolveHrFor('vent.polymorphic-vt', settings.heartRate);
   const rr = 60 / hr;
-  const firstSlot = Math.floor((tStart - 0.10) / rr);
+  const firstSlot = Math.floor((tStart - 0.70) / rr);
   const lastSlot = Math.ceil((tEnd + 0.10) / rr);
 
   const variantFor = (slot: number) =>
@@ -195,7 +195,7 @@ export function bidirectionalVtGenerator(
 ): GeneratedECGSignal {
   const hr = resolveHrFor('vent.bidirectional-vt', settings.heartRate);
   const rr = 60 / hr;
-  const firstSlot = Math.floor((tStart - 0.10) / rr);
+  const firstSlot = Math.floor((tStart - 0.70) / rr);
   const lastSlot = Math.ceil((tEnd + 0.10) / rr);
 
   const times = sampleTimes(tStart, tEnd, settings.sampleRateHz);

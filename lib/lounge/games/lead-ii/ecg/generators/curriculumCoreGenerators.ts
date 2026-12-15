@@ -19,6 +19,7 @@
  * meta where it helps the test layer.
  */
 
+import { irregularGrid, slotsInWindow } from './beatGrid';
 import type {
   ECGEvent,
   ECGSettings,
@@ -68,15 +69,8 @@ export function sinusArrestGenerator(
   const PAUSE_FACTOR = 2.5;
   type Beat = { tBeat: number };
   const beats: Beat[] = [];
-  let nextT = 0;
-  let i = 0;
-  while (nextT < tEnd + 1.0) {
-    if (i > 0 && i % 4 === 0) {
-      nextT += PAUSE_FACTOR * rr;
-    }
-    beats.push({ tBeat: nextT });
-    nextT += rr;
-    i++;
+  for (const { time } of slotsInWindow(tStart, tEnd, rr, 4, PAUSE_FACTOR * rr)) {
+    beats.push({ tBeat: time });
   }
 
   const times = sampleTimes(tStart, tEnd, settings.sampleRateHz);
@@ -130,6 +124,8 @@ function buildWapBeat(idx: number): AbsBeatComponents {
 
 const WAP_BEATS = WAP_P_VARIANTS.map((_, i) => buildWapBeat(i));
 
+const wapGrid = irregularGrid((i) => 0.85 + 0.30 * hashUnit(i));
+
 export function wanderingAtrialPacemakerGenerator(
   settings: ECGSettings,
   tStart: number,
@@ -138,21 +134,10 @@ export function wanderingAtrialPacemakerGenerator(
   const hr = resolveHrFor('atrial.wandering-pacemaker', settings.heartRate);
   const baseRr = 60 / hr;
 
-  type Beat = { tBeat: number; pIdx: number };
-  const beats: Beat[] = [];
-  let nextT = 0;
-  let i = 0;
-  beats.push({ tBeat: 0, pIdx: 0 });
-  while (nextT < tEnd + 1.0) {
-    const u = hashUnit(i);
-    // Gentle R-R variation (smaller than MAT — this is supposed to look like
-    // a normal-rate rhythm with a wandering focus).
-    const rr = baseRr * (0.85 + 0.30 * u);
-    nextT += rr;
-    const pIdx = Math.floor(hashUnit(i + 700) * WAP_P_VARIANTS.length);
-    beats.push({ tBeat: nextT, pIdx });
-    i++;
-  }
+  const beats = wapGrid(tStart, tEnd, baseRr).map(({ time, index }) => ({
+    tBeat: time,
+    pIdx: index === 0 ? 0 : Math.floor(hashUnit(index - 1 + 700) * WAP_P_VARIANTS.length),
+  }));
 
   const times = sampleTimes(tStart, tEnd, settings.sampleRateHz);
   const points = new Array<{ t: number; mv: number }>(times.length);
@@ -205,7 +190,7 @@ export function focalAtrialTachGenerator(
 ): GeneratedECGSignal {
   const hr = resolveHrFor('atrial.focal-atrial-tach', settings.heartRate);
   const rr = 60 / hr;
-  const firstSlot = Math.floor((tStart - 0.10) / rr);
+  const firstSlot = Math.floor((tStart - 0.70) / rr);
   const lastSlot = Math.ceil((tEnd + 0.10) / rr);
 
   const times = sampleTimes(tStart, tEnd, settings.sampleRateHz);
@@ -255,20 +240,13 @@ export function multifocalPvcGenerator(
 
   type BeatPlan = { kind: 'sinus' | 'pvc'; tBeat: number; pvcVariant?: number };
   const plan: BeatPlan[] = [];
-  let nextSinusT = 0;
-  let slot = 0;
-  while (nextSinusT < tEnd + 1.0) {
+  for (const { time, index: slot } of slotsInWindow(tStart, tEnd, rr)) {
     if (slot > 0 && slot % MULTIFOCAL_PVC_INTERVAL === 0) {
-      const pvcT = nextSinusT - MULTIFOCAL_PVC_OFFSET;
       const variant = (slot / MULTIFOCAL_PVC_INTERVAL) % 2;
-      plan.push({ kind: 'pvc', tBeat: pvcT, pvcVariant: variant });
-      // Compensatory pause: next sinus on schedule at slot+1.
-      nextSinusT += rr;
+      plan.push({ kind: 'pvc', tBeat: time - MULTIFOCAL_PVC_OFFSET, pvcVariant: variant });
     } else {
-      plan.push({ kind: 'sinus', tBeat: nextSinusT });
-      nextSinusT += rr;
+      plan.push({ kind: 'sinus', tBeat: time });
     }
-    slot++;
   }
 
   const times = sampleTimes(tStart, tEnd, settings.sampleRateHz);
@@ -330,19 +308,13 @@ export function rOnTGenerator(
 
   type BeatPlan = { kind: 'sinus' | 'pvc'; tBeat: number };
   const plan: BeatPlan[] = [];
-  let nextSinusT = 0;
-  let slot = 0;
-  while (nextSinusT < tEnd + 1.0) {
-    plan.push({ kind: 'sinus', tBeat: nextSinusT });
-    // Inject an R-on-T PVC during the T wave of every Nth sinus beat.
+  // Every Nth beat has an extra PVC followed by a compensatory pause.
+  const grid = slotsInWindow(tStart - R_ON_T_COUPLING, tEnd, rr, R_ON_T_INTERVAL, rr, R_ON_T_INTERVAL + 1);
+  for (const { time, index: slot } of grid) {
+    plan.push({ kind: 'sinus', tBeat: time });
     if (slot > 0 && slot % R_ON_T_INTERVAL === 0) {
-      plan.push({ kind: 'pvc', tBeat: nextSinusT + R_ON_T_COUPLING });
-      // Compensatory pause.
-      nextSinusT += 2 * rr;
-    } else {
-      nextSinusT += rr;
+      plan.push({ kind: 'pvc', tBeat: time + R_ON_T_COUPLING });
     }
-    slot++;
   }
 
   const times = sampleTimes(tStart, tEnd, settings.sampleRateHz);
@@ -390,17 +362,8 @@ export function quadrigeminyGenerator(
 
   type BeatPlan = { kind: 'sinus' | 'pvc'; tBeat: number };
   const plan: BeatPlan[] = [];
-  let nextT = 0;
-  let slot = 0;
-  while (nextT < tEnd + 1.0) {
-    // Pattern: 3 sinus, 1 PVC, repeat.
-    if ((slot % 4) === 3) {
-      plan.push({ kind: 'pvc', tBeat: nextT });
-    } else {
-      plan.push({ kind: 'sinus', tBeat: nextT });
-    }
-    nextT += rr;
-    slot++;
+  for (const { time, index } of slotsInWindow(tStart, tEnd, rr)) {
+    plan.push({ kind: index % 4 === 3 ? 'pvc' : 'sinus', tBeat: time });
   }
 
   const times = sampleTimes(tStart, tEnd, settings.sampleRateHz);
@@ -452,7 +415,7 @@ export function ventricularEscapeGenerator(
 ): GeneratedECGSignal {
   const hr = resolveHrFor('vent.ventricular-escape', settings.heartRate);
   const rr = 60 / hr;
-  const firstSlot = Math.floor((tStart - 0.10) / rr);
+  const firstSlot = Math.floor((tStart - 0.70) / rr);
   const lastSlot = Math.ceil((tEnd + 0.10) / rr);
 
   const times = sampleTimes(tStart, tEnd, settings.sampleRateHz);

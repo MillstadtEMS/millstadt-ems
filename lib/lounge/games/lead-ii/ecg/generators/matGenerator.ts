@@ -11,6 +11,7 @@
  * P waves of varying shape preceding each QRS. AFib has no organized P at all.
  */
 
+import { irregularGrid } from './beatGrid';
 import type {
   ECGEvent,
   ECGSettings,
@@ -54,6 +55,8 @@ function buildMatBeat(pVariantIdx: number): AbsBeatComponents {
 /** Pre-build the four beat variants so the per-sample loop is cheap. */
 const MAT_BEATS: readonly AbsBeatComponents[] = P_VARIANTS.map((_, i) => buildMatBeat(i));
 
+const matGrid = irregularGrid((i) => 0.75 + 0.50 * hashUnit(i));
+
 export function matGenerator(
   settings: ECGSettings,
   tStart: number,
@@ -62,25 +65,10 @@ export function matGenerator(
   const hr = resolveHrFor('atrial.mat', settings.heartRate);
   const baseRr = 60 / hr;
 
-  // Walk beat slots forward from t=0; each slot picks a slightly different
-  // R-R interval AND a different P-wave variant. Variation in R-R is wider
-  // than sinus arrhythmia but narrower than AFib.
-  type Beat = { tBeat: number; pIdx: number };
-  const beats: Beat[] = [];
-  let nextT = 0;
-  let i = 0;
-  beats.push({ tBeat: 0, pIdx: 0 });
-  while (nextT < tEnd + 1.0) {
-    const u = hashUnit(i);
-    // R-R fluctuates 0.75× to 1.25× the base (irregularly irregular).
-    const rr = baseRr * (0.75 + 0.50 * u);
-    nextT += rr;
-    // Rotate through 4 P variants, but pick semi-randomly so the same
-    // morphology doesn't always sit at slot 0.
-    const pIdx = Math.floor(hashUnit(i + 1000) * P_VARIANTS.length);
-    beats.push({ tBeat: nextT, pIdx });
-    i++;
-  }
+  const beats = matGrid(tStart, tEnd, baseRr).map(({ time, index }) => ({
+    tBeat: time,
+    pIdx: index === 0 ? 0 : Math.floor(hashUnit(index - 1 + 1000) * P_VARIANTS.length),
+  }));
 
   const times = sampleTimes(tStart, tEnd, settings.sampleRateHz);
   const points = new Array<{ t: number; mv: number }>(times.length);

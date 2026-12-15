@@ -1,0 +1,23 @@
+# Lead II simulator • work log
+
+Branch `lead-ii-simulator` starts at `0452482` in an isolated local clone. The protected page keeps its existing session check. No sign-in, live data, pushes or deployment.
+
+## Plan • December 14, 2026
+
+1. Preserve the existing waveform registry. Test differences between whole and chunked windows at 0 and 1,800 seconds. Fix timing, alarm and intervention metadata. Validate the existing API before registering separate call and shift levels.
+2. Use a fixed-density Canvas 2D sweep. Append only new samples to a ring, derive rate and audio from QRS events, and draw pleth from perfusing events. Reuse the signal for paper, freeze and calipers. Inspect Free Monitor at phone and desktop sizes before opening scored calls.
+3. Keep deterministic adult state and timed actions in `lib/lounge/games/lead-ii/patient.ts`. Keep guidance, scenario assumptions and instrument presets in `clinical.ts`. Start with a guided arrest and test both timely care and neglect.
+4. Add the remaining dispatches, Shift, quiz and Basics. Restrict disclosure of the case to the debrief. Reuse existing scoring rules for the quiz. Store only aggregate results on the server.
+5. Verify rendering, sound controls, accessibility, performance and replay. Record review decisions and physical-device checks. The client, screen and instrument controls live in `components/lounge/games/lead-ii`, tests in `scripts/lead-ii`.
+
+## Baseline
+
+Clean checkout before Next type generation reported four missing image type declarations in election and station pages. Next generates the missing next-env.d.ts during typegen/build. No change to those pages. Lint passed with existing warnings. Public experience, elite protection and all 44 protected fingerprints passed. A separate local preview uses synthetic identity and stub scores only.
+
+## Engine and score boundary
+
+Replaced catalog runtime requires with typed selectors. The generators now agree across windows, including atypical flutter, pacing, rapid rhythms and live pattern adapters. Irregular clocks reuse complete beat schedules, preserving phase. Alarms use measured signals only. Shocks report conversion explicitly and synchronization waits for an eligible QRS. Pacing tracks capture and perfusion separately. The session-protected score and leaderboard routes reject unknown modes. Only bounded summary fields pass validation.
+
+Baseline build passed. A development build caught a possibly undefined rate policy in a new test while it was being authored. The test now asserts that every selectable rhythm has a rate policy before reading it.
+
+All six requested checks and the production build passed for this step. The simulator suite contained 11 tests.

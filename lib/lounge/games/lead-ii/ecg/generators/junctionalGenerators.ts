@@ -41,7 +41,7 @@ function junctionalGeneratorFor(rhythmId: RhythmId, mechanismLabel: 'escape' | '
   ): GeneratedECGSignal {
     const hr = resolveHrFor(rhythmId, settings.heartRate);
     const rr = 60 / hr;
-    const firstSlot = Math.floor((tStart - 0.10) / rr);
+    const firstSlot = Math.floor((tStart - 0.70) / rr);
     const lastSlot = Math.ceil((tEnd + 0.10) / rr);
 
     const times = sampleTimes(tStart, tEnd, settings.sampleRateHz);

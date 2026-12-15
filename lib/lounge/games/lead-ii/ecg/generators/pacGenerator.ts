@@ -18,6 +18,7 @@
  *                                              PVCs)
  */
 
+import { slotsInWindow } from './beatGrid';
 import type {
   ECGEvent,
   ECGSettings,
@@ -58,24 +59,11 @@ export function pacGenerator(
   const hr = resolveHrFor('atrial.pac', settings.heartRate);
   const rr = 60 / hr;
 
-  // Walk slots forward from t=0 until we cover the window. Each PAC resets
-  // the SA node, so the post-PAC slot fires `rr` after the PAC (not on the
-  // original sinus grid). We accumulate beat starts deterministically.
   type BeatPlan = { kind: 'sinus' | 'pac'; tBeat: number };
   const plan: BeatPlan[] = [];
-  let nextSinusT = 0;
-  let slot = 0;
-  while (nextSinusT < tEnd + 1.0) {
-    if (isPacSlot(slot)) {
-      const pacT = nextSinusT - PREMATURE_OFFSET_SEC;
-      plan.push({ kind: 'pac', tBeat: pacT });
-      // Non-compensatory: SA reset → next sinus fires rr after the PAC.
-      nextSinusT = pacT + rr;
-    } else {
-      plan.push({ kind: 'sinus', tBeat: nextSinusT });
-      nextSinusT += rr;
-    }
-    slot++;
+  // Each premature impulse resets the SA node and advances the grid.
+  for (const { time, index } of slotsInWindow(tStart, tEnd, rr, PAC_INTERVAL_SLOTS, -PREMATURE_OFFSET_SEC)) {
+    plan.push({ kind: isPacSlot(index) ? 'pac' : 'sinus', tBeat: time });
   }
 
   const times = sampleTimes(tStart, tEnd, settings.sampleRateHz);
