@@ -24,16 +24,12 @@ export function playCue(context: AudioContext, cue: string) {
   }
   switch (cue) {
     case "start": chime([523, 659, 784]); break;
-    case "jam": tone(0, 265, 108, .4, .07, "triangle"); break;
+    case "nope": tone(0, 265, 108, .4, .07, "triangle"); break;
     case "hn1": case "hn2":
       tone(0, 164, cue === "hn1" ? 293 : 440, .65, .06, "triangle"); break;
     case "pop": tone(0, 270, 1180, .13, .13); break;
     case "landing": tone(0, 174, 44, .35, .19, "triangle"); break;
     case "cookie": tone(0, 645, 315, .12, .09); break;
-    case "crunch":
-      for (let i = 0; i < 9; i++) tone(.018 * i, 1100 + (i % 4) * 330, 210, .045, .024, "triangle");
-      break;
-    case "house": chime([392, 523]); break;
     case "beep": chime([784, 988, 1175]); break;
     case "end": chime([784, 659, 587, 523]); break;
   }

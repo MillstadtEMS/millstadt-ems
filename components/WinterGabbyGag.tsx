@@ -97,7 +97,7 @@ export default function WinterGabbyGag({ aside, room, onDone, preview = false, p
     const santaOut = el("g", {}, svg);
     const santa = new SantaRig(santaIn, defs, `${instance}-gag-santa`);
     const gabby = new GabbyRig(svg);
-    // The airborne cookie crosses in front of Santa's coat and lands at his mouth.
+    // Let the flying cookie clear the coat and roll across the floor.
     svg.appendChild(treats.cookie);
     const chair = cut(ROOM_CUTS.chair, `${instance}-gag-chair`, false);
     const fx = el("g", {}, svg);
@@ -161,7 +161,7 @@ export default function WinterGabbyGag({ aside, room, onDone, preview = false, p
       show(treats.root, tr.o > 0);
       treats.root.setAttribute("opacity", f(tr.o));
       treats.plate.setAttribute("transform", `translate(${f(tr.plate[0])} ${f(tr.plate[1])}) rotate(${f(tr.plate[2])})`);
-      treats.cookie.setAttribute("transform", `translate(${f(tr.cookie[0])} ${f(tr.cookie[1])}) rotate(${f(tr.cookie[2])}) scale(${f(tr.cookie[3] ?? 1)})`);
+      treats.cookie.setAttribute("transform", `translate(${f(tr.cookie[0])} ${f(tr.cookie[1])}) rotate(${f(tr.cookie[2])})`);
       treats.cookie.setAttribute("opacity", f(tr.o));
       treats.glass.setAttribute("transform", `translate(${f(tr.glass[0])} ${f(tr.glass[1])}) rotate(${f(tr.glass[2])})`);
       treats.splash.setAttribute("opacity", f(tr.splash));
@@ -208,7 +208,7 @@ export default function WinterGabbyGag({ aside, room, onDone, preview = false, p
           node = document.createElement("div");
           node.className = styles.word;
           node.dataset.kind = b.kind;
-          if (say) node.dataset.speaker = b.speaker ?? "gabby";
+          if (say || b.kind === "noo") node.dataset.speaker = b.speaker;
           node.innerHTML = `<span></span>${say ? `<i></i>` : ""}`;
           node.firstElementChild!.textContent = b.text;
           node.style.fontSize = `${f(px)}px`;
@@ -270,10 +270,10 @@ export default function WinterGabbyGag({ aside, room, onDone, preview = false, p
         };
         for (const line of scene.bubbles) {
           const speaker = line.speaker === "santa" ? "Santa" : "Gabby";
-          cue(line.id, line.kind === "say" ? speaker + " says “" + line.text + "”" : line.text);
+          cue(line.id, line.kind === "say" || line.kind === "noo" ? speaker + " says “" + line.text + "”" : line.text);
         }
         if (t >= gag.marks.tPop + 470) cue("landing");
-        if (t >= gag.marks.tPop + 930) cue("cookie");
+        if (t >= gag.marks.tPop + 790) cue("cookie");
         if (t >= gag.duration - 30) cue("end", "Happy holidays from Millstadt EMS!");
         cameraLeft = chimneyCamera(t, gag.marks, windowWidth, scene.gabby?.x);
         aside.style.transform = `scale(${stage.k}) translateX(${-cameraLeft}px)`;

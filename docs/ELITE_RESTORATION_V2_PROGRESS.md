@@ -13,3 +13,11 @@ Inventory, original script, character motion, vehicle composition, vehicle motio
 ## Inventory
 
 See CREATIVE_PRESERVATION_INVENTORY.md and its six indexes. The first browser comparison reproduced incorrect selections for both standalone fire previews. Classic, both roof loads, chaos, reindeer and both followers rendered. The old capture also shows the crew layer in front of the performance when the editor starts it early. Check the room without that obstruction as well as the separate cinema.
+
+## Original performance
+
+7c870fe passed the required checks, build, security and 20 seasonal tests. A fresh clone needed Next typegen for its ignored image declarations before TypeScript could resolve imported artwork.
+
+Restored the eight lines and their speakers from 40be579. The historical protest began on the turn, before Gabby's line. The owner's explicit order takes priority here, so Santa answers after she starts speaking during the drag. Kept the original 3.4 s reading time, the 260 ms exit beat, the cookie rolling onto the rug, both pulling efforts, fall, armchair and pager. Retained the updated rig, boot reach correction, replay controls, pause and sound opt-in. Cleared the invisible final pose at the exact end. Removed counting, cookie catch, crunch and replacement dialogue cues.
+
+Replaced the single rewrite-specific test in scripts/test-winter-motion.ts with verbatim script, speaker, timing, grip, interaction, costume and reset checks. The earlier exit and chimney checks are now exercised across five stages. All camera bounds, jump and asset checks remain.

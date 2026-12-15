@@ -1,3 +1,4 @@
+import { handWorld } from "../components/gabby-gag/gabby";
 import { buildGag } from "../components/gabby-gag/script";
 import { chimneyCamera } from "../lib/seasonal/chimneyCamera";
 import { ALL_FILES, GAG_ART } from "../components/gabby-gag/art";
@@ -77,15 +78,87 @@ test("the chimney rescue keeps both performers in frame at the lift on narrow an
   }
 });
 
-test("Santa pops out early, Gabby finishes counting on the floor and the pager wakes her", () => {
-  const { marks, sample } = buildGag({ left: 0, right: 760, k: 1, top: 0, fridge: Infinity });
-  const heard = new Set<string>();
-  for (let t = 0; t < marks.END; t += 40) {
-    for (const line of sample(t).bubbles) heard.add(line.id);
+const script = [
+  ["nope", "gabby", "OH NO YOU DON'T!"],
+  ["hn1", "gabby", "HNNNGH!"],
+  ["hn2", "gabby", "HNNNNGH!!"],
+  ["pop", "effect", "POP!"],
+  ["milk", "gabby", "YOU'RE GONNA FINISH YOUR MILK AND COOKIES!"],
+  ["noo", "santa", "NOOOO!"],
+  ["beep", "pager", "BEEP BEEP!"],
+  ["run", "gabby", "GOTTA RUN!"],
+];
+
+test("the chimney performance keeps the original lines, voices, order and full reading time", () => {
+  for (const left of [-900, -340, 0, 44, 76]) {
+    const { marks, sample } = buildGag({ left, right: 760, k: left > 0 ? .5 : 1, top: 0, fridge: 735 });
+    const heard: string[][] = [];
+    let active = new Set<string>();
+    let reading = 0;
+    for (let t = 0; t < marks.END; t += 16) {
+      const { bubbles, act } = sample(t);
+      for (const { id, speaker, text } of bubbles) {
+        if (!active.has(id)) heard.push([id, speaker, text]);
+        assert.ok(script.some(line => line[0] === id && line[1] === speaker && line[2] === text));
+        if (id === "milk") { assert.equal(act, "drag"); reading += 16; }
+      }
+      active = new Set(bubbles.map(b => b.id));
+    }
+    assert.deepEqual(heard, script);
+    assert.ok(reading >= 3380);
+    assert.equal(sample(marks.tYank).santaInside, true);
+    assert.equal(sample(marks.tPop + 600).santaInside, false);
+    const exit = sample(marks.END).gabby;
+    assert.ok(!exit || exit.x < left - 36, "Gabby leaves the stage");
   }
-  assert.deepEqual([...heard], ["jam","lift","hn1","hn2","pop","three","crunch","milk","house","nap","beep","run"]);
-  assert.equal(sample(marks.tYank).santaInside, true);
-  assert.equal(sample(marks.tPop + 600).santaInside, false);
-  const exit = sample(marks.END).gabby;
-  assert.ok(!exit || exit.x < -36, "Gabby leaves the stage");
+});
+
+test("double take, two braced pulls, slip, landing and boot grip stay connected", () => {
+  const { marks: m, sample } = buildGag({ left: 0, right: 760, k: 1, top: 0, fridge: Infinity });
+  assert.ok(sample(1300).santa!.y < sample(3400).santa!.y);
+  assert.equal(sample(3400).santa!.rot, 180);
+  assert.equal(sample(m.tSpot - 50).act, "walk");
+  assert.equal(sample(m.tSnap - 20).gabby?.headBack, true);
+  assert.equal(sample(m.tSnap + 110).gabby?.head, "shock");
+  assert.ok(sample(m.tSnap + 120).bang);
+  assert.equal(sample(m.tRun + 180).act, "run");
+  for (const time of [m.tHn1 + 400, m.tHn2 + 500]) {
+    const { gabby: g, santa, santaInside } = sample(time);
+    assert.ok(g && santa && santaInside && "to" in santa.armB);
+    assert.ok(!g.hat?.on && g.lean < -10 && g.legF.a > 0);
+    assert.equal(g.armN.hand, "fist");
+    assert.equal(g.armF.hand, "fist");
+    const [x,y] = handWorld(g, false);
+    assert.ok(Math.hypot(x - santa.armB.to[0], y - santa.armB.to[1]) < 5);
+  }
+  assert.equal(sample(m.tSlip + 90).gabby?.armN.hand, "open");
+  assert.equal(sample(m.tSlip + 90).gabby?.armF.hand, "open");
+  assert.equal(sample(m.tRegrip + 60).gabby?.armN.hand, "fist");
+  assert.equal(sample(m.tLand + 40).dust.length, 2);
+  assert.equal(sample(m.tLand + 300).act, "dazed");
+  assert.ok(sample(m.tLand).treats.cookie[1] < 160);
+  assert.ok(sample(m.tGetUp).treats.cookie[0] < 505);
+  assert.ok(sample(m.tGetUp).treats.puddle > .9);
+  assert.equal(sample(m.tGetUp + 100).act, "get up");
+  assert.equal(sample(m.tGripBoot).act, "grab boot");
+  for (let t = m.tGripBoot; t < m.tGone; t += 1000 / 120) {
+    const { gabby, santa } = sample(t);
+    assert.ok(gabby && santa && "to" in santa.legB);
+    assert.deepEqual(santa.legB.to, handWorld(gabby, t < m.tTurn));
+    if (t >= m.tDrag) assert.ok(gabby.dir === -1 && gabby.x < santa.x && !gabby.hat?.on);
+  }
+  assert.ok(sample(m.tGone + 80).gabby!.x < -36 && !sample(m.tGone + 80).santa);
+  assert.equal(m.tStroll - m.tGone, 260);
+  assert.ok(sample(m.tStroll + 150).gabby?.hat?.on);
+  assert.equal(sample(m.tDoze - 50).gabby?.head, "sly");
+  const asleep = sample(m.tBeep - 400);
+  assert.ok(asleep.chair && asleep.zzz && asleep.gabby?.head === "sleep");
+  assert.ok(sample(m.tBeep + 60).gabby?.pager);
+  assert.equal(sample(m.tStartle + 100).act, "startle");
+  assert.equal(sample(m.tHop + 200).act, "spring up");
+  assert.equal(sample(m.tRun2 + 200).act, "run");
+  assert.ok(sample(m.tRun2 + 200).gabby?.hat?.lift);
+  const end = sample(m.END);
+  assert.ok(!end.gabby && !end.santa && !end.chair && !end.treats.o && !end.bubbles.length);
+  assert.deepEqual(sample(0), buildGag({ left: 0, right: 760, k: 1, top: 0, fridge: Infinity }).sample(0));
 });
