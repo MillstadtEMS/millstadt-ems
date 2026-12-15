@@ -14,3 +14,9 @@ Base is 0452482 on an isolated local branch. No credentials, live scores or data
 - Tested a 375px-wide shape-only board in a 390 × 844 viewport using a drag down, left and pause, then played via WASD and arrows on the desktop canvas. Queued corners worked. A deterministic route cleared level one in 3,105 steps including transitions, two gulps and no lost lives.
 - The first layout had dead ends and a doubled center. The second had 326 walkable cells with too few lateral links. The chosen 344-cell plan has a cross-floor service lane, side bay shortcut and multiple ways out of each wing. The broad room gives the crew a visible point of departure.
 - Fresh checkout baseline on the matching Next 16.5.1 dependency tree had four image type errors before Next generated next-env.d.ts. Unchanged lint, protected forms, public experience, elite protections and production build passed. The new test entry point was absent by definition on the base.
+
+## Cabinet pass
+
+- The engine snapshot passed TypeScript, lint, form fingerprints, public experience, elite protections, 14 game tests and the production build.
+- Original pixel people share an atlas, including shoes and gowns. The menu and square card use the same lettering and sprites. Three silent scenes cover all five milestones. Checked 2,400 scene frames and reviewed the waiting room at phone scale.
+- Web Audio uses synthesized percussion and a low plucked groove. Verify actual volume and distinctness from alerts at the station.
