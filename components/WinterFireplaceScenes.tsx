@@ -413,6 +413,7 @@ export default function WinterFireplaceScenes({ expanded, timeout }: { expanded:
   return (<>
     <div ref={host} className={styles.heist} aria-hidden="true" data-off={!layout || expanded || undefined}
       data-playing={playing || undefined}
+      data-gag-rehearsal={preview && gagOn && aside && roomEl ? "" : undefined}
       style={layout ? { "--heist-scale": layout.scale, bottom: px(layout.bottom), right: px(layout.right) } as CSSProperties : undefined}>
       {layout && <>
         <Image ref={fridge} data-fridge="" className={styles.layer} src={`${ART}/fridge.webp`} alt="" width={Math.round(FRIDGE.w * STAGE.file)} height={Math.round(FRIDGE.h * STAGE.file)}

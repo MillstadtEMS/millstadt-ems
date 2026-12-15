@@ -6,6 +6,7 @@ import {
   type CSSProperties, type KeyboardEvent, type ReactNode,
 } from "react";
 import { isTesla, tapSlop, useDeviceProfile } from "@/lib/device/profile";
+import { rinkToScreen } from "@/lib/seasonal/winterMotion";
 import styles from "./WinterVillageHunt.module.css";
 
 type Cover = "window" | "sill" | "bough" | "post" | "snow" | "rail" | "full";
@@ -322,7 +323,14 @@ export function WinterVillageHuntTarget() {
       e.preventDefault();
       e.stopPropagation();
       if (found) fire();
-      else if (!check(bounds.left + bounds.width * cursor.x / 100, bounds.top + bounds.height * cursor.y / 100, false)) setMiss((n) => n + 1);
+      else {
+        const turned = bounds.height > bounds.width;
+        const point = rinkToScreen(bounds, {
+          x: (turned ? bounds.height : bounds.width) * cursor.x / 100,
+          y: (turned ? bounds.width : bounds.height) * cursor.y / 100,
+        });
+        if (!check(point.x, point.y, false)) setMiss((n) => n + 1);
+      }
       return;
     }
     if (found) return;

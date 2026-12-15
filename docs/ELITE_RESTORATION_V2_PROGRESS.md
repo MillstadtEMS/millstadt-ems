@@ -37,3 +37,7 @@ Keep the original files. Align ground contacts, render the ordinary PNG from its
 ## Road motion
 
 fe9488a passed the required checks, build, security and 32 seasonal and vehicle checks. The next change uses elapsed travel for the year-round artwork, small suspension movements and a measured clearance for actions, alerts and forms. Each complete painting retains its own wheels. There is no spare wheel layer to spin independently. Three matched phases at desktop width and mobile captures will show the result.
+
+## Winter world
+
+70bfaf6 passed the required checks, security, build and all 37 seasonal and vehicle checks. The regular truck still uses the original PNG via Next image selection. The next pass restores the original rescue thanks and Dylan’s line, fits the hanging crew and timer within the winter scene, and keeps the visual editor rehearsal clear of the crew. It also addresses room sizing, rink motion, the village hunt, gingerbread controls and silent playback recovery. Motion and audio still respect visitor settings. The owner has separately requested expressive, varied falls for all six.

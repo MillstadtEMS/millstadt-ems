@@ -1,4 +1,6 @@
 import Image from "next/image";
+import { useRef } from "react";
+import { useInView, usePageVisible } from "@/lib/motion";
 import { serenityScript } from "@/app/fonts";
 import StarOfLife from "./StarOfLife";
 import { LEGEND, type MissionVisionValuesContent } from "./pillars";
@@ -36,9 +38,12 @@ function Twine({ className }: { className?: string }) {
 /** Christmas look: the Millstadt EMS gingerbread house under a night sky. */
 export default function GingerbreadHouse({ mission, vision, pillars, values }: MissionVisionValuesContent) {
   const script = serenityScript.className;
+  const scene = useRef<HTMLElement>(null);
+  const inView = useInView(scene);
+  const pageVisible = usePageVisible();
 
   return (
-    <section className={s.scene} aria-label="Mission, vision and values">
+    <section ref={scene} className={s.scene} data-active={inView && pageVisible} aria-label="Mission, vision and values">
       <GingerbreadDefs />
       <div className={s.sky} aria-hidden="true">
         <NightSky className={s.stars} />

@@ -2,7 +2,8 @@
 
 import Image from "next/image";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { isTesla } from "@/lib/device/profile";
+import { createMotionLoop, isTesla, observeInView } from "@/lib/motion";
+import { cocoaRinkLayout } from "@/lib/seasonal/winterMotion";
 import { claimPerson } from "@/lib/seasonal/cast";
 import { isSnowballTimeout, snowballTimeoutEvent } from "@/lib/seasonal/snowballTimeout";
 import { MYLIE_RIG as RIG } from "./WinterMylieRink.rig";
@@ -578,7 +579,7 @@ function Scene({ onDone, seek }: { onDone: () => void; seek: boolean }) {
   useEffect(() => {
     const host = stage.current, rink = host?.parentElement;
     if (!host || !rink) return;
-    let disposed = false, frameId = 0, clock = 0, last = 0, playing = false, finished = false;
+    let disposed = false, clock = 0, decoded = false, finished = false;
     const tesla = isTesla();
     const q = <T extends Element>(sel: string) => host.querySelector<T>(sel);
     const rigs = (["walk", "stand", "skate"] as const).map(name => ({
@@ -606,15 +607,10 @@ function Scene({ onDone, seek }: { onDone: () => void; seek: boolean }) {
     function measure() {
       const box = rink!.getBoundingClientRect();
       if (!box.width || !box.height) return null;
-      const s = stallBox?.getBoundingClientRect();
-      const stall = s ? { x: s.left - box.left, y: s.top - box.top, w: s.width, h: s.height }
-        : { x: box.width * .042, y: box.height * .75 - box.width * .114 * 500 / 398, w: box.width * .114, h: box.width * .114 * 500 / 398 };
-      const picture = rink!.closest("#winter-village-picture")?.getBoundingClientRect();
-      const viewLeft = Math.max(0, picture?.left ?? 0), viewRight = Math.min(window.innerWidth, picture?.right ?? window.innerWidth);
-      return {
-        W: box.width, R: box.height, stall,
-        left: clamp((viewLeft - box.left) / box.width, 0, 1), right: clamp((viewRight - box.left) / box.width, 0, 1),
-      } satisfies Env;
+      return cocoaRinkLayout(
+        box, stallBox?.getBoundingClientRect(), rink!.closest("#winter-village-picture")?.getBoundingClientRect(),
+        { width: window.innerWidth, height: window.innerHeight },
+      );
     }
     let env = measure();
     if (!env) { onDone(); return; }
@@ -732,18 +728,26 @@ function Scene({ onDone, seek }: { onDone: () => void; seek: boolean }) {
       if (fr.done && !finished && !seek) { finished = true; onDone(); }
     }
 
-    let frames = 0;
-    function tick(now: number) {
-      frameId = 0;
-      if (disposed || !playing) return;
-      const dt = Math.min(.1, Math.max(0, (now - last) / 1000));
-      last = now;
-      if (!document.hidden) clock += dt;
-      // the car's browser draws the scene at half rate, as it does the rink
+    let frames = 0, inView = false, releaseTimer = 0;
+    const loop = createMotionLoop(({ delta }) => {
+      clock += Math.min(.1, delta / 1000);
+      // The car's browser draws the scene at half rate, as it does the rink.
       if (!tesla || ++frames % 2 === 0 || clock >= (scene?.length ?? 0)) render(clock);
-      if (!finished) frameId = requestAnimationFrame(tick);
-    }
-    const stop = () => { if (!finished) { finished = true; onDone(); } };
+      if (finished) loop.pause();
+    }, { paused: true });
+    const stop = () => { if (!finished) { finished = true; loop.pause(); onDone(); } };
+    const sync = () => {
+      window.clearTimeout(releaseTimer);
+      if (seek || !decoded || finished) return;
+      if (inView) loop.resume();
+      else {
+        loop.pause();
+        // No frames below the fold. Resume from the same moment on a quick
+        // scroll back, or free both actors once their usual slot has passed.
+        releaseTimer = window.setTimeout(stop, Math.max(0, (scene!.length - clock) * 1000));
+      }
+    };
+    const unobserve = observeInView(rink, visible => { inView = visible; sync(); });
     const onTimeout = () => { if (isSnowballTimeout()) stop(); };
     window.addEventListener(snowballTimeoutEvent, onTimeout);
     const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -753,9 +757,11 @@ function Scene({ onDone, seek }: { onDone: () => void; seek: boolean }) {
     // Everything decodes before the first frame, so no part pops in late.
     const imgs = [...host.querySelectorAll<HTMLImageElement>("img")];
     const ready = Promise.all(imgs.map(img => img.decode().catch(() => undefined)));
-    const timeout = new Promise(resolve => window.setTimeout(resolve, 6000));
+    let decodeTimer = 0;
+    const timeout = new Promise(resolve => { decodeTimer = window.setTimeout(resolve, 6000); });
     void Promise.race([ready, timeout]).then(() => {
-      if (disposed) return;
+      window.clearTimeout(decodeTimer);
+      if (disposed || finished) return;
       host.dataset.ready = "true";
       if (seek) {
         // preview frame stepping: window.__mylieRinkSeek(t) draws the scene at t seconds
@@ -763,11 +769,15 @@ function Scene({ onDone, seek }: { onDone: () => void; seek: boolean }) {
         render(0);
         return;
       }
-      playing = true; last = performance.now(); frameId = requestAnimationFrame(tick);
+      decoded = true;
+      sync();
     });
     return () => {
       disposed = true;
-      cancelAnimationFrame(frameId);
+      window.clearTimeout(decodeTimer);
+      window.clearTimeout(releaseTimer);
+      unobserve();
+      loop.dispose();
       window.removeEventListener(snowballTimeoutEvent, onTimeout);
       motion.removeEventListener("change", onMotion);
       resize.disconnect();

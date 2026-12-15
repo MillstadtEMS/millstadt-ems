@@ -6,12 +6,11 @@ import { usePathname } from "next/navigation";
 import { Bell, BellOff, Maximize2, Minimize2, RotateCw } from "lucide-react";
 import { observeInView, prefersReducedMotion, subscribePageVisibility, subscribeReducedMotion } from "@/lib/motion";
 import { useWinterTheme } from "@/lib/seasonal/useWinterTheme";
+import { allowsWinterRoom } from "@/lib/seasonal/winterRoom";
 import { useSnowballTimeout } from "@/lib/seasonal/snowballTimeout";
 import styles from "./WinterMusicPlayer.module.css";
 import WinterFireplaceScenes from "./WinterFireplaceScenes";
 
-// /movies plays its own trailer, so the soundtrack stays out of its way there.
-const excluded = new Set(["admin", "api", "board", "inventory", "lounge", "truckcheck", "ten-eight", "offline", "weather-test", "movies"]);
 const frameId = "winter-soundtrack";
 const youtube = "https://www.youtube.com";
 const video = "ByK84WFMaJw";
@@ -126,7 +125,7 @@ function hiss(host: HTMLElement) {
 export default function WinterMusicPlayer() {
   const winter = useWinterTheme();
   const pathname = usePathname();
-  if (!winter || excluded.has(pathname?.split("/")[1] ?? "")) return null;
+  if (!winter || !allowsWinterRoom(pathname ?? "")) return null;
   return <Soundtrack />;
 }
 
@@ -177,7 +176,7 @@ function Soundtrack() {
     sizes.observe(dock);
     window.addEventListener("resize", queue, { passive: true });
     return () => { cancelAnimationFrame(frameId); sizes.disconnect(); window.removeEventListener("resize", queue); };
-  }, [dock]);
+  }, [dock, recordingPath]);
   // Snow falls outdoors only: the snowfall layer starts below the living-room banner.
   useEffect(() => {
     const banner = room.current?.closest("aside")?.parentElement;
@@ -190,7 +189,7 @@ function Soundtrack() {
     window.addEventListener("scroll", queue, { passive: true });
     window.addEventListener("resize", queue, { passive: true });
     return () => { cancelAnimationFrame(frameId); window.removeEventListener("scroll", queue); window.removeEventListener("resize", queue); root.style.removeProperty("--room-bottom"); };
-  }, []);
+  }, [recordingPath]);
   useEffect(() => {
     const video = room.current;
     if (!video) return;
@@ -208,7 +207,7 @@ function Soundtrack() {
       stopPage();
       video.pause();
     };
-  }, [timeout, expanded]);
+  }, [timeout, expanded, recordingPath]);
 
   // The fire as a snowball target (see FIRE above). An invisible target over the firebox catches the
   // site-wide fight's hits (it dispatches mems:snow-hit on it); a time out, enlarging the player, a
@@ -325,7 +324,7 @@ function Soundtrack() {
       motion.removeEventListener("change", onChange);
       document.removeEventListener("visibilitychange", onChange);
     };
-  }, [timeout, expanded]);
+  }, [timeout, expanded, recordingPath]);
 
   function tryStart() {
     if (started.current || document.hidden || (!desired.current && prefersReducedMotion())) return;
@@ -354,8 +353,11 @@ function Soundtrack() {
       else command(player, "pauseVideo");
     }
     function resume() {
-      if (!heldByUs.current || !desired.current || document.hidden) return;
+      if (!heldByUs.current || document.hidden) return;
       heldByUs.current = false;
+      // A muted TV still has a picture. Hand it back to the normal visibility
+      // and motion checks. A visitor's own pause never sets heldByUs.
+      if (!desired.current) { started.current = false; return; }
       if (local) void local.play().catch(() => {});
       else if (ready.current) command(player, "playVideo");
     }
@@ -363,7 +365,7 @@ function Soundtrack() {
       if (document.hidden) hold();
       else { resume(); tryStart(); }
     }
-    tabs?.addEventListener("message", (event) => { if (event.data === "playing") hold(); });
+    tabs?.addEventListener("message", (event) => { if (desired.current && event.data === "playing") hold(); });
     function listen() {
       if (!ready.current && ++attempts <= 35) send(player, { event: "listening" });
       else window.clearInterval(subscription);
@@ -398,7 +400,11 @@ function Soundtrack() {
       if (state === 1) started.current = true;
       if (typeof state === "number" && (state === 1) !== playing.current) {
         playing.current = state === 1;
-        if (state === 1) { heldByUs.current = false; tabs?.postMessage("playing"); }
+        if (state === 1) {
+          heldByUs.current = false;
+          if (document.hidden) hold();
+          else if (desired.current) tabs?.postMessage("playing");
+        }
       }
       if (desired.current && typeof update?.info?.muted === "boolean" && started.current) {
         needsGesture.current = update.info.muted;
@@ -464,6 +470,8 @@ function Soundtrack() {
     setEnabled(on);
     if (audio.current) audio.current.muted = !on;
     else command(frame.current, on ? "unMute" : "mute");
+    if (on && heldByUs.current) started.current = false;
+    if (on && playing.current) channel.current?.postMessage("playing");
     tryStart();
   }
   const label = offlineTV ? "Retry Christmas music" : enabled ? "Mute Christmas music" : "Unmute Christmas music";
@@ -479,7 +487,12 @@ function Soundtrack() {
         {control}
         <audio id={frameId} ref={audio} src={recordingPath} loop preload="metadata" muted={!enabled}
           aria-label="Christmas Saves the Year by Twenty One Pilots"
-          onPlaying={() => { started.current = true; playing.current = true; heldByUs.current = false; channel.current?.postMessage("playing"); }}
+          onPlaying={() => {
+            started.current = true;
+            playing.current = true;
+            heldByUs.current = false;
+            if (desired.current) channel.current?.postMessage("playing");
+          }}
           onPause={() => { playing.current = false; }} onError={() => setRecordingPath(null)} />
       </aside>
     );

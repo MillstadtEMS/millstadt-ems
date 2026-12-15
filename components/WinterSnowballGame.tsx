@@ -31,7 +31,7 @@ function CrewMember({ lane, elapsed }: { lane: Lane; elapsed: number }) {
     backgroundSize: `${100 * frame.w * frame.s / rig.W}% ${100 * frame.h * frame.s / rig.H}%`,
   };
   return (
-    <span aria-hidden="true" className={styles.member} data-pose={pose}>
+    <span aria-hidden="true" className={styles.member} data-pose={pose} style={{ aspectRatio: `${rig.W} / ${rig.H}` }}>
       <span className={styles.portrait} style={position}>
         <svg viewBox={`0 0 ${rig.W} ${rig.H}`} preserveAspectRatio="none" width="100%" height="100%">
           <g transform={`translate(${frame.x},0) scale(${frame.s})`}><FieldBag pose={frame} /></g>

@@ -702,6 +702,8 @@
 .puff:nth-child(4) { animation-delay: -5.4s; }
 .puff:nth-child(5) { animation-delay: -7.2s; }
 
+.scene[data-active="false"] :is(.glow, .twinkle, .puff, .snowGlint) { animation-play-state: paused; }
+
 @keyframes gb-bulb {
   0%, 100% { opacity: 1; }
   45% { opacity: 0.28; }

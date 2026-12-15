@@ -79,3 +79,28 @@ export function screenToRink(box: RinkBox, point: Point): Point {
     ? { x: point.y - box.top, y: box.right - point.x }
     : { x: point.x - box.left, y: point.y - box.top };
 }
+
+// Mylie's walk, the mitten holding the cup and both skaters share the painted
+// rink's coordinates. In a portrait snow globe the long axis runs down the page.
+export function cocoaRinkLayout(
+  rink: RinkBox, booth: RinkBox | undefined, picture: RinkBox | undefined,
+  viewport: { width: number; height: number },
+) {
+  const turned = rink.height > rink.width;
+  const W = turned ? rink.height : rink.width;
+  const R = turned ? rink.width : rink.height;
+  const w = booth ? (turned ? booth.height : booth.width) : W * .114;
+  const h = booth ? (turned ? booth.width : booth.height) : w * 500 / 398;
+  const origin = booth
+    ? screenToRink(rink, { x: turned ? booth.right : booth.left, y: booth.top })
+    : { x: W * .042, y: R * .75 - h };
+  const stage = picture ?? rink;
+  const start = turned ? stage.top : stage.left;
+  const end = turned ? stage.top + stage.height : stage.right;
+  const limit = turned ? viewport.height : viewport.width;
+  const fraction = (edge: number) => Math.max(0, Math.min(1, (edge - (turned ? rink.top : rink.left)) / W));
+  return {
+    W, R, stall: { ...origin, w, h },
+    left: fraction(Math.max(0, start)), right: fraction(Math.min(limit, end)),
+  };
+}

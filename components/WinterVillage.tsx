@@ -3,6 +3,7 @@
 import Image from "next/image";
 import { Smartphone, X } from "lucide-react";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type CSSProperties } from "react";
+import { useInView, usePageVisible } from "@/lib/motion";
 import { useWinterTheme } from "@/lib/seasonal/useWinterTheme";
 import WinterStreet, { WinterCocoaProvider, WinterStreetForeground } from "./WinterStreet";
 import { WinterVillageBellTower } from "./WinterVillageBells";
@@ -117,8 +118,9 @@ function untilChristmas(second: number): number | null {
 }
 
 const countdownUnits = ["Days", "Hours", "Min", "Sec"] as const;
-function ChristmasCountdown() {
-  const second = useSyncExternalStore(subscribeClock, readClock, serverClock);
+const pausedClock = () => () => {};
+function ChristmasCountdown({ active }: { active: boolean }) {
+  const second = useSyncExternalStore(active ? subscribeClock : pausedClock, readClock, serverClock);
   const left = second ? untilChristmas(second) : undefined;
   if (left === null) {
     return <p className={styles.countdown} data-merry=""><span className={styles.countdownMerry}>Merry Christmas from Millstadt EMS!</span></p>;
@@ -146,16 +148,12 @@ function VillagePostcard() {
   const viewport = useRef<HTMLDivElement>(null);
   const postcard = useRef<HTMLElement>(null);
   const globeButton = useRef<HTMLButtonElement>(null);
-  const [inView, setInView] = useState(false);
+  const globeExit = useRef<HTMLButtonElement>(null);
+  const inView = useInView(viewport);
+  const pageVisible = usePageVisible();
+  const active = inView && pageVisible;
   // Snow globe mode: the village fills the screen sideways, like a game on a phone or tablet.
   const [globe, setGlobe] = useState(false);
-  useEffect(() => {
-    const el = viewport.current;
-    if (!el) return;
-    const visibility = new IntersectionObserver(([entry]) => setInView(entry.isIntersecting));
-    visibility.observe(el);
-    return () => visibility.disconnect();
-  }, []);
 
   async function enterGlobe() {
     setGlobe(true);
@@ -170,16 +168,29 @@ function VillagePostcard() {
   const exitGlobe = useCallback(() => {
     setGlobe(false);
     try { screen.orientation?.unlock?.(); } catch { /* Not locked. */ }
-    if (document.fullscreenElement) void document.exitFullscreen().catch(() => {});
+    if (postcard.current && document.fullscreenElement === postcard.current) void document.exitFullscreen().catch(() => {});
     requestAnimationFrame(() => globeButton.current?.focus({ preventScroll: true }));
   }, []);
   useEffect(() => {
     if (!globe) return;
-    const onKey = (event: KeyboardEvent) => { if (event.key === "Escape") exitGlobe(); };
+    globeExit.current?.focus({ preventScroll: true });
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") { exitGlobe(); return; }
+      if (event.key !== "Tab" || !viewport.current) return;
+      // The CSS-only globe needs the same keyboard boundary as fullscreen.
+      const stops = [...viewport.current.querySelectorAll<HTMLElement>("button:enabled, [tabindex='0']")]
+        .filter(el => el.tabIndex >= 0 && el.getClientRects().length && getComputedStyle(el).visibility !== "hidden");
+      const first = stops[0], last = stops[stops.length - 1];
+      if (!first || !last) return;
+      if (document.activeElement === (event.shiftKey ? first : last) || !viewport.current.contains(document.activeElement)) {
+        event.preventDefault();
+        (event.shiftKey ? last : first).focus({ preventScroll: true });
+      }
+    };
     // Leaving full screen with the system back gesture also leaves snow globe mode.
-    let entered = Boolean(document.fullscreenElement);
+    let entered = document.fullscreenElement === postcard.current;
     const onFullscreen = () => {
-      if (document.fullscreenElement) entered = true;
+      if (document.fullscreenElement === postcard.current) entered = true;
       else if (entered) exitGlobe();
     };
     const scrolling = document.documentElement.style.overflow;
@@ -197,11 +208,20 @@ function VillagePostcard() {
     <section ref={postcard} className={styles.postcard} data-globe={globe || undefined} aria-labelledby="winter-village-title">
       <div ref={viewport} id="winter-village-picture" className={styles.globeStage} role="group" aria-label="Illustrated Millstadt village">
         {globe && (
-          <button type="button" className={styles.globeExit} onClick={exitGlobe} aria-label="Leave snow globe mode">
+          <button type="button" ref={globeExit} className={styles.globeExit} onClick={exitGlobe} aria-label="Leave snow globe mode">
             <X size={18} aria-hidden="true" />
           </button>
         )}
-        <div className={styles.artboard} data-visible={inView}>
+        <div className={styles.artboard} data-visible={active}>
+          <div className={styles.greetingBlock}>
+            <h2 className={styles.greeting} id="winter-village-title">
+              <span>Christmas in</span>
+              {/* The official millStadt windmill wordmark from the Millstadt EMS logo. */}
+              <Image className={styles.wordmark} src="/images/winter/kit/millstadt-wordmark.png" alt="Millstadt"
+                width={900} height={368} sizes="(max-width: 720px) 60vw, 34vw" unoptimized priority={false} />
+            </h2>
+            <ChristmasCountdown active={active} />
+          </div>
           <div className={styles.town} data-hunt-scene="">
             <Image className={styles.village} src="/images/winter/millstadt-village.webp"
               alt="A snowy Millstadt Christmas postcard with the old Tin Man water tower, the brick corner store, the former firehouse and St. James Catholic Church. A snowman and Santa flank the street."
@@ -221,17 +241,6 @@ function VillagePostcard() {
               ))}
               <i className={styles.roadLight} />
               <i className={styles.roadLight} />
-            </div>
-            {/* The heading and the countdown under it. Pop-ups never cover the village (it's off-limits
-                to them), and the countdown sits above everything painted in the scene. */}
-            <div className={styles.greetingBlock}>
-              <h2 className={styles.greeting} id="winter-village-title">
-                <span>Christmas in</span>
-                {/* The official millStadt windmill wordmark from the Millstadt EMS logo. */}
-                <Image className={styles.wordmark} src="/images/winter/kit/millstadt-wordmark.png" alt="Millstadt"
-                  width={900} height={368} sizes="(max-width: 720px) 60vw, 34vw" unoptimized priority={false} />
-              </h2>
-              <ChristmasCountdown />
             </div>
             <WinterVillageHuntTarget />
             <WinterTruckMedics active={inView} />

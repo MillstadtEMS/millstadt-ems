@@ -1,4 +1,4 @@
-.destination { scroll-margin-top: 150px; }
+.destination { scroll-margin-top: calc(var(--public-header-height, 132px) + 24px); }
 
 .postcard {
   position: relative;
@@ -12,6 +12,7 @@
   overflow: hidden;
   width: 100%;
   background-color: #142942;
+  container-type: inline-size;
 }
 .town {
   position: relative;
@@ -140,7 +141,7 @@
 .greetingBlock {
   position: absolute;
   z-index: 8;
-  inset: 2.4% 0 auto;
+  inset: 1.7% 0 auto;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -179,7 +180,7 @@
 /* Same footprint as the old italic "Millstadt" line; a soft shadow keeps it readable on the sky. */
 .wordmark {
   display: block;
-  width: clamp(9.5rem, 30vw, 34rem);
+  width: min(30cqw, 34rem);
   height: auto;
   margin: 0 auto;
   filter: drop-shadow(0 2px 3px #071125) drop-shadow(0 4px 14px #071225cc);
@@ -259,6 +260,7 @@
 .fishLine { transform-box: view-box; transform-origin: 425px 24px; animation: fishSwing 1.9s ease-in-out infinite alternate; }
 .trout { transform-box: view-box; transform-origin: 425px 240px; animation: troutWiggle .5s ease-in-out infinite alternate; }
 .fishSanta[data-snow-struck] .fishCheer { animation: fishDuck .9s cubic-bezier(.3,.7,.4,1); }
+.artboard[data-visible="false"] :is(.fishCheer, .fishLine, .trout, .rig i) { animation-play-state: paused; }
 @keyframes fishCheer {
   0%, 100% { transform: translateY(0) rotate(0); }
   14% { transform: translateY(-4%) rotate(-2deg); }
@@ -398,11 +400,31 @@
 }
 .globeExit:focus-visible { outline: 2px solid #ffe0a0; outline-offset: 2px; }
 
-@media screen and (max-width: 1023px) {
-  .artboard { container-type: inline-size; }
-  .greetingBlock { top: 3.6%; }
-  .greeting { font-size: clamp(1.15rem, 5.8cqw, 3.9rem); }
-  .greeting span { font-size: clamp(.48rem, 1.42cqw, .65rem); }
+/* Keep the countdown above the shop roofs even on a turned snow globe.
+   At phone widths, put both in the blue band above the original 2:1 canvas.
+   All 22 hiding places keep their exact position on the painting. */
+@container (max-width: 920px) {
+  .greeting span { font-size: clamp(7px, 1.42cqw, .65rem); margin-bottom: .35em; }
+  .wordmark { width: 24cqw; }
+  .countdown { font-size: clamp(7px, 1.3cqw, 9px); }
+}
+@container (max-width: 620px) {
+  :global(html:not([data-station])) .postcard:not([data-globe]) .greetingBlock {
+    position: relative;
+    inset: auto;
+    flex-direction: row;
+    justify-content: space-evenly;
+    padding: clamp(9px, 2.5cqw, 14px) 0;
+    background: radial-gradient(ellipse at 50% 100%, #25477c, #10213f 85%);
+    border-bottom: 1px solid #d2af6b9c;
+  }
+  .postcard:not([data-globe]) .greeting { width: auto; }
+  .postcard:not([data-globe]) .greeting span { font-size: clamp(8px, 2.2cqw, 11px); letter-spacing: .16em; }
+  .postcard:not([data-globe]) .wordmark { width: 34cqw; }
+  .postcard:not([data-globe]) .countdown { margin: 0; font-size: clamp(8.5px, 2.55cqw, 12px); max-width: 55%; text-align: center; }
+  .postcard:not([data-globe]) .countdownCaption { letter-spacing: .12em; }
+  .postcard:not([data-globe]) .countdownTile { padding-inline: .25em; }
+  .postcard[data-globe] .wordmark { width: 21cqw; }
 }
 @media (prefers-reduced-motion: reduce) {
   .glows { display: none; }

@@ -4,10 +4,19 @@ import dynamic from "next/dynamic";
 import { usePathname } from "next/navigation";
 import { useWinterTheme } from "@/lib/seasonal/useWinterTheme";
 import { useDeviceMarker } from "@/lib/device/profile";
+import { allowsWinterRoom } from "@/lib/seasonal/winterRoom";
+
+// Hold the space below the lights while the dynamic room and its CSS arrive.
+// No artwork, media or scene styles load on ordinary visits.
+function RoomSpace() {
+  const pathname = usePathname() ?? "";
+  if (!allowsWinterRoom(pathname) || process.env.NEXT_PUBLIC_WINTER_SOUNDTRACK_PATH) return null;
+  return <div aria-hidden="true" className="h-[clamp(76px,25vw,124px)] min-[701px]:h-[200px]" />;
+}
 
 // Keep service content and its state mounted when the Chicago season changes.
 // Each decorative slot loads only when that slot is actually in use.
-const WinterLivingRoom = dynamic(() => import("./WinterLivingRoom"), { ssr: false });
+const WinterLivingRoom = dynamic(() => import("./WinterLivingRoom"), { ssr: false, loading: RoomSpace });
 const WinterTrinketHunt = dynamic(() => import("./WinterTrinketHunt"), { ssr: false });
 const WinterSnowballAmbush = dynamic(() => import("./WinterSnowballAmbush"), { ssr: false });
 const WinterSnowballFight = dynamic(() => import("./WinterSnowballFight"), { ssr: false });

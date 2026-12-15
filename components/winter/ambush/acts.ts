@@ -172,10 +172,8 @@ export function createActs({ env, effects, set, remove }: Stage) {
             splash(anchor(actor, [actor.rig.W * .5, actor.rig.H * .96]), "puff", Math.min(45, actor.box.w * .42));
             await wait(180);
           }
-          set(actor, { phase: "land", frame: "f5", hittable: true });
-          await wait(560);
-          set(actor, { bubble: "Totally planned." });
-          await wait(1650);
+          set(actor, { phase: "land", frame: "f5", hittable: true, bubble: "Ta-da!" });
+          await wait(1900);
           set(actor, { bubble: "" });
           await wait(1500);
           break;

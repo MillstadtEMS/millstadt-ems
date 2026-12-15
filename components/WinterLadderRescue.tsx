@@ -59,11 +59,11 @@ const CHEERS: Partial<Record<CrewChief, string>> = {
   jen: "/images/winter/jen-tree/hanging.webp",
 };
 const THANKS: Record<CrewChief, string> = {
-  jen: "I said hang the lights!", gabby: "I’m switching to wreaths.", dylan: "Both boots accounted for!", braeden: "¡Gracias, Santa!",
-  kalista: "I’ll check the crew!", kenny: "Who’s taking the lights down?", "medical-director": "Thank you, Santa!",
+  jen: "Thank you, Santa!", gabby: "My hero!", dylan: "Thanks, big guy!", braeden: "¡Gracias, Santa!",
+  kalista: "Best rescue ever!", kenny: "Thanks, Santa! Want some coal?", "medical-director": "Thank you, Santa!",
 };
 const SANTA_LINES = ["Ho ho ho! Grab the rope!", "Hold on tight!", "Easy does it…", "I've got you!", "Down you go!"];
-const LAST_LINE = "Last one! Ready, Kenny?";
+const LAST_LINE = "Ho ho ho! Last one!";
 const TRUCK_ART = ["truck-body", "ladder-base", "ladder-base-mirror", "ladder-fly", "truck-twinkle-0", "truck-twinkle-1", "truck-left", "truck-right", "truck-bar-a", "truck-bar-b"];
 
 type Pt = { x: number; y: number };
@@ -593,7 +593,7 @@ export default function WinterLadderRescue({ still, onPhase }: { still: boolean;
     function dropRope(plan: Plan): Phase {
       const m = plan.member;
       ropeHeld = true;
-      const line = m.chief === "kenny" && hangingCrew().length === 1 ? LAST_LINE : SANTA_LINES[rescued % SANTA_LINES.length];
+      const line = rescued > 0 && hangingCrew().length === 1 ? LAST_LINE : SANTA_LINES[rescued % SANTA_LINES.length];
       say(line, santaHead, keepClear(m), 2100);
       const waist = m.y + m.height * .48;
       const figure = () => document.querySelector<HTMLElement>(`[data-hanging-chief="${m.chief}"]`);

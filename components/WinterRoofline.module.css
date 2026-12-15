@@ -10,7 +10,7 @@
      laptop, monitor, car screen), so the lineup keeps its proportions as the screen changes size.
      Only a very short, wide view (a phone on its side) caps them so they don't fill it. */
   --preferred-crew-width: 16vw;
-  --crew-width: min(var(--preferred-crew-width), max(50px, calc(48svh - 60px)));
+  --crew-width: min(var(--preferred-crew-width), max(50px, calc(48svh - 60px)), var(--room-limit, 100vw));
 }
 /* Phones: the six of them are about half again as big, so they read on a small screen (their
    painted bodies are much narrower than their boxes, so neighbours only just overlap). */
@@ -29,6 +29,13 @@
     --video-gap: min(744px, calc(100vw - 360px));
   }
   :global(html:has([data-winter-video])) .roof:not([data-standalone]) .videoGap { display: block; flex: 0 0 var(--video-gap); }
+}
+/* On the public site a 132px rig hangs about 198px below the lights.
+   Keep the full lineup against the painted room, clear of the page below.
+   The station screen and standalone layouts keep their own sizing. */
+:global(html:not([data-station]):has(.mems-main-pad)) :is(.roof, .cradle) { --room-limit: 132px; }
+@media (max-width: 700px) {
+  :global(html:not([data-station]):has(.mems-main-pad)) :is(.roof, .cradle) { --room-limit: clamp(60px, 17.5vw, 82px); }
 }
 .videoGap { display: none; }
 
@@ -557,6 +564,9 @@
   50% { translate: 4.3% 0; }
 }
 
+/* Only the editor can start the chimney performance before the crew fall.
+   Keep their rig measurements and restore the same crew when the show ends. */
+:global(html:not([data-station]):has([data-gag-rehearsal]):not(:has([data-ladder-stage]))) .cradle,
 /* Leave the reading area free once the visitor scrolls away from the mantel. */
 :global(body:has(.mems-main-pad):not(:has([data-ladder-stage]))) .cradle[data-away] {
   visibility:hidden;

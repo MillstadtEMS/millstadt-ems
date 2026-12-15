@@ -95,7 +95,8 @@
 }
 .lane[aria-disabled="false"] .marker { background: #ffe394; color: #071e35; border-color: #fffbe4; }
 .hint { position: absolute; inset: auto 0 1%; display: flex; justify-content: center; align-items: center; height: 6%; z-index: 2; font-weight: 850; font-size: clamp(.8rem,2cqw,1.08rem); color: white; text-shadow: 0 1px 4px #001629; background: #072644da; }
-.member { position: absolute; width: min(32cqw, 47cqh); aspect-ratio: 1; bottom: 9%; left: 50%; translate: -50% 0; display: block; pointer-events: none; }
+/* Hold a common height across lanes. Each painting keeps its own aspect ratio. */
+.member { position: absolute; height: min(29cqw, 47cqh); bottom: 9%; left: 50%; translate: -50% 0; display: block; pointer-events: none; }
 .portrait { position: absolute; inset: 0; background: center bottom / contain no-repeat; filter: drop-shadow(0 3px 6px #04172e8f); transform-origin: center bottom; animation: pop .22s ease-out both; }
 .member:is([data-pose="throw-windup"],[data-pose="throw-release"]) .portrait { background-position: center top; mask-image: linear-gradient(black 66%,transparent 98%); }
 .member[data-pose="throw-windup"] .portrait { animation: lean .3s ease-out both; }
@@ -167,7 +168,7 @@
   .cast { bottom: 0; height: 65%; }
   .cast span { max-width: 68cqh; }
   .marker { width: 30px; font-size: .95rem; }
-  .member { bottom: 12%; width: min(29cqw,40cqh); }
+  .member { bottom: 12%; height: min(26cqw,40cqh); }
   .bonus { top: -12%; }
   .hint { font-size: .76rem; }
 }
