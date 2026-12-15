@@ -48,16 +48,16 @@ export default async function TestimonialsPage() {
             {testimonials.length === 0 ? (
               <EmptyState />
             ) : (
-              <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
+              <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4 lg:gap-6 w-full">
                 {testimonials.map((t) => (
                   <div
                     key={t.id}
                     className={`${interior.panel} bg-[#071428] flex flex-col gap-4`}
                   >
                     <QuoteIcon />
-                    <p className="text-slate-300 text-base leading-relaxed flex-1 italic">
+                    <blockquote className="text-slate-200 text-lg leading-relaxed flex-1">
                       &ldquo;{t.message}&rdquo;
-                    </p>
+                    </blockquote>
                     <div className="flex items-center gap-3 pt-2 border-t border-white/5">
                       <div className="w-8 h-8 rounded-full bg-[#1a3a6e]/60 border border-[#2563eb]/20 flex items-center justify-center shrink-0">
                         <svg viewBox="0 0 24 24" className="w-4 h-4 fill-current text-[#2563eb]">
@@ -68,7 +68,7 @@ export default async function TestimonialsPage() {
                         <div className="text-white font-bold text-sm">
                           {t.anonymous || !t.name ? "Anonymous" : t.name}
                         </div>
-                        <div className="text-slate-400 text-xs">
+                        <div className="text-slate-300 text-sm">
                           {new Date(t.submittedAt).toLocaleDateString("en-US", {
                             month: "long",
                             year: "numeric",
@@ -103,7 +103,7 @@ export default async function TestimonialsPage() {
         </div>
       </section>
 
-      <div className="h-20 bg-gradient-to-b from-[#071428] to-[#040d1a]" />
+      <div className="h-4 bg-gradient-to-b from-[#071428] to-[#040d1a]" />
     </>
   );
 }

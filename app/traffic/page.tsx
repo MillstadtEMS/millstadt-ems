@@ -11,6 +11,7 @@ export const metadata: Metadata = {
 
 const maps = [
   {
+    id: "millstadt",
     label: "Millstadt",
     sublabel: "Local Area",
     src: "https://embed.waze.com/iframe?zoom=15&lat=38.460643&lon=-90.090448&ct=livemap",
@@ -18,6 +19,7 @@ const maps = [
     span: "lg:col-span-2",
   },
   {
+    id: "poplar",
     label: "Poplar Street Bridge",
     sublabel: "I-64 / US-40 Mississippi Crossing",
     src: "https://embed.waze.com/iframe?zoom=13&lat=38.609562&lon=-90.195805&ct=livemap",
@@ -25,6 +27,7 @@ const maps = [
     span: "",
   },
   {
+    id: "jefferson",
     label: "Jefferson Barracks Bridge",
     sublabel: "South St. Louis Crossing",
     src: "https://embed.waze.com/iframe?zoom=13&lat=38.487054&lon=-90.299807&ct=livemap",
@@ -32,6 +35,7 @@ const maps = [
     span: "",
   },
   {
+    id: "downtown",
     label: "Downtown Bridges",
     sublabel: "Stan Musial · McKinley · Eads · MLK",
     src: "https://embed.waze.com/iframe?zoom=14&lat=38.648623&lon=-90.179691&ct=livemap",
@@ -48,6 +52,13 @@ export default function TrafficPage() {
         eyebrow="Live · Powered by Waze"
         title="Traffic"
         description="Live traffic conditions for Millstadt and key St. Louis river crossings."
+        actions={
+          <nav className={interior.indexLinks} aria-label="Traffic maps">
+            {maps.map(map => (
+              <a key={map.id} href={`#${map.id}`}>{map.label}</a>
+            ))}
+          </nav>
+        }
       />
 
       <SectionDivider />
@@ -55,10 +66,11 @@ export default function TrafficPage() {
       {/* Maps grid */}
       <section className={`${interior.band} bg-[#040d1a]`}>
         <div className="wrap">
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 lg:gap-8">
             {maps.map((m) => (
               <div
                 key={m.label}
+                id={m.id}
                 className={`rounded-lg bg-[#071428] border border-white/8 flex flex-col ${m.span}`}
               >
                 {/* Card header */}

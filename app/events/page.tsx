@@ -40,7 +40,7 @@ export default function EventsPage() {
             <h2 className="text-2xl font-bold text-white">Event Calendar</h2>
           </div>
 
-          <div className="rounded-lg border border-white/15">
+          <div className="rounded-lg border border-white/15 overflow-hidden focus-within:outline-2 focus-within:outline-[#ffcf5d]">
             <iframe
               src={CALENDAR_EMBED_URL}
               className={interior.calendar}

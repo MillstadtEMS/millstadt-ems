@@ -291,15 +291,15 @@ export default function WeatherClient() {
   }, []);
 
   if (status === "loading") return (
-    <div className="flex flex-col items-center justify-center gap-4 py-40">
-      <div className="w-10 h-10 rounded-full border-2 border-[#f0b429] border-t-transparent animate-spin" />
+    <div className="flex items-center justify-center gap-3 px-4 py-10 md:py-16" role="status">
+      <div className="w-6 h-6 shrink-0 rounded-full border-2 border-[#f0b429] border-t-transparent motion-safe:animate-spin" />
       <span className="text-slate-300 text-sm uppercase tracking-widest">Fetching weather data…</span>
     </div>
   );
 
   if (status === "error") return (
-    <div className="wrap py-20 text-center">
-      <p className="text-slate-400 text-lg">Weather services are temporarily unavailable.</p>
+    <div className="wrap py-10 md:py-16 text-center">
+      <p role="status" className="text-slate-200 text-lg">Weather services are temporarily unavailable.</p>
       <button onClick={fetchAll} className="mt-6 px-8 py-4 bg-[#071428] border border-white/8 hover:border-[#f0b429]/40 text-white rounded-lg font-bold transition-colors">
         Try Again
       </button>
@@ -324,20 +324,20 @@ export default function WeatherClient() {
   const today = periods.slice(0, 14);
 
   return (
-    <div className="">
+    <div className="py-6 md:py-9">
 
       {/* ── Active Alerts ── */}
       {alerts.length > 0 && (
-        <section className="wrap mb-12">
+        <section className="wrap mb-7" aria-label="Active weather alerts">
           <div className="space-y-3">
             {alerts.map((a, i) => {
               const c = alertColor(a.properties.severity, a.properties.event);
               return (
-                <div key={i} className={`${c.bar} border rounded-lg px-8 py-5 flex items-start gap-4`}>
-                  <span className={`${c.badge} text-white text-[10px] font-black tracking-widest uppercase px-3 py-1 rounded-lg shrink-0 mt-0.5`}>
+                <div key={i} className={`${c.bar} border rounded-lg p-4 md:p-5 flex flex-col md:flex-row items-start gap-3 md:gap-5`}>
+                  <span className={`${c.badge} text-white text-xs font-extrabold tracking-wide uppercase px-3 py-1 rounded-md md:max-w-[40%] shrink-0 mt-0.5`}>
                     {a.properties.event}
                   </span>
-                  <span className={`${c.text} text-sm leading-relaxed`}>{a.properties.headline}</span>
+                  <span className={`${c.text} text-base leading-relaxed [overflow-wrap:anywhere]`}>{a.properties.headline}</span>
                 </div>
               );
             })}
@@ -432,7 +432,7 @@ export default function WeatherClient() {
         {/* Expanded detail */}
         {expanded !== null && today.filter((p) => p.isDaytime)[expanded] && (
           <div className="mt-4 p-4 md:p-8 rounded-lg bg-[#071428] border border-[#f0b429]/20">
-            <div className="flex items-start gap-4">
+            <div className="flex flex-col sm:flex-row items-start gap-4">
               <Image
                 src={today.filter((p) => p.isDaytime)[expanded].icon}
                 alt=""
@@ -448,7 +448,7 @@ export default function WeatherClient() {
                 <p className="text-slate-300 text-base leading-relaxed">
                   {today.filter((p) => p.isDaytime)[expanded].detailedForecast}
                 </p>
-                <div className="flex gap-6 mt-4 text-sm text-slate-400">
+                <div className="flex flex-wrap gap-4 mt-4 text-sm text-slate-300">
                   <span>Wind: {today.filter((p) => p.isDaytime)[expanded].windSpeed} {today.filter((p) => p.isDaytime)[expanded].windDirection}</span>
                 </div>
               </div>

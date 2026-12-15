@@ -41,7 +41,7 @@ export default async function BillingPage({
         }
       />
       <section className={`${styles.section} bg-[#040d1a]`}>
-        <div className={`wrap ${styles.columns}`}>
+        <div className={`wrap ${styles.columns} ${styles.billingHelp}`}>
           <div>
             <p className={styles.label}>Before you pay</p>
             <h2>Need your run number?</h2>
@@ -55,10 +55,10 @@ export default async function BillingPage({
             <h2>Questions about a bill?</h2>
             <p>Call the station for help with your account. Please keep patient and payment details out of the general contact form.</p>
             <div className={styles.actions}>
-              <a href="tel:6184761201" className={styles.primary}>
+              <a href="tel:6184761201" className={styles.secondary}>
                 <Phone size={18} aria-hidden /> (618) 476-1201
               </a>
-              <Link href="/contact" className={styles.secondary}>Contact us</Link>
+              <Link href="/contact" className={styles.textLink}>Contact us</Link>
             </div>
           </div>
         </div>

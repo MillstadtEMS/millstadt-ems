@@ -3,7 +3,7 @@
 }
 
 .hero:global(.mems-page-hero) {
-  padding-block: clamp(2.25rem, 4.5vw, 4.75rem);
+  padding-block: clamp(1.625rem, 4.5vw, 4.5rem);
 }
 
 .hero :global(.mems-page-hero__grid) {
@@ -20,25 +20,25 @@
   font-size: .75rem;
   font-weight: 750;
   line-height: 1.5;
-  letter-spacing: .17em;
+  letter-spacing: .125em;
   text-transform: uppercase;
 }
 
 .hero :global(.mems-eyebrow) span {
-  width: 28px;
+  width: 1.75rem;
+  flex: none;
   height: 3px;
-  box-shadow: 5px -5px 0 -1px currentColor;
-  transform: skew(-26deg);
+  background: currentColor;
 }
 
 .hero :global(.mems-page-hero__copy) h1 {
   margin-top: .8rem;
   font-size: clamp(2.25rem, 6.1vw, 4.75rem);
-  letter-spacing: -.055em;
+  letter-spacing: -.045em;
   font-weight: 820;
   text-wrap: balance;
   text-shadow: none;
-  line-height: 1.02;
+  line-height: 1.07;
   overflow-wrap: anywhere;
 }
 
@@ -49,7 +49,8 @@
 .hero :global(.mems-page-hero__copy) p {
   font-size: clamp(1rem, 1.35vw, 1.2rem);
   font-weight: 450;
-  line-height: 1.65;
+  text-wrap: pretty;
+  line-height: 1.55;
   margin-top: 1rem;
 }
 
@@ -68,7 +69,7 @@
   display: flex;
   flex-wrap: wrap;
   gap: .75rem;
-  margin-top: 1.6rem;
+  margin-top: clamp(1.25rem, 3vw, 1.6rem);
 }
 
 .primary, .secondary, .textLink {
@@ -127,7 +128,7 @@
   font-weight: 800;
 }
 
-.section p { max-width: 68ch; }
+.section p { max-width: 68ch; text-wrap: pretty; }
 .section p + p { margin-top: 1rem; }
 
 .columns {
@@ -176,6 +177,7 @@
   transform: rotate(45deg);
 }
 
+.row > summary > :last-child { min-width: 0; overflow-wrap: anywhere; }
 .row[open] > summary::after { transform: rotate(225deg); }
 .row[open] > summary, .row > summary:hover, .rowLink:hover { color: var(--mems-gold); }
 .row > div { padding-block: .25rem 1.75rem; }
@@ -206,7 +208,7 @@
   .guideHeading .photo { order: 1; }
   .hero .split, .columns { grid-template-columns: minmax(0, 1fr); }
   .hero .split h1 { font-size: clamp(2.25rem, 7.25vw, 3.5rem); }
-  .hero .photo { max-width: 38rem; }
+  .hero .photo { max-width: 38rem; justify-self: center; }
 }
 
 @media (max-width: 767px) {
@@ -218,6 +220,104 @@
   .hero :global(.mems-metric) strong { font-size: 1.5rem; }
 }
 
+/* Keep three fleet anchors together on narrow phones, with an automatic
+   wrap when the user's font size needs more room. */
+.units {
+  display: grid;
+  width: min(100%, 26rem);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 5.25rem), 1fr));
+  gap: .5rem;
+}
+
+.units .secondary {
+  gap: .25rem;
+  padding-inline: .25rem;
+  font-size: clamp(.875rem, 3.9vw, 1rem);
+  font-variant-numeric: tabular-nums;
+}
+
 @media (max-width: 30rem) {
   .actions > :is(.primary, .secondary) { flex: 1 1 100%; }
+}
+
+.billingHelp > div + div {
+  border-top: 1px solid var(--color-rule);
+  padding-top: 1.75rem;
+}
+
+@media (min-width: 56.01rem) {
+  .billingHelp > div + div {
+    padding-top: 0;
+    padding-left: clamp(1.75rem, 4vw, 4rem);
+    border-top: 0;
+    border-left: 1px solid var(--color-rule);
+  }
+}
+
+.timeline {
+  margin-top: 1.5rem;
+  margin-left: .4rem;
+  border-left: 1px solid var(--color-rule);
+}
+
+.timeline li { position: relative; padding-left: 1.25rem; }
+.timeline li::before {
+  content: "";
+  position: absolute;
+  top: 1.4rem;
+  left: -.3rem;
+  width: .55rem;
+  height: .55rem;
+  background: var(--mems-gold);
+  transform: rotate(45deg);
+}
+
+.timeline strong { font-size: .875rem; letter-spacing: .05em; font-variant-numeric: tabular-nums; }
+.positions .row[open] > div, .guide[open] > div {
+  padding-left: clamp(.875rem, 2.5vw, 2rem);
+  border-left: 2px solid var(--mems-gold);
+  margin-bottom: 1.5rem;
+  padding-bottom: .25rem;
+}
+
+@media (max-width: 30rem) {
+  .positions .row > summary {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: .25rem .625rem;
+  }
+  .positions .row > summary::after {
+    grid-column: 2;
+    grid-row: 1 / 3;
+  }
+}
+
+/* Preserve the original icon, destination, badge and action on each community
+   and form link. Align the shorter unbadged entries as directory rows. */
+.service:global(.mems-action-card) {
+  padding: clamp(1rem, 2vw, 1.5rem);
+  gap: .875rem;
+  min-height: 0;
+}
+.service:global(.mems-action-card) h2 {
+  font-size: clamp(1.25rem, 1.8vw, 1.5rem);
+  font-weight: 800;
+  letter-spacing: -.025em;
+  line-height: 1.2;
+  text-wrap: balance;
+}
+.service:global(.mems-action-card) p { margin-top: .5rem; text-wrap: pretty; }
+.service :global(.mems-badge) { font-size: .75rem; font-weight: 750; }
+.service :global(.mems-card-link) { font-size: .8125rem; font-weight: 750; }
+
+@media (max-width: 39rem) {
+  .service:global(.mems-action-card):not(:has(:global(.mems-badge))) {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: .75rem;
+    align-items: start;
+  }
+  .service:not(:has(:global(.mems-badge))) :global(.mems-card-link) { grid-column: 2; }
+  .service :global(.mems-icon-tile) { width: 2.25rem; height: 2.25rem; }
+  .service :global(.mems-icon-tile) svg { width: 1.25rem; height: 1.25rem; }
 }

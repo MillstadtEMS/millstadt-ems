@@ -52,15 +52,17 @@ export default async function PublicBoardMinutesPage() {
         <PublicMetric label="Published meetings" value={minutes.length} tone="gold" />
       </PublicPageHero>
 
-      <section className="py-16 bg-[#040d1a]">
-        <div className="wrap grid gap-5">
+      <section className="py-7 lg:py-12 bg-[#040d1a]">
+        <div className="wrap divide-y divide-white/20">
           {minutes.map((item) => (
-            <article key={item.id} className="min-w-0 rounded-lg border border-white/10 bg-[#071428] p-4 sm:p-6 [overflow-wrap:anywhere]">
-              <div className="text-[#f0b429] text-xs font-black uppercase tracking-[0.2em]">
-                {fmtDate(item.date)}{item.startTime ? ` · ${item.startTime}` : ""}
+            <article key={item.id} className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] lg:gap-12 py-7 first:pt-0 last:pb-0 [overflow-wrap:anywhere]">
+              <div>
+                <div className={styles.label}>
+                  {fmtDate(item.date)}{item.startTime ? ` · ${item.startTime}` : ""}
+                </div>
+                <h2 className="mt-2 text-2xl font-extrabold tracking-tight text-white">{item.title ?? "Regular EMS Board Meeting"}</h2>
               </div>
-              <h2 className="mt-2 text-2xl font-black text-white">{item.title ?? "Regular EMS Board Meeting"}</h2>
-              <div className="mt-5 whitespace-pre-wrap text-base max-w-prose text-slate-300 leading-7">{item.minutesText}</div>
+              <div className="whitespace-pre-wrap text-base max-w-prose text-slate-300 leading-7">{item.minutesText}</div>
             </article>
           ))}
         </div>

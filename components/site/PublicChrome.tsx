@@ -62,7 +62,7 @@ export function PublicActionCard({
   tone?: "blue" | "gold" | "cyan" | "green" | "purple" | "red";
 }) {
   return (
-    <Link href={href} className={`mems-action-card tone-${tone}`}>
+    <Link href={href} className={`mems-action-card tone-${tone} ${styles.service}`}>
       <div className="mems-action-card__top">
         <span className="mems-icon-tile">
           <SiteIcon name={icon} />

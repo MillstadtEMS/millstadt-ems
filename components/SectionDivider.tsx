@@ -1,4 +1,4 @@
-import { Snowflake } from "lucide-react";
+import SeasonalDividerMark from "./SeasonalDividerMark";
 import styles from "./SectionDivider.module.css";
 
 export default function SectionDivider({
@@ -18,7 +18,7 @@ export default function SectionDivider({
         {rail}
         <span className={styles.ornament}>
           <i className={styles.bead} />
-          <i className={styles.diamond}><Snowflake strokeWidth={2} /></i>
+          <i className={styles.diamond}><SeasonalDividerMark /></i>
           <i className={styles.bead} />
         </span>
         {rail}

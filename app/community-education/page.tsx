@@ -314,7 +314,7 @@ export default async function CommunityEducationPage({
           </div>
           <div>
             {safetyTopics.map((topic) => (
-              <details key={topic.title} className={styles.row}>
+              <details key={topic.title} className={`${styles.row} ${styles.guide}`}>
                 <summary>
                   <span aria-hidden className={`${styles.label} shrink-0`}>{topic.icon}</span>
                   <span>{topic.title}</span>

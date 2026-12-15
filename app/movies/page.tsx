@@ -21,10 +21,10 @@ export default function MoviesPage() {
             <span className="h-px w-8 bg-[#f0b429]" />
             <span className="text-[#f0b429] text-sm font-black tracking-[0.25em] uppercase">Featured Documentary</span>
           </div>
-          <h1 className="text-5xl md:text-6xl lg:text-7xl font-black text-white leading-tight mb-6">
+          <h1 className="text-4xl md:text-6xl lg:text-7xl font-black tracking-tight text-white leading-tight mb-4">
             Honorable but Broken:<br />EMS in Crisis
           </h1>
-          <p className="text-slate-400 text-xl max-w-2xl leading-relaxed">
+          <p className="text-slate-300 text-base md:text-xl max-w-2xl leading-relaxed">
             An unflinching look at the crisis facing emergency medical services in America — told by the men and women on the front lines.
           </p>
         </div>
@@ -33,13 +33,13 @@ export default function MoviesPage() {
       <SectionDivider />
 
       {/* Video Embed */}
-      <section className="pb-20 bg-[#040d1a]">
+      <section className="pb-4 md:pb-8 bg-[#040d1a]">
         <div className="wrap">
-          <div className="rounded-2xl overflow-hidden border border-white/8 shadow-2xl shadow-black/60 aspect-video">
+          <div className="mx-auto max-w-5xl rounded-lg overflow-hidden border border-white/15 aspect-video">
             <iframe
               src="https://www.youtube.com/embed/M7s1mI9_m-Y?autoplay=1"
               title="Honorable but Broken: EMS in Crisis"
-              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+              allow="accelerometer; autoplay 'none'; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
               allowFullScreen
               style={{ border: 0, width: "100%", height: "100%" }}
             />
@@ -53,7 +53,7 @@ export default function MoviesPage() {
       <section className="bg-[#040d1a]" style={{ paddingTop: 24, paddingBottom: 24 }}>
         <div className="wrap">
           <div className="text-[#f0b429] text-sm font-black tracking-[0.25em] uppercase mb-4">Stream Free</div>
-          <p className="text-slate-300 text-xl mb-10">Watch the full documentary on Tubi — free, no subscription required.</p>
+          <p className="text-slate-300 text-lg mb-5">Watch the full documentary on Tubi — free, no subscription required.</p>
           <div className="flex flex-col gap-4 max-w-sm">
             <Link
               href="https://tubitv.com/movies/100026394/honorable-but-broken-ems-in-crisis"
@@ -76,8 +76,8 @@ export default function MoviesPage() {
             <span className="h-px w-8 bg-[#f0b429]" />
             <span className="text-[#f0b429] text-sm font-black tracking-[0.25em] uppercase">Synopsis</span>
           </div>
-          <h2 className="text-5xl font-black text-white mb-16">The EMS Crisis in America</h2>
-          <div className="grid md:grid-cols-2 gap-12">
+          <h2 className="text-3xl sm:text-5xl font-extrabold text-white tracking-tight mb-7">The EMS Crisis in America</h2>
+          <div className="grid md:grid-cols-2 gap-6 md:gap-12">
             <div className="space-y-6">
               <div className="flex items-start gap-5">
                 <Image src="/images/millstadt-ems/crest.png" alt="" width={20} height={20} className="shrink-0 mt-1" style={{ filter: "hue-rotate(180deg) saturate(2) brightness(1.1) drop-shadow(0 0 3px #f0b429)" }} />
@@ -125,7 +125,7 @@ export default function MoviesPage() {
             <span className="h-px w-8 bg-[#f0b429]" />
             <span className="text-[#f0b429] text-sm font-black tracking-[0.25em] uppercase">Why It Matters</span>
           </div>
-          <div className="grid sm:grid-cols-3 gap-6">
+          <div className="grid md:grid-cols-3 gap-4 lg:gap-6">
             {[
               {
                 title: "Staffing Crisis",
@@ -140,9 +140,9 @@ export default function MoviesPage() {
                 desc: "PTSD, depression, and suicide rates among EMS providers are significantly higher than the general population. The emotional toll of the job is rarely acknowledged or addressed.",
               },
             ].map((item) => (
-              <div key={item.title} className="p-10 rounded-2xl bg-[#071428] border border-white/8 hover:border-[#f0b429]/20 transition-colors">
+              <div key={item.title} className="p-5 lg:p-7 rounded-lg bg-[#071428] border border-white/8 hover:border-[#f0b429]/20 transition-colors">
                 <div className="text-white font-bold text-lg mb-4">{item.title}</div>
-                <p className="text-slate-400 text-base leading-relaxed">{item.desc}</p>
+                <p className="text-slate-300 text-base leading-relaxed">{item.desc}</p>
               </div>
             ))}
           </div>

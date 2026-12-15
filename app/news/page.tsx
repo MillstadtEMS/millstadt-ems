@@ -90,9 +90,9 @@ export default function NewsPage() {
         <PublicMetric label="Refresh" value="Auto" tone="cyan" />
       </PublicPageHero>
 
-      <section className="py-14 bg-[#040d1a]">
-        <div className="wrap max-w-4xl">
-          {feed.stale && <p className="text-slate-300 text-sm mb-5" role="status">
+      <section className="py-7 lg:py-12 bg-[#040d1a]">
+        <div className="mx-auto max-w-5xl px-5 sm:px-10">
+          {feed.stale && <p className="border-l-2 border-[#f0b429] pl-4 text-slate-200 text-base mb-6" role="status">
             Showing the publisher’s headlines last verified on {new Date(feed.checkedAt).toLocaleDateString("en-US", { timeZone: "America/Chicago", month: "long", day: "numeric", year: "numeric" })}.
           </p>}
           <div>
@@ -118,16 +118,16 @@ export default function NewsPage() {
                     )}
                     <div className="flex flex-col justify-between min-w-0 flex-1">
                       <div>
-                        <h2 className="text-white font-bold text-lg leading-snug mb-1.5 group-hover:text-[#f0b429] transition-colors [overflow-wrap:anywhere]">
+                        <h2 className="text-white font-extrabold text-xl sm:text-2xl tracking-tight leading-snug mb-1.5 group-hover:text-[#f0b429] transition-colors [overflow-wrap:anywhere]">
                           {item.title}
                         </h2>
                         {item.description && (
-                          <p className="text-slate-400 text-sm leading-relaxed line-clamp-2">{item.description}</p>
+                          <p className="text-slate-300 text-base leading-relaxed line-clamp-2">{item.description}</p>
                         )}
                       </div>
-                      <div className="flex items-center justify-between mt-3">
-                        <span className="text-slate-300 text-xs">{timeAgo(item.pubDate)}</span>
-                        <span className="flex items-center gap-1 text-slate-300 group-hover:text-[#f0b429] text-xs font-bold transition-colors">
+                      <div className="flex flex-wrap items-center justify-between gap-2 mt-3">
+                        <span className="text-slate-300 text-sm tabular-nums">{timeAgo(item.pubDate)}</span>
+                        <span className="flex items-center gap-1 text-slate-300 group-hover:text-[#f0b429] text-sm font-bold transition-colors">
                           Read more
                           <SiteIcon name="external" className="w-3.5 h-3.5 motion-safe:group-hover:translate-x-0.5 transition-transform" />
                         </span>

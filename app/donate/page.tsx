@@ -39,7 +39,7 @@ export default async function DonatePage({
 
       {/* Venmo Donation */}
       <section className={`${interior.band} bg-[#040d1a]`}>
-        <div className="wrap grid md:grid-cols-2 gap-8 lg:gap-16 items-center">
+        <div className="wrap grid md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] gap-8 lg:gap-16 items-center">
           {/* QR Code */}
           <div className="flex flex-col items-center">
             <div className="rounded-lg overflow-hidden bg-white">
@@ -67,7 +67,7 @@ export default async function DonatePage({
             <h2 className={interior.heading}>
               Every Dollar<br />Stays Local
             </h2>
-            <p className="text-slate-400 text-lg leading-relaxed mb-5">
+            <p className="text-slate-300 text-lg leading-relaxed mb-5 max-w-prose">
               Every dollar goes directly toward equipment, supplies, training, and resources that keep Millstadt safe.
             </p>
 
@@ -144,7 +144,7 @@ export default async function DonatePage({
               <div key={item.title} className={`${interior.panel} bg-[#040d1a]`}>
                 <div className="text-[#f0b429] mb-6">{item.icon}</div>
                 <h3 className="text-white font-bold text-lg mb-2">{item.title}</h3>
-                <p className="text-slate-400 text-base leading-relaxed">{item.desc}</p>
+                <p className="text-slate-300 text-base leading-relaxed">{item.desc}</p>
               </div>
             ))}
           </div>
@@ -157,7 +157,7 @@ export default async function DonatePage({
       <section className={`${interior.band} bg-[#040d1a]`}>
         <div className="wrap">
           <h2 className={interior.heading}>Questions About Donating?</h2>
-          <p className="text-slate-400 text-lg mb-10">Reach out to us directly — we appreciate every contribution.</p>
+          <p className="text-slate-300 text-lg mb-6">Reach out to us directly — we appreciate every contribution.</p>
           <Link
             href="/contact"
             className="inline-flex items-center justify-center px-10 py-5 border border-white/15 hover:border-white/35 text-white font-semibold text-base rounded-lg transition-colors hover:bg-white/5"

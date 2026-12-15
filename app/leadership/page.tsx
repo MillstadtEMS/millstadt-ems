@@ -114,7 +114,7 @@ export default async function LeadershipPage({
 
                 {/* Photo */}
                 <div className={`${leader.imgSide === "right" ? "md:order-2" : ""}`}>
-                  <div className="relative w-full aspect-square max-w-sm mx-auto">
+                  <div className="relative w-full aspect-square max-w-[15rem] md:max-w-sm mx-auto">
                     {/* Clip image to circle */}
                     <div className={`absolute inset-0 ${frame.disc}`}>
                       <LeadershipPortrait
@@ -142,9 +142,9 @@ export default async function LeadershipPage({
                     {leader.title}
                   </p>
 
-                  <ul className="space-y-4">
+                  <ul className="space-y-4 max-w-prose">
                     {leader.bio.map((para, i) => (
-                      <li key={i} className="flex items-start gap-4">
+                      <li key={i} className="flex items-start gap-3 md:gap-4">
                         <Image
                           src="/images/millstadt-ems/crest.png"
                           alt=""

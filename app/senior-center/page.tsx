@@ -67,7 +67,7 @@ export default function SeniorCenterPage() {
     <>
       {/* ── Hero photos ── */}
       <section className="relative overflow-hidden">
-        <div className="grid min-h-[380px] md:grid-cols-2">
+        <div className="grid grid-cols-2 min-h-[235px] sm:min-h-[300px] lg:min-h-[380px]">
           <div className="relative min-h-[200px]">
             <Image src="/images/senior-center-1.jpg" alt="Millstadt Senior Center" fill className="object-cover" loading="eager" sizes="(max-width: 768px) 100vw, 50vw" />
             <div className="absolute inset-0 bg-[#040d1a]/30" />
@@ -79,8 +79,8 @@ export default function SeniorCenterPage() {
           {/* Title overlay */}
           <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
             <div className="text-center px-3">
-              <div className="inline-block bg-[#040d1a]/80 backdrop-blur-sm rounded-lg px-4 sm:px-8 py-6 border border-white/10">
-                <h1 className="text-3xl sm:text-4xl md:text-5xl font-black leading-tight">
+              <div className="inline-block bg-[#040d1a]/90 rounded-md px-4 sm:px-8 py-3 sm:py-6 border border-white/20">
+                <h1 className="text-2xl sm:text-4xl md:text-5xl font-extrabold leading-tight tracking-tight">
                   <span className="text-[#f0b429]">Millstadt</span>
                   <br />
                   <span className="text-white">Senior Center</span>
@@ -98,7 +98,7 @@ export default function SeniorCenterPage() {
         <div className="wrap">
 
           {/* Month picker */}
-          <div className="flex flex-wrap items-center justify-between gap-4 mb-10">
+          <div className="flex flex-wrap items-center justify-between gap-4 mb-6">
             <div className="flex items-center gap-3">
               <span className="h-px w-8 bg-[#f0b429]" />
               <h2 className="text-white font-black text-2xl">{displayMonth} {year}</h2>
@@ -125,11 +125,11 @@ export default function SeniorCenterPage() {
 
           {/* Cards */}
           {loading ? (
-            <div className="grid sm:grid-cols-3 gap-6">
-              {[0,1,2].map(i => <div key={i} className="rounded-lg bg-white/4 border border-white/8 h-48 motion-safe:animate-pulse" />)}
+            <div className="grid sm:grid-cols-3 gap-3 lg:gap-6">
+              {[0,1,2].map(i => <div key={i} className="rounded-lg bg-white/4 border border-white/8 h-28 sm:h-48 motion-safe:animate-pulse" />)}
             </div>
           ) : (
-            <div className="grid sm:grid-cols-3 gap-6">
+            <div className="grid sm:grid-cols-3 gap-3 lg:gap-6">
               {DOC_CONFIG.map(doc => {
                 const url = docs[doc.type];
                 return url ? (
@@ -138,7 +138,7 @@ export default function SeniorCenterPage() {
                     href={url}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className={`group bg-gradient-to-br ${doc.color} border ${doc.border} rounded-lg p-5 md:p-8 flex flex-col items-center text-center gap-5 hover:underline underline-offset-4`}
+                    className={`group bg-gradient-to-br ${doc.color} border ${doc.border} rounded-lg p-4 lg:p-7 flex flex-col items-center text-center gap-3 hover:underline underline-offset-4`}
                   >
                     <div className={`${doc.iconColor}`}>{doc.icon}</div>
                     <div>
@@ -151,11 +151,11 @@ export default function SeniorCenterPage() {
                     </div>
                   </a>
                 ) : (
-                  <div key={doc.type} className={`bg-gradient-to-br ${doc.color} border ${doc.border} rounded-lg p-5 md:p-8 flex flex-col items-center text-center gap-5 opacity-40`}>
+                  <div key={doc.type} className="border border-white/15 rounded-lg p-4 lg:p-7 flex sm:flex-col items-center sm:text-center gap-4">
                     <div className={doc.iconColor}>{doc.icon}</div>
                     <div>
                       <div className="text-white font-black text-xl mb-1">{doc.title}</div>
-                      <div className="text-slate-300 text-sm">Not yet posted</div>
+                      <div className="text-slate-300 text-base">Not yet posted</div>
                     </div>
                   </div>
                 );

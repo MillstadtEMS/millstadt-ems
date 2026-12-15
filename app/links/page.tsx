@@ -16,6 +16,7 @@ export const metadata: Metadata = {
 
 const linkGroups = [
   {
+    id: "medical",
     category: "EMS & Medical",
     links: [
       { label: "Southwestern Illinois EMS System", url: "https://www.bjc.org/locations/southwestern-illinois-ems-system", note: "Regional EMS medical oversight — BJC Memorial Hospital" },
@@ -25,6 +26,7 @@ const linkGroups = [
     ],
   },
   {
+    id: "community",
     category: "Millstadt Community",
     links: [
       { label: "Village of Millstadt", url: "https://www.villageofmillstadt.org/", note: "Village government and public resources" },
@@ -34,6 +36,7 @@ const linkGroups = [
     ],
   },
   {
+    id: "safety",
     category: "Public Safety",
     links: [
       { label: "Illinois Emergency Management Agency (IEMA)", url: "https://iemaohs.illinois.gov/", note: "State emergency preparedness and response" },
@@ -43,6 +46,7 @@ const linkGroups = [
     ],
   },
   {
+    id: "billing",
     category: "Billing & Insurance",
     links: [
       { label: "EMS Secure Pay — Pay Your Bill", url: "https://emsecurepay.emsbilling.com/", note: "Online ambulance bill payment portal" },
@@ -71,13 +75,20 @@ export default async function LinksPage({
         eyebrow="Resources"
         title={pageTitle}
         description={pageSubtitle}
+        actions={
+          <nav className={interior.indexLinks} aria-label="Resource categories">
+            {linkGroups.map(group => (
+              <a key={group.id} href={`#${group.id}`}>{group.category}</a>
+            ))}
+          </nav>
+        }
       />
 
       {/* Link Groups */}
       <section className={`${interior.band} bg-[#040d1a]`}>
         <div className="wrap">
           {linkGroups.map(group => (
-            <section key={group.category} className={`${interior.subsection} grid gap-3 md:grid-cols-[1fr_2fr] md:gap-10`}>
+            <section key={group.category} id={group.id} className={`${interior.subsection} grid gap-3 md:grid-cols-[1fr_2fr] md:gap-10`}>
               <h2 className={interior.heading}>{group.category}</h2>
               <div>
                 {group.links.map(link => (

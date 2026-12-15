@@ -189,7 +189,7 @@ export default async function CareersPage({
         <div className="wrap">
           <p className={styles.label}>Open positions</p>
           <h2>Roles and qualifications</h2>
-          <div className={styles.rows}>
+          <div className={`${styles.rows} ${styles.positions}`}>
             {positions.map((position) => (
               <details key={position.title} className={styles.row}>
                 <summary>

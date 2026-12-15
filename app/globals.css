@@ -2925,10 +2925,6 @@ html:not([data-mems-season="normal"]) .mems-nav-bar {
     grid-template-columns: 1fr;
   }
 
-  .mems-main-pad {
-    padding-bottom: calc(106px + env(safe-area-inset-bottom));
-  }
-
   .mems-main-pad h1,
   .mems-main-pad h2,
   .mems-main-pad h3,

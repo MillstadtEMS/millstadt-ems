@@ -46,7 +46,7 @@ export default async function MedicalControlPage({
 
             {/* Photo */}
             <div className="md:col-span-4">
-              <div className="mx-auto max-w-sm w-full aspect-[4/5] rounded-lg overflow-hidden border border-white/8 relative">
+              <div className="mx-auto max-w-[14rem] md:max-w-sm w-full aspect-[4/5] rounded-lg overflow-hidden border border-white/8 relative">
                 <LeadershipPortrait
                   person="leo-hsu"
                   alt="Dr. Leo Hsu, MD, MBA, MDiv, FACEP, FAEMS"
@@ -61,7 +61,7 @@ export default async function MedicalControlPage({
               <h2 className={interior.heading}>{directorName}</h2>
               <p className="text-slate-300 text-lg mb-6">{directorCredentials}</p>
 
-              <div className="text-slate-300 text-base md:text-lg leading-relaxed">
+              <div className="text-slate-300 text-base md:text-lg leading-relaxed max-w-prose">
                 <div className="flex items-start gap-3 mb-5">
                   <Image src="/images/millstadt-ems/crest.png" alt="" width={20} height={20} className="shrink-0 mt-1" />
                   <p>Dr. Leo Hsu is a board-certified emergency physician and a Fellow of both the American College of Emergency Physicians (FACEP) and the Academy of Emergency Medical Services (FAEMS). He currently serves as Regional Medical Director at TeamHealth, a position he has held since 2017, and as Medical Director at Rezilient Health since 2022.</p>
@@ -123,7 +123,7 @@ export default async function MedicalControlPage({
             <span className="h-px w-8 bg-[#f0b429]" />
             <h2 className={interior.kicker}>Current Roles</h2>
           </div>
-          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-5">
+          <div className="divide-y divide-white/15">
             {[
               { label: "Regional Medical Director", value: "TeamHealth (2017–present)" },
               { label: "Medical Director", value: "Rezilient Health (2022–present)" },
@@ -131,8 +131,8 @@ export default async function MedicalControlPage({
               { label: "EMS Medical Director", value: "MoBap Sullivan Hospital (2018–present)" },
               { label: "EMS Medical Director", value: "St. François County EMS, MO" },
             ].map((item) => (
-              <div key={item.label + item.value} className="p-8 bg-[#071428] border border-white/8 rounded-lg">
-                <div className="text-[#f0b429] text-[10px] font-bold tracking-widest uppercase mb-3">{item.label}</div>
+              <div key={item.label + item.value} className="grid gap-1 py-4 sm:grid-cols-[1fr_2fr] sm:items-baseline sm:gap-5">
+                <div className="text-[#f0b429] text-xs font-bold tracking-wide uppercase">{item.label}</div>
                 <div className="text-white font-semibold text-base">{item.value}</div>
               </div>
             ))}

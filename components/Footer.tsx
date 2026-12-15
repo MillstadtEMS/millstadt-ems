@@ -41,8 +41,8 @@ export default function Footer() {
   return (
     <footer className="mems-footer border-t border-white/5 bg-[#040d1a]">
       <div className="wrap">
-        <div className="grid items-center gap-3 py-3 md:grid-cols-[minmax(0,1fr)_auto]">
-          <div className="flex min-w-0 flex-wrap items-center gap-x-5 gap-y-2">
+        <div className="grid items-center gap-4 py-5 md:grid-cols-[minmax(0,1fr)_auto]">
+          <div className="flex min-w-0 flex-wrap items-center gap-x-10 gap-y-3">
             <div className="flex min-w-0 items-center gap-3">
               <span className={brandStyles.footer} data-mems-brand="footer">
                 <Image
@@ -58,13 +58,13 @@ export default function Footer() {
                 <div className="text-sm font-black uppercase tracking-wider text-white">
                   Millstadt Ambulance Service
                 </div>
-                <div className="text-[10px] uppercase tracking-[0.2em] text-slate-500">
+                <div className="mt-1 text-xs uppercase tracking-[0.15em] text-slate-300">
                   Millstadt, Illinois
                 </div>
               </div>
             </div>
 
-            <address className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-1 text-xs not-italic text-slate-400">
+            <address className="flex min-w-0 flex-col items-start gap-1 text-sm not-italic text-slate-300">
               <span className="inline-flex items-center gap-1.5">
                 <MapPin aria-hidden size={15} className="shrink-0 text-[#60a5fa]" />
                 100 E Laurel St, Millstadt, IL 62260
@@ -79,7 +79,7 @@ export default function Footer() {
             </address>
           </div>
 
-          <div className="flex justify-end">
+          <div className="flex md:justify-end">
             <button
               type="button"
               aria-label={open ? "Hide footer links and details" : "Show footer links and details"}
@@ -87,7 +87,7 @@ export default function Footer() {
               aria-expanded={open}
               title={open ? "Hide footer details" : "Show footer details"}
               onClick={() => setOpen((value) => !value)}
-              className="inline-flex min-h-11 items-center gap-2 rounded-md border border-white/15 px-3 text-xs font-bold uppercase text-slate-200 transition-colors hover:border-[#f0b429]/60 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#f0b429]"
+              className="inline-flex w-full md:w-auto justify-center min-h-11 items-center gap-2 rounded-md border border-white/25 px-4 text-sm font-bold text-slate-100 transition-colors hover:border-[#f0b429]/60 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#f0b429]"
               style={{ minWidth: 44 }}
             >
               Explore
@@ -103,15 +103,16 @@ export default function Footer() {
         <div
           id="footer-details"
           hidden={!open}
-          className="grid gap-4 border-t border-white/8 py-3 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end"
+          className="grid gap-5 border-t border-white/15 py-5 lg:grid-cols-[minmax(0,1fr)_19rem] lg:items-start"
         >
           <nav aria-label="Footer">
-            <ul className="flex flex-wrap gap-x-4 gap-y-1">
+            <ul className="grid grid-cols-2 gap-x-4 sm:grid-cols-3 xl:grid-cols-4">
               {[...footerNav.agency, ...footerNav.resources].map((link) => (
-                <li key={link.href}>
+                <li key={link.href} className="border-b border-white/10">
                   <Link
                     href={link.href}
-                    className="inline-flex min-h-11 items-center text-sm text-slate-300 transition-colors hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#f0b429]"
+                    aria-current={pathname === link.href ? "page" : undefined}
+                    className="flex h-full min-h-11 items-center py-2 text-sm text-slate-200 [overflow-wrap:anywhere] aria-[current=page]:underline transition-colors hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#f0b429]"
                   >
                     {link.label}
                   </Link>
@@ -120,7 +121,7 @@ export default function Footer() {
             </ul>
           </nav>
 
-          <div className="flex flex-col gap-2 text-xs text-slate-500 lg:items-end">
+          <div className="flex flex-col gap-2 text-sm text-slate-300 lg:items-end lg:text-right [overflow-wrap:anywhere]">
             <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
               <Link
                 href="/privacy"

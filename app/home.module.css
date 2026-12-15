@@ -81,7 +81,18 @@
 }
 .actions a:first-child { background: var(--accent); border-color: var(--accent); color: #041222; }
 .actions a:hover { background:#fff; border-color:#fff; color:#041222; }
-:global(html[data-mems-season="winter"]) .cover .intro { padding-top: max(88px, 7vw); }
+/* Leave room for the winter canopy without pushing essential links below
+   the first screen on wide displays with a short viewport. */
+@media (min-width: 761px) {
+  :global(html[data-mems-season="winter"]) .cover .intro {
+    min-height: clamp(460px, 54svh, 650px);
+    padding-block: clamp(88px, 7vw, 108px) calc(8 * var(--spacing));
+  }
+  :global(html[data-mems-season="winter"]) .cover .intro h1 {
+    font-size: min(var(--text-hero), clamp(3rem, 7svh, 5.375rem));
+    margin-block: 14px 16px;
+  }
+}
 
 
 .shortcuts { background-color: var(--surface); border-block: 1px solid var(--rule); }
@@ -197,4 +208,15 @@
   .portrait { aspect-ratio: 1.55; }
   .kids p { font-size:.9rem; }
   .publicInfo { border-left: 0; border-top: 1px solid var(--rule); padding-top: 20px; }
+}
+
+/* Leave the contact routes, photo controls and bottom tabs their own rows. */
+@media (max-width: 760px) and (max-height: 875px) {
+  :global(html[data-mems-season="winter"]) .cover { --photo-height: clamp(187px, min(59vw, 27svh), 236px); }
+  :global(html[data-mems-season="winter"]) .cover .intro { padding-bottom: 22px; }
+}
+@media (max-width: 350px) {
+  .kicker { font-size: .635rem; letter-spacing: .11em; gap: 9px; }
+  .actions { gap: 8px; }
+  .actions a { padding-inline: 7px; font-size: .875rem; }
 }

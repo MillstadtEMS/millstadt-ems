@@ -1299,7 +1299,20 @@ const KIDS_ACTIVITY_CSS = `
     gap: 30px;
   }
   .kc-hero h1 {
-    font-size: clamp(2.65rem, 12vw, 4rem);
+    font-size: clamp(2.4rem, 12vw, 4rem);
+    line-height: 1;
+  }
+  .kc-hero-copy p { margin-top: 1rem; }
+  .kc-hero-actions {
+    display: grid;
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    margin-top: 1.5rem;
+    gap: .5rem;
+  }
+  .kc-hero-actions .kc-primary-action { grid-column: 1 / -1; }
+  .kc-hero-actions .kc-secondary-action {
+    padding: .5rem;
+    line-height: 1.4;
   }
   .kc-console-stats {
     gap: 5px;

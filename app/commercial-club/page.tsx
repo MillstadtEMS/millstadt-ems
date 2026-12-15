@@ -52,8 +52,8 @@ export default function CommercialClubPage() {
       <SectionDivider />
 
       <section className={`${interior.band} bg-[#040d1a]`}>
-        <div className="wrap max-w-3xl">
-          <div className="flex flex-wrap items-center justify-between gap-4 mb-10">
+        <div className="mx-auto max-w-4xl px-5 sm:px-10">
+          <div className="flex flex-wrap items-center justify-between gap-4 mb-6">
             <div className="flex items-center gap-3">
               <span className="h-px w-8 bg-[#f0b429]" />
               <h2 className="text-white font-black text-2xl">{displayMonth} {year}</h2>
@@ -69,7 +69,7 @@ export default function CommercialClubPage() {
           </div>
 
           {loading ? (
-            <div className="h-48 rounded-lg bg-white/3 motion-safe:animate-pulse" />
+            <div role="status" aria-label="Loading newsletter" className="h-40 rounded-lg bg-white/10 motion-safe:animate-pulse" />
           ) : url ? (
             <a
               href={url}
@@ -90,10 +90,10 @@ export default function CommercialClubPage() {
               </div>
             </a>
           ) : (
-            <div className="text-center py-20 border border-white/6 rounded-lg">
+            <div className="text-center px-4 py-8 sm:py-12 border border-white/15 rounded-lg">
               <div className="text-4xl mb-4">📰</div>
               <p className="text-slate-300 font-bold">No newsletter posted yet for {displayMonth} {year}.</p>
-              <p className="text-slate-300 text-sm mt-2">Check back soon or select a different month.</p>
+              <p className="text-slate-300 text-base mt-2">Check back soon or select a different month.</p>
             </div>
           )}
         </div>

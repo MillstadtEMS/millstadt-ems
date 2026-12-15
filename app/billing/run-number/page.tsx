@@ -26,9 +26,11 @@ export default function RunNumberPage() {
         }
       />
       <section className={`${styles.section} bg-[#040d1a]`}>
-        <div className="wrap">
-          <p className={styles.label}>Patient privacy</p>
-          <h2>Identity verification by phone</h2>
+        <div className="wrap grid gap-2 lg:grid-cols-[1fr_2fr] lg:gap-8 lg:items-baseline">
+          <div>
+            <p className={styles.label}>Patient privacy</p>
+            <h2>Identity verification by phone</h2>
+          </div>
           <p>For your privacy, this website does not collect patient names, dates of birth, dates of service or authorization documents for run number requests.</p>
         </div>
       </section>

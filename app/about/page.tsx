@@ -121,9 +121,9 @@ export default async function AboutPage({
           <div>
             <p className={styles.label}>Our history</p>
             <h2>Built by the community</h2>
-            <ol className="mt-6">
+            <ol className={styles.timeline}>
               {timeline.map(({ year, event }) => (
-                <li key={year} className="grid gap-1 border-t border-white/20 py-4 sm:grid-cols-[5rem_1fr]">
+                <li key={year} className="grid gap-1 py-4 sm:grid-cols-[5rem_1fr]">
                   <strong className={styles.label}>{year}</strong>
                   <p>{event}</p>
                 </li>

@@ -13,6 +13,24 @@ type Props = {
   directoryLabel?: string;
 };
 
+// Search only the entries that the navigation actually offers. This keeps
+// unpublished board minutes out of results and preserves the canonical labels.
+const terms: Record<string, string> = {
+  "/billing": "billing pay my your a bill online payments run number",
+  "/contact": "contact station address directions phone email non emergency",
+  "/careers": "apply jobs employment application hiring join team",
+  "/weather": "warnings alerts local forecast radar",
+  "/forms": "requests application ride along birthday equipment",
+  "/community-education": "safety classes cpr visit training",
+  "/financials-information-hub": "financials finances transparency budget reports audits",
+};
+
+const shortcuts = ["/billing", "/forms", "/contact"];
+
+function normalize(value: string) {
+  return value.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+}
+
 /** DOM id stem for a category's disclosure button and link region ("What's Happening" → "what-s-happening"). */
 function groupSlug(heading: string) {
   return heading.replace(/[^a-z]+/gi, "-").toLowerCase();
@@ -39,9 +57,12 @@ export default function NavigationPanel({ groups, expandedGroup, onToggleGroup, 
   const [query, setQuery] = useState("");
   const home = useRef<HTMLAnchorElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
-  const search = query.trim().toLowerCase().replaceAll("-", " ");
-  const matches = search ? groups.flatMap(group => group.links)
-    .filter(link => `${link.label} ${link.href}`.toLowerCase().replaceAll("-", " ").includes(search)) : [];
+  const search = normalize(query);
+  const entries = groups.flatMap(group => group.links);
+  const matches = search ? entries.filter(link => {
+    const text = normalize(`${link.label} ${link.href} ${terms[link.href] ?? ""}`);
+    return search.split(" ").every(word => text.includes(word));
+  }) : [];
 
   useLayoutEffect(() => {
     home.current?.focus({ preventScroll: true });
@@ -104,6 +125,19 @@ export default function NavigationPanel({ groups, expandedGroup, onToggleGroup, 
               scrollRef.current?.querySelector<HTMLElement>("[data-menu-group], a")?.focus();
             }} />
         </label>
+        {!search && (
+          <div className={styles.shortcuts}>
+            {shortcuts.map(href => {
+              const link = entries.find(entry => entry.href === href);
+              return link && (
+                <Link key={href} href={href} onClick={() => close()}
+                  aria-current={activeHref === href ? "page" : undefined}>
+                  {link.label}
+                </Link>
+              );
+            })}
+          </div>
+        )}
         {search ? (
           <div className="mems-menu-results">
             <span role="status">

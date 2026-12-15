@@ -102,7 +102,7 @@ export default async function WhatsHappeningPage() {
         description="Events, Kids Club, senior resources, agency notices, and local news."
       />
 
-      <section className="py-16 bg-[#040d1a]">
+      <section className="py-7 md:py-10 bg-[#040d1a]">
         <div className="wrap">
           <div className="mems-action-grid">
             {visibleCards.map(card => (

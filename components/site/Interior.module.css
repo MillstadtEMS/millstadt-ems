@@ -130,3 +130,41 @@
     transition: color var(--motion-fast) var(--ease-out), background-color var(--motion-fast) var(--ease-out);
   }
 }
+
+/* Jump links keep long directories and bridge maps navigable from a phone. */
+.indexLinks {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 1.25rem;
+}
+
+.indexLinks a {
+  display: flex;
+  align-items: center;
+  min-height: var(--spacing-touch);
+  color: white;
+  font-weight: 650;
+  font-size: .9375rem;
+  text-decoration: underline;
+  text-decoration-color: var(--mems-gold);
+  text-underline-offset: .32em;
+  text-decoration-thickness: 2px;
+}
+
+.indexLinks a:hover, .indexLinks a:focus-visible { color: var(--mems-gold); }
+
+.destination { border-radius: var(--radius-control); }
+.destination > div { height: 100%; }
+.destination :global(.mems-metric.tone-red) strong { color: #ff9999; }
+.destination strong { text-decoration: underline; text-underline-offset: .16em; text-decoration-thickness: 2px; }
+.destination:hover > div { border-color: var(--mems-gold); }
+
+@media (max-width: 32rem) {
+  .indexLinks {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: .375rem 1rem;
+  }
+  .indexLinks a { font-size: .875rem; line-height: 1.6; }
+  .selection { display: grid; width: 100%; grid-template-columns: 1.35fr 1fr; }
+}

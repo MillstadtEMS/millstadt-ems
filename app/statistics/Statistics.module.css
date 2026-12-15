@@ -77,6 +77,19 @@
 .value { font-size: clamp(1.5rem, 3vw, 2.25rem); font-weight: 800; line-height: 1.25; margin-block: .3rem; }
 .note, .count, .recordDate, .notice { color: var(--stat-muted, #cbd5e1); font-size: .875rem; line-height: 1.6; }
 
+.page > .note[role="status"] {
+  padding: 1rem 1.25rem;
+  border-inline-start: 3px solid var(--stat-accent, var(--color-ems-gold));
+  background: var(--stat-surface, var(--color-navy-900));
+  color: var(--stat-ink, white);
+  font-size: 1rem;
+}
+
+.card:has(.button[aria-expanded]:is(:hover, :focus-visible)),
+.card[data-open="true"] {
+  border-color: var(--stat-accent, var(--family-accent));
+}
+
 .button {
   display: block;
   min-height: 44px;
@@ -105,7 +118,11 @@
   flex-wrap: wrap;
 }
 
-.summary { align-items: center; }
+.summary {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+}
 .family { color: var(--stat-accent, var(--family-accent)); font-weight: 750; }
 .family .note { display: block; font-weight: 500; }
 .percentage { margin-left: auto; font-size: 1.25rem; font-weight: 800; }
@@ -137,12 +154,16 @@
   border-radius: .375rem;
   max-height: 14.375rem;
   overflow-y: auto;
+  overscroll-behavior: contain;
   padding-inline: .75rem;
 }
 
 .record { padding-block: .5rem; font-size: .9375rem; line-height: 1.5; }
 .record + .record { border-top: 1px solid var(--stat-line, rgb(255 255 255 / .15)); }
 .recordDate { font-family: ui-monospace, monospace; }
+@media (min-width: 42rem) {
+  .record { display: grid; grid-template-columns: 13rem minmax(0, 1fr); }
+}
 .nature { flex: 1 1 15rem; min-width: 0; }
 .activity { margin-block: 2rem 1.5rem; }
 .activity h2 { font-size: clamp(1.25rem, 3vw, 1.75rem); margin-bottom: 1rem; font-weight: 750; }

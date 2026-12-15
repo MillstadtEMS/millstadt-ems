@@ -45,3 +45,7 @@ fe9488a passed the required checks, build, security and 32 seasonal and vehicle 
 ## Six different falls
 
 70d9714 passed build, security, required checks and 44 seasonal and vehicle checks. The owner requested different sways and release gestures, with one arm fold and a ripcord and parachute for the crew member carrying coal. Gabby folds her arms. Kalista balances, Jen reaches back, Dylan swims and Braeden reaches for his hat. Kenny uses his free hand, with a ring tied to the painted hand position and a longer exit for the canopy. No other fall duration changes. The existing clipped and masked images remain original. The new prop uses inline vector paths. The reduced-motion path keeps the short fade. A first 120 Hz sampling check caught a fast arm transition and the stroke was slowed.
+
+## Public pages
+
+3fb1440 passed 47 seasonal and motion tests plus the required checks, build and security. The public pass adds task-based menu lookup, compact home spacing, a season-only divider import, better footage clearance, photo navigation, easier reading and route-specific improvements. See PUBLIC_DESIGN_REVIEW.md and WINTER_WORLD_QA.md. The helper’s separate sign-in artwork change is unnecessary. The ported HTTP test checks the current hashed year-round artwork byte for byte. No sign-in changes. The HTTP cases cover two Chicago midnights in one production process with a test-only clock.

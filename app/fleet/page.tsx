@@ -93,7 +93,7 @@ export default async function FleetPage({
         title={fleetTitle}
         description={fleetSubtitle}
         actions={
-          <nav aria-label="Jump to a unit" className="flex flex-wrap gap-2">
+          <nav aria-label="Jump to a unit" className={styles.units}>
             {units.map((unit) => (
               <a className={styles.secondary} key={unit.id} href={`#unit-${unit.id}`}>
                 {unit.headline} <ArrowDown size={16} aria-hidden />
@@ -124,7 +124,7 @@ export default async function FleetPage({
               <div>
                 <p className={styles.label}>{unit.badge}</p>
                 <h2 id={`unit-name-${unit.id}`}>
-                  {unit.headline} <span className="text-lg tracking-normal text-slate-300">{unit.subhead}</span>
+                  {unit.headline} <span className="block mt-2 text-lg font-semibold tracking-normal text-slate-300">{unit.subhead}</span>
                 </h2>
                 <p>{unit.description}</p>
                 <details className={`${styles.row} mt-6`}>

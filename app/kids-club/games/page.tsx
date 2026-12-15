@@ -24,9 +24,9 @@ export default function KidsClubGamesPage() {
           className="object-cover object-[55%_45%]"
         />
         <div className="absolute inset-0 bg-[linear-gradient(90deg,rgba(3,9,20,0.92)_0%,rgba(3,9,20,0.7)_50%,rgba(3,9,20,0.35)_100%)]" />
-        <div className="absolute inset-0 bg-gradient-to-t from-[#030914]/85 via-transparent to-transparent" />
+        <div className="absolute inset-0 bg-gradient-to-t from-[#030914]/90 via-[#030914]/40 md:via-transparent to-transparent" />
 
-        <div className="wrap box-border relative z-10 py-9 md:py-14">
+        <div className="wrap box-border relative z-10 py-6 md:py-14">
           <Link
             href="/kids-club"
             className="inline-flex items-center gap-2 text-sm font-black uppercase tracking-[0.16em] text-[#f0b429] transition hover:text-[#ffd45c] focus:outline-none focus:ring-2 focus:ring-[#f0b429] focus:ring-offset-2 focus:ring-offset-[#030914]"
@@ -37,10 +37,10 @@ export default function KidsClubGamesPage() {
             <div className="text-xs font-black uppercase tracking-[0.24em] text-[#f0b429]">
               Safety Games
             </div>
-            <h1 className="mt-5 text-balance text-5xl font-black leading-[0.95] text-white md:text-7xl">
+            <h1 className="mt-4 text-balance text-4xl sm:text-5xl font-black tracking-tight leading-[1.05] text-white md:text-7xl">
               More ways to practice safety.
             </h1>
-            <p className="mt-6 max-w-2xl text-xl font-semibold leading-9 text-slate-200">
+            <p className="mt-4 max-w-2xl text-lg md:text-xl font-semibold leading-relaxed text-slate-100">
               Tap through the ambulance explorer, practice 911 decisions, and
               open extra grown-up approved safety resources.
             </p>
@@ -61,7 +61,7 @@ export default function KidsClubGamesPage() {
               <div className="text-xs font-black uppercase tracking-[0.24em] text-[#1b58c9]">
                 Trusted Partners
               </div>
-              <h2 className="mt-5 text-balance text-4xl font-black leading-tight text-[#061121] md:text-5xl">
+              <h2 className="mt-4 text-balance text-3xl sm:text-4xl font-black tracking-tight leading-tight text-[#061121] md:text-5xl">
                 Hand-picked safety resources.
               </h2>
               <p className="mt-5 max-w-xl text-lg font-semibold leading-8 text-slate-700">
