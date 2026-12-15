@@ -33,9 +33,10 @@ import "./lead-ii/scoredView";
 
 import { readFileSync } from "node:fs";
 
-test("homepage Games is a link to the staff gate only, with no public simulator or score calls", () => {
+test("homepage links to guest practice only and the staff gate still protects all lounge scores", () => {
   const homepage = readFileSync("app/page.tsx","utf8");
-  assert.match(homepage,/href="\/lounge\/games" prefetch=\{false\}/);
+  assert.match(homepage,/href="\/games\/lead-ii" prefetch=\{false\}/);
+  assert.doesNotMatch(homepage,/href="\/lounge\/games"/);
   assert.doesNotMatch(homepage,/LeadIIApp|\/api\/lounge\/games/);
   const gate = readFileSync("app/lounge/games/page.tsx","utf8");
   assert.ok(gate.includes('if (!session) redirect("/lounge/login?next=/lounge/games")'));
@@ -50,7 +51,7 @@ import "./lead-ii/lab";
 test("the hosted preview keeps the lounge gate and stops before any score storage", () => {
   const page = readFileSync("app/lounge/games/lead-ii/page.tsx","utf8");
   assert.ok(page.includes('if (!session) redirect("/lounge/login?next=/lounge/games/lead-ii")'));
-  assert.ok(page.includes('preview={process.env.VERCEL_ENV === "preview"}'));
+  assert.ok(page.includes('access={process.env.VERCEL_ENV === "preview" ? "preview" : "staff"}'));
   for (const [file, operation] of [["leaderboard","topScores("],["score","recordScore("]]) {
     const source = readFileSync("app/api/lounge/games/lead-ii/"+file+"/route.ts","utf8");
     const gate = source.indexOf('if (process.env.VERCEL_ENV === "preview")');
@@ -60,4 +61,17 @@ test("the hosted preview keeps the lounge gate and stops before any score storag
   }
   const art = readFileSync("public/lounge/games/lead-ii-pads.png");
   assert.deepEqual([art.readUInt32BE(16),art.readUInt32BE(20)],[1536,1024]);
+});
+
+test("public practice cannot opt in to staff identity, boards or submissions", () => {
+  const page = readFileSync("app/games/lead-ii/page.tsx","utf8");
+  assert.match(page,/playerKey="public-practice" access="public"/);
+  assert.doesNotMatch(page,/currentEmployee|searchParams|cookies\(|LoungeShell|fetch\(|\/api\//);
+  const ui = readFileSync("components/lounge/games/lead-ii/LeadIIApp.tsx","utf8");
+  assert.ok(ui.includes('const localOnly = access !== "staff"'));
+  assert.ok(ui.includes('!localOnly && screen === "scores"'));
+  assert.ok(ui.includes('<Quiz localOnly={localOnly}'));
+  assert.match(ui,/if \(localOnly && submission\)[^}]+\} else if \(submission\) \{[^}]+void fetch/);
+  const timed = readFileSync("components/lounge/games/lead-ii/Quiz.tsx","utf8");
+  assert.match(timed,/if \(localOnly\) \{[^}]+return; \}\s+void fetch/);
 });

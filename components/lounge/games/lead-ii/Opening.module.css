@@ -1,5 +1,5 @@
 .scene {
-  position:relative; isolation:isolate; flex:1; min-height:0; overflow:hidden;
+  position:relative; isolation:isolate; flex:1; min-height:0; overflow:clip;
   display:flex; flex-direction:column; align-items:center; justify-content:center;
   color:#f5f8ff; text-align:center; background:radial-gradient(ellipse at 50% 39%,#102a44 0,#071525 36%,#02070f 75%,#000307);
 }
@@ -20,7 +20,7 @@
 .scene[data-phase=return] .brand img,.scene[data-phase=shock] .brand img,.scene[data-phase=hold] .brand img {animation:none;}
 .trace {position:absolute; left:0; bottom:-5%; width:100%; height:min(21dvh,31vw); pointer-events:none; mask-image:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent);}
 .scene[data-phase=ready] .trace {opacity:.75; animation:emerge 2s both; transform:translateX(26%)}
-.flash {position:absolute; inset:-20% 0; background:radial-gradient(ellipse,#d5fff3 0,#71ffc766 32%,transparent 70%); opacity:0; pointer-events:none;}
+.flash {position:absolute; inset:0; background:radial-gradient(ellipse,#d5fff3 0,#71ffc766 32%,transparent 70%); opacity:0; pointer-events:none;}
 .scene[data-phase=shock] .flash {animation:burst .31s ease-out;}
 .title {margin-top:2vh; line-height:.92;}
 .title h1 {font:900 clamp(54px,min(12.6dvh,18vw),135px)/.94 system-ui,sans-serif; letter-spacing:-.067em; font-style:italic; text-shadow:0 4px 35px #2679d254; padding-right:.09em;}

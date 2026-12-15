@@ -37,6 +37,9 @@ export default function SiteShell({
   const pathname = usePathname() || "";
   const winter = useWinterTheme();
   useDeviceMarker();
+  // The full-screen monitor owns its audio, focus and pause lifecycle.
+  if (pathname === "/games/lead-ii") return children;
+
   // Routes that render their own full chrome (their own header/sidebar) and
   // must NOT also get the public site header. /admin uses the same LoungeShell
   // as /lounge, so it belongs here too — otherwise the global CAD ticker +

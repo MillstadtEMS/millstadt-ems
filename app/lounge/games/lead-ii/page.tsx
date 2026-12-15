@@ -25,7 +25,7 @@ export default async function LeadIIPage({ searchParams }: { searchParams: Promi
 
   return (
     <LoungeShell me={me}>
-      <LeadIIApp preview={process.env.VERCEL_ENV === "preview"} playerName={session.firstName} playerKey={session.id} initialLevel={initialLevel} />
+      <LeadIIApp access={process.env.VERCEL_ENV === "preview" ? "preview" : "staff"} playerName={session.firstName} playerKey={session.id} initialLevel={initialLevel} />
     </LoungeShell>
   );
 }

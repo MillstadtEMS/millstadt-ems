@@ -24,9 +24,10 @@ import m from "./Missions.module.css";
 type Screen = "intro" | "home" | "calls" | "scores" | "lab" | "learn" | "quiz" | "basics" | "dispatch" | "play" | "debrief";
 const difficulty = ["","Foundation","Intermediate","Advanced"];
 
-export default function LeadIIApp({ playerName, initialLevel, playerKey = playerName, preview = false }: {
-  playerName: string; playerKey?:string; preview?:boolean; initialLevel?: LevelId;
+export default function LeadIIApp({ playerName, initialLevel, playerKey = playerName, access = "public" }: {
+  playerName: string; playerKey?:string; access?:"staff" | "public" | "preview"; initialLevel?: LevelId;
 }) {
+  const localOnly = access !== "staff";
   const root = useRef<HTMLDialogElement>(null);
   const [screen, navigate] = useState<Screen>(initialLevel ? "quiz" : "intro");
   const [run, setRun] = useState<Run>();
@@ -92,8 +93,8 @@ export default function LeadIIApp({ playerName, initialLevel, playerKey = player
     navigate("debrief");
     try { localStorage.setItem(storage,JSON.stringify(updated)); } catch { /* Keep session bests. */ }
     report("");
-    if (preview && submission) {
-      report("Preview · Your result stays on this device.");
+    if (localOnly && submission) {
+      report("Your result stays on this device.");
     } else if (submission) {
       report("Saving…");
       void fetch("/api/lounge/games/lead-ii/score",{
@@ -103,7 +104,7 @@ export default function LeadIIApp({ playerName, initialLevel, playerKey = player
         report("Score saved to the lounge.");
       }).catch(() => report("Score unavailable on the lounge board."));
     }
-  }, [history, run, storage, preview]);
+  }, [history, run, storage, localOnly]);
 
   const shift = run?.mode === "shift";
   const guided = run?.mode === "guided";
@@ -118,7 +119,8 @@ export default function LeadIIApp({ playerName, initialLevel, playerKey = player
         <span>{DRAFT}</span>
         <Sound/>
         {live && <button onClick={suspend} aria-label="Pause"><Pause size={18}/></button>}
-        {screen === "home" ? <a href="/lounge/games"><ArrowLeft size={16}/>Games</a> :
+        {screen === "home" ? <a href={access === "public" ? "/" : "/lounge/games"}>
+          <ArrowLeft size={16}/>{access === "public" ? "Home" : "Games"}</a> :
           <button onClick={home}><X size={16}/> Quit</button>}
       </header>
       {screen === "home" && <main className={s.scroll}><div className={m.home}>
@@ -148,7 +150,7 @@ export default function LeadIIApp({ playerName, initialLevel, playerKey = player
           <button onClick={() => {unlockAudio(); navigate("lab");}}><ScanLine/><b>Rhythm Lab</b><span>Field to EP · Compare AVNRT</span></button>
         </div>
         <div className={m.foot}>
-          <div className={s.row}>{preview ? <span>Preview · Local scores only</span> : <button onClick={() => navigate("scores")}><Trophy size={16}/>Leaderboards</button>}
+          <div className={s.row}>{localOnly ? <span>Scores stay on this device</span> : <button onClick={() => navigate("scores")}><Trophy size={16}/>Leaderboards</button>}
           <button onClick={() => navigate("intro")}><RotateCcw size={16}/>Replay opening</button></div>
           <p className={m.note}>Training simulation only. This is not a medical device or a substitute for protocol. All patients are fictional.</p>
         </div>
@@ -183,9 +185,9 @@ export default function LeadIIApp({ playerName, initialLevel, playerKey = player
           {!guided && <RecordPanel history={history} compact/>}
         </div>}/>}
       {screen === "learn" && <Learn level="beginner" paused={paused} back={home}/>}
-      {screen === "quiz" && <Quiz preview={preview} playerName={playerKey} initialLevel={initialLevel} paused={paused} onExit={home}/>}
+      {screen === "quiz" && <Quiz localOnly={localOnly} playerName={playerKey} initialLevel={initialLevel} paused={paused} onExit={home}/>}
       {screen === "lab" && <RhythmLab player={playerKey} paused={paused} quit={home}/>}
-      {screen === "scores" && <Scores playerKey={playerKey}/>}
+      {!localOnly && screen === "scores" && <Scores playerKey={playerKey}/>}
       {screen === "basics" && <Basics onExit={home}/>}
       {paused && <Layer title="Paused" quit={home} close={resume}>
         <button className={s.go} onClick={resume}><Play size={18}/>Resume</button>

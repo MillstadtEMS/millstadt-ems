@@ -103,7 +103,7 @@ export default async function Home({
           {shortcuts.map(({ href, title, icon: Icon }) => (
             <Link key={href} href={href}><Icon size={23} strokeWidth={1.75} aria-hidden />{title}<ArrowRight size={17} aria-hidden /></Link>
           ))}
-          <Link className={styles.gamesTab} href="/lounge/games" prefetch={false} aria-label="Games in the staff lounge">
+          <Link className={styles.gamesTab} href="/games/lead-ii" prefetch={false} aria-label="Games · Play Lead II">
             <span>
               <svg width="52" height="40" viewBox="0 0 52 40" fill="none" aria-hidden>
                 <path fill="#ffc955" d="M4 3h2v3h3v2H6v3H4V8H1V6h3zm42 22h2v2h2v2h-2v2h-2v-2h-2v-2h2z"/>
@@ -117,7 +117,7 @@ export default async function Home({
                 </g>
                 <path fill="#60f3bb" d="M44 0h2v3h3v2h-3v3h-2V5h-3V3h3Z"/>
               </svg>
-              <span>Games<small>Staff lounge</small></span>
+              <span>Games<small>Play Lead II</small></span>
             </span>
           </Link>
         </div>
