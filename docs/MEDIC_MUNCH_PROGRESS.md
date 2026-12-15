@@ -20,3 +20,8 @@ Base is 0452482 on an isolated local branch. No credentials, live scores or data
 - The engine snapshot passed TypeScript, lint, form fingerprints, public experience, elite protections, 14 game tests and the production build.
 - Original pixel people share an atlas, including shoes and gowns. The menu and square card use the same lettering and sprites. Three silent scenes cover all five milestones. Checked 2,400 scene frames and reviewed the waiting room at phone scale.
 - Web Audio uses synthesized percussion and a low plucked groove. Verify actual volume and distinctness from alerts at the station.
+
+## Staff boards
+
+- Added employee-bound requests, idempotent pending-run IDs, per-employee name reservations, server-side filtering on read and write, and Monday midnight Central filtering. Clinical games retain real names and level tabs. The staff-only game uses a separate response with no player identifiers unless the requesting employee is an administrator.
+- Route tests use a fictional directory and a database double. They do not exercise PostgreSQL or production credentials.
