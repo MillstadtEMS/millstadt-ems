@@ -3,6 +3,10 @@ import { HZ, rng, type Tap } from "./core";
 
 export const MIN_AIM = 5;
 export const MAX_AIM = 75;
+// Physics stay in feet and seconds at 120 Hz. Even at the upper bound
+// the flyer moves only 7 ft per tick, well inside the narrowest pickup.
+export const GRAVITY = 480;
+export const MAX_SPEED = 840;
 export const FLIGHT_LIMIT = 180 * HZ;
 
 export const SCENE_WIDTHS = {
@@ -28,10 +32,12 @@ export type Scene = {
   vx: number;
   vy: number;
   coffee: boolean;
+  peakSpeed: number;
+  peakHeight: number;
   bounces: number;
   ride: "skate" | "cot" | "meal" | null;
   rideLeft: number;
-  lastHit: SceneKind | "ground" | "coffee" | "launch" | null;
+  lastHit: SceneKind | "ground" | "coffee" | "dive" | "launch" | null;
   hitStep: number;
   hitX: number;
   objects: SceneObject[];
@@ -52,7 +58,7 @@ function layRoad(s: Scene) {
   const roll = rng(s.seed + Math.imul(objects.length, 0x9e3779b9));
   for (let i = 0; i < 24; i++) {
     edge += 18 + 18 * roll();
-    const stops = edge >= 320 && s.consecutive < 2 && roll() < 0.28 + 0.10 * Math.min(1, edge / 5280);
+    const stops = edge >= 1550 && s.consecutive < 2 && roll() < 0.15 + 0.24 * Math.min(1, edge / 8500);
     s.consecutive = stops ? s.consecutive + 1 : 0;
     const n = roll();
     const kind = stops
@@ -68,7 +74,7 @@ export function createScene(seed: number, aim = 40): Scene {
   const s: Scene = {
     seed, step: 0, launched: false, launchStep: -1, done: false, score: 0, ending: "",
     aim: Math.max(MIN_AIM, Math.min(MAX_AIM, Math.round(aim))), power: 0,
-    x: 0, y: 12, vx: 0, vy: 0, coffee: true, bounces: 0,
+    x: 0, y: 12, vx: 0, vy: 0, coffee: true, bounces: 0, peakSpeed: 0, peakHeight: 12,
     ride: null, rideLeft: 0, lastHit: null, hitStep: -1, hitX: 0,
     objects: [], next: 0, consecutive: 0,
   };
@@ -96,10 +102,11 @@ function floorContact(s: Scene, sliding: boolean) {
   if (s.x < object.x - object.width / 2 - 3) {
     if (!sliding) {
       hit(s, "ground");
-      // A shallow strike sheds more speed than landing feet first.
-      s.vx *= 0.27 + 0.63 * Math.min(1, -s.vy / (1.85 * s.vx));
-      s.vy *= -0.45;
-      if (s.vy < 12) s.vy = 0;
+      // Skip along the asphalt. A gap between two pads shouldn't
+      // erase the speed earned on the previous bounce.
+      s.vx *= 0.975;
+      s.vy *= -0.32;
+      if (s.vy < 42) s.vy = 0;
     }
     if (s.vx < 6) finish(s);
     return;
@@ -110,55 +117,49 @@ function floorContact(s: Scene, sliding: boolean) {
   hit(s, kind, x);
   s.bounces++;
   if (s.bounces % 2 === 0) s.coffee = true;
+  // All five pickups accelerate. The spring and roof make high arcs,
+  // wheels skim low, and the meal sends the rider straight back up.
+  const kick = kind === "skate" ? 92 : kind === "cot" ? 82 : 65;
+  s.vx = Math.min(MAX_SPEED, s.vx + kick + 6 * Math.min(6, s.bounces - 1));
   switch (kind) {
     case "trampoline":
-      s.vy = Math.min(260, 42 - 0.85 * s.vy);
-      s.vx += 4;
+      s.vy = Math.min(352, 277 - 0.26 * s.vy);
       break;
     case "house":
-      s.vy = 50 - 0.70 * s.vy;
+      s.vy = Math.min(310, 227 - 0.25 * s.vy);
       break;
     case "skate":
-      s.ride = kind;
-      s.rideLeft = 96;
-      s.vx = 1.1 * s.vx + 22;
-      s.vy = 0;
-      break;
     case "cot":
-      s.ride = kind;
-      s.rideLeft = 144;
-      s.vx += 15;
-      s.vy = 0;
-      break;
     case "meal":
       s.ride = kind;
-      s.rideLeft = 36;
-      s.vx *= 0.92;
+      s.rideLeft = kind === "skate" ? 30 : kind === "cot" ? 40 : 22;
       s.vy = 0;
       break;
   }
-  s.vx = Math.min(260, s.vx);
+}
+
+export function canDive(s: Scene) {
+  return !s.coffee && !s.ride && !s.done && s.y >= 12 && s.lastHit !== "dive" && s.step - s.hitStep >= 26;
 }
 
 function advance(s: Scene) {
   const sliding = !s.ride && s.y === 0 && s.vy === 0;
-  if (s.ride !== "meal") s.x += s.vx / HZ;
+  s.x += s.vx / HZ;
   s.score = Math.floor(s.x);
   if (s.x + 700 > s.objects[s.objects.length - 1].x) layRoad(s);
   while (s.x > s.objects[s.next].x + s.objects[s.next].width / 2 + 3) s.next++;
   if (s.ride) {
     if (--s.rideLeft === 0) {
-      s.vy = s.ride === "skate" ? 40 : s.ride === "cot" ? 52 : 90;
+      s.vy = s.ride === "skate" ? 151 : s.ride === "cot" ? 193 : 317;
       s.ride = null;
     }
     return;
   }
   if (sliding) {
-    s.vx = Math.max(0, s.vx - 70 / HZ);
+    s.vx = Math.max(0, s.vx - 115 / HZ);
   } else {
-    s.y += (s.vy - 36 / HZ) / HZ;
-    s.vy -= 72 / HZ;
-    s.vx *= 1 - 0.03 / HZ;
+    s.y += (s.vy - 0.5 * GRAVITY / HZ) / HZ;
+    s.vy -= GRAVITY / HZ;
   }
   if (s.y <= 0) floorContact(s, sliding);
 }
@@ -175,15 +176,20 @@ export function stepScene(s: Scene, tap?: Tap): void {
     s.launchStep = s.step;
     hit(s, "launch");
     const [forward, up] = DIRECTIONS[s.aim];
-    const speed = 75 + s.power * 75;
-    s.vx = forward * speed;
+    const speed = 300 + s.power * 180;
+    s.vx = Math.max(155, forward * speed);
     s.vy = up * speed;
   } else if (tap && s.coffee && !s.ride) {
     hit(s, "coffee");
     s.coffee = false;
-    s.vy = 70 + 0.3 * Math.max(0, s.vy);
-    s.vx = Math.min(260, s.vx + 38);
+    s.vy = Math.min(390, Math.max(283, s.vy + 68));
+    s.vx = Math.min(MAX_SPEED, s.vx + 100);
+  } else if (tap && canDive(s)) {
+    hit(s, "dive");
+    s.vy = Math.min(-340, s.vy - 100);
   }
+  s.peakSpeed = Math.max(s.peakSpeed, s.vx);
   advance(s);
+  s.peakHeight = Math.max(s.peakHeight, s.y);
   if (++s.step - s.launchStep >= FLIGHT_LIMIT && !s.done) finish(s);
 }

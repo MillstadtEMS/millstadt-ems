@@ -4,6 +4,7 @@ import { cannon, riderTilt } from "./scene-launcher";
 import { crew } from "./scene-crew";
 import { Ink, sceneLooks } from "./scene-ink";
 import { prop } from "./scene-objects";
+import { burst, skyMarker, speedometer, touchdown, wind } from "./scene-flight";
 import { town, place } from "./scene-town";
 import type { View } from "./view";
 export { drawCrew } from "./scene-crew";
@@ -185,14 +186,17 @@ function flyer(a: Ink, s: Scene, v: View, x: number, y: number, ground: number, 
     a.pop();
   }
   const boost = s.lastHit === "coffee" && age < 0.68;
+  const hot = s.vx > 620;
+  const roll = !v.reduced && (s.lastHit === "house" || s.lastHit === "trampoline") ? clamp(age / 0.61) : 0;
   const reaction = v.reduced || s.lastHit === "launch" ? 0 : Math.sin(age * 14) * clamp(1 - age / 0.48);
-  const angle = 0.91 - 0.56 * Math.atan2(s.vy, s.vx) + (boost ? -0.24 : 0.16) * reaction;
+  const angle = 0.91 - 0.74 * Math.atan2(s.vy, s.vx) + (boost ? -0.24 : 0.16) * reaction
+    + 2 * Math.PI * roll * roll * (3 - 2 * roll);
   a.push(x, y, size / 100);
   if (s.vx > 36 && !v.reduced) {
     a.push(-15, -43, 1, -Math.atan2(s.vy, s.vx));
     for (let i = 0; i < 3; i++) {
-      const len = (boost ? 97 : 51) + ((s.step + 13 * i) % 25) * 1.7;
-      a.line(-len, -20 + i * 19, -27, -20 + i * 19, boost ? p.lemon : p.trail, boost ? 6 : 3);
+      const len = (boost ? 105 : 43) + s.vx * 0.104 + ((s.step + 13 * i) % 25) * 1.45;
+      a.line(-len, -20 + i * 19, -27, -20 + i * 19, boost ? p.lemon : hot ? p.mint : p.trail, boost || hot ? 6 : 3);
     }
     a.pop();
   }
@@ -212,8 +216,8 @@ function flyer(a: Ink, s: Scene, v: View, x: number, y: number, ground: number, 
   a.pop();
 }
 
-// World units never depend on the canvas. On narrow screens the camera
-// follows the first 150 feet closely, then eases back as altitude grows.
+// Match the launch angle at the rim, then leave the street in view as
+// the rider clears the top edge. Physics are identical on every screen.
 export function drawScene(ctx: CanvasRenderingContext2D, s: Scene, v: View) {
   ctx.save();
   ctx.imageSmoothingEnabled = true;
@@ -229,11 +233,11 @@ export function drawScene(ctx: CanvasRenderingContext2D, s: Scene, v: View) {
   const age = s.launched ? (s.step - s.launchStep) / 120 : 0;
   // Start at the muzzle, let the flyer lead for a moment, then settle
   // onto the forward-looking quarter-screen tracking point.
-  const travel = clamp(age / 0.74);
+  const travel = clamp(age / 0.39);
   const exit = travel * travel * (3 - 2 * travel);
   const aim = (s.aim * Math.PI) / 180;
   const ft0 = Math.min(w / 150, h / 151, 4.25);
-  const ft = ft0 / (1 + (v.reduced ? 0 : clamp((s.y - 21) / 93) * 0.46));
+  const ft = Math.min(ft0, w / 245, 3.7);
   const focus = w * 0.25;
   const size = Math.max(48, Math.min(139, ft0 * 31, h * 0.197)) * (1 - 0.16 * (1 - ft / ft0));
   const idleScale = scale * (1.04 - Math.max(0, s.aim - 40) * 0.004);
@@ -242,13 +246,19 @@ export function drawScene(ctx: CanvasRenderingContext2D, s: Scene, v: View) {
   const lead = (v.reduced ? 0 : Math.min(s.x * ft, 28 * scale)) * (1 - exit);
   const cx = focus - (s.x * ft + muzzleX * exit) + lead;
   const x = focus + muzzleX * (1 - exit) + lead;
-  const lift = s.y * ft;
+  // Keep tall arcs readable for reduced motion. Otherwise the screen
+  // edge is roughly 90 feet above the road on desktop and phone alike.
+  const vertical = v.reduced ? ft : ground / 90;
+  const lift = s.y * vertical;
   const maxLift = Math.max(44, h * 0.47 - size);
-  const fromMuzzle = (muzzleY - size * 0.22 - 12 * ft) * (1 - exit);
-  const y = ground - Math.max(0, fromMuzzle + maxLift * Math.tanh(lift / maxLift));
-  town(a, v, s.x, ground, ft0, focus);
+  const fromMuzzle = (muzzleY - size * 0.22 - 12 * vertical) * (1 - exit);
+  const y = ground - Math.max(0, fromMuzzle + (v.reduced ? maxLift * Math.tanh(lift / maxLift) : lift));
+  town(a, v, s.x, ground, ft, focus);
   snow(a, v);
-  if (s.launched) markers(a, v, s, focus, ground, ft);
+  if (s.launched) {
+    wind(a, v, s, ground);
+    markers(a, v, s, focus, ground, ft);
+  }
   // Two co-workers watch from the station apron. They leave the frame
   // with the launch pad, at the same speed as the foreground.
   const friends = v.crew === 0 ? [1, 2] : v.crew === 1 ? [0, 2] : [0, 1];
@@ -287,7 +297,15 @@ export function drawScene(ctx: CanvasRenderingContext2D, s: Scene, v: View) {
       a.path(danger ? "M-4 -3L4 5M4 -3L-4 5" : "M-4 3L0 -2L4 3", undefined, tone, 3);
       a.pop();
     }
-  if (s.launched) flyer(a, s, v, x, y, ground, size);
+  if (s.launched) {
+    touchdown(a, v, s, focus, ground, ft);
+    const launch = s.lastHit === "launch";
+    burst(a, v, s, launch ? cx + muzzleX : focus + (s.hitX - s.x) * ft,
+      launch ? ground - muzzleY : ground, size);
+    flyer(a, s, v, x, y, ground, size);
+    skyMarker(a, v, s, x, y, size);
+    speedometer(a, v, s, ground);
+  }
   ctx.restore();
 }
 

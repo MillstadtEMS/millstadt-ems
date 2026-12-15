@@ -1,7 +1,7 @@
 import type { Tap } from "./sim/core";
 
 export type { Tap };
-export const RULES = 2;
+export const RULES = 3;
 export const titles = { "scene-safe": "Scene Safe", "stand-clear": "Stand Clear" };
 export type Game = keyof typeof titles;
 export type Run = { game: Game; rules: number; week: string; runId: string; aim: number; taps: Tap[] };
