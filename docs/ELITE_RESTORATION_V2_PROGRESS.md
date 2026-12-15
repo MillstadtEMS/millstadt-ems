@@ -67,3 +67,7 @@ a7379ce passed the required checks, build, security and seasonal HTTP tests. Dur
 ## Employee lounge
 
 ce0cd63 passed all release checks and both seasonal test sets. The owner expanded the work to the lounge. Restore single-section disclosure on the desktop and mobile menus, including a single nested queue. Add keyboard and focus support, direct access to the wall, messages, forms, notices, credentials and polls, and make the date local to Millstadt. Restore browser zoom, readable inputs and wrapping subpage actions. Leave login, enforcement, role rules and APIs untouched. Added lounge navigation and board-boundary checks to the gates. Only fictional isolated reviews are authorized.
+
+## Wall and Messenger
+
+be55567 passed all gates with six navigation checks. The final name association reached 273 of 273 controls at both widths. A partially obscured desktop textarea still needs review. Improve Wall and Messenger draft recovery, saved and search views, thread integrity, mobile and keyboard interaction, and failure feedback. Include four Wall tests and five Messenger tests with fictional data. See LOUNGE_WALL.md and LOUNGE_MESSENGER.md for the limits of the existing services.

@@ -1,16 +1,10 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { appendConfirmed, canSend, editThread, readThread } from "./messengerState";
 
-/**
- * Crew messenger.
- *
- * Embedded surface that handles both DMs and group chats. Every backend
- * contract is identical to the previous revision — same endpoints, same
- * polling cadence, same Vercel Blob upload flow, same MediaRecorder pipeline,
- * same optimistic reaction updates, same read-receipt math. The redesign
- * affects only the visual layer (tokens, typography, animation, copy).
- */
+// Crew messenger. Thread history and recording lifetimes are keyed to the
+// selected recipient. Only unsent drafts remain in this page’s memory.
 
 interface ConversationPreview {
   id: string;
@@ -73,9 +67,10 @@ function uploadNonce(): string {
 function mediaKindForFile(file: File): MessageMediaKind {
   const mime = (file.type || "").toLowerCase();
   const name = (file.name || "").toLowerCase();
+  if (mime.startsWith("audio/")) return "audio";
   if (mime.startsWith("image/") || /\.(jpe?g|png|webp|gif|heic|heif|avif|bmp|tiff?)$/i.test(name)) return "image";
   if (mime.startsWith("video/") || /\.(mp4|mov|m4v|webm|3gp|3gpp|avi|mpeg|mpg)$/i.test(name)) return "video";
-  if (mime.startsWith("audio/") || /\.(m4a|mp3|wav|ogg|webm|aac|caf)$/i.test(name)) return "audio";
+  if (/\.(m4a|mp3|wav|ogg|webm|aac|caf)$/i.test(name)) return "audio";
   return "file";
 }
 
@@ -148,7 +143,7 @@ async function uploadMessengerFile(
     form.append("file", file, name);
     const res = await fetch("/api/lounge/messages/media", { method: "POST", body: form });
     const json = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(typeof json.error === "string" ? json.error : "Upload failed.");
+    if (!res.ok || typeof json.url !== "string" || !json.url) throw new Error(typeof json.error === "string" ? json.error : "Upload failed.");
     setProgress({ name, index, total, percent: 100, fallback: true });
     return {
       url: String(json.url),
@@ -159,43 +154,83 @@ async function uploadMessengerFile(
   }
 }
 
+interface Composer {
+  draft: string;
+  replyTo: Message | null;
+  pendingMedia: MessageMedia[];
+  sending: boolean;
+  uploadingMedia: boolean;
+  uploadProgress: UploadProgressState | null;
+  error: string | null;
+}
+
+const empty: Composer = {
+  draft: "", pendingMedia: [], replyTo: null, sending: false,
+  uploadingMedia: false, uploadProgress: null, error: null,
+};
+
+function titleFor(c: ConversationPreview) {
+  return c.title || c.participants.map(p => [p.firstName, p.lastName].join(" ")).join(", ") || "Crew conversation";
+}
+
 export default function MessengerClient({ meId }: { meId: string }) {
   const [conversations, setConversations] = useState<ConversationPreview[]>([]);
   const [roster, setRoster] = useState<RosterEntry[]>([]);
   const [activeId, setActiveId] = useState<string | null>(null);
-  const [messages, setMessages] = useState<Message[]>([]);
-  const [readBy, setReadBy] = useState<Record<string, string>>({});
-  const [draft, setDraft] = useState("");
-  const [sending, setSending] = useState(false);
+  const [composers, setComposers] = useState(new Map<string, Composer>());
   const [showRoster, setShowRoster] = useState(false);
   const [search, setSearch] = useState("");
-  const [pendingMedia, setPendingMedia] = useState<MessageMedia[]>([]);
-  const [uploadingMedia, setUploadingMedia] = useState(false);
-  const [uploadProgress, setUploadProgress] = useState<UploadProgressState | null>(null);
-  const [uploadError, setUploadError] = useState<string | null>(null);
-  const [recording, setRecording] = useState(false);
+  const [lookup, setLookup] = useState("");
+  const [listStatus, setListStatus] = useState<"loading" | "ok" | "error">("loading");
+  const [crewStatus, setCrewStatus] = useState<"loading" | "ok" | "error">("loading");
+  const [creating, setCreating] = useState(false);
+  const [createError, setCreateError] = useState("");
   const [presence, setPresence] = useState<Record<string, { online: boolean; lastActivityAt: string | null }>>({});
   const [createMode, setCreateMode] = useState<"dm" | "group">("dm");
   const [groupSelected, setGroupSelected] = useState<RosterEntry[]>([]);
   const [groupTitle, setGroupTitle] = useState("");
-  const [replyTo, setReplyTo] = useState<Message | null>(null);
-  const [reactionPickerFor, setReactionPickerFor] = useState<string | null>(null);
-  const messagesEndRef = useRef<HTMLDivElement | null>(null);
-  const fileRef = useRef<HTMLInputElement | null>(null);
-  const recorderRef = useRef<MediaRecorder | null>(null);
-  const recordingChunksRef = useRef<Blob[]>([]);
+  const listRequest = useRef<AbortController | null>(null);
+  const openRequest = useRef(false);
+  const listRef = useRef<HTMLElement>(null);
+  const newRef = useRef<HTMLButtonElement>(null);
 
-  const loadConversations = useCallback(async () => {
-    const r = await fetch("/api/lounge/messages");
-    if (r.ok) {
+  const loadConversations = useCallback(async (background = false) => {
+    if (background && listRequest.current) return;
+    listRequest.current?.abort();
+    const request = new AbortController();
+    listRequest.current = request;
+    const timeout = window.setTimeout(() => request.abort(), 15000);
+    try {
+      const r = await fetch("/api/lounge/messages", { signal: request.signal });
+      if (!r.ok) throw new Error();
       const d = await r.json();
-      setConversations(d.conversations ?? []);
+      if (!Array.isArray(d.conversations)) throw new Error();
+      if (listRequest.current !== request) return;
+      setConversations(d.conversations);
+      setListStatus("ok");
+    } catch {
+      if (listRequest.current === request) setListStatus("error");
+    } finally {
+      window.clearTimeout(timeout);
+      if (listRequest.current === request) listRequest.current = null;
     }
   }, []);
 
+  const loadRoster = useCallback(async () => {
+    setCrewStatus("loading");
+    try {
+      const r = await fetch("/api/lounge/roster", { signal: AbortSignal.timeout(15000) });
+      if (!r.ok) throw new Error();
+      const d = await r.json();
+      if (!Array.isArray(d.employees)) throw new Error();
+      setRoster(d.employees);
+      setCrewStatus("ok");
+    } catch { setCrewStatus("error"); }
+  }, []);
+
   useEffect(() => {
-    loadConversations();
-    fetch("/api/lounge/roster").then((r) => r.ok ? r.json() : { employees: [] }).then((d) => setRoster(d.employees ?? []));
+    void loadConversations();
+    void loadRoster();
     async function loadPresence() {
       try {
         const r = await fetch("/api/lounge/presence");
@@ -204,185 +239,59 @@ export default function MessengerClient({ meId }: { meId: string }) {
         const map: Record<string, { online: boolean; lastActivityAt: string | null }> = {};
         for (const p of d.presence ?? []) map[p.id] = { online: !!p.online, lastActivityAt: p.lastActivityAt };
         setPresence(map);
-      } catch { /* ignore */ }
+      } catch { /* Presence is optional. */ }
     }
-    loadPresence();
-    const id = setInterval(loadPresence, 30_000);
-    return () => clearInterval(id);
-  }, [loadConversations]);
-
-  useEffect(() => {
-    if (!activeId) return;
-    let cancelled = false;
-    async function load() {
-      const r = await fetch(`/api/lounge/messages/${activeId}`);
-      if (r.ok && !cancelled) {
-        const d = await r.json();
-        setMessages(d.messages ?? []);
-        setReadBy(d.readBy ?? {});
-      }
-    }
-    load();
-    const id = setInterval(load, POLL_MS);
-    return () => { cancelled = true; clearInterval(id); };
-  }, [activeId]);
-
-  useEffect(() => {
-    const id = setInterval(loadConversations, POLL_MS * 2);
-    return () => clearInterval(id);
-  }, [loadConversations]);
-
-  useEffect(() => {
-    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
-  }, [messages.length]);
-
-  async function openDmWith(employeeId: string) {
-    const r = await fetch("/api/lounge/messages/dm", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ employeeId }),
-    });
-    if (!r.ok) return;
-    const d = await r.json();
-    setActiveId(d.conversationId);
-    setShowRoster(false);
-    loadConversations();
-  }
+    void loadPresence();
+    const presenceTimer = setInterval(loadPresence, 30_000);
+    const listTimer = setInterval(() => void loadConversations(true), POLL_MS * 2);
+    return () => {
+      clearInterval(listTimer);
+      clearInterval(presenceTimer);
+      listRequest.current?.abort();
+      listRequest.current = null;
+    };
+  }, [loadConversations, loadRoster]);
 
   function toggleGroupMember(e: RosterEntry) {
     setGroupSelected((s) => s.find((x) => x.id === e.id) ? s.filter((x) => x.id !== e.id) : [...s, e]);
   }
 
-  async function createGroup() {
-    if (groupSelected.length < 2) { alert("Pick at least two other people."); return; }
-    const r = await fetch("/api/lounge/messages/group", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ participantIds: groupSelected.map((m) => m.id), title: groupTitle.trim() || null }),
-    });
-    if (!r.ok) {
-      const d = await r.json().catch(() => ({}));
-      alert(d.error || "Could not create group.");
-      return;
-    }
-    const d = await r.json();
-    setActiveId(d.conversationId);
+  function choose(id: string) {
     setShowRoster(false);
-    setGroupSelected([]);
-    setGroupTitle("");
-    setCreateMode("dm");
-    loadConversations();
+    setCreateError("");
+    setActiveId(id);
   }
 
-  async function send() {
-    if (!activeId || sending) return;
-    if (!draft.trim() && pendingMedia.length === 0) return;
-    setSending(true);
+  async function startConversation(employeeId?: string) {
+    if (openRequest.current || (!employeeId && groupSelected.length < 2)) return;
+    openRequest.current = true;
+    setCreating(true);
+    setCreateError("");
     try {
-      const r = await fetch(`/api/lounge/messages/${activeId}`, {
+      const r = await fetch(employeeId ? "/api/lounge/messages/dm" : "/api/lounge/messages/group", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ body: draft.trim(), media: pendingMedia, replyToId: replyTo?.id ?? null }),
+        signal: AbortSignal.timeout(30000),
+        body: JSON.stringify(employeeId ? { employeeId } : {
+          participantIds: groupSelected.map((m) => m.id), title: groupTitle.trim() || null,
+        }),
       });
-      if (r.ok) {
-        const d = await r.json();
-        if (d.message) setMessages((s) => [...s, d.message as Message]);
-        setDraft("");
-        setPendingMedia([]);
-        setReplyTo(null);
-        loadConversations();
-      }
+      const d = await r.json();
+      if (!r.ok || typeof d.conversationId !== "string" || !d.conversationId) throw new Error();
+      setLookup("");
+      setGroupSelected([]);
+      setGroupTitle("");
+      setCreateMode("dm");
+      setSearch("");
+      choose(d.conversationId);
+      await loadConversations();
+    } catch {
+      setCreateError("Couldn’t confirm the conversation. Check your conversation list before trying again.");
+      void loadConversations();
     } finally {
-      setSending(false);
+      openRequest.current = false;
+      setCreating(false);
     }
-  }
-
-  async function onFilesPicked(files: FileList | null) {
-    if (!files || files.length === 0) return;
-    const picked = Array.from(files);
-    setUploadingMedia(true);
-    setUploadError(null);
-    setUploadProgress(null);
-    try {
-      const uploaded: MessageMedia[] = [];
-      const errors: string[] = [];
-      for (let i = 0; i < picked.length; i++) {
-        const f = picked[i];
-        try {
-          const media = await uploadMessengerFile(f, i + 1, picked.length, setUploadProgress);
-          uploaded.push(media);
-        } catch (e) {
-          console.error("[chat upload]", e);
-          const msg = e instanceof Error ? e.message : "Upload failed.";
-          errors.push(`${f.name || "Attachment"}: ${msg}`);
-        }
-      }
-      if (uploaded.length > 0) setPendingMedia((s) => [...s, ...uploaded]);
-      if (errors.length > 0) setUploadError(errors.join(" "));
-      setUploadProgress(null);
-    } finally { setUploadingMedia(false); }
-  }
-
-  async function startRecording() {
-    try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      const rec = new MediaRecorder(stream);
-      recordingChunksRef.current = [];
-      rec.ondataavailable = (e) => { if (e.data.size > 0) recordingChunksRef.current.push(e.data); };
-      rec.onstop = async () => {
-        try {
-          const blob = new Blob(recordingChunksRef.current, { type: rec.mimeType || "audio/webm" });
-          const f = new File([blob], `voice-${Date.now()}.${(rec.mimeType || "audio/webm").includes("mp4") ? "m4a" : "webm"}`, { type: rec.mimeType || "audio/webm" });
-          setUploadingMedia(true);
-          try {
-            const { upload } = await import("@vercel/blob/client");
-            const pathname = `lounge-messages/${Date.now()}-voice.${(rec.mimeType || "audio/webm").includes("mp4") ? "m4a" : "webm"}`;
-            const uploaded = await upload(pathname, f, {
-              access: "public",
-              handleUploadUrl: "/api/lounge/messages/media",
-              contentType: f.type || undefined,
-              clientPayload: JSON.stringify({ mime: f.type || "" }),
-              multipart: true,
-            });
-            setPendingMedia((s) => [...s, { url: uploaded.url, kind: "audio", name: f.name, mime: f.type || undefined }]);
-          } finally { setUploadingMedia(false); }
-        } finally {
-          stream.getTracks().forEach((t) => t.stop());
-        }
-      };
-      recorderRef.current = rec;
-      rec.start();
-      setRecording(true);
-    } catch (e) {
-      console.error("[mic]", e);
-      alert("Couldn't access the microphone.");
-    }
-  }
-  function stopRecording() {
-    recorderRef.current?.stop();
-    recorderRef.current = null;
-    setRecording(false);
-  }
-  function dropPending(url: string) {
-    setPendingMedia((s) => s.filter((m) => m.url !== url));
-  }
-
-  async function toggleReaction(messageId: string, kind: MessageReactionKind) {
-    const myCurrent = messages.find((m) => m.id === messageId)?.reactions.find((r) => r.userId === meId);
-    const newKind = myCurrent?.kind === kind ? null : kind;
-    setMessages((s) => s.map((m) => {
-      if (m.id !== messageId) return m;
-      const without = m.reactions.filter((r) => r.userId !== meId);
-      return newKind ? { ...m, reactions: [...without, { userId: meId, firstName: "", lastName: "", kind: newKind }] } : { ...m, reactions: without };
-    }));
-    setReactionPickerFor(null);
-    try {
-      await fetch(`/api/lounge/messages/${messageId}/react`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ kind: newKind }),
-      });
-    } catch { /* poll will reconcile */ }
   }
 
   const activeConv = conversations.find((c) => c.id === activeId) ?? null;
@@ -390,18 +299,13 @@ export default function MessengerClient({ meId }: { meId: string }) {
     .filter((r) => r.id !== meId)
     .filter((r) => {
       const q = search.toLowerCase().trim();
-      if (!q) return true;
-      return `${r.firstName} ${r.lastName}`.toLowerCase().includes(q);
+      return !q || `${r.firstName} ${r.lastName}`.toLowerCase().includes(q);
     });
-
-  const otherInDm = activeConv?.kind === "dm"
-    ? activeConv.participants.find((p) => p.id !== meId)
-    : null;
-  const activeOnline = activeConv?.participants.some((p) => p.id !== meId && presence[p.id]?.online) ?? false;
-
-  // Group messages into runs by author + adjacency in time (≤ 3 min apart) so
-  // we can collapse repeated avatars and names, plus break by day for headers.
-  const groupedMessages = useMemo(() => groupMessages(messages), [messages]);
+  const results = conversations.filter(c => {
+    const q = lookup.trim().toLowerCase();
+    return showRoster || !q || titleFor(c).toLowerCase().includes(q) ||
+      c.participants.some(p => `${p.firstName} ${p.lastName}`.toLowerCase().includes(q));
+  });
 
   return (
     <div className={`mas-msgr ${activeConv ? "has-active" : ""}`}>
@@ -416,22 +320,37 @@ export default function MessengerClient({ meId }: { meId: string }) {
 
       <div className="mas-msgr-grid">
         {/* ───── Conversation list ───── */}
-        <aside className="mas-msgr-list">
+        <aside className="mas-msgr-list" ref={listRef} aria-label="Conversations">
           <button
             type="button"
-            onClick={() => setShowRoster((v) => !v)}
+            ref={newRef}
+            aria-expanded={showRoster}
+            disabled={creating}
+            onClick={() => { setCreateError(""); setShowRoster(v => !v); }}
             className={showRoster ? "mas-msgr-new is-open" : "mas-msgr-new"}
           >
             {showRoster ? "Cancel" : "New conversation"}
           </button>
 
+          {listStatus === "error" && <div role="alert" className="mas-msgr-alert">
+            Couldn’t refresh conversations.<button type="button" onClick={() => void loadConversations()}>Retry</button>
+          </div>}
+          {activeId && !activeConv && !creating && listStatus === "ok" && (
+            <div role="status" className="mas-msgr-alert">This chat isn’t in the recent conversation list.</div>
+          )}
+          {!showRoster && conversations.length > 0 && (
+            <input type="search" aria-label="Find conversations" placeholder="Find people or groups"
+              className="mas-msgr-input mas-msgr-find" value={lookup} onChange={e => setLookup(e.target.value)} />
+          )}
           {showRoster && (
-            <div className="mas-msgr-newpanel">
+            <fieldset disabled={creating} className="mas-msgr-newpanel" aria-label="New conversation">
+              {createError && <div className="mas-msgr-alert" role="alert">{createError}</div>}
+              {creating && <div className="mas-msgr-notice" role="status">Opening conversation…</div>}
               <div className="mas-msgr-newtabs">
-                <button type="button" onClick={() => setCreateMode("dm")} className={createMode === "dm" ? "mas-msgr-newtab is-active" : "mas-msgr-newtab"}>
+                <button type="button" aria-pressed={createMode === "dm"} onClick={() => { setCreateMode("dm"); setCreateError(""); }} className={createMode === "dm" ? "mas-msgr-newtab is-active" : "mas-msgr-newtab"}>
                   Direct
                 </button>
-                <button type="button" onClick={() => setCreateMode("group")} className={createMode === "group" ? "mas-msgr-newtab is-active" : "mas-msgr-newtab"}>
+                <button type="button" aria-pressed={createMode === "group"} onClick={() => { setCreateMode("group"); setCreateError(""); }} className={createMode === "group" ? "mas-msgr-newtab is-active" : "mas-msgr-newtab"}>
                   Group chat
                 </button>
               </div>
@@ -441,7 +360,7 @@ export default function MessengerClient({ meId }: { meId: string }) {
                   <input
                     value={groupTitle}
                     onChange={(e) => setGroupTitle(e.target.value)}
-                    placeholder="Name this group (optional)"
+                    aria-label="Group name (optional)" placeholder="Name this group (optional)"
                     className="mas-msgr-input"
                   />
                   {groupSelected.length > 0 && (
@@ -449,14 +368,15 @@ export default function MessengerClient({ meId }: { meId: string }) {
                       {groupSelected.map((m) => (
                         <span key={m.id} className="mas-msgr-chip">
                           {m.firstName} {m.lastName}
-                          <button type="button" onClick={() => toggleGroupMember(m)} aria-label="Remove">×</button>
+                          <button type="button" onClick={() => toggleGroupMember(m)} aria-label={`Remove ${m.firstName} ${m.lastName}`}>×</button>
                         </span>
                       ))}
                     </div>
                   )}
+                  {groupSelected.length < 2 && <small>Select at least two other crew members.</small>}
                   <button
                     type="button"
-                    onClick={createGroup}
+                    onClick={() => void startConversation()}
                     disabled={groupSelected.length < 2}
                     className="mas-msgr-group-go"
                   >
@@ -466,20 +386,26 @@ export default function MessengerClient({ meId }: { meId: string }) {
               )}
 
               <input
-                placeholder="Search the crew"
+                aria-label="Search the crew" placeholder="Search the crew"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 className="mas-msgr-input"
               />
               <div className="mas-msgr-roster">
+                {crewStatus === "loading" && <span role="status">Loading crew…</span>}
+                {crewStatus === "error" && <div className="mas-msgr-alert" role="alert">
+                  Couldn’t load crew.<button type="button" onClick={() => void loadRoster()}>Retry</button>
+                </div>}
+                {crewStatus === "ok" && !filteredRoster.length && <span role="status">No matching crew members.</span>}
                 {filteredRoster.map((r) => {
-                  const checked = groupSelected.some((g) => g.id === r.id);
+                  const checked = createMode === "group" && groupSelected.some((g) => g.id === r.id);
                   const online = presence[r.id]?.online;
                   return (
                     <button
                       key={r.id}
                       type="button"
-                      onClick={() => createMode === "group" ? toggleGroupMember(r) : openDmWith(r.id)}
+                      aria-pressed={createMode === "group" ? checked : undefined}
+                      onClick={() => createMode === "group" ? toggleGroupMember(r) : void startConversation(r.id)}
                       className={checked ? "mas-msgr-rosteritem is-checked" : "mas-msgr-rosteritem"}
                     >
                       <span className="mas-msgr-rosteritem-name">
@@ -494,32 +420,39 @@ export default function MessengerClient({ meId }: { meId: string }) {
                   );
                 })}
               </div>
-            </div>
+            </fieldset>
           )}
 
-          {conversations.length === 0 && !showRoster ? (
+          {listStatus === "loading" && <p className="mas-msgr-notice" role="status">Loading conversations…</p>}
+          {listStatus === "ok" && !results.length && lookup && !showRoster && <p role="status">No matching conversations.</p>}
+          {listStatus === "ok" && conversations.length === 0 && !showRoster ? (
             <div className="mas-msgr-list-empty">
               <p>No conversations yet.</p>
               <small>Start one with anyone on the crew.</small>
             </div>
           ) : (
             <ul className="mas-msgr-conv-list">
-              {conversations.map((c) => {
+              {results.map((c) => {
                 const others = c.participants;
-                const title = c.title ?? others.map((p) => p.firstName).join(", ");
+                const title = titleFor(c);
                 const photo = others[0]?.photoUrl ?? null;
                 const initials = (others[0]?.firstName?.[0] ?? "?") + (others[0]?.lastName?.[0] ?? "");
                 const active = c.id === activeId;
                 const onlineSomeone = others.find((p) => presence[p.id]?.online);
                 const isOnline = !!onlineSomeone;
-                const preview = c.lastMessage
+                const saved = composers.get(c.id);
+                const preview = saved?.sending ? "Sending…" : saved?.uploadingMedia ? "Uploading…" :
+                  saved?.error ? "Check draft" : saved?.draft || saved?.pendingMedia.length ? "Draft" : c.lastMessage
                   ? (c.lastMessage.authorId === meId ? "You: " : "") + (c.lastMessage.body || "Attachment")
                   : "No messages yet";
                 return (
                   <li key={c.id}>
                     <button
                       type="button"
-                      onClick={() => setActiveId(c.id)}
+                      onClick={() => choose(c.id)}
+                      disabled={creating}
+                      aria-current={active || undefined}
+                      data-thread={c.id}
                       className={
                         [
                           "mas-msgr-conv",
@@ -533,7 +466,7 @@ export default function MessengerClient({ meId }: { meId: string }) {
                           ? <img src={photo} alt="" />
                           : <span>{initials.toUpperCase()}</span>}
                         {isOnline && <OnlineDot />}
-                        {c.kind === "group" && <span className="mas-msgr-conv-badge">{others.length}</span>}
+                        {c.kind === "group" && <span className="mas-msgr-conv-badge">{others.length + 1}</span>}
                       </div>
                       <div className="mas-msgr-conv-body">
                         <div className="mas-msgr-conv-line1">
@@ -567,277 +500,534 @@ export default function MessengerClient({ meId }: { meId: string }) {
               </div>
             </div>
           ) : (
-            <>
-              <header className="mas-msgr-thread-head">
-                <button
-                  type="button"
-                  className="mas-msgr-back"
-                  onClick={() => setActiveId(null)}
-                  aria-label="Back to conversations"
-                >
-                  ‹
-                </button>
-                <div className="mas-msgr-thread-titlewrap">
-                  <div className="mas-msgr-thread-title">
-                    {activeConv.title ?? activeConv.participants.filter((p) => p.id !== meId).map((p) => `${p.firstName} ${p.lastName}`).join(", ")}
-                  </div>
-                  <div className="mas-msgr-thread-sub">
-                    {activeConv.kind === "group"
-                      ? `Group · ${activeConv.participants.length} members`
-                      : (activeOnline ? "Active now" : (otherInDm ? "Direct message" : "Direct message"))}
-                  </div>
-                </div>
-                {activeOnline && <span className="mas-msgr-thread-live" aria-label="Online" />}
-              </header>
-
-              <div className="mas-msgr-thread-body">
-                {messages.length === 0 ? (
-                  <div className="mas-msgr-thread-empty">
-                    <p>No messages yet.</p>
-                    <small>Send the first one to start the thread.</small>
-                  </div>
-                ) : (() => {
-                  const lastMineIdx = (() => {
-                    for (let i = messages.length - 1; i >= 0; i--) {
-                      if (messages[i].authorId === meId) return i;
-                    }
-                    return -1;
-                  })();
-                  return groupedMessages.map((group) => (
-                    <div key={group.key} className="mas-msgr-group-block">
-                      {group.dayLabel && (
-                        <div className="mas-msgr-day">
-                          <span>{group.dayLabel}</span>
-                        </div>
-                      )}
-                      {group.runs.map((run) => {
-                        const mine = run.authorId === meId;
-                        return (
-                          <div key={run.key} className={mine ? "mas-msgr-run is-mine" : "mas-msgr-run is-theirs"}>
-                            {!mine && (
-                              <div className="mas-msgr-run-avatar">
-                                <AuthorAvatar
-                                  firstName={run.items[0].authorFirstName}
-                                  lastName={run.items[0].authorLastName}
-                                  photoUrl={run.items[0].authorPhotoUrl}
-                                />
-                              </div>
-                            )}
-                            <div className="mas-msgr-run-bubbles">
-                              {!mine && activeConv.kind === "group" && (
-                                <div className="mas-msgr-run-name">{run.items[0].authorFirstName} {run.items[0].authorLastName}</div>
-                              )}
-                              {run.items.map((m, i) => {
-                                const idx = messages.indexOf(m);
-                                const showReceipt = mine && idx === lastMineIdx;
-                                const receipt = showReceipt ? buildReceipt(m, activeConv, readBy, meId) : null;
-                                const isLast = i === run.items.length - 1;
-                                const counts = new Map<MessageReactionKind, number>();
-                                for (const r of m.reactions) counts.set(r.kind, (counts.get(r.kind) ?? 0) + 1);
-                                const myReaction = m.reactions.find((r) => r.userId === meId)?.kind ?? null;
-                                return (
-                                  <div key={m.id} className="mas-msgr-msg">
-                                    <div className="mas-msgr-bubble-row">
-                                      <div className={["mas-msgr-bubble", mine ? "is-mine" : "is-theirs", isLast ? "is-tail" : ""].filter(Boolean).join(" ")}>
-                                        {m.replyTo && (
-                                          <a
-                                            href={`#msg-${m.replyTo.id}`}
-                                            className="mas-msgr-quote"
-                                            onClick={(e) => e.preventDefault()}
-                                          >
-                                            <span className="mas-msgr-quote-name">
-                                              Replying to {m.replyTo.authorFirstName} {m.replyTo.authorLastName}
-                                            </span>
-                                            <span className="mas-msgr-quote-body">
-                                              {m.replyTo.bodyPreview || (m.replyTo.hasMedia ? "Attachment" : "Message")}
-                                            </span>
-                                          </a>
-                                        )}
-                                        {m.body && <div className="mas-msgr-text">{m.body}</div>}
-                                        {m.media && m.media.length > 0 && (
-                                          <div className="mas-msgr-media">
-                                            {m.media.map((att, ai) => (
-                                              <MessageAttachment key={ai} att={att} mine={mine} />
-                                            ))}
-                                          </div>
-                                        )}
-                                      </div>
-                                      <div className="mas-msgr-tools">
-                                        <button
-                                          type="button"
-                                          aria-label="React"
-                                          onClick={() => setReactionPickerFor(reactionPickerFor === m.id ? null : m.id)}
-                                          className="mas-msgr-tool"
-                                        >
-                                          <ReactIcon />
-                                        </button>
-                                        <button
-                                          type="button"
-                                          aria-label="Reply"
-                                          onClick={() => setReplyTo(m)}
-                                          className="mas-msgr-tool"
-                                        >
-                                          <ReplyIcon />
-                                        </button>
-                                      </div>
-                                    </div>
-
-                                    {reactionPickerFor === m.id && (
-                                      <div className={mine ? "mas-msgr-reactpop is-mine" : "mas-msgr-reactpop is-theirs"}>
-                                        {MESSAGE_REACTIONS.map((r) => (
-                                          <button
-                                            key={r.kind}
-                                            type="button"
-                                            aria-label={r.label}
-                                            onClick={() => toggleReaction(m.id, r.kind)}
-                                            className={myReaction === r.kind ? "mas-msgr-reactpop-btn is-mine" : "mas-msgr-reactpop-btn"}
-                                          >
-                                            {r.emoji}
-                                          </button>
-                                        ))}
-                                      </div>
-                                    )}
-
-                                    {m.reactions.length > 0 && (
-                                      <div className={mine ? "mas-msgr-reactrow is-mine" : "mas-msgr-reactrow is-theirs"}>
-                                        {MESSAGE_REACTIONS.map((r) => {
-                                          const c = counts.get(r.kind) ?? 0;
-                                          if (c === 0) return null;
-                                          const isMine = myReaction === r.kind;
-                                          return (
-                                            <button
-                                              key={r.kind}
-                                              type="button"
-                                              onClick={() => toggleReaction(m.id, r.kind)}
-                                              className={isMine ? "mas-msgr-reactchip is-mine" : "mas-msgr-reactchip"}
-                                            >
-                                              {r.emoji} <span className="mas-mono">{c}</span>
-                                            </button>
-                                          );
-                                        })}
-                                      </div>
-                                    )}
-
-                                    {isLast && (
-                                      <div className={mine ? "mas-msgr-time is-mine" : "mas-msgr-time is-theirs"}>
-                                        <span className="mas-mono">{shortClock(m.createdAt)}</span>
-                                        {receipt && <span className="mas-msgr-receipt">· {receipt}</span>}
-                                      </div>
-                                    )}
-                                  </div>
-                                );
-                              })}
-                            </div>
-                          </div>
-                        );
-                      })}
-                    </div>
-                  ));
-                })()}
-                <div ref={messagesEndRef} />
-              </div>
-
-              <div className="mas-msgr-composer">
-                {replyTo && (
-                  <div className="mas-msgr-reply">
-                    <div>
-                      <span className="mas-msgr-reply-label">Replying to {replyTo.authorFirstName} {replyTo.authorLastName}</span>
-                      <span className="mas-msgr-reply-body">
-                        {replyTo.body || (replyTo.media.length > 0 ? "Attachment" : "Message")}
-                      </span>
-                    </div>
-                    <button type="button" onClick={() => setReplyTo(null)} aria-label="Cancel reply">×</button>
-                  </div>
-                )}
-
-                {pendingMedia.length > 0 && (
-                  <div className="mas-msgr-pending">
-                    {pendingMedia.map((m) => (
-                      <PendingMedia key={m.url} m={m} onRemove={() => dropPending(m.url)} />
-                    ))}
-                  </div>
-                )}
-
-                {recording && (
-                  <div className="mas-msgr-recording" role="status">
-                    <span className="mas-msgr-recording-dot" aria-hidden />
-                    <span>Recording — tap stop to send</span>
-                  </div>
-                )}
-
-                {(uploadingMedia || uploadProgress || uploadError) && (
-                  <div className={uploadError ? "mas-msgr-upload-status is-error" : "mas-msgr-upload-status"} role="status">
-                    {uploadError ? (
-                      <>
-                        <span>{uploadError}</span>
-                        <button type="button" onClick={() => setUploadError(null)}>Dismiss</button>
-                      </>
-                    ) : uploadProgress ? (
-                      <>
-                        <span>
-                          {uploadProgress.fallback ? "Finishing" : "Uploading"} {uploadProgress.index}/{uploadProgress.total}: {uploadProgress.name}
-                        </span>
-                        <strong>{uploadProgress.percent}%</strong>
-                        <span className="mas-msgr-upload-bar" aria-hidden>
-                          <span style={{ width: `${uploadProgress.percent}%` }} />
-                        </span>
-                      </>
-                    ) : (
-                      <span>Preparing attachment…</span>
-                    )}
-                  </div>
-                )}
-
-                <div className="mas-msgr-composer-row">
-                  <button
-                    type="button"
-                    onClick={() => fileRef.current?.click()}
-                    disabled={uploadingMedia || recording}
-                    className="mas-msgr-icon-btn"
-                    aria-label="Attach a file"
-                  >
-                    <AttachIcon />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={recording ? stopRecording : startRecording}
-                    disabled={uploadingMedia}
-                    className={recording ? "mas-msgr-icon-btn is-recording" : "mas-msgr-icon-btn"}
-                    aria-label={recording ? "Stop recording" : "Record a voice note"}
-                  >
-                    {recording ? <StopIcon /> : <MicIcon />}
-                  </button>
-                  <input
-                    ref={fileRef}
-                    type="file"
-                    multiple
-                    accept="image/*,video/*,audio/*,application/pdf,.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.csv"
-                    style={{ display: "none" }}
-                    onChange={(e) => { onFilesPicked(e.target.files); if (fileRef.current) fileRef.current.value = ""; }}
-                  />
-                  <input
-                    value={draft}
-                    onChange={(e) => setDraft(e.target.value)}
-                    onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(); } }}
-                    placeholder={recording ? "Recording…" : uploadingMedia ? "Uploading…" : "Type a message"}
-                    className="mas-msgr-input mas-msgr-draft"
-                  />
-                  <button
-                    type="button"
-                    onClick={send}
-                    disabled={sending || uploadingMedia || (!draft.trim() && pendingMedia.length === 0)}
-                    className="mas-msgr-send"
-                    aria-label="Send"
-                  >
-                    {sending ? <Spinner /> : <SendIcon />}
-                  </button>
-                </div>
-              </div>
-            </>
+            <Thread
+              key={activeConv.id}
+              activeConv={activeConv}
+              meId={meId}
+              activeOnline={activeConv.participants.some(p => p.id !== meId && presence[p.id]?.online)}
+              composer={composers.get(activeConv.id) ?? empty}
+              edit={change => setComposers(old => editThread(old, activeConv.id, empty, change))}
+              refreshList={() => void loadConversations()}
+              back={() => {
+                setActiveId(null);
+                requestAnimationFrame(() => {
+                  const current = listRef.current?.querySelector<HTMLButtonElement>('[data-thread="' + activeConv.id + '"]');
+                  (current ?? newRef.current)?.focus();
+                });
+              }}
+            />
           )}
         </section>
       </div>
     </div>
+  );
+}
+
+function Thread({ activeConv, meId, activeOnline, back, composer, edit, refreshList }: {
+  activeConv: ConversationPreview;
+  meId: string;
+  activeOnline: boolean;
+  back: () => void;
+  composer: Composer;
+  edit: (change: (previous: Composer) => Composer) => void;
+  refreshList: () => void;
+}) {
+  const activeId = activeConv.id;
+  const { draft, replyTo, sending, pendingMedia, uploadingMedia, uploadProgress, error } = composer;
+  const [messages, setMessages] = useState<Message[]>([]);
+  const [readBy, setReadBy] = useState<Record<string, string>>({});
+  const [status, setStatus] = useState<"loading" | "ok" | "error">("loading");
+  const [recording, setRecording] = useState(false);
+  const [asking, setAsking] = useState(false);
+  const [reactionPickerFor, setReactionPickerFor] = useState<string | null>(null);
+  const [notice, setNotice] = useState("");
+  const [jump, setJump] = useState(false);
+  const view = useRef<HTMLDivElement>(null);
+  const title = useRef<HTMLDivElement>(null);
+  const input = useRef<HTMLTextAreaElement>(null);
+  const fileRef = useRef<HTMLInputElement>(null);
+  const recorderRef = useRef<MediaRecorder | null>(null);
+  const live = useRef(false);
+  const writing = useRef(false);
+  const reacting = useRef(new Set<string>());
+  const stick = useRef(true);
+  const poll = useRef<AbortController | null>(null);
+  const busy = sending || uploadingMedia || recording || asking;
+  const ready = canSend(draft, pendingMedia.length, busy || status === "loading");
+  const patch = (value: Partial<Composer>) => edit(old => ({ ...old, ...value }));
+
+  const refresh = useCallback(async (background = false) => {
+    if (!live.current || (background && poll.current)) return;
+    poll.current?.abort();
+    const request = new AbortController();
+    poll.current = request;
+    const timeout = window.setTimeout(() => request.abort(), 20000);
+    try {
+      const data = await readThread<Message>(activeId, async (since) => {
+        const query = since ? "?since=" + encodeURIComponent(since) : "";
+        const r = await fetch(`/api/lounge/messages/${activeId}${query}`, { signal: request.signal });
+        if (!r.ok) throw new Error();
+        return r.json();
+      });
+      if (poll.current !== request) return;
+      setMessages(data.messages);
+      setReadBy(data.readBy);
+      setStatus("ok");
+    } catch {
+      if (poll.current === request) setStatus("error");
+    } finally {
+      window.clearTimeout(timeout);
+      if (poll.current === request) poll.current = null;
+    }
+  }, [activeId]);
+
+  useEffect(() => {
+    live.current = true;
+    title.current?.focus({ preventScroll: true });
+    void refresh();
+    const id = setInterval(() => void refresh(true), POLL_MS);
+    return () => {
+      live.current = false;
+      clearInterval(id);
+      poll.current?.abort();
+      poll.current = null;
+      const recorder = recorderRef.current;
+      if (recorder) {
+        recorder.onstop = null;
+        if (recorder.state !== "inactive") recorder.stop();
+        recorder.stream.getTracks().forEach(track => track.stop());
+      }
+    };
+  }, [refresh]);
+
+  const lastMine = messages.findLast(message => message.authorId === meId);
+  const latest = messages[messages.length - 1]?.id;
+  const groupedMessages = useMemo(() => groupMessages(messages), [messages]);
+  function goToEnd() {
+    stick.current = true;
+    setJump(false);
+    if (view.current) view.current.scrollTop = view.current.scrollHeight;
+  }
+  useEffect(() => {
+    if (!latest) return;
+    if (stick.current) goToEnd();
+    else setJump(true);
+  }, [latest]);
+
+  async function send() {
+    if (!ready || writing.current) return;
+    writing.current = true;
+    patch({ sending: true, error: null });
+    try {
+      const r = await fetch(`/api/lounge/messages/${activeId}`, {
+        method: "POST",
+        signal: AbortSignal.timeout(30000),
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ body: draft.trim(), media: pendingMedia, replyToId: replyTo?.id ?? null }),
+      });
+      if (!r.ok) throw new Error();
+      const { message } = await r.json() as { message: Message };
+      if (!message?.id || message.conversationId !== activeId) throw new Error();
+      // Long threads can return the last row of the first history page as
+      // the receipt. Deduplicate it, then fetch the actual complete history.
+      if (live.current) {
+        stick.current = true;
+        setMessages(list => appendConfirmed(activeId, list, message));
+      }
+      edit(old => ({ ...old, draft: old.draft === draft ? "" : old.draft, pendingMedia: [], replyTo: null, error: null }));
+      refreshList();
+    } catch {
+      patch({ error: "Delivery unconfirmed. Your draft is here. Check the thread before sending again." });
+    } finally {
+      writing.current = false;
+      patch({ sending: false });
+      void refresh();
+    }
+  }
+
+  async function attach(picked: File[]) {
+    if (!picked.length) return;
+    patch({ uploadingMedia: true, error: null, uploadProgress: null });
+    const errors: string[] = [];
+    const uploaded: MessageMedia[] = [];
+    for (const [index, file] of picked.entries()) {
+      try {
+        const media = await uploadMessengerFile(file, index + 1, picked.length, uploadProgress => patch({ uploadProgress }));
+        uploaded.push(media);
+      } catch (e) {
+        errors.push(`${file.name || "Attachment"}: ${e instanceof Error ? e.message : "Upload failed."}`);
+      }
+    }
+    edit(old => ({ ...old, uploadingMedia: false, uploadProgress: null,
+      pendingMedia: [...old.pendingMedia, ...uploaded], error: errors.join(" ") || null }));
+  }
+
+  async function startRecording() {
+    if (busy || recorderRef.current) return;
+    setAsking(true);
+    let stream: MediaStream | undefined;
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      if (!live.current) { stream.getTracks().forEach(track => track.stop()); return; }
+      const rec = new MediaRecorder(stream);
+      const chunks: Blob[] = [];
+      rec.ondataavailable = event => { if (event.data.size) chunks.push(event.data); };
+      rec.onstop = () => {
+        rec.stream.getTracks().forEach(track => track.stop());
+        recorderRef.current = null;
+        setRecording(false);
+        if (!live.current) return;
+        if (!chunks.length) { patch({ error: "No audio was recorded. Try again." }); return; }
+        const type = rec.mimeType || "audio/webm";
+        const ext = type.includes("mp4") ? "m4a" : "webm";
+        void attach([new File(chunks, `voice-${Date.now()}.${ext}`, { type })]);
+      };
+      rec.start();
+      recorderRef.current = rec;
+      setRecording(true);
+    } catch {
+      stream?.getTracks().forEach(track => track.stop());
+      patch({ error: "Couldn’t start a voice note. Check your microphone access." });
+    } finally { setAsking(false); }
+  }
+
+  function stopRecording() {
+    const rec = recorderRef.current;
+    if (rec && rec.state !== "inactive") rec.stop();
+  }
+
+  async function toggleReaction(messageId: string, kind: MessageReactionKind) {
+    if (reacting.current.has(messageId)) return;
+    reacting.current.add(messageId);
+    setNotice("");
+    const current = messages.find(m => m.id === messageId)?.reactions.find(r => r.userId === meId);
+    const newKind = current?.kind === kind ? null : kind;
+    const apply = (reaction?: MessageReaction) => {
+      setMessages(list => list.map(m => {
+        if (m.id !== messageId) return m;
+        const rest = m.reactions.filter(r => r.userId !== meId);
+        return { ...m, reactions: reaction ? [...rest, reaction] : rest };
+      }));
+    };
+    apply(newKind ? { userId: meId, firstName: "", lastName: "", kind: newKind } : undefined);
+    setReactionPickerFor(null);
+    try {
+      const r = await fetch(`/api/lounge/messages/${messageId}/react`, {
+        method: "POST",
+        signal: AbortSignal.timeout(15000),
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ kind: newKind }),
+      });
+      if (!r.ok || !(await r.json()).ok) throw new Error();
+    } catch {
+      apply(current);
+      setNotice("Couldn’t confirm that reaction. Try again after the next refresh.");
+    } finally {
+      reacting.current.delete(messageId);
+    }
+  }
+
+  return (
+    <>
+      <header className="mas-msgr-thread-head">
+        <button
+          type="button"
+          className="mas-msgr-back"
+          onClick={back}
+          aria-label="Back to conversations"
+        >
+          ‹
+        </button>
+        <div className="mas-msgr-thread-titlewrap">
+          <div className="mas-msgr-thread-title" tabIndex={-1} ref={title} role="heading" aria-level={2}>
+            {titleFor(activeConv)}
+          </div>
+          <div className="mas-msgr-thread-sub">
+            {activeConv.kind === "group"
+              ? `Group · ${activeConv.participants.length + 1} members`
+              : (activeOnline ? "Active now" : "Direct message")}
+          </div>
+        </div>
+        {activeOnline && <span className="mas-msgr-thread-live" aria-label="Online" />}
+      </header>
+
+      {status === "error" && <div className="mas-msgr-alert" role="alert">
+        Couldn’t refresh messages.<button type="button" onClick={() => void refresh()}>Retry</button>
+      </div>}
+      {notice && <div className="mas-msgr-notice" role="status">{notice}
+        <button type="button" onClick={() => setNotice("")}>Dismiss</button>
+      </div>}
+      <div className="mas-msgr-thread-body" ref={view} tabIndex={0} role="log"
+        aria-label={`Messages with ${titleFor(activeConv)}`} aria-busy={status === "loading"}
+        onScroll={e => {
+          const el = e.currentTarget;
+          stick.current = el.scrollHeight - el.clientHeight - el.scrollTop < 55;
+          if (stick.current) setJump(false);
+        }}
+        onKeyDown={e => {
+          if (e.key === "Escape" && reactionPickerFor) {
+            document.getElementById("react-" + reactionPickerFor)?.focus();
+            setReactionPickerFor(null);
+          }
+        }}
+      >
+        {status === "loading" && <p className="mas-msgr-notice" role="status">Loading messages…</p>}
+        {status === "ok" && messages.length === 0 ? (
+          <div className="mas-msgr-thread-empty">
+            <p>No messages yet.</p>
+            <small>Send the first one to start the thread.</small>
+          </div>
+        ) : groupedMessages.map((group) => (
+            <div key={group.key} className="mas-msgr-group-block">
+              {group.dayLabel && (
+                <div className="mas-msgr-day">
+                  <span>{group.dayLabel}</span>
+                </div>
+              )}
+              {group.runs.map((run) => {
+                const mine = run.authorId === meId;
+                return (
+                  <div key={run.key} className={mine ? "mas-msgr-run is-mine" : "mas-msgr-run is-theirs"}>
+                    {!mine && (
+                      <div className="mas-msgr-run-avatar">
+                        <AuthorAvatar
+                          firstName={run.items[0].authorFirstName}
+                          lastName={run.items[0].authorLastName}
+                          photoUrl={run.items[0].authorPhotoUrl}
+                        />
+                      </div>
+                    )}
+                    <div className="mas-msgr-run-bubbles">
+                      {!mine && activeConv.kind === "group" && (
+                        <div className="mas-msgr-run-name">{run.items[0].authorFirstName} {run.items[0].authorLastName}</div>
+                      )}
+                      {run.items.map((m, i) => {
+                        const showReceipt = mine && m === lastMine;
+                        const receipt = showReceipt ? buildReceipt(m, activeConv, readBy, meId) : null;
+                        const isLast = i === run.items.length - 1;
+                        const counts = new Map<MessageReactionKind, number>();
+                        for (const r of m.reactions) counts.set(r.kind, (counts.get(r.kind) ?? 0) + 1);
+                        const myReaction = m.reactions.find((r) => r.userId === meId)?.kind ?? null;
+                        return (
+                          <div key={m.id} id={`msg-${m.id}`} tabIndex={-1} className="mas-msgr-msg">
+                            <div className="mas-msgr-bubble-row">
+                              <div className={["mas-msgr-bubble", mine ? "is-mine" : "is-theirs", isLast ? "is-tail" : ""].filter(Boolean).join(" ")}>
+                                {m.replyTo && (
+                                  <a
+                                    href={`#msg-${m.replyTo.id}`}
+                                    className="mas-msgr-quote"
+                                    onClick={(e) => {
+                                      e.preventDefault();
+                                      const parent = document.getElementById("msg-" + m.replyTo?.id);
+                                      if (!parent || !view.current?.contains(parent)) {
+                                        setNotice("The original message isn’t in this conversation.");
+                                        return;
+                                      }
+                                      parent.scrollIntoView({ block: "center" });
+                                      parent.focus({ preventScroll: true });
+                                    }}
+                                  >
+                                    <span className="mas-msgr-quote-name">
+                                      Replying to {m.replyTo.authorFirstName} {m.replyTo.authorLastName}
+                                    </span>
+                                    <span className="mas-msgr-quote-body">
+                                      {m.replyTo.bodyPreview || (m.replyTo.hasMedia ? "Attachment" : "Message")}
+                                    </span>
+                                  </a>
+                                )}
+                                {m.body && <div className="mas-msgr-text">{m.body}</div>}
+                                {m.media && m.media.length > 0 && (
+                                  <div className="mas-msgr-media">
+                                    {m.media.map((att, ai) => (
+                                      <MessageAttachment key={ai} att={att} mine={mine} />
+                                    ))}
+                                  </div>
+                                )}
+                              </div>
+                              <div className="mas-msgr-tools">
+                                <button
+                                  type="button"
+                                  id={`react-${m.id}`}
+                                  aria-expanded={reactionPickerFor === m.id}
+                                  aria-label="React"
+                                  onClick={() => setReactionPickerFor(reactionPickerFor === m.id ? null : m.id)}
+                                  className="mas-msgr-tool"
+                                >
+                                  <ReactIcon />
+                                </button>
+                                <button
+                                  type="button"
+                                  aria-label="Reply"
+                                  disabled={sending}
+                                  onClick={() => { patch({ replyTo: m }); setReactionPickerFor(null); input.current?.focus(); }}
+                                  className="mas-msgr-tool"
+                                >
+                                  <ReplyIcon />
+                                </button>
+                              </div>
+                            </div>
+
+                            {reactionPickerFor === m.id && (
+                              <div className={mine ? "mas-msgr-reactpop is-mine" : "mas-msgr-reactpop is-theirs"}>
+                                {MESSAGE_REACTIONS.map((r) => (
+                                  <button
+                                    key={r.kind}
+                                    type="button"
+                                    aria-label={r.label} aria-pressed={myReaction === r.kind}
+                                    onClick={() => toggleReaction(m.id, r.kind)}
+                                    className={myReaction === r.kind ? "mas-msgr-reactpop-btn is-mine" : "mas-msgr-reactpop-btn"}
+                                  >
+                                    {r.emoji}
+                                  </button>
+                                ))}
+                              </div>
+                            )}
+
+                            {m.reactions.length > 0 && (
+                              <div className={mine ? "mas-msgr-reactrow is-mine" : "mas-msgr-reactrow is-theirs"}>
+                                {MESSAGE_REACTIONS.map((r) => {
+                                  const c = counts.get(r.kind) ?? 0;
+                                  if (c === 0) return null;
+                                  const isMine = myReaction === r.kind;
+                                  return (
+                                    <button
+                                      key={r.kind}
+                                      type="button"
+                                      onClick={() => toggleReaction(m.id, r.kind)}
+                                      aria-label={`${r.label}, ${c}`} aria-pressed={isMine} className={isMine ? "mas-msgr-reactchip is-mine" : "mas-msgr-reactchip"}
+                                    >
+                                      {r.emoji} <span className="mas-mono">{c}</span>
+                                    </button>
+                                  );
+                                })}
+                              </div>
+                            )}
+
+                            {isLast && (
+                              <div className={mine ? "mas-msgr-time is-mine" : "mas-msgr-time is-theirs"}>
+                                <span className="mas-mono">{shortClock(m.createdAt)}</span>
+                                {receipt && <span className="mas-msgr-receipt">· {receipt}</span>}
+                              </div>
+                            )}
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          ))}
+      </div>
+      {jump && <button type="button" className="mas-msgr-jump" onClick={goToEnd}>New messages ↓</button>}
+
+      <div className="mas-msgr-composer">
+        {replyTo && (
+          <div className="mas-msgr-reply">
+            <div>
+              <span className="mas-msgr-reply-label">Replying to {replyTo.authorFirstName} {replyTo.authorLastName}</span>
+              <span className="mas-msgr-reply-body">
+                {replyTo.body || (replyTo.media.length > 0 ? "Attachment" : "Message")}
+              </span>
+            </div>
+            <button type="button" disabled={sending} onClick={() => patch({ replyTo: null })} aria-label="Cancel reply">×</button>
+          </div>
+        )}
+
+        {pendingMedia.length > 0 && (
+          <div className="mas-msgr-pending">
+            {pendingMedia.map((m) => (
+              <PendingMedia key={m.url} m={m} disabled={sending}
+                onRemove={() => edit(old => ({ ...old, pendingMedia: old.pendingMedia.filter(item => item.url !== m.url) }))} />
+            ))}
+          </div>
+        )}
+
+        {asking && <span role="status">Waiting for microphone access…</span>}
+        {recording && (
+          <div className="mas-msgr-recording" role="status">
+            <span className="mas-msgr-recording-dot" aria-hidden />
+            <span>Recording. Stop to attach your voice note.</span>
+          </div>
+        )}
+
+        {(uploadingMedia || uploadProgress || error) && (
+          <div className={error ? "mas-msgr-upload-status is-error" : "mas-msgr-upload-status"} role="status">
+            {error ? (
+              <>
+                <span>{error}</span>
+                <button type="button" onClick={() => patch({ error: null })}>Dismiss</button>
+              </>
+            ) : uploadProgress ? (
+              <>
+                <span>
+                  {uploadProgress.fallback ? "Finishing" : "Uploading"} {uploadProgress.index}/{uploadProgress.total}: {uploadProgress.name}
+                </span>
+                <strong>{uploadProgress.percent}%</strong>
+                <span className="mas-msgr-upload-bar" aria-hidden>
+                  <span style={{ width: `${uploadProgress.percent}%` }} />
+                </span>
+              </>
+            ) : (
+              <span>Preparing attachment…</span>
+            )}
+          </div>
+        )}
+
+        <div className="mas-msgr-composer-row">
+          <button
+            type="button"
+            onClick={() => fileRef.current?.click()}
+            disabled={busy}
+            className="mas-msgr-icon-btn"
+            aria-label="Attach a file"
+          >
+            <AttachIcon />
+          </button>
+          <button
+            type="button"
+            onClick={recording ? stopRecording : startRecording}
+            disabled={uploadingMedia || asking || sending}
+            className={recording ? "mas-msgr-icon-btn is-recording" : "mas-msgr-icon-btn"}
+            aria-label={recording ? "Stop recording" : "Record a voice note"}
+          >
+            {recording ? <StopIcon /> : <MicIcon />}
+          </button>
+          <input
+            ref={fileRef}
+            type="file"
+            multiple
+            accept="image/*,video/*,audio/*,application/pdf,.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.csv"
+            style={{ display: "none" }}
+            onChange={(e) => { void attach(Array.from(e.target.files ?? [])); if (fileRef.current) fileRef.current.value = ""; }}
+          />
+          <textarea
+            ref={input}
+            aria-label="Message"
+            rows={1}
+            value={draft}
+            onChange={(e) => patch({ draft: e.target.value })}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
+                e.preventDefault();
+                void send();
+              }
+            }}
+            placeholder={recording ? "Recording…" : uploadingMedia ? "Uploading…" : "Type a message"}
+            className="mas-msgr-input mas-msgr-draft"
+          />
+          <button
+            type="button"
+            onClick={send}
+            disabled={!ready}
+            className="mas-msgr-send"
+            aria-label="Send"
+          >
+            {sending ? <Spinner /> : <SendIcon />}
+          </button>
+        </div>
+      </div>
+    </>
   );
 }
 
@@ -858,7 +1048,7 @@ function AuthorAvatar({ firstName, lastName, photoUrl }: { firstName: string; la
 }
 
 // ── Pending media tile ─────────────────────────────────────────────────
-function PendingMedia({ m, onRemove }: { m: MessageMedia; onRemove: () => void }) {
+function PendingMedia({ m, onRemove, disabled }: { m: MessageMedia; onRemove: () => void; disabled: boolean }) {
   const label = m.kind === "audio" ? "Voice note" : m.kind === "video" ? "Video" : m.kind === "image" ? "Image" : (m.name ?? "File");
   return (
     <div className="mas-msgr-pending-tile">
@@ -872,7 +1062,7 @@ function PendingMedia({ m, onRemove }: { m: MessageMedia; onRemove: () => void }
         <span className="mas-msgr-pending-label">{label}</span>
         {m.name && m.kind !== "audio" && <span className="mas-msgr-pending-name">{m.name}</span>}
       </div>
-      <button type="button" onClick={onRemove} aria-label="Remove">×</button>
+      <button type="button" onClick={onRemove} disabled={disabled} aria-label={`Remove ${m.name || label}`}>×</button>
     </div>
   );
 }
@@ -961,7 +1151,8 @@ function shortTime(iso: string): string {
   if (sameDay) {
     return d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
   }
-  const yest = new Date(now.getTime() - 86_400_000);
+  const yest = new Date(now);
+  yest.setDate(now.getDate() - 1);
   if (d.toDateString() === yest.toDateString()) return "Yest";
   const days = Math.floor((now.getTime() - d.getTime()) / 86_400_000);
   if (days < 7) return d.toLocaleDateString("en-US", { weekday: "short" });
@@ -976,7 +1167,8 @@ function dayHeader(d: Date): string {
   const now = new Date();
   const sameDay = (a: Date, b: Date) => a.toDateString() === b.toDateString();
   if (sameDay(d, now)) return "Today";
-  const yest = new Date(now.getTime() - 86_400_000);
+  const yest = new Date(now);
+  yest.setDate(now.getDate() - 1);
   if (sameDay(d, yest)) return "Yesterday";
   const days = Math.floor((now.getTime() - d.getTime()) / 86_400_000);
   if (days < 7) return d.toLocaleDateString("en-US", { weekday: "long" });
@@ -1115,10 +1307,9 @@ const MESSENGER_CSS = `
 /* Grid */
 .mas-msgr-grid {
   display: grid;
-  grid-template-columns: minmax(0, 340px) minmax(0, 1fr);
   gap: var(--mas-s-4);
   align-items: start;
-  min-height: 640px;
+  min-height: 0;
 }
 
 /* ── List ─────────────────────────────────────────────────────────────── */
@@ -1127,7 +1318,6 @@ const MESSENGER_CSS = `
   border: 1px solid var(--mas-border);
   border-radius: var(--mas-r-3);
   padding: var(--mas-s-3);
-  max-height: 700px;
   overflow-y: auto;
   box-shadow: var(--mas-shadow-2);
 }
@@ -1373,8 +1563,7 @@ const MESSENGER_CSS = `
   background: var(--mas-surface-1);
   border: 1px solid var(--mas-border);
   border-radius: var(--mas-r-3);
-  min-height: 640px;
-  max-height: 700px;
+  min-height: 0;
   display: flex; flex-direction: column;
   overflow: hidden;
   box-shadow: var(--mas-shadow-2);
@@ -1462,7 +1651,6 @@ const MESSENGER_CSS = `
   flex: 1;
   overflow-y: auto;
   padding: var(--mas-s-4);
-  scroll-behavior: smooth;
 }
 .mas-msgr-thread-empty {
   margin: var(--mas-s-7) auto 0;
@@ -1914,21 +2102,11 @@ const MESSENGER_CSS = `
 /* ── Mobile (single-pane Messenger pattern) ─────────────────────────── */
 @media (max-width: 720px) {
   .mas-msgr-head { display: none; }
-  .mas-msgr-grid { grid-template-columns: 1fr; gap: 0; min-height: auto; }
+  .mas-msgr-grid { gap: 0; }
   .mas-msgr-list, .mas-msgr-thread {
     border-radius: 0;
     border-left: 0; border-right: 0;
-    max-height: none; min-height: 0;
   }
-  .mas-msgr-list {
-    max-height: calc(100vh - 56px - env(safe-area-inset-bottom) - env(safe-area-inset-top));
-  }
-  .mas-msgr-thread {
-    min-height: calc(100vh - 56px - env(safe-area-inset-bottom) - env(safe-area-inset-top));
-  }
-  .mas-msgr.has-active .mas-msgr-list { display: none; }
-  .mas-msgr:not(.has-active) .mas-msgr-thread { display: none; }
-  .mas-msgr-back { display: inline-flex; }
 }
 
 /* Online indicator on conv-avatar */
@@ -1941,5 +2119,84 @@ const MESSENGER_CSS = `
   border: 2px solid var(--mas-surface-1);
   display: flex; align-items: center; justify-content: center;
   box-shadow: 0 0 8px color-mix(in srgb, var(--mas-positive) 60%, transparent);
+}
+
+/* Fit the thread between the lounge header and bottom bar. Only history
+   scrolls as messages arrive. Keep the active composer within reach. */
+.mas-msgr { --thread-height: clamp(380px, calc(100dvh - 128px), 900px); }
+.mas-msgr-grid { min-height: 0; grid-template-columns: clamp(245px, 26vw, 340px) minmax(0, 1fr); }
+.mas-msgr-thread, .mas-msgr-list {
+  min-width: 0; min-height: 0; height: var(--thread-height); max-height: var(--thread-height);
+}
+.mas-msgr-list { scrollbar-gutter: stable; }
+.mas-msgr-thread-body { min-height: 0; overscroll-behavior: contain; scroll-behavior: auto; }
+.mas-msgr-newpanel { margin-inline: 0; min-inline-size: 0; grid-template-columns: minmax(0, 1fr); }
+.mas-msgr-find { margin-bottom: var(--mas-s-2); }
+.mas-msgr-alert, .mas-msgr-notice, .mas-msgr-jump {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  padding: 10px 12px; font: inherit; font-size: .875rem; line-height: 1.45;
+  background: var(--mas-surface-well); color: var(--mas-ink-muted);
+}
+.mas-msgr-alert { border-left: 3px solid var(--mas-critical); color: var(--mas-ink); }
+.mas-msgr-alert button, .mas-msgr-notice button, .mas-msgr-jump {
+  color: var(--mas-brand-gold); border: none; cursor: pointer; font-weight: 650;
+  min-height: 36px; background: var(--mas-surface-well);
+}
+.mas-msgr-alert button, .mas-msgr-notice button { text-decoration: underline; }
+.mas-msgr-jump { justify-content: center; }
+.mas-msgr :is(button,a,input,textarea):focus-visible, .mas-msgr-msg:focus {
+  outline: 2px solid var(--mas-brand-gold); outline-offset: 2px;
+}
+.mas-msgr-msg { max-width: 100%; border-radius: var(--mas-r-2); scroll-margin-block: 12px; }
+.mas-msgr-bubble, .mas-msgr-msg, .mas-msgr-input, .mas-msgr-pending-tile, .mas-msgr-media,
+.mas-msgr-conv-list > li, .mas-msgr-newpanel > *, .mas-msgr-rosteritem { min-width: 0; }
+.mas-msgr-bubble, .mas-msgr-chip, .mas-msgr-rosteritem, .mas-msgr-upload-status.is-error > span:first-child {
+  overflow-wrap: anywhere; white-space: normal;
+}
+.mas-msgr-conv-list, .mas-msgr-group, .mas-msgr-roster, .mas-msgr-media, .mas-msgr-composer {
+  grid-template-columns: minmax(0,1fr);
+}
+.mas-msgr-reactpop { max-width: 100%; flex-wrap: wrap; border-radius: 18px; gap: 1px; }
+.mas-msgr-reactpop-btn { min-width: 34px; min-height: 36px; padding: 3px; }
+.mas-msgr-pending { max-height: 14dvh; overflow-y: auto; }
+.mas-msgr-pending-tile { max-width: 100%; padding-inline-end: 38px; }
+.mas-msgr-pending-tile button { width: 32px; height: 32px; }
+.mas-msgr-reply button, .mas-msgr-chip button { min-width: 30px; min-height: 30px; }
+.mas-msgr-composer { max-height: 58%; overflow-y: auto; padding: var(--mas-s-3); }
+.mas-msgr-draft {
+  resize: none; line-height: 1.4; field-sizing: content; min-height: 44px;
+  max-height: min(120px, 24dvh); padding: 10px 12px; border-radius: var(--mas-r-2);
+}
+.mas-msgr-quote:hover { text-decoration: underline; }
+.mas-msgr-conv-avatar { overflow: visible; }
+.mas-msgr-conv-avatar img { border-radius: 50%; }
+.mas-msgr-conv-badge { bottom: auto; top: -4px; right: -4px; }
+.mas-msgr-rosteritem, .mas-msgr-group-go, .mas-msgr-new, .mas-msgr-newtab { min-height: 42px; }
+@media (hover: none), (pointer: coarse) {
+  .mas-msgr-tools { opacity: 1; }
+  .mas-msgr-tool { width: 34px; height: 34px; }
+  .mas-msgr-reactchip { min-height: 34px; }
+  .mas-msgr-input { font-size: 16px; }
+}
+@media (max-width: 899px) {
+  .mas-msgr { --thread-height: max(215px, calc(100dvh - 158px - env(safe-area-inset-bottom))); }
+  .mas-msgr-head { display: none; }
+  .mas-msgr-input { font-size: 16px; }
+}
+@media (max-width: 720px), (min-width: 900px) and (max-width: 1040px) {
+  .mas-msgr-grid { grid-template-columns: minmax(0,1fr); }
+  .mas-msgr.has-active .mas-msgr-list, .mas-msgr:not(.has-active) .mas-msgr-thread { display: none; }
+  .mas-msgr-back { display: inline-flex; width: 40px; height: 40px; align-items: center; justify-content: center; }
+  .mas-msgr-thread-head { gap: 6px; padding: 8px; }
+  .mas-msgr-thread-body { padding: 10px; }
+  .mas-msgr-composer { padding: 8px; }
+  .mas-msgr-icon-btn, .mas-msgr-send { height: 44px; width: 44px; }
+  .mas-msgr-composer-row { gap: 5px; }
+  .mas-msgr-run-bubbles { max-width: calc(100% - 36px); }
+  .mas-msgr-run.is-mine .mas-msgr-run-bubbles { max-width: 94%; }
+  .mas-msgr-reactpop-btn { min-width: 39px; min-height: 39px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mas-msgr *, .mas-msgr *::before, .mas-msgr *::after { animation: none; transition: none; }
 }
 `;

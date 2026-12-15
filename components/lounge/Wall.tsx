@@ -1,49 +1,12 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
+import {
+  commentReceipt, matchingPosts, matchCrew, mentionAt, postReady, postReceipt,
+  readComments, readPosts, readRoster, wallJSON,
+  type Post, type Reaction, type WallComment as Comment,
+} from "./wallFeed";
 
-/**
- * Station Wall.
- *
- * Embedded surface (no page chrome). Renders a composer, a subject filter,
- * and a post feed. Behavior is unchanged from the previous revision — same
- * API contracts, same state shapes, same upload flow. The redesign affects
- * only typography, spacing, and chrome via the lounge token system.
- */
-
-interface Author {
-  id: string;
-  firstName: string;
-  lastName: string;
-  certification: string | null;
-  position: string | null;
-  photoUrl: string | null;
-  isAdmin: boolean;
-}
-interface Reaction { userId: string; kind: string; firstName: string; lastName: string }
-interface Mention { id: string; firstName: string; lastName: string }
-interface Post {
-  id: string;
-  author: Author;
-  body: string;
-  subject: string | null;
-  mentions: Mention[];
-  media: { url: string; kind: "image" | "video" | "file"; name?: string }[];
-  pinned: boolean;
-  highlighted: boolean;
-  savedByMe: boolean;
-  reactions: Reaction[];
-  commentCount: number;
-  createdAt: string;
-  updatedAt: string;
-}
-interface Comment {
-  id: string;
-  postId: string;
-  author: Author;
-  body: string;
-  createdAt: string;
-}
 interface RosterMember { id: string; firstName: string; lastName: string }
 
 const WALL_SUBJECT_TAGS = [
@@ -84,209 +47,282 @@ export interface WallMe {
 }
 
 export default function Wall({ me }: { me: WallMe }) {
+  return <StationWall key={me.id} me={me} />;
+}
+
+// Reads are cancelled on unmount. Never automatically repeat a write after a
+// timeout. It may already have been accepted by the station.
+async function request(path: string, options: RequestInit = {}) {
+  const controller = new AbortController();
+  const abort = () => controller.abort();
+  const timer = window.setTimeout(abort, 25_000);
+  options.signal?.addEventListener("abort", abort, { once: true });
+  try {
+    const response = await fetch(path, { ...options, signal: controller.signal });
+    return await wallJSON(response);
+  } finally {
+    window.clearTimeout(timer);
+    options.signal?.removeEventListener("abort", abort);
+  }
+}
+
+function sendJSON(data: object) {
+  return { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(data) };
+}
+
+function StationWall({ me }: { me: WallMe }) {
   const [posts, setPosts] = useState<Post[]>([]);
+  const [roster, setRoster] = useState<RosterMember[]>([]);
+  const [rosterError, setRosterError] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState(false);
+  const [revision, setRevision] = useState(0);
+  const [pending, setPending] = useState(0);
   const [filterSubject, setFilterSubject] = useState<WallSubjectTag | null>(null);
+  const [search, setSearch] = useState("");
+  const [savedOnly, setSavedOnly] = useState(false);
+  const loadRef = useRef<AbortController | null>(null);
 
   const load = useCallback(async () => {
-    const r = await fetch("/api/lounge/feed");
-    if (r.ok) setPosts((await r.json()).posts);
-    setLoading(false);
-  }, []);
-  useEffect(() => { load(); }, [load]);
-
-  function patchPost(updated: Post) {
-    setPosts((s) => s.map((p) => (p.id === updated.id ? updated : p)));
-  }
-
-  async function onCreate(
-    body: string,
-    media: { url: string; kind: "image" | "video" | "file"; name?: string }[],
-    subject: WallSubjectTag | null,
-    mentions: string[],
-  ) {
-    const res = await fetch("/api/lounge/feed", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ body, media, subject, mentions }),
-    });
-    if (res.ok) {
-      const d = await res.json();
-      setPosts((s) => [d.post, ...s]);
+    loadRef.current?.abort();
+    const controller = new AbortController();
+    loadRef.current = controller;
+    const signal = controller.signal;
+    setLoading(true);
+    setFailed(false);
+    // The composer and all reply fields share one roster. If unavailable,
+    // ordinary posts and replies remain usable.
+    request("/api/lounge/roster", { signal })
+      .then(data => {
+        if (signal.aborted) return;
+        setRoster(readRoster(data.employees));
+        setRosterError(false);
+      })
+      .catch(() => { if (!signal.aborted) setRosterError(true); });
+    try {
+      const data = await request("/api/lounge/feed", { signal });
+      if (signal.aborted) return;
+      setPosts(readPosts(data.posts));
+      setRevision(v => v + 1);
+    } catch {
+      if (!signal.aborted) setFailed(true);
+    } finally {
+      if (!signal.aborted) setLoading(false);
     }
-  }
-  async function onDelete(id: string) {
-    if (!confirm("Delete this post?")) return;
-    const res = await fetch(`/api/lounge/feed/${id}`, { method: "DELETE" });
-    if (res.ok) setPosts((s) => s.filter((p) => p.id !== id));
-  }
-  async function onPin(id: string, pinned: boolean) {
-    const res = await fetch(`/api/lounge/feed/${id}/pin`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ pinned }),
-    });
-    if (res.ok) patchPost((await res.json()).post);
-  }
-  async function onSave(id: string) {
-    const res = await fetch(`/api/lounge/feed/${id}/save`, { method: "POST" });
-    if (res.ok) patchPost((await res.json()).post);
-  }
-  async function onReact(id: string, kind: string | null) {
-    const res = await fetch(`/api/lounge/feed/${id}/react`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ kind }),
-    });
-    if (res.ok) patchPost((await res.json()).post);
+  }, []);
+  useEffect(() => {
+    void load();
+    return () => loadRef.current?.abort();
+  }, [load]);
+
+  const onCount = useCallback((id: string, count: number) => {
+    setPosts(all => all.map(p => p.id === id && p.commentCount !== count ? { ...p, commentCount: count } : p));
+  }, []);
+
+  // Refresh and mutations cannot race. Comment counts come from the open
+  // thread, so changing a reaction can never undo a just-added reply.
+  async function writing(operation: () => Promise<void>) {
+    setPending(n => n + 1);
+    try { await operation(); } finally { setPending(n => n - 1); }
   }
 
-  const visible = filterSubject ? posts.filter((p) => p.subject === filterSubject) : posts;
-  const pinned = visible.filter((p) => p.pinned);
-  const regular = visible.filter((p) => !p.pinned);
+  function clearFilters() {
+    setFilterSubject(null);
+    setSavedOnly(false);
+    setSearch("");
+  }
+
+  function onCreate(body: string, media: Post["media"], subject: WallSubjectTag | null, mentions: string[]) {
+    return writing(async () => {
+      const data = await request("/api/lounge/feed", sendJSON({ body, media, subject, mentions }));
+      const post = postReceipt(data.post);
+      setPosts(all => [post, ...all.filter(p => p.id !== post.id)]);
+      clearFilters();
+    });
+  }
+
+  function changePost(id: string, action: "pin" | "react" | "save" | "delete", data?: object) {
+    return writing(async () => {
+      const path = `/api/lounge/feed/${id}`;
+      if (action === "delete") {
+        const receipt = await request(path, { method: "DELETE" });
+        if (receipt.ok !== true) throw new Error("Missing delete confirmation");
+        setPosts(all => all.filter(p => p.id !== id));
+        return;
+      }
+      const response = await request(path + "/" + action, data ? sendJSON(data) : { method: "POST" });
+      const updated = postReceipt(response.post, id);
+      const field = action === "save" ? "savedByMe" : action === "pin" ? "pinned" : "reactions";
+      setPosts(all => all.map(p => p.id === id ? { ...p, [field]: updated[field] } : p));
+    });
+  }
+
+  const visible = matchingPosts(posts, search, filterSubject, savedOnly);
+  const shown = new Set(visible.map(p => p.id));
+  const pinned = visible.some(p => p.pinned);
+  const filtered = Boolean(filterSubject || savedOnly || search.trim());
+  const ordered = [...posts.filter(p => p.pinned), ...posts.filter(p => !p.pinned)];
 
   return (
-    <section className="mas-wall">
+    <section className="mas-wall" aria-label="Station wall">
       <style>{WALL_CSS}</style>
-
       <header className="mas-wall-head">
         <div>
           <span className="mas-wall-kicker">Station wall</span>
           <h2 className="mas-wall-title">Crew feed</h2>
         </div>
-        <span className="mas-wall-count">
-          <span className="mas-numeric">{posts.length}</span> {posts.length === 1 ? "post" : "posts"}
-        </span>
+        <button type="button" className="mas-chip" onClick={load} disabled={loading || pending > 0}>
+          {loading ? "Loading…" : failed ? "Try again" : "Refresh feed"}
+        </button>
       </header>
 
-      <Composer me={me} onCreate={onCreate} />
+      {failed && <p role="alert" className="mas-wall-error">
+        {posts.length ? "Couldn’t refresh. You’re seeing the last loaded posts." : "Couldn’t load the feed. Check your connection and try again."}
+      </p>}
+      {rosterError && <p role="status" className="mas-wall-error">Tag suggestions are unavailable. Refresh the feed to try again.</p>}
 
+      <Composer me={me} onCreate={onCreate} roster={roster} loading={loading} />
+
+      <div className="mas-wall-tools">
+        <input type="search" aria-label="Search loaded posts" placeholder="Search posts, crew or topics"
+          value={search} onChange={e => setSearch(e.target.value)} />
+        <button type="button" className={savedOnly ? "mas-chip is-active" : "mas-chip"}
+          aria-pressed={savedOnly} onClick={() => setSavedOnly(v => !v)}>Saved only</button>
+      </div>
       <SubjectFilterBar value={filterSubject} onChange={setFilterSubject} posts={posts} />
-
-      {loading ? (
-        <p className="mas-wall-loading">Loading the feed…</p>
-      ) : visible.length === 0 ? (
-        filterSubject ? (
-          <p className="mas-wall-loading">
-            Nothing tagged <strong>{filterSubject}</strong> yet.
-          </p>
-        ) : (
-          <EmptyState />
-        )
-      ) : (
-        <>
-          {pinned.length > 0 && (
-            <div className="mas-wall-pin-band">
-              <span className="mas-wall-pin-band-label">Pinned</span>
-            </div>
-          )}
-          <div className="mas-wall-feed">
-            {pinned.map((p) => (
-              <PostCard
-                key={p.id}
-                post={p}
-                me={me}
-                onDelete={() => onDelete(p.id)}
-                onPin={() => onPin(p.id, !p.pinned)}
-                onSave={() => onSave(p.id)}
-                onReact={(k) => onReact(p.id, k)}
-              />
-            ))}
-            {regular.map((p) => (
-              <PostCard
-                key={p.id}
-                post={p}
-                me={me}
-                onDelete={() => onDelete(p.id)}
-                onPin={() => onPin(p.id, !p.pinned)}
-                onSave={() => onSave(p.id)}
-                onReact={(k) => onReact(p.id, k)}
-              />
-            ))}
-          </div>
-        </>
+      <div className="mas-wall-results">
+        <span role="status" className="mas-wall-count">
+          {loading ? "Loading the feed…" : failed && !posts.length ? "Feed unavailable" :
+            `${visible.length} of ${posts.length} loaded ${posts.length === 1 ? "post" : "posts"}`}
+        </span>
+        {filtered && <button type="button" onClick={clearFilters} className="mas-post-action">Clear filters</button>}
+      </div>
+      {!loading && !failed && !visible.length && (
+        filtered ? <p className="mas-wall-loading">No matching posts in this feed.</p> : <EmptyState />
       )}
+      {pinned && <div className="mas-wall-pin-band"><span className="mas-wall-pin-band-label">Pinned</span></div>}
+      <div className="mas-wall-feed">
+        {/* Stable keys preserve a half-written reply when filtering or pinning. */}
+        {ordered.map(p => (
+          <PostCard key={p.id} post={p} me={me} hidden={!shown.has(p.id)}
+            loading={loading} roster={roster} revision={revision} onCount={onCount} writing={writing}
+            onDelete={() => changePost(p.id, "delete")}
+            onPin={() => changePost(p.id, "pin", { pinned: !p.pinned })}
+            onSave={() => changePost(p.id, "save")}
+            onReact={kind => changePost(p.id, "react", { kind })}
+          />
+        ))}
+      </div>
     </section>
   );
 }
 
-// ── Composer ─────────────────────────────────────────────────────────────
-function Composer({
-  me,
-  onCreate,
-}: {
-  me: WallMe;
-  onCreate: (
-    body: string,
-    media: { url: string; kind: "image" | "video" | "file"; name?: string }[],
-    subject: WallSubjectTag | null,
-    mentions: string[],
-  ) => Promise<void>;
-}) {
+function useDraft(roster: RosterMember[]) {
   const [body, setBody] = useState("");
-  const [posting, setPosting] = useState(false);
-  const [media, setMedia] = useState<{ url: string; kind: "image" | "video" | "file"; name?: string }[]>([]);
-  const [uploading, setUploading] = useState(false);
-  const [subject, setSubject] = useState<WallSubjectTag | null>(null);
-  const [roster, setRoster] = useState<RosterMember[]>([]);
   const [mentioned, setMentioned] = useState<RosterMember[]>([]);
-  const [mentionQuery, setMentionQuery] = useState<string | null>(null);
-  const [mentionAnchor, setMentionAnchor] = useState<number>(0);
-  const textareaRef = useRef<HTMLTextAreaElement | null>(null);
-  const fileRef = useRef<HTMLInputElement | null>(null);
-
-  useEffect(() => {
-    fetch("/api/lounge/roster")
-      .then((r) => r.ok ? r.json() : { employees: [] })
-      .then((d) => setRoster(Array.isArray(d.employees) ? d.employees : []));
-  }, []);
-
-  function onBodyChange(value: string) {
-    setBody(value);
-    const ta = textareaRef.current;
-    if (!ta) return;
-    const caret = ta.selectionStart ?? value.length;
-    const beforeCaret = value.slice(0, caret);
-    const atIdx = beforeCaret.lastIndexOf("@");
-    if (atIdx === -1) { setMentionQuery(null); return; }
-    if (atIdx > 0 && !/\s/.test(beforeCaret[atIdx - 1])) { setMentionQuery(null); return; }
-    const between = beforeCaret.slice(atIdx + 1);
-    if (/\s/.test(between)) { setMentionQuery(null); return; }
-    if (between.length > 30) { setMentionQuery(null); return; }
-    setMentionQuery(between.toLowerCase());
-    setMentionAnchor(atIdx);
+  const [token, setToken] = useState<ReturnType<typeof mentionAt>>(null);
+  const [choice, setChoice] = useState(0);
+  const field = useRef<HTMLInputElement | HTMLTextAreaElement | null>(null);
+  const menuId = useId();
+  const matches = token ? matchCrew(roster, token.query) : [];
+  const active = matches[choice] ?? matches[0];
+  const live = mentioned.filter(m => body.includes(`@${m.firstName} ${m.lastName}`));
+  function clear() {
+    setBody(""); setMentioned([]); setToken(null);
   }
-
-  const mentionMatches = mentionQuery === null
-    ? []
-    : roster
-        .filter((r) => `${r.firstName} ${r.lastName}`.toLowerCase().includes(mentionQuery))
-        .slice(0, 6);
-
-  function pickMention(r: RosterMember) {
-    const ta = textareaRef.current;
-    const before = body.slice(0, mentionAnchor);
-    const after = body.slice((ta?.selectionStart ?? body.length));
-    const display = `@${r.firstName} ${r.lastName}`;
-    const next = `${before}${display} ${after}`;
+  function pick(m: RosterMember) {
+    if (!token) return;
+    const start = body.slice(0, token.start) + `@${m.firstName} ${m.lastName} `;
+    const next = start + body.slice(token.end);
     setBody(next);
-    setMentioned((s) => (s.find((m) => m.id === r.id) ? s : [...s, r]));
-    setMentionQuery(null);
+    setMentioned([...live.filter(person => person.id !== m.id), m]);
+    setToken(null);
     requestAnimationFrame(() => {
-      if (!textareaRef.current) return;
-      const pos = (before + display + " ").length;
-      textareaRef.current.focus();
-      textareaRef.current.setSelectionRange(pos, pos);
+      field.current?.focus();
+      field.current?.setSelectionRange(start.length, start.length);
     });
   }
+  function change(input: HTMLInputElement | HTMLTextAreaElement) {
+    field.current = input;
+    setBody(input.value);
+    setMentioned(old => old.filter(m => input.value.includes(`@${m.firstName} ${m.lastName}`)));
+    setToken(mentionAt(input.value, input.selectionStart ?? input.value.length));
+    setChoice(0);
+  }
+  function handleKey(e: KeyboardEvent) {
+    if (e.nativeEvent.isComposing) return true;
+    if (!active) return false;
+    if (e.key === "Escape") setToken(null);
+    else if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+      const next = (choice + (e.key === "ArrowDown" ? 1 : -1) + matches.length) % matches.length;
+      setChoice(next);
+      document.getElementById(menuId + next)?.scrollIntoView({ block: "nearest" });
+    } else if (e.key === "Enter" && !e.shiftKey) pick(active);
+    else return false;
+    e.preventDefault();
+    e.stopPropagation();
+    return true;
+  }
+  function suggestions(above = false) {
+    return !!active && (
+      <div id={menuId} role="listbox" aria-label="Tag a teammate" className={"mas-mention-pop" + (above ? " is-above" : "")}>
+        {matches.map((m, i) => (
+          <button key={m.id} type="button" role="option" aria-selected={m.id === active.id} id={menuId + i}
+            tabIndex={-1} onMouseDown={e => e.preventDefault()} onClick={() => pick(m)} className="mas-mention-pop-item">
+            {m.firstName} {m.lastName}
+          </button>
+        ))}
+      </div>
+    );
+  }
+  return {
+    body, clear, change, handleKey, suggestions, focus: () => field.current?.focus(),
+    ids: live.map(m => m.id),
+    attributes: {
+      value: body,
+      onBlur: () => setToken(null),
+      onClick: () => setToken(null),
+      "aria-autocomplete": "list" as const,
+      "aria-controls": active ? menuId : undefined,
+      "aria-activedescendant": active ? menuId + matches.indexOf(active) : undefined,
+    },
+  };
+}
+
+function Composer({
+  me, onCreate, roster, loading,
+}: {
+  me: WallMe;
+  roster: RosterMember[];
+  loading: boolean;
+  onCreate: (body: string, media: Post["media"], subject: WallSubjectTag | null, mentions: string[]) => Promise<void>;
+}) {
+  const draft = useDraft(roster);
+  const [posting, setPosting] = useState(false);
+  const [media, setMedia] = useState<Post["media"]>([]);
+  const [uploading, setUploading] = useState(false);
+  const [subject, setSubject] = useState<WallSubjectTag | null>(null);
+  const [error, setError] = useState("");
+  const [uploadError, setUploadError] = useState("");
+  const [success, setSuccess] = useState(false);
+  const fileRef = useRef<HTMLInputElement | null>(null);
 
   function pickMedia() { fileRef.current?.click(); }
-  async function onFiles(files: FileList | null) {
-    if (!files || files.length === 0) return;
+  async function onFiles(input: HTMLInputElement) {
+    const files = Array.from(input.files ?? []);
+    input.value = "";
+    if (!files.length || posting || uploading) return;
     setUploading(true);
+    setUploadError("");
+    setSuccess(false);
+    const skipped: string[] = [];
     try {
       const { upload } = await import("@vercel/blob/client");
-      for (const f of Array.from(files)) {
+      for (const f of files) {
+        if (!f.size || f.size > 500 * 1024 * 1024) {
+          skipped.push(f.name);
+          continue;
+        }
         try {
           const pathname = `lounge-wall/${Date.now()}-${(f.name || "upload").replace(/[^a-zA-Z0-9._-]/g, "_").slice(0, 100)}`;
           const blob = await upload(pathname, f, {
@@ -296,43 +332,39 @@ function Composer({
             clientPayload: JSON.stringify({ mime: f.type || "" }),
             multipart: true,
           });
-          const kind = (f.type || "").startsWith("video/")
-            ? "video"
-            : (f.type || "").startsWith("image/")
-              ? "image"
-              : /\.(mp4|mov|webm|m4v|3gp|avi)$/i.test(f.name)
-                ? "video"
-                : "image";
-          setMedia((s) => [...s, { url: blob.url, kind, name: f.name }]);
-        } catch (e) {
-          console.error("[wall upload]", e);
+          const kind = f.type.startsWith("video/") || /\.(mp4|mov|webm|m4v|3gp|3gpp|avi)$/i.test(f.name)
+            ? "video" : "image";
+          setMedia(s => [...s, { url: blob.url, kind, name: f.name }]);
+        } catch {
+          skipped.push(f.name);
         }
       }
+      if (skipped.length) setUploadError(`Couldn’t attach ${skipped.join(", ")}. Check the files and try again. Use files up to 500 MB each.`);
+    } catch {
+      setUploadError("Couldn’t start uploading. Check your connection and attach the files again.");
     } finally {
       setUploading(false);
     }
   }
-  function removeMedia(url: string) { setMedia((s) => s.filter((m) => m.url !== url)); }
+  function removeMedia(url: string) { setMedia(s => s.filter(m => m.url !== url)); }
 
+  const canPost = !loading && !uploadError && postReady(draft.body, media.length, posting, uploading);
   async function submit() {
-    if ((!body.trim() && media.length === 0) || posting) return;
+    if (!canPost) return;
     setPosting(true);
+    setError("");
     try {
-      const liveMentions = mentioned.filter((m) =>
-        body.includes(`@${m.firstName} ${m.lastName}`)
-      );
-      await onCreate(body.trim(), media, subject, liveMentions.map((m) => m.id));
-      setBody("");
+      await onCreate(draft.body.trim(), media, subject, draft.ids);
+      draft.clear();
       setMedia([]);
       setSubject(null);
-      setMentioned([]);
-      setMentionQuery(null);
+      setSuccess(true);
+    } catch {
+      setError("Couldn’t confirm your post. Your draft is here. Refresh the feed before trying again to avoid a duplicate.");
     } finally {
       setPosting(false);
     }
   }
-
-  const canPost = body.trim().length > 0 || media.length > 0;
 
   return (
     <div className="mas-composer">
@@ -340,34 +372,31 @@ function Composer({
         <Avatar firstName={me.firstName} lastName={me.lastName} photoUrl={me.photoUrl} size={40} />
         <div className="mas-composer-input-wrap">
           <textarea
-            ref={textareaRef}
-            value={body}
-            onChange={(e) => onBodyChange(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === "Escape" && mentionQuery !== null) { setMentionQuery(null); return; }
-              if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) submit();
+            {...draft.attributes}
+            aria-label="Write a station post"
+            readOnly={posting}
+            onChange={e => { setSuccess(false); draft.change(e.target); }}
+            onKeyDown={e => {
+              if (posting || draft.handleKey(e)) return;
+              if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) {
+                e.preventDefault();
+                void submit();
+              }
             }}
             placeholder="Share something with the crew. Type @ to tag a teammate."
-            rows={2}
+            rows={3}
             className="mas-composer-textarea"
           />
-          {mentionMatches.length > 0 && (
-            <div className="mas-mention-pop">
-              {mentionMatches.map((m) => (
-                <button
-                  key={m.id}
-                  type="button"
-                  onClick={() => pickMention(m)}
-                  className="mas-mention-pop-item"
-                >
-                  {m.firstName} {m.lastName}
-                </button>
-              ))}
-            </div>
-          )}
+          {draft.suggestions()}
         </div>
       </div>
 
+      {error && <p role="alert" className="mas-wall-error">{error}</p>}
+      {uploadError && <div className="mas-wall-error">
+        <p role="alert">{uploadError}</p>
+        <button type="button" className="mas-chip" onClick={() => setUploadError("")}>Continue without missing files</button>
+      </div>}
+      {success && <p role="status" className="mas-wall-count">Posted to the crew feed.</p>}
       {media.length > 0 && (
         <div className="mas-composer-media">
           {media.map((m) => (
@@ -379,7 +408,7 @@ function Composer({
               ) : (
                 <div className="mas-composer-media-file">{m.name ?? "Attachment"}</div>
               )}
-              <button type="button" onClick={() => removeMedia(m.url)} className="mas-composer-media-rm" aria-label="Remove attachment">
+              <button type="button" disabled={posting} onClick={() => removeMedia(m.url)} className="mas-composer-media-rm" aria-label={m.name ? "Remove " + m.name : "Remove attachment"}>
                 ×
               </button>
             </div>
@@ -392,7 +421,7 @@ function Composer({
           <label className="mas-composer-subject">
             <span>Topic</span>
             <select
-              value={subject ?? ""}
+              disabled={posting} value={subject ?? ""}
               onChange={(e) => setSubject((e.target.value || null) as WallSubjectTag | null)}
               style={subject ? { color: SUBJECT_TINT[subject], borderColor: SUBJECT_TINT[subject] } : undefined}
             >
@@ -405,10 +434,10 @@ function Composer({
           <button
             type="button"
             onClick={pickMedia}
-            disabled={uploading}
+            disabled={uploading || posting}
             className="mas-composer-attach"
           >
-            {uploading ? "Uploading…" : "Attach a file"}
+            {uploading ? "Uploading…" : "Photo or video"}
           </button>
           <input
             ref={fileRef}
@@ -416,15 +445,15 @@ function Composer({
             multiple
             accept="image/*,video/*"
             style={{ display: "none" }}
-            onChange={(e) => onFiles(e.target.files)}
+            onChange={(e) => onFiles(e.target)}
           />
         </div>
         <div className="mas-composer-actions-right">
-          <span className="mas-composer-hint mas-mono">⌘↩ to post</span>
+          <span className="mas-composer-hint mas-mono">Ctrl or ⌘ + Enter</span>
           <button
             type="button"
             onClick={submit}
-            disabled={posting || !canPost}
+            disabled={!canPost}
             className="mas-composer-post"
           >
             {posting ? "Posting…" : "Post"}
@@ -450,13 +479,13 @@ function SubjectFilterBar({
     return acc;
   }, {});
   return (
-    <div className="mas-filter">
+    <div className="mas-filter" role="group" aria-label="Filter by topic">
       <button
         type="button"
-        onClick={() => onChange(null)}
+        aria-pressed={value === null} onClick={() => onChange(null)}
         className={value === null ? "mas-chip is-active" : "mas-chip"}
       >
-        All
+        All topics
       </button>
       {WALL_SUBJECT_TAGS.map((t) => {
         const c = counts[t];
@@ -467,7 +496,7 @@ function SubjectFilterBar({
           <button
             key={t}
             type="button"
-            onClick={() => onChange(active ? null : t)}
+            aria-pressed={active} onClick={() => onChange(active ? null : t)}
             className={active ? "mas-chip is-active" : "mas-chip"}
             style={{
               color: active ? "var(--mas-ink-on-light)" : tint,
@@ -483,23 +512,43 @@ function SubjectFilterBar({
   );
 }
 
-// ── Post card ────────────────────────────────────────────────────────────
+interface ThreadProps {
+  roster: RosterMember[];
+  revision: number;
+  writing: (operation: () => Promise<void>) => Promise<void>;
+  onCount: (id: string, count: number) => void;
+}
+
 function PostCard({
-  post, me, onDelete, onPin, onSave, onReact,
-}: {
+  post, me, onDelete, onPin, onSave, onReact, hidden, loading, ...thread
+}: ThreadProps & {
   post: Post;
   me: { id: string; isAdmin: boolean };
-  onDelete: () => void;
-  onPin: () => void;
-  onSave: () => void;
-  onReact: (k: string | null) => void;
+  hidden: boolean;
+  loading: boolean;
+  onDelete: () => Promise<void>;
+  onPin: () => Promise<void>;
+  onSave: () => Promise<void>;
+  onReact: (k: string | null) => Promise<void>;
 }) {
-  const myReaction = post.reactions.find((r) => r.userId === me.id)?.kind ?? null;
-  const [showComments, setShowComments] = useState(false);
+  const myReaction = post.reactions.find(r => r.userId === me.id)?.kind ?? null;
+  const [comments, setComments] = useState<"initial" | "open" | "closed">("initial");
+  const [error, setError] = useState("");
+  const [acting, setActing] = useState(false);
   const tint = post.subject ? SUBJECT_TINT[post.subject] : null;
+  const disabled = acting || loading;
+  useEffect(() => { setError(""); }, [thread.revision]);
+  async function perform(operation: () => Promise<void>) {
+    if (disabled) return;
+    setError("");
+    setActing(true);
+    try { await operation(); }
+    catch { setError("Couldn’t confirm that change. Refresh the feed before trying again."); }
+    finally { setActing(false); }
+  }
 
   return (
-    <article className={post.pinned ? "mas-post is-pinned" : "mas-post"}>
+    <article hidden={hidden} aria-busy={acting} className={post.pinned ? "mas-post is-pinned" : "mas-post"}>
       <header className="mas-post-head">
         <Avatar firstName={post.author.firstName} lastName={post.author.lastName} photoUrl={post.author.photoUrl} size={38} />
         <div className="mas-post-byline">
@@ -539,23 +588,33 @@ function PostCard({
       {post.media.length > 0 && <PostMedia media={post.media} />}
 
       <footer className="mas-post-footer">
-        <ReactionPicker current={myReaction} reactions={post.reactions} onPick={(k) => onReact(myReaction === k ? null : k)} />
-        <button type="button" onClick={() => setShowComments((v) => !v)} className="mas-post-action">
-          Reply <span className="mas-numeric">{post.commentCount}</span>
+        <ReactionPicker current={myReaction} reactions={post.reactions} disabled={disabled}
+          onPick={kind => perform(() => onReact(myReaction === kind ? null : kind))} />
+        <button type="button" disabled={acting} aria-expanded={comments === "open"}
+          onClick={() => setComments(v => v === "open" ? "closed" : "open")} className="mas-post-action">
+          {comments === "open" ? "Hide replies" : "Reply"} <span className="mas-numeric">{post.commentCount}</span>
         </button>
-        <button type="button" onClick={onSave} className={post.savedByMe ? "mas-post-action is-active" : "mas-post-action"}>
+        <button type="button" disabled={disabled} aria-pressed={post.savedByMe}
+          onClick={() => perform(onSave)} className={post.savedByMe ? "mas-post-action is-active" : "mas-post-action"}>
           {post.savedByMe ? "Saved" : "Save"}
         </button>
         <div style={{ flex: 1 }} />
         {me.isAdmin && (
-          <button type="button" onClick={onPin} className="mas-post-action is-quiet">{post.pinned ? "Unpin" : "Pin"}</button>
+          <button type="button" disabled={disabled} onClick={() => perform(onPin)} className="mas-post-action is-quiet">{post.pinned ? "Unpin" : "Pin"}</button>
         )}
         {(post.author.id === me.id || me.isAdmin) && (
-          <button type="button" onClick={onDelete} className="mas-post-action is-danger">Delete</button>
+          <button type="button" disabled={disabled} onClick={() => { if (confirm("Delete this post?")) void perform(onDelete); }}
+            className="mas-post-action is-danger">Delete</button>
         )}
       </footer>
 
-      {showComments && <CommentSection postId={post.id} me={me} />}
+      {error && <p role="alert" className="mas-wall-error">{error}</p>}
+      {comments !== "initial" &&
+        <CommentSection {...thread} postId={post.id} me={me} disabled={disabled} open={comments === "open"}
+          writing={async operation => {
+            setActing(true);
+            try { await thread.writing(operation); } finally { setActing(false); }
+          }} />}
     </article>
   );
 }
@@ -572,7 +631,7 @@ function PostMedia({ media }: { media: Post["media"] }) {
         ) : (
           <a key={i} href={m.url} target="_blank" rel="noreferrer" className="mas-post-media-tile">
             {m.kind === "image" ? (
-              <img src={m.url} alt="" />
+              <img src={m.url} loading="lazy" alt={m.name || "Open attached photo"} />
             ) : (
               <div className="mas-post-media-file">
                 <span>Attachment</span>
@@ -588,38 +647,60 @@ function PostMedia({ media }: { media: Post["media"] }) {
 
 // ── Reactions ────────────────────────────────────────────────────────────
 function ReactionPicker({
-  current, reactions, onPick,
+  current, reactions, onPick, disabled,
 }: {
   current: string | null;
   reactions: Reaction[];
   onPick: (kind: string) => void;
+  disabled: boolean;
 }) {
   const [open, setOpen] = useState(false);
+  const box = useRef<HTMLDivElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
   const counts = new Map<string, number>();
   for (const r of reactions) counts.set(r.kind, (counts.get(r.kind) ?? 0) + 1);
-  const top = Array.from(counts.entries()).sort((a, b) => b[1] - a[1]).slice(0, 3);
+  const top = Array.from(counts.entries()).sort((a, b) => b[1] - a[1]);
+  useEffect(() => {
+    if (!open) return;
+    function outside(event: PointerEvent) {
+      if (!box.current?.contains(event.target as Node)) setOpen(false);
+    }
+    document.addEventListener("pointerdown", outside);
+    return () => document.removeEventListener("pointerdown", outside);
+  }, [open]);
 
   return (
-    <div className="mas-react">
-      <button type="button" onClick={() => setOpen((v) => !v)} className={current ? "mas-react-trigger is-active" : "mas-react-trigger"} aria-label="React">
+    <div className="mas-react" ref={box}
+      onBlur={e => { if (e.relatedTarget && !e.currentTarget.contains(e.relatedTarget)) setOpen(false); }}
+      onKeyDown={e => {
+        if (e.key === "Escape" && open) {
+          e.stopPropagation();
+          setOpen(false);
+          trigger.current?.focus();
+        }
+      }}>
+      <button ref={trigger} type="button" disabled={disabled} aria-expanded={open} onClick={() => setOpen(v => !v)}
+        className={current ? "mas-react-trigger is-active" : "mas-react-trigger"}
+        aria-label={current ? "Change reaction " + current : "React"}>
         {current ?? "React"}
       </button>
       {top.length > 0 && (
         <div className="mas-react-summary">
           {top.map(([kind, count]) => (
-            <span key={kind}>
-              {kind} <span className="mas-numeric">{count}</span>
-            </span>
+            <span key={kind}>{kind} <span className="mas-numeric">{count}</span></span>
           ))}
         </div>
       )}
       {open && (
-        <div className="mas-react-pop" onMouseLeave={() => setOpen(false)}>
-          {REACTIONS.map((r) => (
+        <div className="mas-react-pop" role="group" aria-label="Choose a reaction">
+          {REACTIONS.map((r, i) => (
             <button
               key={r}
               type="button"
-              onClick={() => { onPick(r); setOpen(false); }}
+              disabled={disabled}
+              aria-pressed={r === current}
+              aria-label={(r === current ? "Remove " : "") + ["Like", "Love", "Watching", "Ambulance", "Fire", "Thanks"][i]}
+              onClick={() => { setOpen(false); trigger.current?.focus(); onPick(r); }}
               className="mas-react-pop-btn"
             >
               {r}
@@ -631,98 +712,91 @@ function ReactionPicker({
   );
 }
 
-// ── Comments ─────────────────────────────────────────────────────────────
 function CommentSection({
-  postId, me,
-}: {
+  postId, me, roster, onCount, writing, revision, disabled, open,
+}: ThreadProps & {
   postId: string;
   me: { id: string; isAdmin: boolean };
+  disabled: boolean;
+  open: boolean;
 }) {
+  const draft = useDraft(roster);
   const [comments, setComments] = useState<Comment[]>([]);
-  const [body, setBody] = useState("");
-  const [posting, setPosting] = useState(false);
-  const [roster, setRoster] = useState<RosterMember[]>([]);
-  const [mentioned, setMentioned] = useState<RosterMember[]>([]);
-  const [mentionQuery, setMentionQuery] = useState<string | null>(null);
-  const [mentionAnchor, setMentionAnchor] = useState(0);
-  const inputRef = useRef<HTMLInputElement>(null);
+  const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState(false);
+  const [error, setError] = useState("");
+  const [retry, setRetry] = useState(0);
+  const [busy, setBusy] = useState<"reply" | "delete" | null>(null);
 
   useEffect(() => {
-    fetch(`/api/lounge/feed/${postId}/comments`)
-      .then(async (r) => { if (r.ok) setComments((await r.json()).comments); })
-      .catch(() => {});
-    fetch("/api/lounge/roster").then((r) => r.ok ? r.json() : { employees: [] }).then((d) => setRoster(Array.isArray(d.employees) ? d.employees : []));
-  }, [postId]);
+    if (!open) return;
+    const controller = new AbortController();
+    const { signal } = controller;
+    setError("");
+    setLoading(true);
+    setFailed(false);
+    request(`/api/lounge/feed/${postId}/comments`, { signal })
+      .then(data => {
+        if (signal.aborted) return;
+        const thread = readComments(data.comments, postId);
+        setComments(thread);
+        onCount(postId, thread.length);
+      })
+      .catch(() => { if (!signal.aborted) setFailed(true); })
+      .finally(() => { if (!signal.aborted) setLoading(false); });
+    return () => controller.abort();
+  }, [postId, revision, retry, onCount, open]);
 
-  function onBodyChange(value: string) {
-    setBody(value);
-    const el = inputRef.current;
-    if (!el) return;
-    const caret = el.selectionStart ?? value.length;
-    const before = value.slice(0, caret);
-    const atIdx = before.lastIndexOf("@");
-    if (atIdx === -1) { setMentionQuery(null); return; }
-    if (atIdx > 0 && !/\s/.test(before[atIdx - 1])) { setMentionQuery(null); return; }
-    const between = before.slice(atIdx + 1);
-    if (/\s/.test(between)) { setMentionQuery(null); return; }
-    if (between.length > 30) { setMentionQuery(null); return; }
-    setMentionQuery(between.toLowerCase());
-    setMentionAnchor(atIdx);
-  }
-
-  function pickMention(r: RosterMember) {
-    const el = inputRef.current;
-    const before = body.slice(0, mentionAnchor);
-    const after = body.slice(el?.selectionStart ?? body.length);
-    const display = `@${r.firstName} ${r.lastName}`;
-    const next = `${before}${display} ${after}`;
-    setBody(next);
-    setMentioned((s) => s.find((m) => m.id === r.id) ? s : [...s, r]);
-    setMentionQuery(null);
-    requestAnimationFrame(() => {
-      if (!inputRef.current) return;
-      const pos = (before + display + " ").length;
-      inputRef.current.focus();
-      inputRef.current.setSelectionRange(pos, pos);
-    });
-  }
-
-  const mentionMatches = mentionQuery === null
-    ? []
-    : roster
-        .filter((r) => `${r.firstName} ${r.lastName}`.toLowerCase().includes(mentionQuery))
-        .slice(0, 6);
-
+  const locked = disabled || loading || failed || !!busy;
   async function submit() {
-    if (!body.trim() || posting) return;
-    setPosting(true);
+    if (!draft.body.trim() || locked) return;
+    setBusy("reply");
+    setError("");
     try {
-      const liveMentions = mentioned.filter((m) => body.includes(`@${m.firstName} ${m.lastName}`));
-      const res = await fetch(`/api/lounge/feed/${postId}/comments`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ body: body.trim(), mentions: liveMentions.map((m) => m.id) }),
+      await writing(async () => {
+        const res = await request(`/api/lounge/feed/${postId}/comments`,
+          sendJSON({ body: draft.body.trim(), mentions: draft.ids }));
+        const comment = commentReceipt(res.comment, postId);
+        const next = [...comments.filter(c => c.id !== comment.id), comment];
+        setComments(next);
+        onCount(postId, next.length);
+        draft.clear();
+        draft.focus();
       });
-      if (res.ok) {
-        const d = await res.json();
-        setComments((s) => [...s, d.comment]);
-        setBody("");
-        setMentioned([]);
-        setMentionQuery(null);
-        inputRef.current?.focus();
-      }
+    } catch {
+      setError("Couldn’t confirm your reply. Your text is here. Check the thread before trying again.");
     } finally {
-      setPosting(false);
+      setBusy(null);
     }
   }
 
   async function remove(id: string) {
-    const res = await fetch(`/api/lounge/feed/comments/${id}`, { method: "DELETE" });
-    if (res.ok) setComments((s) => s.filter((c) => c.id !== id));
+    if (locked || !confirm("Delete this reply?")) return;
+    setBusy("delete");
+    setError("");
+    try {
+      await writing(async () => {
+        const result = await request(`/api/lounge/feed/comments/${id}`, { method: "DELETE" });
+        if (result.ok !== true) throw new Error("Missing delete confirmation");
+        const next = comments.filter(c => c.id !== id);
+        setComments(next);
+        onCount(postId, next.length);
+      });
+    } catch {
+      setError("Couldn’t confirm deletion. Check the thread before trying again.");
+    } finally {
+      setBusy(null);
+    }
   }
 
   return (
-    <div className="mas-comments">
+    <div className="mas-comments" hidden={!open}>
+      {loading && <p role="status" className="mas-wall-count">Loading replies…</p>}
+      {(failed || error) && <div className="mas-wall-error">
+        <p role="alert">{failed ? "Couldn’t refresh replies. Your draft is still here." : error}</p>
+        <button type="button" className="mas-chip" disabled={disabled || loading || !!busy}
+          onClick={() => { setError(""); setRetry(n => n + 1); }}>Refresh replies</button>
+      </div>}
       {comments.map((c) => (
         <div key={c.id} className="mas-comment">
           <Avatar firstName={c.author.firstName} lastName={c.author.lastName} photoUrl={c.author.photoUrl} size={28} />
@@ -732,45 +806,29 @@ function CommentSection({
               <span className="mas-comment-time mas-mono">{timeAgo(c.createdAt)}</span>
             </div>
             <div className="mas-comment-text">
-              {renderBodyWithMentions(c.body, roster.map((r) => ({ id: r.id, firstName: r.firstName, lastName: r.lastName })))}
+              {renderBodyWithMentions(c.body, roster)}
             </div>
             {(c.author.id === me.id || me.isAdmin) && (
-              <button type="button" onClick={() => remove(c.id)} className="mas-comment-rm">Delete</button>
+              <button type="button" disabled={locked} onClick={() => remove(c.id)} className="mas-comment-rm">Delete</button>
             )}
           </div>
         </div>
       ))}
       <div className="mas-comment-composer">
-        {mentionMatches.length > 0 && (
-          <div className="mas-mention-pop is-above">
-            {mentionMatches.map((m) => (
-              <button
-                key={m.id}
-                type="button"
-                onClick={() => pickMention(m)}
-                className="mas-mention-pop-item"
-              >
-                {m.firstName} {m.lastName}
-              </button>
-            ))}
-          </div>
-        )}
+        {draft.suggestions(true)}
         <input
-          ref={inputRef}
-          value={body}
-          onChange={(e) => onBodyChange(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === "Escape" && mentionQuery !== null) { setMentionQuery(null); return; }
-            if (e.key === "Enter" && mentionQuery === null) submit();
+          {...draft.attributes}
+          aria-label="Write a reply"
+          readOnly={busy === "reply"}
+          onChange={e => draft.change(e.target)}
+          onKeyDown={e => {
+            if (draft.handleKey(e)) return;
+            if (e.key === "Enter") { e.preventDefault(); void submit(); }
           }}
-          placeholder="Reply — type @ to tag a teammate."
+          placeholder="Reply or tag with @"
         />
-        <button
-          type="button"
-          onClick={submit}
-          disabled={posting || !body.trim()}
-        >
-          {posting ? "Sending…" : "Reply"}
+        <button type="button" onClick={submit} disabled={locked || !draft.body.trim()}>
+          {busy === "reply" ? "Sending…" : "Reply"}
         </button>
       </div>
     </div>
@@ -1393,7 +1451,7 @@ const WALL_CSS = `
 }
 .mas-comment-composer input:focus { border-color: var(--mas-border-focus); }
 .mas-comment-composer input::placeholder { color: var(--mas-ink-soft); }
-.mas-comment-composer button {
+.mas-comment-composer > button {
   padding: 10px 18px;
   background: var(--mas-brand-gold);
   color: var(--mas-ink-on-light);
@@ -1407,8 +1465,8 @@ const WALL_CSS = `
   font-family: inherit;
   transition: filter var(--mas-fast) var(--mas-ease);
 }
-.mas-comment-composer button:hover:not(:disabled) { filter: brightness(1.06); }
-.mas-comment-composer button:disabled { opacity: 0.45; cursor: not-allowed; }
+.mas-comment-composer > button:hover:not(:disabled) { filter: brightness(1.06); }
+.mas-comment-composer > button:disabled { opacity: 0.45; cursor: not-allowed; }
 
 /* Avatar */
 .mas-avatar {
@@ -1462,5 +1520,94 @@ const WALL_CSS = `
     justify-content: space-between;
   }
   .mas-post { padding: var(--mas-s-4); }
+}
+/* Search and feedback stay visible while preserving drafts in hidden threads. */
+.mas-wall, .mas-wall-feed, .mas-post, .mas-comments, .mas-comment, .mas-comment-composer,
+.mas-comment-composer input, .mas-composer-actions-left, .mas-composer-subject, .mas-composer-subject select {
+  min-width: 0;
+  max-width: 100%;
+}
+.mas-wall-feed, .mas-comments { grid-template-columns: minmax(0, 1fr); }
+.mas-wall .mas-comments[hidden], .mas-wall .mas-post[hidden] { display: none; }
+.mas-wall { overflow-wrap: anywhere; }
+.mas-wall :is(button, textarea, input, select):focus-visible {
+  outline: 2px solid var(--mas-brand-gold);
+  outline-offset: 3px;
+}
+.mas-wall button:disabled { cursor: default; opacity: .58; }
+.mas-wall-tools, .mas-wall-results {
+  display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+}
+.mas-wall-results { justify-content: space-between; margin-top: 12px; }
+.mas-wall-tools { margin-top: var(--mas-s-4); }
+.mas-wall-tools input {
+  min-width: 0; flex: 1 1 15rem; min-height: 44px;
+  background: var(--mas-surface-well);
+  color: var(--mas-ink);
+  border: 1px solid var(--mas-border-strong);
+  border-radius: var(--mas-r-2);
+  font: inherit; font-size: 1rem;
+  padding: 9px 12px;
+}
+.mas-wall-tools input::placeholder { color: var(--mas-ink-soft); }
+.mas-wall .mas-chip.is-active {
+  background: var(--mas-brand-gold);
+  color: var(--mas-ink-on-light);
+  border-color: transparent;
+}
+.mas-wall .mas-chip { font-size: .82rem; min-height: 36px; }
+.mas-wall-error {
+  padding: 10px 12px;
+  color: var(--mas-ink);
+  background: var(--mas-surface-well);
+  border-left: 3px solid var(--mas-brand-gold);
+  border-radius: var(--mas-r-2);
+  font-size: .92rem;
+  line-height: 1.45;
+  margin: 12px 0;
+}
+.mas-wall-error p { margin: 0 0 8px; }
+.mas-wall .mas-mention-pop-item[aria-selected="true"], .mas-react-pop-btn[aria-pressed="true"] {
+  background: color-mix(in srgb, var(--mas-brand-gold) 14%, var(--mas-surface));
+  color: var(--mas-brand-gold);
+}
+.mas-comment-head, .mas-post-head, .mas-react, .mas-react-summary { flex-wrap: wrap; }
+.mas-wall .mas-react-summary > span .mas-numeric { border: 0; padding: 0; background: transparent; }
+.mas-wall .mas-react-pop {
+  top: auto; bottom: calc(100% + 6px); left: 0;
+  display: grid; grid-template-columns: repeat(6, 44px);
+  border-radius: var(--mas-r-3);
+}
+.mas-react-pop-btn { min-height: 44px; padding: 0; }
+.mas-wall .mas-composer-media-rm { width: 38px; height: 38px; font-size: 1.2rem; }
+.mas-post-action, .mas-react-trigger { min-height: 38px; font-size: .88rem; }
+.mas-wall .mas-comment-rm { font-size: .82rem; color: var(--mas-ink-muted); }
+.mas-wall .mas-post-media { grid-template-columns: repeat(auto-fit, minmax(min(160px, 100%), 1fr)); }
+.mas-wall .mas-post-media.is-single { grid-template-columns: minmax(0, 1fr); }
+.mas-wall .mas-post-media-tile, .mas-wall .mas-mention-pop { min-width: 0; }
+.mas-wall .mas-mention-pop-item { text-align: left; text-transform: none; letter-spacing: normal; }
+@media (max-width: 720px), (pointer: coarse) {
+  .mas-wall :is(.mas-composer-attach,.mas-composer-post,.mas-chip,.mas-post-action,.mas-react-trigger,
+    .mas-mention-pop-item,.mas-comment-rm,.mas-composer-subject select,.mas-comment-composer input) { min-height: 44px; }
+  .mas-wall :is(input,textarea,select) { font-size: max(16px, 1rem); }
+  .mas-wall .mas-composer-media-rm { width: 44px; height: 44px; }
+}
+@media (max-width: 720px) {
+  .mas-wall .mas-composer-subject { display: grid; width: 100%; }
+  .mas-wall .mas-composer-subject select { width: 100%; }
+  .mas-wall .mas-composer-hint { display: none; }
+  .mas-wall .mas-composer-post, .mas-wall .mas-composer-attach { width: 100%; }
+  .mas-wall .mas-react-pop { grid-template-columns: repeat(3, 44px); }
+  .mas-wall .mas-comment-composer > button { padding-inline: 11px; }
+  .mas-wall .mas-comment-composer input { padding-inline: 9px; }
+}
+@media (max-width: 420px) {
+  .mas-wall, .mas-post, .mas-composer { padding: 12px; }
+  .mas-wall .mas-composer-row .mas-avatar { display: none; }
+  .mas-wall .mas-post-byline { flex-basis: 60%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mas-wall .mas-wall-feed > *, .mas-wall :is(.mas-react-pop,.mas-mention-pop,.mas-comments) { animation: none; }
+  .mas-wall :is(.mas-react-pop-btn:hover,.mas-composer-post:hover:not(:disabled)) { transform: none; }
 }
 `;
