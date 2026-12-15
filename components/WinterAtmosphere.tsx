@@ -1,5 +1,8 @@
 "use client";
 
+import { usePathname } from "next/navigation";
+import { isGameStage } from "@/lib/ems-arcade/rules";
+
 import { useEffect, useRef } from "react";
 import { useWinterTheme } from "@/lib/seasonal/useWinterTheme";
 import { advanceSnow, resizeFlakes, snowField } from "@/lib/seasonal/winterMotion";
@@ -174,6 +177,7 @@ function Snowfall() {
 }
 
 export default function WinterAtmosphere() {
+  const path = usePathname();
   const winter = useWinterTheme();
   const timeout = useSnowballTimeout();
   useEffect(() => () => {
@@ -183,5 +187,6 @@ export default function WinterAtmosphere() {
       document.documentElement.removeAttribute("data-snow-aim");
     }
   }, []);
+  if (isGameStage(path)) return null;
   return winter && !timeout ? <Snowfall /> : null;
 }

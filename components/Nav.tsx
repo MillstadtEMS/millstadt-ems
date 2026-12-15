@@ -2,7 +2,6 @@
 
 import { usePathname } from "next/navigation";
 import { useState, type MouseEvent } from "react";
-import { title as medicMunchTitle } from "@/lib/games/medic-munch/copy";
 import { useReducedMotion } from "@/lib/motion";
 import NavigationBar from "./nav/NavigationBar";
 import NavigationPanel from "./nav/NavigationPanel";
@@ -34,7 +33,7 @@ const MENU_GROUPS: MenuGroup[] = [
     description: "Community programs, events, news, and notices.",
     links: [
       { href: "/events",          label: "Events Calendar" },
-      { href: "/games",           label: "Games – " + medicMunchTitle },
+      { href: "/games",           label: "Games – EMS Arcade" },
       { href: "/kids-club",        label: "Kids Club" },
       { href: "/kids-club/games",  label: "Kids Club Games" },
       { href: "/senior-center",   label: "Senior Center" },

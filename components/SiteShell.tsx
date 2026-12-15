@@ -1,6 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
+import { isGameStage } from "@/lib/ems-arcade/rules";
 import { usePathname } from "next/navigation";
 import { useWinterTheme } from "@/lib/seasonal/useWinterTheme";
 import { useDeviceMarker } from "@/lib/device/profile";
@@ -50,6 +51,8 @@ export default function SiteShell({
     pathname.startsWith("/lounge") ||
     pathname.startsWith("/admin") ||
     pathname === "/board" || pathname.startsWith("/board/");
+
+  if (isGameStage(pathname)) return <div role="main" id="main-content" tabIndex={-1}>{children}</div>;
 
   // Kids Club supplies its own family navigation. Keep live call information,
   // video players and seasonal games separate from the pretend dispatches.

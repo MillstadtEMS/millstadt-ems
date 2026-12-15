@@ -19,6 +19,17 @@ const eslintConfig = defineConfig([
       "@typescript-eslint/no-require-imports": "off",
     },
   },
+  {
+    files: ["lib/ems-arcade/sim/**/*.ts"],
+    rules: {
+      "no-restricted-globals": ["error", ...("window document screen navigator globalThis self performance Date crypto process Intl location localStorage sessionStorage requestAnimationFrame setTimeout setInterval".split(" "))],
+      "no-restricted-syntax": ["error",
+        { selector: "ImportDeclaration:not([source.value=/^\\.\\/[a-z-]+$/])", message: "Simulation imports must stay in the simulation folder." },
+        { selector: "ImportExpression, BinaryExpression[operator='**'], AssignmentExpression[operator='**=']", message: "No dynamic imports or powers in the replay engine." },
+        { selector: "Identifier[name='Math']:not(MemberExpression[computed=false][property.name=/^(sqrt|floor|ceil|min|max|imul|abs|round|trunc)$/] > Identifier.object)", message: "Use only exact Math helpers and the aim table." },
+      ],
+    },
+  },
   // Override default ignores of eslint-config-next.
   globalIgnores([
     // Default ignores of eslint-config-next:

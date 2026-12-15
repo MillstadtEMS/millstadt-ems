@@ -16,7 +16,7 @@ type EventName =
   | "accessible_alternative"
   | "client_error";
 
-const EXCLUDED = ["/admin", "/api", "/board", "/inventory", "/kids-club", "/lounge", "/truckcheck"];
+const EXCLUDED = ["/admin", "/api", "/board", "/games", "/inventory", "/kids-club", "/lounge", "/truckcheck"];
 
 export default function AnalyticsTracker() {
   const pathname = usePathname() || "/";

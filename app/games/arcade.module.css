@@ -1,0 +1,82 @@
+.brand {
+  display: block;
+  width: 78px;
+  flex: 0 0 auto;
+}
+.scene {
+  display: grid;
+  align-items: center;
+  margin-bottom: 24px;
+  border: 1px solid #607fa2;
+  border-radius: 24px;
+  overflow: hidden;
+  color: #fff;
+  background: #071830;
+  box-shadow: 0 12px 32px #02071640;
+  text-decoration: none;
+}
+.scene:focus-visible,
+.scene:hover {
+  outline: 3px solid #ffcc56;
+  outline-offset: 3px;
+}
+.scene canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  background: #143266;
+  aspect-ratio: 520 / 352;
+}
+.scene > div {
+  padding: clamp(22px, 3vw, 38px);
+}
+.scene h2 {
+  font-size: clamp(30px, 3.8vw, 40px);
+  line-height: 1.12;
+  font-weight: 950;
+  letter-spacing: -0.04em;
+  color: white;
+  margin: 0;
+}
+.scene p {
+  font-size: clamp(16px, 2vw, 18px);
+  line-height: 1.52;
+  color: #e7eefb;
+  margin: 12px 0 20px;
+}
+.scene span {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 48px;
+  padding: 12px 24px;
+  color: #081832;
+  background: #ffcf54;
+  border-radius: 9px;
+  box-shadow: 0 4px #b56510;
+  font-weight: 800;
+}
+.scene:hover span {
+  background: #ffe08b;
+}
+.scene small {
+  display: block;
+  margin-top: 18px;
+  color: #c8d4e7;
+  font-size: 14px;
+  line-height: 1.5;
+}
+@media (min-width: 720px) {
+  .scene {
+    grid-template-columns: 44% minmax(0, 1fr);
+  }
+}
+@media (max-width: 719px) {
+  .scene {
+    text-align: center;
+  }
+  .scene canvas {
+    height: auto;
+  }
+}
