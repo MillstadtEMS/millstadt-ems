@@ -283,8 +283,7 @@ export function Timed({ level, seed, paused, ...actions }: TimedProps) {
   }
 
   useLayoutEffect(()=>{
-    const region=buttons.current?.parentElement;
-    if(region) region.scrollTop=0;
+    buttons.current?.parentElement?.scrollTo(0,0);
   },[round.questionAt]);
   const correct = !!round.advanceAt && round.streak > 0;
   if (done) return <Result paused={paused} round={round} {...actions} />;
