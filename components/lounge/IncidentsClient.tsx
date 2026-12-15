@@ -124,7 +124,7 @@ export default function IncidentsClient() {
         title="Incident Reports"
         description={me.isAdmin ? "All reports across the crew." : "Your reports. Only admins can see them."}
         actions={
-          <button type="button" onClick={() => setComposing(true)} style={goldBtn}>+ New Report</button>
+          <button type="button" aria-expanded={composing} onClick={() => setComposing(true)} style={goldBtn}>+ New Report</button>
         }
         photo="/lounge/brand/incident-scene.jpg"
         photoPosition="center 40%"
@@ -296,6 +296,7 @@ function Composer({
       </Field>
       <Field label="What happened? (summary, required)">
         <textarea
+          aria-required="true"
           value={summary}
           onChange={(e) => setSummary(e.target.value)}
           rows={4}
@@ -323,11 +324,11 @@ function Composer({
             <span key={e.id} style={{ display: "inline-flex", alignItems: "center", gap: 6, background: "rgba(240,180,41,0.10)", border: "1px solid rgba(240,180,41,0.30)", color: "white", padding: "6px 10px", borderRadius: 999, fontSize: 12, fontWeight: 700 }}>
               {e.name}
               {e.id !== me.id && (
-                <button type="button" onClick={() => removeInvolved(e.id)} style={{ background: "transparent", border: 0, color: "#fca5a5", cursor: "pointer", fontSize: 14, lineHeight: 1, padding: 0 }} aria-label={`Remove ${e.name}`}>×</button>
+                <button type="button" onClick={() => removeInvolved(e.id)} style={{ background: "transparent", border: 0, color: "#fca5a5", cursor: "pointer", fontSize: 20, minWidth: 32, minHeight: 32, lineHeight: 1, padding: 0 }} aria-label={`Remove ${e.name}`}>×</button>
               )}
             </span>
           ))}
-          <button type="button" onClick={() => setShowPicker((v) => !v)} style={{ ...ghostBtn, padding: "6px 12px", fontSize: 12 }}>
+          <button type="button" aria-expanded={showPicker} onClick={() => setShowPicker((v) => !v)} style={{ ...ghostBtn, padding: "6px 12px", fontSize: 12 }}>
             {showPicker ? "Close roster" : "+ Add"}
           </button>
         </div>
@@ -336,6 +337,7 @@ function Composer({
             <input
               value={rosterSearch}
               onChange={(e) => setRosterSearch(e.target.value)}
+              aria-label="Search employees"
               placeholder="Search employees…"
               style={{ ...inputStyle, padding: "8px 10px", fontSize: 13 }}
             />
@@ -358,34 +360,43 @@ function Composer({
 
       {/* Photos */}
       <div>
+        <style>{`
+          .incident-photo-control { position: relative; display: inline-flex; align-items: center; }
+          .incident-photo-control input[type=file] {
+            position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: inherit;
+          }
+          .incident-photo-control:focus-within {
+            outline: 3px solid var(--mas-brand-gold, #f0b429); outline-offset: 3px;
+          }
+        `}</style>
         <div style={eyebrowStyle}>Photos ({photos.length})</div>
         <p style={{ color: "#94a3b8", fontSize: 12, marginTop: 6, marginBottom: 8 }}>
           Take a photo with your phone camera or upload from your library. Each photo appears full-size on its own page in the PDF.
         </p>
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-          <label style={{ ...goldBtn, cursor: uploading ? "wait" : "pointer", display: "inline-flex", alignItems: "center", gap: 6, padding: "10px 16px" }}>
+          <label className="incident-photo-control" style={{ ...goldBtn, cursor: uploading ? "wait" : "pointer", padding: "10px 16px" }}>
             Take photo
-            <input type="file" accept="image/*" capture="environment" onChange={(e) => onFiles(e.target.files)} style={{ display: "none" }} />
+            <input type="file" accept="image/*" capture="environment" onChange={(e) => onFiles(e.target.files)} />
           </label>
-          <label style={{ ...ghostBtn, cursor: uploading ? "wait" : "pointer", display: "inline-flex", alignItems: "center", gap: 6, padding: "10px 16px" }}>
+          <label className="incident-photo-control" style={{ ...ghostBtn, cursor: uploading ? "wait" : "pointer", padding: "10px 16px" }}>
             Upload
-            <input type="file" accept="image/*" multiple onChange={(e) => onFiles(e.target.files)} style={{ display: "none" }} />
+            <input type="file" accept="image/*" multiple onChange={(e) => onFiles(e.target.files)} />
           </label>
-          {uploading && <span style={{ color: "#f0b429", fontSize: 12, alignSelf: "center" }}>Uploading…</span>}
+          {uploading && <span role="status" style={{ color: "#f0b429", fontSize: 12, alignSelf: "center" }}>Uploading…</span>}
         </div>
         {photos.length > 0 && (
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(120px, 1fr))", gap: 8, marginTop: 12 }}>
-            {photos.map((p) => (
+            {photos.map((p, index) => (
               <div key={p.url} style={{ position: "relative", borderRadius: 10, overflow: "hidden", background: "#040d1a", border: "1px solid rgba(255,255,255,0.08)" }}>
                 <img src={p.url} alt="" style={{ width: "100%", height: 110, objectFit: "cover", display: "block" }} />
-                <button type="button" onClick={() => removePhoto(p.url)} style={{ position: "absolute", top: 4, right: 4, background: "rgba(0,0,0,0.62)", border: 0, color: "white", padding: "2px 7px", borderRadius: 6, fontSize: 11, fontWeight: 800, cursor: "pointer" }}>×</button>
+                <button type="button" aria-label={`Remove photo ${index + 1}`} onClick={() => removePhoto(p.url)} style={{ position: "absolute", top: 7, right: 7, width: 44, height: 44, background: "rgba(0,0,0,0.74)", border: 0, color: "white", padding: 0, borderRadius: 8, fontSize: 22, fontWeight: 800, cursor: "pointer" }}>×</button>
               </div>
             ))}
           </div>
         )}
       </div>
 
-      <div style={{ display: "flex", gap: 10, justifyContent: "flex-end" }}>
+      <div style={{ display: "flex", flexWrap: "wrap", gap: 10, justifyContent: "flex-end" }}>
         <button type="button" onClick={onCancel} style={ghostBtn}>Cancel</button>
         <button type="button" onClick={submit} disabled={!summary.trim()} style={{ ...goldBtn, opacity: !summary.trim() ? 0.5 : 1 }}>
           Submit Report
@@ -459,7 +470,7 @@ function ReportCard({
       </header>
 
       <div style={{ marginTop: 10 }}>
-        <button type="button" onClick={() => setExpanded(!expanded)} style={ghostBtn}>
+        <button type="button" aria-expanded={expanded} onClick={() => setExpanded(!expanded)} style={ghostBtn}>
           {expanded ? "Hide details" : "Show details"}
         </button>
       </div>
@@ -495,6 +506,7 @@ function ReportCard({
                   <button
                     key={s}
                     type="button"
+                    aria-pressed={report.reviewStatus === s}
                     onClick={() => onSetStatus(s)}
                     style={{
                       ...ghostBtn,
@@ -506,12 +518,13 @@ function ReportCard({
                   </button>
                 ))}
               </div>
-              <div style={{ display: "flex", gap: 8 }}>
+              <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
                 <input
                   value={note}
                   onChange={(e) => setNote(e.target.value)}
+                  aria-label="Add an admin note"
                   placeholder="Add an admin note…"
-                  style={{ ...inputStyle, flex: 1 }}
+                  style={{ ...inputStyle, flex: "1 1 180px" }}
                 />
                 <button
                   type="button"
@@ -594,10 +607,11 @@ const inputStyle: React.CSSProperties = {
   borderRadius: 10,
   color: "white",
   fontSize: "0.93rem",
-  outline: "none",
+  minWidth: 0,
   fontFamily: "inherit",
 };
 const goldBtn: React.CSSProperties = {
+  minHeight: 44,
   padding: "10px 16px",
   background: "#f0b429",
   color: "#040d1a",
@@ -611,6 +625,7 @@ const goldBtn: React.CSSProperties = {
   fontFamily: "inherit",
 };
 const ghostBtn: React.CSSProperties = {
+  minHeight: 44,
   padding: "9px 14px",
   background: "rgba(255,255,255,0.05)",
   border: "1px solid rgba(255,255,255,0.10)",

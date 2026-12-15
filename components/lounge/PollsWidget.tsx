@@ -79,7 +79,7 @@ function PollCard({ poll, onResponded }: { poll: PollForViewer; onResponded: (id
   }
 
   return (
-    <article style={{ background: "rgba(2,9,18,0.6)", border: "1px solid rgba(255,255,255,0.06)", borderRadius: 12, padding: "12px 14px" }}>
+    <article aria-label={poll.title} style={{ minWidth: 0, overflowWrap: "anywhere", background: "rgba(2,9,18,0.6)", border: "1px solid rgba(255,255,255,0.06)", borderRadius: 12, padding: "12px 14px" }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 10, flexWrap: "wrap" }}>
         <h3 style={{ margin: 0, fontSize: 15, fontWeight: 900, color: "white" }}>{poll.title}</h3>
         <span style={{ color: "#94a3b8", fontSize: 11 }}>{poll.responseCount} / {poll.totalEligible} responded</span>
@@ -89,23 +89,28 @@ function PollCard({ poll, onResponded }: { poll: PollForViewer; onResponded: (id
       )}
 
       {poll.kind !== "free_text" && (
-        <div style={{ display: "grid", gap: 6, marginTop: 12 }}>
+        <div
+          role="group"
+          aria-label={poll.kind === "single_choice" ? "Choose one option" : "Choose one or more options"}
+          style={{ display: "grid", gap: 6, marginTop: 12 }}
+        >
           {poll.options.map((o) => {
             const active = selected.includes(o.id);
             return (
               <button
                 key={o.id}
                 type="button"
+                aria-pressed={active}
                 onClick={() => toggle(o.id)}
                 style={{
-                  textAlign: "left", padding: "10px 12px",
+                  minHeight: 44, overflowWrap: "anywhere", textAlign: "left", padding: "10px 12px",
                   background: active ? "rgba(240,180,41,0.15)" : "rgba(255,255,255,0.04)",
                   border: `1px solid ${active ? "rgba(240,180,41,0.35)" : "rgba(255,255,255,0.10)"}`,
                   color: "white", borderRadius: 10, cursor: "pointer", fontFamily: "inherit",
                   fontSize: 14, fontWeight: 700,
                 }}
               >
-                {active ? "✓ " : ""}{o.label}
+                <span aria-hidden="true">{active ? "✓ " : ""}</span>{o.label}
               </button>
             );
           })}
@@ -114,20 +119,22 @@ function PollCard({ poll, onResponded }: { poll: PollForViewer; onResponded: (id
 
       {(poll.kind === "free_text" || poll.allowComment) && (
         <textarea
+          aria-label={poll.kind === "free_text" ? "Your answer" : "Add a comment (optional)"}
+          aria-required={poll.kind === "free_text"}
           value={comment}
           onChange={(e) => setComment(e.target.value)}
           rows={3}
           placeholder={poll.kind === "free_text" ? "Your answer…" : "Add a comment (optional)…"}
-          style={{ width: "100%", marginTop: 10, padding: "10px 12px", background: "#040d1a", border: "1px solid rgba(255,255,255,0.10)", color: "white", borderRadius: 10, fontSize: 13.5, outline: "none", fontFamily: "inherit", resize: "vertical", minHeight: 60 }}
+          style={{ width: "100%", marginTop: 10, padding: "10px 12px", background: "#040d1a", border: "1px solid rgba(255,255,255,0.10)", color: "white", borderRadius: 10, fontSize: 16, minWidth: 0, fontFamily: "inherit", resize: "vertical", minHeight: 60 }}
         />
       )}
 
       {error && (
-        <div style={{ marginTop: 8, padding: "8px 10px", borderRadius: 8, background: "rgba(252,165,165,0.10)", border: "1px solid rgba(252,165,165,0.30)", color: "#fca5a5", fontSize: 12, fontWeight: 700 }}>{error}</div>
+        <div role="alert" style={{ marginTop: 8, padding: "8px 10px", borderRadius: 8, background: "rgba(252,165,165,0.10)", border: "1px solid rgba(252,165,165,0.30)", color: "#fca5a5", fontSize: 12, fontWeight: 700 }}>{error}</div>
       )}
 
       <button type="button" onClick={submit} disabled={busy} style={{
-        marginTop: 12, padding: "10px 18px",
+        minHeight: 44, marginTop: 12, padding: "10px 18px",
         background: busy ? "rgba(240,180,41,0.4)" : "#f0b429",
         color: "#040d1a", border: 0, borderRadius: 10,
         fontFamily: "inherit", fontSize: 13, fontWeight: 900,

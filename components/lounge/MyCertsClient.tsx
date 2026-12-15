@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import LoungePageHeader from "./LoungePageHeader";
@@ -47,8 +46,16 @@ export default function MyCertsClient() {
   const [certs, setCerts] = useState<EmployeeCert[]>([]);
   const [allTypes, setAllTypes] = useState<CertType[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
+  const [removeError, setRemoveError] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
-  const showToast = (m: string) => { setToast(m); setTimeout(() => setToast(null), 2500); };
+  const toastTimer = useRef<number | undefined>(undefined);
+  const showToast = (m: string) => {
+    window.clearTimeout(toastTimer.current);
+    setToast(m);
+    toastTimer.current = window.setTimeout(() => setToast(null), 3500);
+  };
+  useEffect(() => () => window.clearTimeout(toastTimer.current), []);
 
   useEffect(() => {
     fetch("/api/lounge/me")
@@ -61,30 +68,42 @@ export default function MyCertsClient() {
   }, [router]);
 
   const load = useCallback(async () => {
-    const [s, t] = await Promise.all([
-      fetch("/api/lounge/certs").then((r) => r.json()),
-      fetch("/api/admin/cert-types").then((r) => r.json()),
-    ]);
-    setStatus(s.status ?? []);
-    setCerts(s.certs ?? []);
-    setAllTypes(t.certTypes ?? []);
-    setLoading(false);
+    setLoadError(false);
+    setLoading(true);
+    try {
+      const [records, types] = await Promise.all([
+        fetch("/api/lounge/certs"),
+        fetch("/api/admin/cert-types"),
+      ]);
+      if (!records.ok || !types.ok) throw new Error();
+      const [s, t] = await Promise.all([records.json(), types.json()]);
+      if (!Array.isArray(s.status) || !Array.isArray(s.certs) || !Array.isArray(t.certTypes)) throw new Error();
+      setStatus(s.status);
+      setCerts(s.certs);
+      setAllTypes(t.certTypes);
+    } catch {
+      setLoadError(true);
+    } finally {
+      setLoading(false);
+    }
   }, []);
   useEffect(() => { if (me) load(); }, [me, load]);
 
   async function deleteCert(certId: string, label: string) {
     if (!confirm(`Remove your ${label} upload?`)) return;
-    const res = await fetch(`/api/lounge/certs/${certId}`, { method: "DELETE" });
-    if (res.ok) {
+    setRemoveError(false);
+    try {
+      const res = await fetch(`/api/lounge/certs/${certId}`, { method: "DELETE" });
+      if (!res.ok) throw new Error();
       showToast("Removed");
       load();
-    } else {
-      showToast("Could not remove");
+    } catch {
+      setRemoveError(true);
     }
   }
 
-  if (!me || loading) {
-    return <div style={pageStyle}><p style={{ color: "#94a3b8" }}>Loading…</p></div>;
+  if (!me || (loading && !status.length && !allTypes.length)) {
+    return <div style={pageStyle}><p role="status" style={{ color: "#cbd5e1" }}>Loading certifications…</p></div>;
   }
 
   // Build the canonical row list: every status row + any cert types not
@@ -104,7 +123,7 @@ export default function MyCertsClient() {
   const everythingElse  = rows.filter((r) => !(r.required && !r.cert));
 
   return (
-    <div>
+    <div style={{ minWidth: 0, overflowWrap: "anywhere" }}>
       <LoungePageHeader
         kicker="My Certifications"
         title="Track your certifications"
@@ -120,6 +139,16 @@ export default function MyCertsClient() {
         photoPosition="center 35%"
       />
 
+      {loading && <p role="status">Refreshing certifications…</p>}
+      {(loadError || removeError) && (
+        <div role="alert" style={{ marginBottom: 16 }}>
+          {loadError && <p style={{ color: "#fca5a5" }}>Couldn’t refresh certifications. The list may be incomplete or out of date.</p>}
+          {removeError && <p style={{ color: "#fca5a5" }}>Couldn’t confirm removal. Refresh the list before trying again.</p>}
+          <button type="button" disabled={loading} style={smallBtn} onClick={() => { setRemoveError(false); load(); }}>
+            Refresh list
+          </button>
+        </div>
+      )}
       {requiredMissing.length > 0 && (
         <section style={{ marginBottom: 18, padding: "14px 16px", background: "rgba(56,189,248,0.08)", border: "1px solid rgba(56,189,248,0.25)", borderLeft: "4px solid #38bdf8", borderRadius: 12 }}>
           <div style={{ color: "#7dd3fc", fontSize: 11, fontWeight: 900, letterSpacing: "0.18em", textTransform: "uppercase", marginBottom: 4 }}>
@@ -133,14 +162,14 @@ export default function MyCertsClient() {
 
       <section style={{ display: "grid", gap: 10 }}>
         {everythingElse.length === 0 && requiredMissing.length === 0 ? (
-          <p style={{ color: "#64748b", fontSize: 13 }}>No cert types defined yet — ask leadership.</p>
+          !loadError && <p style={{ color: "#cbd5e1", fontSize: 14 }}>No cert types defined yet — ask leadership.</p>
         ) : (
           [...requiredMissing, ...everythingElse].map((row) => (
             <CertRow
               key={row.certType.id}
               row={row}
               existingCerts={certs.filter((c) => c.certTypeId === row.certType.id)}
-              onUploaded={load}
+              onUploaded={() => { showToast("Uploaded"); load(); }}
               onDelete={(id, label) => deleteCert(id, label)}
             />
           ))
@@ -148,7 +177,7 @@ export default function MyCertsClient() {
       </section>
 
       {toast && (
-        <div style={toastStyle}>{toast}</div>
+        <div role="status" style={toastStyle}>{toast}</div>
       )}
     </div>
   );
@@ -164,6 +193,14 @@ function weight(row: StatusRow): number {
   if (row.required && !row.cert) return 6;          // required but missing
   if (row.cert) return 7;                           // good
   return 8;                                         // optional, not uploaded
+}
+
+// Issue and expiration dates are calendar dates. Localizing UTC midnight
+// in Illinois would display the preceding day. Upload timestamps stay local.
+function cardDate(value: string) {
+  return new Date(value).toLocaleDateString("en-US", {
+    month: "short", day: "numeric", year: "numeric", timeZone: "UTC",
+  });
 }
 
 function CertRow({
@@ -182,6 +219,7 @@ function CertRow({
   const [issuedOn, setIssuedOn] = useState("");
   const [expiresOn, setExpiresOn] = useState("");
   const [uploading, setUploading] = useState(false);
+  const [uploadError, setUploadError] = useState("");
   const inputRef = useRef<HTMLInputElement>(null);
 
   async function upload(file: File) {
@@ -195,15 +233,21 @@ function CertRow({
     fd.append("certTypeId", certType.id);
     if (issuedOn) fd.append("issuedOn", issuedOn);
     if (expiresOn) fd.append("expiresOn", expiresOn);
-    const res = await fetch("/api/lounge/certs", { method: "POST", body: fd });
-    const d = await res.json();
-    setUploading(false);
-    if (inputRef.current) inputRef.current.value = "";
-    if (!res.ok) { alert(d.error || "Upload failed"); return; }
-    setExpanded(false);
-    setIssuedOn("");
-    setExpiresOn("");
-    onUploaded();
+    setUploadError("");
+    try {
+      const res = await fetch("/api/lounge/certs", { method: "POST", body: fd });
+      const d = await res.json();
+      if (!res.ok) { setUploadError(d.error || "Upload failed"); return; }
+      setExpanded(false);
+      setIssuedOn("");
+      setExpiresOn("");
+      onUploaded();
+    } catch {
+      setUploadError("Couldn’t confirm the upload. Check your certifications before trying again.");
+    } finally {
+      setUploading(false);
+      if (inputRef.current) inputRef.current.value = "";
+    }
   }
 
   const accent = statusColor(cert?.status, required, !!cert);
@@ -212,6 +256,7 @@ function CertRow({
   return (
     <div
       style={{
+        minWidth: 0,
         background: "#071428",
         border: `1px solid ${accent.border}`,
         borderLeft: `4px solid ${accent.stripe}`,
@@ -219,14 +264,14 @@ function CertRow({
         padding: "14px 16px",
       }}
     >
-      <div style={{ display: "flex", alignItems: "center", gap: 12, justifyContent: "space-between" }}>
-        <div style={{ flex: 1, minWidth: 0 }}>
+      <div style={{ display: "flex", alignItems: "center", gap: 12, justifyContent: "space-between", flexWrap: "wrap" }}>
+        <div style={{ flex: "1 1 14rem", minWidth: 0 }}>
           <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
             <div style={{ fontSize: "1rem", fontWeight: 800 }}>{certType.name}</div>
             {required && (
               <span
                 style={{
-                  fontSize: "0.55rem",
+                  fontSize: "0.69rem",
                   fontWeight: 900,
                   letterSpacing: "0.16em",
                   textTransform: "uppercase",
@@ -245,28 +290,28 @@ function CertRow({
           </div>
           {cert?.expiresOn && (
             <div style={{ color: "#94a3b8", fontSize: "0.78rem", marginTop: 3 }}>
-              Expires {new Date(cert.expiresOn).toLocaleDateString("en-US", {
-                month: "short", day: "numeric", year: "numeric",
-              })}
-              {cert.issuedOn && ` · Issued ${new Date(cert.issuedOn).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}`}
+              Expires {cardDate(cert.expiresOn)}
+              {cert.issuedOn && ` · Issued ${cardDate(cert.issuedOn)}`}
             </div>
           )}
         </div>
-        <div style={{ display: "flex", gap: 6 }}>
+        <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
           {cert && (
-            <a href={cert.fileUrl} target="_blank" rel="noreferrer" style={smallBtn}>View</a>
+            <a aria-label={`View ${certType.name} in a new tab`} href={cert.fileUrl} target="_blank" rel="noreferrer" style={smallBtn}>View</a>
           )}
-          <button onClick={() => setExpanded(!expanded)} style={smallBtn}>
+          <button type="button" aria-expanded={expanded} aria-label={`${cert ? "Replace" : "Upload"} ${certType.name}`}
+            onClick={() => setExpanded(!expanded)} style={smallBtn}>
             {cert ? "Replace" : "Upload"}
           </button>
         </div>
       </div>
 
+      {uploadError && <p role="alert" style={{ margin: "12px 0 0", color: "#fca5a5" }}>{uploadError}</p>}
       {expanded && (
         <div style={{ marginTop: 14, paddingTop: 14, borderTop: "1px solid rgba(255,255,255,0.06)", display: "grid", gap: 10 }}>
           {certType.requiresExpiration && (
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: 10 }}>
-              <label style={{ display: "grid", gap: 5 }}>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 180px), 1fr))", gap: 10 }}>
+              <label style={{ display: "grid", gap: 5, minWidth: 0 }}>
                 <span style={fieldLabelStyle}>Issued on (optional)</span>
                 <input
                   type="date"
@@ -275,10 +320,11 @@ function CertRow({
                   style={inputStyle}
                 />
               </label>
-              <label style={{ display: "grid", gap: 5 }}>
+              <label style={{ display: "grid", gap: 5, minWidth: 0 }}>
                 <span style={fieldLabelStyle}>Expires on <span style={{ color: "#f0b429" }}>*</span></span>
                 <input
                   type="date"
+                  aria-required="true"
                   value={expiresOn}
                   onChange={(e) => setExpiresOn(e.target.value)}
                   style={inputStyle}
@@ -286,8 +332,14 @@ function CertRow({
               </label>
             </div>
           )}
+          <p style={{ color: "#cbd5e1", fontSize: 14, margin: 0, lineHeight: 1.5 }}>
+            {certType.requiresExpiration && !expiresOn && "Enter the expiration date first. "}
+            Choose an image or PDF up to 15 MB. Selecting a file starts the upload immediately.
+            {cert && " This replaces the current file."}
+          </p>
           <input
             ref={inputRef}
+            aria-label={`Choose a file for ${certType.name}`}
             type="file"
             accept="image/*,application/pdf"
             style={{ display: "none" }}
@@ -310,7 +362,7 @@ function CertRow({
           </button>
           {existingCerts.length > 0 && (
             <div style={{ marginTop: 6 }}>
-              <div style={{ ...fieldLabelStyle, marginBottom: 6 }}>Previous uploads</div>
+              <div style={{ ...fieldLabelStyle, marginBottom: 6 }}>Files on record</div>
               <div style={{ display: "grid", gap: 6 }}>
                 {existingCerts.map((c) => (
                   <div
@@ -318,6 +370,8 @@ function CertRow({
                     style={{
                       display: "flex",
                       justifyContent: "space-between",
+                      gap: 8,
+                      flexWrap: "wrap",
                       alignItems: "center",
                       padding: "8px 10px",
                       background: "rgba(255,255,255,0.03)",
@@ -327,7 +381,7 @@ function CertRow({
                     <div style={{ fontSize: "0.82rem", color: "#cbd5e1" }}>
                       {c.fileName ?? "file"} · uploaded {new Date(c.uploadedAt).toLocaleDateString()}
                     </div>
-                    <button onClick={() => onDelete(c.id, certType.name)} style={{ ...smallBtn, color: "#fca5a5" }}>
+                    <button type="button" aria-label={`Remove ${certType.name} upload ${c.fileName ?? ""}`} onClick={() => onDelete(c.id, certType.name)} style={{ ...smallBtn, color: "#fca5a5" }}>
                       Remove
                     </button>
                   </div>
@@ -379,20 +433,6 @@ const pageStyle: React.CSSProperties = {
   background: "#040d1a",
   color: "white",
 };
-const backLinkStyle: React.CSSProperties = {
-  color: "#94a3b8",
-  fontSize: "0.7rem",
-  fontWeight: 800,
-  letterSpacing: "0.18em",
-  textTransform: "uppercase",
-  textDecoration: "none",
-};
-const titleStyle: React.CSSProperties = {
-  margin: "16px 0 0",
-  fontSize: "1.85rem",
-  fontWeight: 900,
-  letterSpacing: "-0.01em",
-};
 const fieldLabelStyle: React.CSSProperties = {
   color: "#94a3b8",
   fontSize: "0.7rem",
@@ -406,11 +446,17 @@ const inputStyle: React.CSSProperties = {
   border: "1px solid rgba(255,255,255,0.10)",
   borderRadius: 10,
   color: "white",
-  fontSize: "0.93rem",
-  outline: "none",
+  fontSize: 16,
+  width: "100%",
+  minWidth: 0,
+  minHeight: 44,
+  colorScheme: "dark",
+  outlineOffset: 3,
   fontFamily: "inherit",
 };
 const goldBtn: React.CSSProperties = {
+  minHeight: 44,
+  minWidth: 0,
   padding: "12px 18px",
   background: "#f0b429",
   color: "#040d1a",
@@ -424,6 +470,8 @@ const goldBtn: React.CSSProperties = {
   fontFamily: "inherit",
 };
 const smallBtn: React.CSSProperties = {
+  minHeight: 44,
+  alignItems: "center",
   padding: "8px 12px",
   background: "rgba(255,255,255,0.05)",
   border: "1px solid rgba(255,255,255,0.10)",
@@ -435,12 +483,13 @@ const smallBtn: React.CSSProperties = {
   textTransform: "uppercase",
   cursor: "pointer",
   textDecoration: "none",
-  display: "inline-block",
+  display: "inline-flex",
   fontFamily: "inherit",
 };
 const toastStyle: React.CSSProperties = {
   position: "fixed",
-  bottom: 24,
+  bottom: "calc(86px + env(safe-area-inset-bottom))",
+  pointerEvents: "none",
   left: "50%",
   transform: "translateX(-50%)",
   background: "#071428",

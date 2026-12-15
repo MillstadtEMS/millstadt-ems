@@ -184,7 +184,7 @@ export default function TruckWashClient({ currentUser }: { currentUser: CurrentU
       </Notice>
 
       {status && (
-        <div style={{
+        <div role={status.kind === "err" ? "alert" : "status"} style={{
           marginTop: 12, padding: 12, borderRadius: 12,
           background: status.kind === "ok" ? "rgba(134,239,172,0.12)" : "rgba(252,165,165,0.12)",
           border: `1px solid ${status.kind === "ok" ? "rgba(134,239,172,0.30)" : "rgba(252,165,165,0.30)"}`,
@@ -195,7 +195,7 @@ export default function TruckWashClient({ currentUser }: { currentUser: CurrentU
 
       <Card title="When & Who">
         <Field label="Truck">
-          <select value={unit} onChange={(e) => setUnit(e.target.value)} style={inp}>
+          <select aria-required="true" value={unit} onChange={(e) => setUnit(e.target.value)} style={inp}>
             <option value="">Select…</option>
             {UNITS.map((u) => <option key={u} value={u}>{u}</option>)}
           </select>
@@ -223,7 +223,7 @@ export default function TruckWashClient({ currentUser }: { currentUser: CurrentU
                   )}
                 </div>
                 {i > 0 && (
-                  <button type="button" onClick={() => removeCrew(i)} style={removeBtn}>×</button>
+                  <button type="button" aria-label={`Remove ${c.firstName} ${c.lastName}`} onClick={() => removeCrew(i)} style={removeBtn}>×</button>
                 )}
               </div>
             ))}
@@ -237,6 +237,7 @@ export default function TruckWashClient({ currentUser }: { currentUser: CurrentU
           ) : (
             <div style={{ marginTop: 10, padding: 10, background: "#040d1a", border: "1px solid rgba(240,180,41,0.30)", borderRadius: 10 }}>
               <input
+                aria-label="Search roster"
                 value={pickerSearch}
                 onChange={(e) => setPickerSearch(e.target.value)}
                 placeholder="Search roster…"
@@ -281,7 +282,7 @@ export default function TruckWashClient({ currentUser }: { currentUser: CurrentU
 
         {exempt && (
           <Field label="Reason">
-            <select value={exemptReason} onChange={(e) => setExemptReason(e.target.value)} style={inp}>
+            <select aria-required="true" value={exemptReason} onChange={(e) => setExemptReason(e.target.value)} style={inp}>
               {EXEMPT_REASONS.map((r) => <option key={r} value={r}>{r}</option>)}
             </select>
           </Field>
@@ -290,7 +291,7 @@ export default function TruckWashClient({ currentUser }: { currentUser: CurrentU
         {!exempt && (
           <>
             <label style={checkRow}>
-              <input type="checkbox" checked={truckExteriorWashed} onChange={(e) => setTruckExteriorWashed(e.target.checked)} style={checkbox} />
+              <input type="checkbox" aria-required="true" checked={truckExteriorWashed} onChange={(e) => setTruckExteriorWashed(e.target.checked)} style={checkbox} />
               <div>
                 <div style={{ color: "white", fontWeight: 800, fontSize: 14 }}>Truck exterior washed</div>
                 <div style={{ color: "#94a3b8", fontSize: 12, marginTop: 4 }}>
@@ -299,7 +300,7 @@ export default function TruckWashClient({ currentUser }: { currentUser: CurrentU
               </div>
             </label>
             <label style={checkRow}>
-              <input type="checkbox" checked={interiorFloorsMopped} onChange={(e) => setInteriorFloorsMopped(e.target.checked)} style={checkbox} />
+              <input type="checkbox" aria-required="true" checked={interiorFloorsMopped} onChange={(e) => setInteriorFloorsMopped(e.target.checked)} style={checkbox} />
               <div>
                 <div style={{ color: "white", fontWeight: 800, fontSize: 14 }}>Inside floors mopped</div>
                 <div style={{ color: "#94a3b8", fontSize: 12, marginTop: 4 }}>
@@ -327,8 +328,20 @@ export default function TruckWashClient({ currentUser }: { currentUser: CurrentU
         </p>
         <SignaturePad value={signature} onChange={setSignature} label="Submitter signature" height={160} />
 
+        {!canSubmit && (
+          <p id="wash-required" style={{ fontSize: 14, lineHeight: 1.5, color: "#cbd5e1", margin: "12px 0 0" }}>
+            Required · {[
+              !unit && "Truck",
+              exempt && !exemptReason && "Reason",
+              !exempt && !truckExteriorWashed && "Truck exterior washed",
+              !exempt && !interiorFloorsMopped && "Inside floors mopped",
+              !signature && "Submitter signature",
+            ].filter(Boolean).join(" · ")}
+          </p>
+        )}
         <button
           type="button"
+          aria-describedby={!canSubmit ? "wash-required" : undefined}
           onClick={submit}
           disabled={!canSubmit || submitting}
           style={{
@@ -400,9 +413,9 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
 
 const fieldLabel: React.CSSProperties = { color: "#94a3b8", fontSize: 11, fontWeight: 800, letterSpacing: "0.14em", textTransform: "uppercase" };
 const inp: React.CSSProperties = {
-  width: "100%", padding: "12px 14px",
+  width: "100%", minWidth: 0, padding: "12px 14px",
   background: "#040d1a", border: "1px solid rgba(255,255,255,0.10)",
-  color: "white", borderRadius: 10, fontSize: 14, outline: "none", fontFamily: "inherit",
+  color: "white", borderRadius: 10, fontSize: 16, fontFamily: "inherit",
 };
 const checkRow: React.CSSProperties = {
   display: "flex", gap: 14, alignItems: "flex-start",
@@ -412,23 +425,27 @@ const checkRow: React.CSSProperties = {
 };
 const checkbox: React.CSSProperties = { width: 22, height: 22, marginTop: 2, accentColor: "#f0b429", flexShrink: 0 };
 const crewRow: React.CSSProperties = {
+  overflowWrap: "anywhere",
   display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10,
   padding: "12px 14px", background: "#040d1a", border: "1px solid rgba(255,255,255,0.08)", borderRadius: 12,
 };
 const removeBtn: React.CSSProperties = {
-  width: 28, height: 28, borderRadius: 999,
+  flexShrink: 0, width: 44, height: 44, borderRadius: 999,
   background: "rgba(252,165,165,0.12)", border: "1px solid rgba(252,165,165,0.30)",
   color: "#fca5a5", fontWeight: 900, fontSize: 16, cursor: "pointer", lineHeight: 1, fontFamily: "inherit",
 };
 const plusBtn: React.CSSProperties = {
+  minHeight: 44,
   padding: "10px 16px", background: "#f0b429", color: "#040d1a", border: 0, borderRadius: 12,
   fontFamily: "inherit", fontSize: 13, fontWeight: 900, letterSpacing: "0.10em", textTransform: "uppercase", cursor: "pointer",
 };
 const ghostBtn: React.CSSProperties = {
+  minHeight: 44,
   padding: "10px 16px", background: "transparent", border: "1px solid rgba(255,255,255,0.12)",
   color: "#cbd5e1", borderRadius: 12, fontFamily: "inherit", fontSize: 13, fontWeight: 800, cursor: "pointer",
 };
 const pickerItem: React.CSSProperties = {
+  minHeight: 44, overflowWrap: "anywhere",
   display: "block", textAlign: "left", padding: "10px 12px",
   background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.06)",
   color: "white", borderRadius: 8, fontFamily: "inherit", fontSize: 14, cursor: "pointer",

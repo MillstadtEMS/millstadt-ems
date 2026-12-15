@@ -75,3 +75,9 @@ be55567 passed all gates with six navigation checks. The final name association 
 ## Field visibility
 
 8cdc25a passed all required checks, 15 lounge checks and the build. Resolve the remaining desktop focus finding by measuring the header and bottom tabs after focus. Only adjust the scroll position when a field fits in the usable space and sits beyond it. No form data or events are intercepted.
+
+## Crew tasks
+
+267742e passed all checks. The desktop textarea that previously sat 123px behind the header now clears it by 12px. In both the normal desktop and smallest winter layout all nine forms have 273 named controls, no clipping, 27 clear focus stops and 148 passing native assertions per run. In an isolated, read-only browser fixture the menu opened a single section on desktop and phone. Escape restored focus. Filtering the Wall to zero then back recovered a reply draft. Switching between a group and a colleague preserved separate messages.
+
+Improve employee form selection, pending items, credential dates and failure feedback. Add keyboard access for hospital dialogs, incident photos, policies, polls and the leaderboard. Explain missing truck wash requirements alongside the existing submit button. The independent comparisons covered 48 employee checks, 64 wash conditions, 67 hospital and report expressions and 120 other actions and attributes. No live account access.

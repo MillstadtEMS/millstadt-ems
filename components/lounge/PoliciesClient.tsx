@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 
 const CATEGORIES = [
@@ -38,6 +38,7 @@ export default function PoliciesClient() {
   const [policies, setPolicies] = useState<Policy[]>([]);
   const [loading, setLoading] = useState(true);
   const [composing, setComposing] = useState(false);
+  const searchRef = useRef<HTMLInputElement>(null);
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<"all" | "saved" | Category>("all");
 
@@ -111,7 +112,7 @@ export default function PoliciesClient() {
             </p>
           </div>
           {me.isAdmin && (
-            <button type="button" onClick={() => setComposing(true)} style={goldBtn}>+ Add Policy</button>
+            <button type="button" aria-expanded={composing} onClick={() => setComposing(true)} style={goldBtn}>+ Add Policy</button>
           )}
         </header>
 
@@ -121,12 +122,14 @@ export default function PoliciesClient() {
 
         <section style={{ marginTop: 18, display: "grid", gap: 10 }}>
           <input
+            ref={searchRef}
+            aria-label="Search policies by title, summary, or tags"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Search title, summary, or tags…"
             style={inputStyle}
           />
-          <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
+          <div role="group" aria-label="Filter policies" style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
             <FilterChip label="All" active={filter === "all"} onClick={() => setFilter("all")} />
             <FilterChip label="★ Saved" active={filter === "saved"} onClick={() => setFilter("saved")} />
             {CATEGORIES.map((c) => (
@@ -145,6 +148,19 @@ export default function PoliciesClient() {
                 ? "No policies posted yet."
                 : "Nothing matches your filters."}
             </h2>
+            {policies.length > 0 && (
+              <button
+                type="button"
+                style={{ ...ghostBtn, marginTop: 12 }}
+                onClick={() => {
+                  setQuery("");
+                  setFilter("all");
+                  searchRef.current?.focus();
+                }}
+              >
+                Clear filters
+              </button>
+            )}
           </div>
         ) : (
           <div style={{ marginTop: 18, display: "grid", gap: 12 }}>
@@ -168,9 +184,11 @@ function FilterChip({ label, active, onClick }: { label: string; active: boolean
   return (
     <button
       type="button"
+      aria-pressed={active}
       onClick={onClick}
       style={{
-        padding: "6px 12px",
+        minHeight: 44,
+        padding: "8px 12px",
         borderRadius: 999,
         border: `1px solid ${active ? "#f0b429" : "rgba(255,255,255,0.10)"}`,
         background: active ? "rgba(240,180,41,0.15)" : "rgba(255,255,255,0.03)",
@@ -206,6 +224,8 @@ function PolicyCard({
         border: "1px solid rgba(255,255,255,0.06)",
         borderRadius: 14,
         padding: "16px 18px",
+        overflowWrap: "anywhere",
+        minWidth: 0,
       }}
     >
       <header style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 10 }}>
@@ -231,12 +251,14 @@ function PolicyCard({
         <button
           type="button"
           onClick={onSave}
-          aria-label={policy.savedByMe ? "Unsave" : "Save"}
+          aria-label={`${policy.savedByMe ? "Unsave" : "Save"} ${policy.title}`}
           style={{
+            minWidth: 44,
+            minHeight: 44,
             background: "transparent",
             border: 0,
             cursor: "pointer",
-            color: policy.savedByMe ? "#f0b429" : "#475569",
+            color: policy.savedByMe ? "#f0b429" : "#94a3b8",
             fontSize: "1.4rem",
             lineHeight: 1,
             padding: 4,
@@ -264,19 +286,20 @@ function PolicyCard({
             : `Posted by ${policy.createdBy.firstName} ${policy.createdBy.lastName}`}{" "}
           · {timeAgo(policy.updatedAt)}
         </div>
-        <div style={{ display: "flex", gap: 8 }}>
+        <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
           {policy.document && (
             <a
+              aria-label={`Open Document for ${policy.title}`}
               href={policy.document.url}
               target="_blank"
               rel="noopener noreferrer"
-              style={{ ...goldBtn, textDecoration: "none", display: "inline-block" }}
+              style={{ ...goldBtn, textDecoration: "none", display: "inline-flex", alignItems: "center" }}
             >
               Open Document
             </a>
           )}
           {me.isAdmin && (
-            <button type="button" onClick={onDelete} style={{ ...ghostBtn, color: "#fca5a5" }}>
+            <button type="button" aria-label={`Delete ${policy.title}`} onClick={onDelete} style={{ ...ghostBtn, color: "#fca5a5" }}>
               Delete
             </button>
           )}
@@ -431,10 +454,11 @@ const inputStyle: React.CSSProperties = {
   borderRadius: 10,
   color: "white",
   fontSize: "0.95rem",
-  outline: "none",
+  minWidth: 0,
   fontFamily: "inherit",
 };
 const goldBtn: React.CSSProperties = {
+  minHeight: 44,
   padding: "10px 16px",
   background: "#f0b429",
   color: "#040d1a",
@@ -448,6 +472,7 @@ const goldBtn: React.CSSProperties = {
   fontFamily: "inherit",
 };
 const ghostBtn: React.CSSProperties = {
+  minHeight: 44,
   padding: "10px 14px",
   background: "rgba(255,255,255,0.05)",
   border: "1px solid rgba(255,255,255,0.10)",

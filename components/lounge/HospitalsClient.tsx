@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { Hospital } from "@/lib/lounge/hospitals";
 import LoungePageHeader from "./LoungePageHeader";
 
@@ -67,6 +67,9 @@ export default function HospitalsClient({
 
   return (
     <div>
+      <style>{`
+        .lounge-facility-dialog::backdrop { background: rgba(0,0,0,.7); }
+      `}</style>
       <LoungePageHeader
         kicker="Hospitals"
         title="Receiving facilities directory"
@@ -84,13 +87,15 @@ export default function HospitalsClient({
         <input
           value={search}
           onChange={(e) => setSearch(e.target.value)}
+          aria-label="Search hospitals by name, city or address"
           placeholder="Search by name, city, address…"
-          style={{ flex: 1, minWidth: 200, padding: "12px 14px", background: "#071428", border: "1px solid rgba(255,255,255,0.10)", color: "white", borderRadius: 12, fontSize: 14, outline: "none", fontFamily: "inherit" }}
+          style={{ flex: 1, minWidth: 200, padding: "12px 14px", background: "#071428", border: "1px solid rgba(255,255,255,0.10)", color: "white", borderRadius: 12, fontSize: 16, fontFamily: "inherit" }}
         />
         <button
           type="button"
+          aria-haspopup="dialog"
           onClick={() => setNewFacilityOpen(true)}
-          style={{ padding: "10px 16px", background: "transparent", border: "1px solid rgba(56,189,248,0.40)", color: "#7dd3fc", borderRadius: 12, fontSize: 12, fontWeight: 800, letterSpacing: "0.10em", textTransform: "uppercase", cursor: "pointer", fontFamily: "inherit" }}
+          style={{ minHeight: 44, padding: "10px 16px", background: "transparent", border: "1px solid rgba(56,189,248,0.40)", color: "#7dd3fc", borderRadius: 12, fontSize: 12, fontWeight: 800, letterSpacing: "0.10em", textTransform: "uppercase", cursor: "pointer", fontFamily: "inherit" }}
         >
           + Suggest Facility
         </button>
@@ -104,6 +109,7 @@ export default function HospitalsClient({
             <li key={h.id}>
               <button
                 type="button"
+                aria-haspopup="dialog"
                 onClick={() => setOpen(h)}
                 style={row}
               >
@@ -132,9 +138,47 @@ export default function HospitalsClient({
         })}
       </ul>
 
+      {filtered.length === 0 && search.trim() && (
+        <p role="status" style={{ color: "#cbd5e1" }}>No matching facilities. Try a different name, city or address.</p>
+      )}
+
       {open && <DetailModal h={open} liveEta={liveEtas[open.id]} onClose={() => setOpen(null)} />}
       {newFacilityOpen && <NewFacilityModal onClose={() => setNewFacilityOpen(false)} />}
     </div>
+  );
+}
+
+function FacilityDialog({ label, children, onClose }: {
+  label: string;
+  children: React.ReactNode;
+  onClose: () => void;
+}) {
+  const ref = useRef<HTMLDialogElement>(null);
+  useLayoutEffect(() => {
+    const dialog = ref.current!;
+    dialog.showModal();
+    // Close before unmount so the browser restores focus to the opener,
+    // including when returning from a suggestion to the detail dialog.
+    return () => dialog.close();
+  }, []);
+
+  return (
+    <dialog
+      ref={ref}
+      className="lounge-facility-dialog"
+      aria-label={label}
+      style={overlay}
+      onCancel={(event) => {
+        event.preventDefault();
+        event.stopPropagation();
+        onClose();
+      }}
+      onClick={(event) => {
+        if (event.target === event.currentTarget) onClose();
+      }}
+    >
+      {children}
+    </dialog>
   );
 }
 
@@ -142,14 +186,14 @@ function DetailModal({ h, liveEta, onClose }: { h: H; liveEta?: LiveEta; onClose
   const eta = estEtaMin(h.miles);
   const [suggestOpen, setSuggestOpen] = useState(false);
   return (
-    <div onClick={onClose} style={overlay}>
-      <div onClick={(e) => e.stopPropagation()} style={modal}>
-        <button onClick={onClose} type="button" style={closeBtn}>×</button>
+    <FacilityDialog label={h.name} onClose={onClose}>
+      <div style={modal}>
+        <button type="button" aria-label="Close facility details" onClick={onClose} style={closeBtn}>×</button>
 
-        <div style={{ color: "#f0b429", fontSize: 11, fontWeight: 900, letterSpacing: "0.18em", textTransform: "uppercase" }}>
+        <div style={{ paddingRight: 32, color: "#f0b429", fontSize: 11, fontWeight: 900, letterSpacing: "0.18em", textTransform: "uppercase" }}>
           {h.state} · {h.miles.toFixed(1)} miles
         </div>
-        <h2 style={{ margin: "6px 0 4px", color: "white", fontSize: 22, fontWeight: 900, letterSpacing: "-0.01em" }}>{h.name}</h2>
+        <h2 style={{ paddingRight: 32, margin: "6px 0 4px", color: "white", fontSize: 22, fontWeight: 900, letterSpacing: "-0.01em" }}>{h.name}</h2>
         <div style={{ color: "#cbd5e1", fontSize: 13.5 }}>{h.address}</div>
 
         <div style={{ marginTop: 12, padding: "10px 14px", background: "rgba(240,180,41,0.08)", border: "1px solid rgba(240,180,41,0.25)", borderRadius: 12 }}>
@@ -183,12 +227,13 @@ function DetailModal({ h, liveEta, onClose }: { h: H; liveEta?: LiveEta; onClose
         </div>
 
         <section style={{ marginTop: 18 }}>
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+          <div style={{ display: "flex", flexWrap: "wrap", gap: 8, justifyContent: "space-between", alignItems: "center" }}>
             <div style={sectionLabel}>Access Codes</div>
             <button
               type="button"
+              aria-haspopup="dialog"
               onClick={() => setSuggestOpen(true)}
-              style={{ background: "transparent", border: "1px solid rgba(56,189,248,0.30)", color: "#7dd3fc", padding: "5px 12px", borderRadius: 999, fontSize: 11, fontWeight: 800, letterSpacing: "0.10em", textTransform: "uppercase", cursor: "pointer", fontFamily: "inherit" }}
+              style={{ minHeight: 44, background: "transparent", border: "1px solid rgba(56,189,248,0.30)", color: "#7dd3fc", padding: "5px 12px", borderRadius: 999, fontSize: 11, fontWeight: 800, letterSpacing: "0.10em", textTransform: "uppercase", cursor: "pointer", fontFamily: "inherit" }}
             >
               ✎ Suggest change
             </button>
@@ -216,7 +261,7 @@ function DetailModal({ h, liveEta, onClose }: { h: H; liveEta?: LiveEta; onClose
           <SuggestCodeModal h={h} onClose={() => setSuggestOpen(false)} />
         )}
       </div>
-    </div>
+    </FacilityDialog>
   );
 }
 
@@ -250,16 +295,18 @@ const badge: React.CSSProperties = {
   padding: "3px 8px", borderRadius: 999, background: "rgba(240,180,41,0.12)", color: "#f0b429",
 };
 const overlay: React.CSSProperties = {
-  position: "fixed", inset: 0, background: "rgba(0,0,0,0.7)", zIndex: 9999, display: "flex",
-  alignItems: "flex-start", justifyContent: "center", padding: 16, paddingTop: "max(16px, env(safe-area-inset-top))",
-  overflow: "auto",
+  position: "fixed", inset: 0, margin: 0, width: "100%", height: "100%",
+  maxWidth: "none", maxHeight: "none", border: 0, background: "transparent",
+  boxSizing: "border-box", padding: 16, paddingTop: "max(16px, env(safe-area-inset-top))",
+  paddingBottom: "max(16px, env(safe-area-inset-bottom))", overflow: "auto", overscrollBehavior: "contain",
 };
 const modal: React.CSSProperties = {
-  position: "relative", width: "100%", maxWidth: 540, background: "#040d1a",
+  position: "relative", width: "100%", maxWidth: 540, margin: "0 auto", background: "#040d1a",
+  boxSizing: "border-box", overflowWrap: "anywhere",
   border: "1px solid rgba(240,180,41,0.30)", borderRadius: 16, padding: 22, color: "white",
 };
 const closeBtn: React.CSSProperties = {
-  position: "absolute", top: 10, right: 14, background: "transparent", border: 0,
+  position: "absolute", top: 6, right: 6, width: 44, height: 44, background: "transparent", border: 0,
   color: "#cbd5e1", fontSize: 28, cursor: "pointer", lineHeight: 1, fontFamily: "inherit",
 };
 const primaryBtn: React.CSSProperties = {
@@ -310,13 +357,13 @@ function SuggestCodeModal({ h, onClose }: { h: H; onClose: () => void }) {
   }
 
   return (
-    <div onClick={onClose} style={overlay}>
-      <div onClick={(e) => e.stopPropagation()} style={{ ...modal, maxWidth: 480 }}>
-        <button type="button" onClick={onClose} style={closeBtn}>×</button>
-        <div style={{ color: "#7dd3fc", fontSize: 11, fontWeight: 900, letterSpacing: "0.18em", textTransform: "uppercase" }}>
+    <FacilityDialog label={`Suggest change for ${h.name}`} onClose={onClose}>
+      <div style={{ ...modal, maxWidth: 480 }}>
+        <button type="button" aria-label="Close change suggestion" onClick={onClose} style={closeBtn}>×</button>
+        <div style={{ paddingRight: 32, color: "#7dd3fc", fontSize: 11, fontWeight: 900, letterSpacing: "0.18em", textTransform: "uppercase" }}>
           Suggest change
         </div>
-        <h3 style={{ margin: "4px 0 4px", fontSize: 18, fontWeight: 900, color: "white" }}>{h.name}</h3>
+        <h3 style={{ paddingRight: 32, margin: "4px 0 4px", fontSize: 18, fontWeight: 900, color: "white" }}>{h.name}</h3>
         <p style={{ color: "#94a3b8", fontSize: 12.5, lineHeight: 1.5, margin: "0 0 14px" }}>
           Spotted a code that doesn&apos;t work or got updated? Tell admin and they&apos;ll review it.
         </p>
@@ -326,7 +373,7 @@ function SuggestCodeModal({ h, onClose }: { h: H; onClose: () => void }) {
             <div style={smallLabel}>Which code?</div>
             <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginTop: 8 }}>
               {(["ER", "EMS Room", "Non-ER", "Nursing Home"] as const).map((k) => (
-                <button key={k} type="button" onClick={() => setCodeKind(k)} style={pill(codeKind === k)}>
+                <button key={k} type="button" onClick={() => setCodeKind(k)} aria-pressed={codeKind === k} style={pill(codeKind === k)}>
                   {k}
                 </button>
               ))}
@@ -343,19 +390,19 @@ function SuggestCodeModal({ h, onClose }: { h: H; onClose: () => void }) {
         </div>
 
         {status && (
-          <div style={{ marginTop: 12, padding: 10, borderRadius: 10, background: status.kind === "ok" ? "rgba(134,239,172,0.10)" : "rgba(252,165,165,0.10)", border: `1px solid ${status.kind === "ok" ? "rgba(134,239,172,0.30)" : "rgba(252,165,165,0.30)"}`, color: status.kind === "ok" ? "#86efac" : "#fca5a5", fontSize: 13, fontWeight: 700 }}>
+          <div role="status" style={{ marginTop: 12, padding: 10, borderRadius: 10, background: status.kind === "ok" ? "rgba(134,239,172,0.10)" : "rgba(252,165,165,0.10)", border: `1px solid ${status.kind === "ok" ? "rgba(134,239,172,0.30)" : "rgba(252,165,165,0.30)"}`, color: status.kind === "ok" ? "#86efac" : "#fca5a5", fontSize: 13, fontWeight: 700 }}>
             {status.msg}
           </div>
         )}
 
-        <div style={{ display: "flex", gap: 10, marginTop: 14 }}>
+        <div style={{ display: "flex", flexWrap: "wrap", gap: 10, marginTop: 14 }}>
           <button type="button" onClick={onClose} style={ghostBtn}>Cancel</button>
           <button type="button" onClick={submit} disabled={busy || !newValue.trim()} style={{ ...submitBtn, opacity: busy || !newValue.trim() ? 0.5 : 1 }}>
             {busy ? "Sending…" : "Send to admin"}
           </button>
         </div>
       </div>
-    </div>
+    </FacilityDialog>
   );
 }
 
@@ -393,13 +440,13 @@ function NewFacilityModal({ onClose }: { onClose: () => void }) {
   }
 
   return (
-    <div onClick={onClose} style={overlay}>
-      <div onClick={(e) => e.stopPropagation()} style={{ ...modal, maxWidth: 540 }}>
-        <button type="button" onClick={onClose} style={closeBtn}>×</button>
-        <div style={{ color: "#7dd3fc", fontSize: 11, fontWeight: 900, letterSpacing: "0.18em", textTransform: "uppercase" }}>
+    <FacilityDialog label="Suggest a new facility" onClose={onClose}>
+      <div style={modal}>
+        <button type="button" aria-label="Close facility suggestion" onClick={onClose} style={closeBtn}>×</button>
+        <div style={{ paddingRight: 32, color: "#7dd3fc", fontSize: 11, fontWeight: 900, letterSpacing: "0.18em", textTransform: "uppercase" }}>
           Suggest a new facility
         </div>
-        <h3 style={{ margin: "4px 0 4px", fontSize: 18, fontWeight: 900, color: "white" }}>Add to the directory</h3>
+        <h3 style={{ paddingRight: 32, margin: "4px 0 4px", fontSize: 18, fontWeight: 900, color: "white" }}>Add to the directory</h3>
         <p style={{ color: "#94a3b8", fontSize: 12.5, lineHeight: 1.5, margin: "0 0 14px" }}>
           Fill in what you know. Admin will review it, add the lat/lng, and publish it for the crew.
         </p>
@@ -420,7 +467,7 @@ function NewFacilityModal({ onClose }: { onClose: () => void }) {
             <div style={smallLabel}>Primary line</div>
             <div style={{ display: "flex", gap: 6, marginTop: 8, flexWrap: "wrap" }}>
               {(["EMS Patch", "ED", "Report Line"] as const).map((l) => (
-                <button key={l} type="button" onClick={() => set("primaryLabel", l)} style={pill(form.primaryLabel === l)}>
+                <button key={l} type="button" onClick={() => set("primaryLabel", l)} aria-pressed={form.primaryLabel === l} style={pill(form.primaryLabel === l)}>
                   {l}
                 </button>
               ))}
@@ -440,19 +487,19 @@ function NewFacilityModal({ onClose }: { onClose: () => void }) {
         </div>
 
         {status && (
-          <div style={{ marginTop: 12, padding: 10, borderRadius: 10, background: status.kind === "ok" ? "rgba(134,239,172,0.10)" : "rgba(252,165,165,0.10)", border: `1px solid ${status.kind === "ok" ? "rgba(134,239,172,0.30)" : "rgba(252,165,165,0.30)"}`, color: status.kind === "ok" ? "#86efac" : "#fca5a5", fontSize: 13, fontWeight: 700 }}>
+          <div role="status" style={{ marginTop: 12, padding: 10, borderRadius: 10, background: status.kind === "ok" ? "rgba(134,239,172,0.10)" : "rgba(252,165,165,0.10)", border: `1px solid ${status.kind === "ok" ? "rgba(134,239,172,0.30)" : "rgba(252,165,165,0.30)"}`, color: status.kind === "ok" ? "#86efac" : "#fca5a5", fontSize: 13, fontWeight: 700 }}>
             {status.msg}
           </div>
         )}
 
-        <div style={{ display: "flex", gap: 10, marginTop: 14 }}>
+        <div style={{ display: "flex", flexWrap: "wrap", gap: 10, marginTop: 14 }}>
           <button type="button" onClick={onClose} style={ghostBtn}>Cancel</button>
           <button type="button" onClick={submit} disabled={busy} style={{ ...submitBtn, opacity: busy ? 0.5 : 1 }}>
             {busy ? "Sending…" : "Send to admin"}
           </button>
         </div>
       </div>
-    </div>
+    </FacilityDialog>
   );
 }
 
@@ -461,13 +508,13 @@ const smallLabel: React.CSSProperties = {
   color: "#94a3b8", fontSize: 11, fontWeight: 800, letterSpacing: "0.14em", textTransform: "uppercase",
 };
 const inp: React.CSSProperties = {
-  width: "100%", padding: "11px 13px", background: "#040d1a",
+  width: "100%", minWidth: 0, padding: "11px 13px", background: "#040d1a",
   border: "1px solid rgba(255,255,255,0.10)", color: "white", borderRadius: 10,
-  fontSize: 14, outline: "none", fontFamily: "inherit",
+  fontSize: 16, fontFamily: "inherit",
 };
 function pill(active: boolean): React.CSSProperties {
   return {
-    padding: "7px 14px", borderRadius: 999,
+    minHeight: 44, padding: "7px 14px", borderRadius: 999,
     background: active ? "#7dd3fc" : "transparent",
     color: active ? "#040d1a" : "#cbd5e1",
     border: `1px solid ${active ? "#7dd3fc" : "rgba(255,255,255,0.14)"}`,
@@ -475,12 +522,12 @@ function pill(active: boolean): React.CSSProperties {
   };
 }
 const ghostBtn: React.CSSProperties = {
-  padding: "10px 16px", background: "transparent",
+  minHeight: 44, padding: "10px 16px", background: "transparent",
   border: "1px solid rgba(255,255,255,0.14)", color: "#cbd5e1",
   borderRadius: 10, fontFamily: "inherit", fontSize: 13, fontWeight: 800, cursor: "pointer",
 };
 const submitBtn: React.CSSProperties = {
-  flex: 1, padding: "10px 18px", background: "#7dd3fc", color: "#040d1a",
+  minHeight: 44, flex: "1 1 150px", padding: "10px 18px", background: "#7dd3fc", color: "#040d1a",
   border: 0, borderRadius: 10, fontFamily: "inherit", fontSize: 13, fontWeight: 900,
   letterSpacing: "0.10em", textTransform: "uppercase", cursor: "pointer",
 };

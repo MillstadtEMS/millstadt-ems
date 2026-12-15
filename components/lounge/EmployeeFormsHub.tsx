@@ -21,6 +21,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 
 interface FormItem {
   id: string;
@@ -53,7 +54,10 @@ function fmtDate(iso: string | null): string {
 }
 
 export default function EmployeeFormsHub() {
+  const requested = useSearchParams().get("request") ?? "";
   const [mounted, setMounted] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
   const [pending, setPending] = useState<FormItem[]>([]);
   const [drafts, setDrafts] = useState<FormItem[]>([]);
   const [visible, setVisible] = useState<FormItem[]>([]);
@@ -65,38 +69,46 @@ export default function EmployeeFormsHub() {
   const [status, setStatus] = useState<null | { kind: "ok" | "err"; text: string }>(null);
 
   const load = useCallback(async () => {
-    try {
-      const [formsRes, requestsRes] = await Promise.all([
-        fetch("/api/lounge/forms", { cache: "no-store" }),
-        fetch("/api/lounge/form-requests", { cache: "no-store" }),
-      ]);
-      if (formsRes.ok) {
-        const d = await formsRes.json();
-        setPending(Array.isArray(d.pending) ? d.pending : []);
-        setDrafts(Array.isArray(d.drafts) ? d.drafts : []);
-        setVisible(Array.isArray(d.visible) ? d.visible : []);
-      }
-      if (requestsRes.ok) {
-        const d = await requestsRes.json();
-        setRequests(Array.isArray(d.requests) ? d.requests : []);
-        setCatalog(Array.isArray(d.catalog) ? d.catalog : []);
-      }
-    } catch { /* ignore */ }
+    setLoading(true);
+    setLoadError("");
+    // Each response owns a different section. A failed history lookup must not
+    // hide a pending signature, or make an unavailable list look empty.
+    const [forms, history] = await Promise.allSettled([
+      fetch("/api/lounge/forms", { cache: "no-store" }).then(async (response) => {
+        if (!response.ok) throw new Error();
+        const data = await response.json();
+        if (![data.pending, data.drafts, data.visible].every(Array.isArray)) throw new Error();
+        setPending(data.pending);
+        setDrafts(data.drafts);
+        setVisible(data.visible);
+      }),
+      fetch("/api/lounge/form-requests", { cache: "no-store" }).then(async (response) => {
+        if (!response.ok) throw new Error();
+        const data = await response.json();
+        if (!Array.isArray(data.requests) || !Array.isArray(data.catalog)) throw new Error();
+        setRequests(data.requests);
+        setCatalog(data.catalog);
+      }),
+    ]);
+    const missing = [
+      forms.status === "rejected" && "assigned forms and records",
+      history.status === "rejected" && "form requests",
+    ].filter(Boolean);
+    if (missing.length) setLoadError(`Couldn’t refresh ${missing.join(" or ")}. Some items may be missing or out of date.`);
+    setLoading(false);
   }, []);
 
   useEffect(() => { setMounted(true); load(); }, [load]);
 
-  // When the sidebar sub-list links to /lounge/forms?request=<formId>
-  // we treat that as the user explicitly asking to request that form.
-  // We pre-select it so they only have to confirm + (optionally) add a
-  // message. Without this query param the form-request panel doesn't
-  // render at all — entry happens exclusively through the sidebar.
+  // The sidebar changes only the query string when choosing another form.
+  // Never carry the previous form's message over to a different request.
   useEffect(() => {
-    if (typeof window === "undefined") return;
-    const u = new URL(window.location.href);
-    const req = u.searchParams.get("request");
-    if (req) setPick(req);
-  }, []);
+    setPick(requested);
+    setMessage("");
+    if (requested) setStatus(null);
+  }, [requested]);
+
+  const selected = catalog.find((item) => item.id === pick);
 
   async function submitRequest() {
     if (!pick) { setStatus({ kind: "err", text: "Pick a form to request." }); return; }
@@ -110,6 +122,10 @@ export default function EmployeeFormsHub() {
       const d = await r.json().catch(() => ({}));
       if (!r.ok) { setStatus({ kind: "err", text: d?.error ?? "Could not submit request." }); return; }
       setStatus({ kind: "ok", text: "Request sent. An administrator will review it shortly." });
+      if (new URL(window.location.href).searchParams.get("request") !== pick) {
+        void load();
+        return;
+      }
       setPick(""); setMessage("");
       // Clean ?request= off the URL so a refresh doesn't relaunch the
       // confirmation panel after a successful send.
@@ -121,6 +137,8 @@ export default function EmployeeFormsHub() {
         }
       }
       load();
+    } catch {
+      setStatus({ kind: "err", text: "Couldn’t confirm delivery. Check your request history before sending again." });
     } finally {
       setBusy(false);
     }
@@ -129,7 +147,24 @@ export default function EmployeeFormsHub() {
   if (!mounted) return null;
 
   return (
-    <div style={{ display: "grid", gap: 16 }}>
+    <div style={{ display: "grid", gap: 16, minWidth: 0, overflowWrap: "anywhere" }}>
+      {status && (
+        <p role={status.kind === "ok" ? "status" : "alert"} style={{
+          padding: "12px 14px", margin: 0, borderRadius: 10, fontSize: 14,
+          background: status.kind === "ok" ? "rgba(16,185,129,0.12)" : "rgba(248,113,113,0.12)",
+          color: status.kind === "ok" ? "#6ee7b7" : "#fca5a5",
+        }}>{status.text}</p>
+      )}
+      {loading && <p role="status" style={{ margin: 0, color: "#cbd5e1" }}>Loading forms and requests…</p>}
+      {loadError && (
+        <div role="alert">
+          <p style={{ margin: "0 0 8px", color: "#fca5a5" }}>{loadError}</p>
+          <button type="button" onClick={load} style={primaryBtn}>Refresh lists</button>
+        </div>
+      )}
+      {pick && !selected && !loading && !loadError && (
+        <p role="status">That form is unavailable. Choose a form from Forms &amp; Paperwork.</p>
+      )}
       {/* Action needed */}
       {pending.length > 0 && (
         <Card kicker="Action needed" title={`Awaiting your signature (${pending.length})`} accent="amber">
@@ -137,7 +172,7 @@ export default function EmployeeFormsHub() {
             {pending.map((p) => (
               <li key={p.id}>
                 <Link href={`/lounge/forms/${p.id}`} style={row}>
-                  <span style={{ flex: 1, color: "white", fontWeight: 800, fontSize: 14 }}>{p.formLabel}</span>
+                  <span style={{ flex: "1 1 12rem", minWidth: 0, color: "white", fontWeight: 800, fontSize: 14 }}>{p.formLabel}</span>
                   <span style={{ color: "#94a3b8", fontSize: 12, marginRight: 8 }}>Sent {fmtDate(p.createdAt)}</span>
                   <span style={chip("amber")}>Open & sign</span>
                 </Link>
@@ -154,7 +189,7 @@ export default function EmployeeFormsHub() {
             {drafts.map((d) => (
               <li key={d.id}>
                 <Link href={`/lounge/forms/${d.id}`} style={row}>
-                  <span style={{ flex: 1, color: "white", fontWeight: 800, fontSize: 14 }}>{d.formLabel}</span>
+                  <span style={{ flex: "1 1 12rem", minWidth: 0, color: "white", fontWeight: 800, fontSize: 14 }}>{d.formLabel}</span>
                   <span style={{ color: "#94a3b8", fontSize: 12, marginRight: 8 }}>Saved {fmtDate(d.createdAt)}</span>
                   <span style={chip("sky")}>Continue</span>
                 </Link>
@@ -168,10 +203,10 @@ export default function EmployeeFormsHub() {
           sub-list has pre-selected a form (?request=<id>). Otherwise
           there is no entry point on this page — the sidebar IS the
           form picker now. */}
-      {pick && catalog.find((c) => c.id === pick) && (
-        <Card kicker="Confirm request" title={catalog.find((c) => c.id === pick)!.label} accent="gold">
+      {selected && (
+        <Card kicker="Confirm request" title={selected.label} accent="gold">
           <p style={{ color: "#cbd5e1", fontSize: 13, lineHeight: 1.55, margin: "0 0 10px" }}>
-            {catalog.find((c) => c.id === pick)!.blurb}
+            {selected.blurb}
           </p>
           <div style={{ display: "grid", gap: 10 }}>
             <label style={{ display: "block" }}>
@@ -184,11 +219,6 @@ export default function EmployeeFormsHub() {
                 style={{ ...fieldStyle, resize: "vertical" }}
               />
             </label>
-            {status && (
-              <div style={{ padding: "10px 12px", borderRadius: 10, fontSize: 13, background: status.kind === "ok" ? "rgba(16,185,129,0.12)" : "rgba(248,113,113,0.12)", color: status.kind === "ok" ? "#34d399" : "#fca5a5" }}>
-                {status.text}
-              </div>
-            )}
             <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
               <button type="button" disabled={busy} onClick={submitRequest} style={primaryBtn}>
                 {busy ? "Sending…" : "Send request"}
@@ -244,13 +274,13 @@ export default function EmployeeFormsHub() {
               <li key={v.id}>
                 {v.pdfUrl ? (
                   <a href={v.pdfUrl} target="_blank" rel="noopener noreferrer" style={row}>
-                    <span style={{ flex: 1, color: "white", fontWeight: 700, fontSize: 14 }}>{v.formLabel}</span>
+                    <span style={{ flex: "1 1 12rem", minWidth: 0, color: "white", fontWeight: 700, fontSize: 14 }}>{v.formLabel}</span>
                     <span style={{ color: "#94a3b8", fontSize: 12, marginRight: 8 }}>Signed {fmtDate(v.finalizedAt)}</span>
                     <span style={chip("emerald")}>Open PDF</span>
                   </a>
                 ) : (
                   <div style={row}>
-                    <span style={{ flex: 1, color: "white", fontWeight: 700, fontSize: 14 }}>{v.formLabel}</span>
+                    <span style={{ flex: "1 1 12rem", minWidth: 0, color: "white", fontWeight: 700, fontSize: 14 }}>{v.formLabel}</span>
                     <span style={{ color: "#94a3b8", fontSize: 12 }}>Signed {fmtDate(v.finalizedAt)}</span>
                   </div>
                 )}
@@ -260,7 +290,7 @@ export default function EmployeeFormsHub() {
         </Card>
       )}
 
-      {pending.length === 0 && drafts.length === 0 && visible.length === 0 && requests.length === 0 && !pick && (
+      {!loading && !loadError && pending.length === 0 && drafts.length === 0 && visible.length === 0 && requests.length === 0 && !pick && (
         <Card kicker="Forms" title="Nothing here yet" accent="gold">
           <p style={{ color: "#cbd5e1", fontSize: 13.5 }}>
             When leadership sends you something to sign, or you request a form from the
@@ -283,7 +313,8 @@ function accentColor(a: Accent): string {
 function Card({ kicker, title, accent, children }: { kicker: string; title: string; accent: Accent; children: React.ReactNode }) {
   return (
     <section style={{
-      padding: 20,
+      padding: "clamp(12px, 4vw, 20px)",
+      minWidth: 0,
       background: "rgba(7,20,40,0.55)",
       border: `1px solid rgba(255,255,255,0.08)`,
       borderRadius: 16,
@@ -331,6 +362,9 @@ const list: React.CSSProperties = {
   gap: 6,
 };
 const row: React.CSSProperties = {
+  flexWrap: "wrap",
+  gap: "6px 10px",
+  minHeight: 44,
   display: "flex",
   alignItems: "center",
   padding: "10px 12px",
@@ -347,10 +381,12 @@ const fieldStyle: React.CSSProperties = {
   borderRadius: 10,
   padding: "10px 12px",
   color: "white",
-  fontSize: 14,
+  fontSize: 16,
+  minWidth: 0,
   fontFamily: "inherit",
 };
 const primaryBtn: React.CSSProperties = {
+  minHeight: 44,
   background: "#f0b429",
   color: "#040d1a",
   border: 0,
@@ -364,7 +400,7 @@ const primaryBtn: React.CSSProperties = {
   fontFamily: "inherit",
 };
 const requestPill: React.CSSProperties = {
-  fontSize: 9, fontWeight: 900, letterSpacing: "0.14em", textTransform: "uppercase",
+  fontSize: 11, fontWeight: 800, letterSpacing: "0.14em", textTransform: "uppercase",
   padding: "3px 8px", borderRadius: 6,
 };
 const requestPillPending: React.CSSProperties  = { background: "rgba(125,211,252,0.14)", color: "#7dd3fc" };

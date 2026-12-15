@@ -13,18 +13,28 @@ interface FormSummary {
 export default function PendingFormsWidget() {
   const [pending, setPending] = useState<FormSummary[] | null>(null);
 
+  const [failed, setFailed] = useState(false);
   const load = useCallback(async () => {
+    setFailed(false);
     try {
       const r = await fetch("/api/lounge/forms", { cache: "no-store" });
-      if (!r.ok) { setPending([]); return; }
+      if (!r.ok) throw new Error();
       const d = await r.json();
-      setPending(Array.isArray(d.pending) ? d.pending : []);
-    } catch { setPending([]); }
+      if (!Array.isArray(d.pending)) throw new Error();
+      setPending(d.pending);
+    } catch { setFailed(true); }
   }, []);
 
   useEffect(() => { load(); }, [load]);
 
-  if (pending === null || pending.length === 0) return null;
+  if (failed) return (
+    <section style={card}>
+      <p role="alert" style={{ color: "#fca5a5", margin: "0 0 8px" }}>Couldn’t check for forms awaiting your signature.</p>
+      <button type="button" onClick={load} style={{ ...row, cursor: "pointer" }}>Try again</button>
+    </section>
+  );
+  if (pending === null) return <p role="status" style={{ color: "#cbd5e1" }}>Checking for forms…</p>;
+  if (pending.length === 0) return null;
   return (
     <section style={card}>
       <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 10 }}>
@@ -37,7 +47,7 @@ export default function PendingFormsWidget() {
           <li key={f.id}>
             <Link href={`/lounge/forms/${f.id}`} style={row}>
               <span style={{ color: "white", fontWeight: 700 }}>{f.formLabel}</span>
-              <span style={{ color: "#94a3b8", fontSize: 12, marginLeft: "auto" }}>
+              <span style={{ color: "#cbd5e1", fontSize: 13, marginLeft: "auto", flexShrink: 0 }}>
                 Open →
               </span>
             </Link>
@@ -50,6 +60,8 @@ export default function PendingFormsWidget() {
 
 const card: React.CSSProperties = {
   marginBottom: 16,
+  minWidth: 0,
+  overflowWrap: "anywhere",
   padding: 18,
   background: "linear-gradient(180deg, rgba(56,189,248,0.10), rgba(240,180,41,0.06))",
   border: "1px solid rgba(240,180,41,0.30)",
@@ -66,7 +78,7 @@ const kicker: React.CSSProperties = {
 const pill: React.CSSProperties = {
   minWidth: 22,
   padding: "2px 8px",
-  background: "#ef4444",
+  background: "#b91c1c",
   color: "white",
   fontFamily: "var(--font-mas-mono), ui-monospace, monospace",
   fontSize: 11,
@@ -82,6 +94,7 @@ const heading: React.CSSProperties = {
   margin: 0,
 };
 const row: React.CSSProperties = {
+  minHeight: 44,
   display: "flex",
   alignItems: "center",
   gap: 10,

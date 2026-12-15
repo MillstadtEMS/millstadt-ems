@@ -96,7 +96,7 @@ function GameSection({ game, meId }: { game: GameDef; meId: string }) {
   }, [level, game.apiBase]);
 
   return (
-    <div>
+    <div style={{ minWidth: 0 }}>
       <Link
         href={game.href}
         style={{
@@ -130,8 +130,8 @@ function GameSection({ game, meId }: { game: GameDef; meId: string }) {
         </div>
       </Link>
 
-      <section style={{
-        marginTop: 20,
+      <section aria-label={`${game.title} leaderboard`} style={{
+        marginTop: 20, overflowWrap: "anywhere",
         background: "#071428",
         border: "1px solid rgba(255,255,255,0.06)",
         borderRadius: 16,
@@ -146,18 +146,19 @@ function GameSection({ game, meId }: { game: GameDef; meId: string }) {
               Your best ({LEVELS.find((l) => l.id === level)?.label}): <span style={{ color: "#86efac", fontFamily: "ui-monospace, SFMono-Regular, monospace" }}>{myBest}</span>
             </h3>
           </div>
-          <div style={{ display: "flex", gap: 6 }}>
+          <div role="group" aria-label={`${game.title} difficulty`} style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
             {LEVELS.map((l) => (
               <button
                 key={l.id}
                 type="button"
+                aria-pressed={level === l.id}
                 onClick={() => { setLevel(l.id); setExpanded(false); }}
                 style={{
-                  padding: "5px 11px", borderRadius: 999,
+                  minHeight: 44, padding: "8px 11px", borderRadius: 999,
                   background: level === l.id ? l.color : "transparent",
                   color: level === l.id ? "#030503" : l.color,
                   border: `1px solid ${level === l.id ? l.color : `${l.color}55`}`,
-                  fontFamily: "inherit", fontSize: 11, fontWeight: 800, letterSpacing: "0.08em",
+                  fontFamily: "inherit", fontSize: 12, fontWeight: 800, letterSpacing: "0.06em",
                   textTransform: "uppercase", cursor: "pointer",
                 }}
               >
@@ -197,8 +198,10 @@ function GameSection({ game, meId }: { game: GameDef; meId: string }) {
             {scores.length > 3 && (
               <button
                 type="button"
+                aria-expanded={expanded}
                 onClick={() => setExpanded((v) => !v)}
                 style={{
+                  minHeight: 44,
                   marginTop: 10,
                   width: "100%",
                   background: "transparent",
