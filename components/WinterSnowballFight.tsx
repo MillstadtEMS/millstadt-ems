@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import { villageImpact } from "@/lib/seasonal/villageImpact";
 import { useWinterTheme } from "@/lib/seasonal/useWinterTheme";
 import { useSnowballTimeout, isSnowballTimeout } from "@/lib/seasonal/snowballTimeout";
 import { flinch, throwSnowball, visitorThrow, windUp, type Arm, type Point, type WindUp } from "@/lib/seasonal/snowballFlight";
@@ -37,7 +38,7 @@ const rand = (min: number, max: number) => min + Math.random() * (max - min);
 const pick = <T,>(list: T[]) => list[Math.floor(Math.random() * list.length)];
 const controls = 'a,button,input,textarea,select,label,summary,iframe,video,audio,canvas,form,nav,dialog,[role="button"],[role="link"],[role="dialog"],[tabindex]:not([tabindex="-1"]),[contenteditable="true"],[data-snow-own-click],[data-drive-target],[data-winter-trinkets]';
 const targetSelector = '[data-snow-fighter]:not([data-snow-own-click]),[data-snow-santa]';
-const sceneSelector = targetSelector + ',[data-hunt-scene],[data-winter-parade],[data-living-room]';
+const sceneSelector = targetSelector + ',[data-snow-scene],[data-hunt-scene],[data-winter-parade],[data-living-room]';
 
 function guarded() {
   if (isSnowballTimeout() || document.hidden) return true;
@@ -197,27 +198,32 @@ export default function WinterSnowballFight() {
       && !el.closest(controls) && !/^\/(forms|careers\/apply)(\/|$)/.test(location.pathname);
     let disposed = false;
     const throwAt = (at: Point) => {
-      const target = document.elementFromPoint(at.x, at.y)?.closest<HTMLElement>(targetSelector);
+      const hit = document.elementFromPoint(at.x, at.y);
+      if (!hit || !inRange(hit)) return;
+      const target = hit.closest<HTMLElement>(targetSelector);
+      const scene = !target && hit.closest("[data-snow-scene]");
+      const mark = scene && villageImpact(scene, at);
       void visitorThrow(at, { onImpact: () => {
-        if (!disposed && !guarded() && target?.isConnected && onScreen(target)) {
+        if (disposed || guarded()) return;
+        if (target?.isConnected && onScreen(target)) {
           snowHit(target, { x: window.innerWidth / 2, y: window.innerHeight });
-        }
+        } else if (mark) mark();
       } });
     };
     let press: Point | null = null, rapid = 0, repeated = false;
     let aim: Point = { x: 0, y: 0 };
     const stop = () => { window.clearInterval(rapid); rapid = 0; };
+    const cancel = () => { stop(); press = null; repeated = false; };
     const down = (e: PointerEvent) => {
-      stop();
-      repeated = false;
-      press = null;
+      cancel();
       if (!e.isPrimary || e.button || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey || !inRange(e.target) || guarded()) return;
       press = aim = { x: e.clientX, y: e.clientY };
       if (e.pointerType !== "mouse" || document.documentElement.hasAttribute("data-snow-aim")) return;
       // A hold begins repeating only after a deliberate pause. A single click waits until
       // the scene's own click handlers have had a chance to use it.
       rapid = window.setInterval(() => {
-        if (guarded() || !inRange(document.elementFromPoint(aim.x, aim.y)) || !window.getSelection()?.isCollapsed) {
+        if (guarded() || document.documentElement.hasAttribute("data-snow-aim") ||
+            !inRange(document.elementFromPoint(aim.x, aim.y)) || !window.getSelection()?.isCollapsed) {
           stop();
           return;
         }
@@ -231,8 +237,10 @@ export default function WinterSnowballFight() {
       else aim = { x: e.clientX, y: e.clientY };
     };
     function click(e: MouseEvent) {
-      if (!press || repeated || !e.detail || e.button || e.defaultPrevented || !inRange(e.target) || guarded()) return;
-      if (Math.hypot(e.clientX - press.x, e.clientY - press.y) > 14 || !window.getSelection()?.isCollapsed) return;
+      const start = press;
+      press = null;
+      if (!start || repeated || !e.detail || e.button || e.defaultPrevented || !inRange(e.target) || guarded()) return;
+      if (Math.hypot(e.clientX - start.x, e.clientY - start.y) > 14 || !window.getSelection()?.isCollapsed) return;
       throwAt({ x: e.clientX, y: e.clientY });
     }
     const abort = new AbortController();
@@ -240,10 +248,15 @@ export default function WinterSnowballFight() {
     document.addEventListener("pointerdown", down, options);
     document.addEventListener("pointermove", move, options);
     document.addEventListener("pointerup", stop, options);
-    document.addEventListener("pointercancel", stop, options);
-    window.addEventListener("blur", stop, options);
+    document.addEventListener("pointercancel", cancel, options);
+    window.addEventListener("blur", cancel, options);
     document.addEventListener("click", click, { signal: abort.signal, passive: true });
-    return () => { disposed = true; stop(); abort.abort(); };
+    return () => {
+      disposed = true;
+      cancel();
+      abort.abort();
+      document.querySelectorAll("[data-snow-marks]").forEach(layer => layer.replaceChildren());
+    };
   }, [winter, timeout]);
 
   return null;

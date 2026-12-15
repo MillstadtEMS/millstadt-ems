@@ -281,7 +281,7 @@ export function WinterVillageHuntTarget() {
     if (!scene || !spot) return;
     let start: { pointerId: number; x: number; y: number } | undefined;
     function down(e: PointerEvent) {
-      if (found || (e.target instanceof Element && e.target.closest("[data-snow-chief] button"))) {
+      if (found || (e.target instanceof Element && e.target.closest("[data-snow-chief] button, [data-vehicle-light]"))) {
         start = undefined;
         return;
       }

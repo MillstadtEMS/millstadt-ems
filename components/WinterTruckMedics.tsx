@@ -243,7 +243,7 @@ function runMedics(env: Env) {
     }
     return false;
   }
-  // The vehicle (a button) is in front, so the medic takes clicks and shows the reticle through a
+  // The vehicle artwork is in front, so the medic takes clicks and shows the reticle through a
   // page-level test of their painted pixels, like the crew on the Christmas lights.
   function aim(on: boolean) {
     if (on === aiming) return;
@@ -251,7 +251,8 @@ function runMedics(env: Env) {
     document.documentElement.toggleAttribute("data-snow-aim", on);
   }
   function hover(event: PointerEvent) {
-    hoverX = event.clientX; hoverY = event.clientY; hoverType = event.pointerType;
+    hoverX = event.clientX; hoverY = event.clientY;
+    hoverType = event.target instanceof Element && event.target.closest("[data-vehicle-light]") ? "" : event.pointerType;
     if (!medic?.up && !aiming) return;
     if (!hoverFrame) hoverFrame = window.requestAnimationFrame(() => {
       hoverFrame = 0;
@@ -260,7 +261,7 @@ function runMedics(env: Env) {
   }
   function pointer(event: PointerEvent) { startX = event.clientX; startY = event.clientY; startType = event.pointerType; }
   function click(event: MouseEvent) {
-    if (event.target instanceof Element && event.target.closest('dialog,[aria-modal="true"]')) return;
+    if (event.target instanceof Element && event.target.closest('dialog,[aria-modal="true"],[data-vehicle-light]')) return;
     if (!medic?.up || !event.detail || event.button || event.defaultPrevented || isSnowballTimeout() ||
         Math.hypot(event.clientX - startX, event.clientY - startY) > tapSlop(startType)) return;
     if (!reachSamples(touchReach(startType)).some(([dx, dy]) => inkAt(event.clientX + dx, event.clientY + dy))) return;

@@ -6,7 +6,7 @@ import { prefersReducedMotion, usePageVisible } from "@/lib/motion";
 import { RinkSkaters } from "./winter/rink/RinkSkaters";
 import styles from "./WinterStreet.module.css";
 import WinterRinkRescue from "./WinterRinkRescue";
-import EmergencyLights from "./EmergencyLights";
+import EmergencyLights, { VehicleLightButton } from "./EmergencyLights";
 import WinterMylieRink from "./WinterMylieRink";
 
 type StreetProps = { active: boolean };
@@ -114,14 +114,14 @@ function StreetCarolers() {
 function OldNumberFive() {
   const [lit, setLit] = useState(false);
   return (
-    <button type="button" className={styles.fireEngine} data-lit={lit} aria-pressed={lit}
-      aria-label="Emergency light on Millstadt’s Old No. 5 parade fire engine, decorated with garland and Christmas lights"
-      onClick={() => setLit(on => !on)}>
-      <Image src="/images/winter/street/fire-engine.webp" alt=""
+    <div className={styles.fireEngine}>
+      <Image src="/images/winter/street/fire-engine.webp" alt="" draggable={false}
         width={720} height={362} sizes="(max-width: 720px) 165px, 22vw" unoptimized />
       <span className={styles.lamps} aria-hidden="true"><i /><i /><i /><i /></span>
       <EmergencyLights unit="fire-engine" on={lit} />
-    </button>
+      <VehicleLightButton unit="fire-engine" on={lit} onClick={() => setLit(on => !on)}
+        label="Emergency light on Millstadt’s Old No. 5 parade fire engine, decorated with garland and Christmas lights" />
+    </div>
   );
 }
 export function WinterStreetForeground({ active }: StreetProps) {

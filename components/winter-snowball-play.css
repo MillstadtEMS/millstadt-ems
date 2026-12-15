@@ -10,11 +10,11 @@ html[data-mems-season="winter"]:not([data-snowball-timeout]) :is([data-snow-figh
 }
 /* Limit the throw cursor to the village, the living room and their characters.
    In particular, navigation and interactive call statistics stay usable year-round. */
-html[data-mems-season="winter"]:not([data-snowball-timeout]) :is([data-hunt-scene],[data-living-room]) {
+html[data-mems-season="winter"]:not([data-snowball-timeout]) :is([data-snow-scene],[data-hunt-scene],[data-living-room]) {
   cursor: var(--snow-cursor);
 }
 @media (hover: none) and (pointer: coarse) {
-  html[data-mems-season="winter"]:not([data-snowball-timeout]) :is([data-hunt-scene],[data-living-room],[data-snow-fighter],[data-snow-santa]) {
+  html[data-mems-season="winter"]:not([data-snowball-timeout]) :is([data-snow-scene],[data-hunt-scene],[data-living-room],[data-snow-fighter],[data-snow-santa]) {
     cursor: pointer;
   }
 }

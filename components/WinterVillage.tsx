@@ -10,7 +10,7 @@ import { WinterVillageBellTower } from "./WinterVillageBells";
 import { WinterVillageHuntControls, WinterVillageHuntProvider, WinterVillageHuntTarget } from "./WinterVillageHunt";
 import WinterSnowChief from "./WinterSnowChief";
 import WinterTruckMedics from "./WinterTruckMedics";
-import EmergencyLights from "./EmergencyLights";
+import EmergencyLights, { VehicleLightButton } from "./EmergencyLights";
 import styles from "./WinterVillage.module.css";
 
 // Publisher character art: https://www.peanuts.com/about/snoopy and
@@ -29,7 +29,7 @@ const fleet = [
   { unit: "3925", height: 444, description: "white Ford Transit ambulance" },
   { unit: "3935", height: 452, description: "black and yellow paramedic ambulance with the Millstadt water tower on its side" },
   { unit: "3926", height: 465, description: "white Ford box ambulance with blue and gold stripes" },
-];
+] as const;
 
 // The fish Santa's rod rests on his shoulder behind his raised arm (drawn in his art's own
 // coordinates, 276x640, extending to the right); the trout swings on the line from the tip.
@@ -70,18 +70,18 @@ function FishingPole() {
   );
 }
 
-// Click an ambulance to run its red and blue emergency lights; click again to switch them off.
+// Each ambulance's front roof bar switches its emergency lights on and off.
 function FleetRig({ unit, height, description }: (typeof fleet)[number]) {
   const [lit, setLit] = useState(false);
   return (
-    <button type="button" className={styles.rig} data-unit={unit} data-lit={lit} aria-pressed={lit}
-      aria-label={`Emergency lights on Millstadt EMS unit ${unit}, the ${description}`}
-      onClick={() => setLit(on => !on)}
+    <div className={styles.rig} data-unit={unit}
       style={{ "--rig-art": `url("/images/winter/fleet/${unit}.webp")` } as CSSProperties}>
-      <Image src={`/images/winter/fleet/${unit}.webp`} alt=""
+      <Image src={`/images/winter/fleet/${unit}.webp`} alt="" draggable={false}
         width={760} height={height} sizes="(max-width: 720px) 200px, 27vw" unoptimized />
       <EmergencyLights unit={unit} on={lit} />
-    </button>
+      <VehicleLightButton unit={unit} on={lit} onClick={() => setLit(on => !on)}
+        label={`Emergency lights on Millstadt EMS unit ${unit}, the ${description}`} />
+    </div>
   );
 }
 
@@ -212,7 +212,7 @@ function VillagePostcard() {
             <X size={18} aria-hidden="true" />
           </button>
         )}
-        <div className={styles.artboard} data-visible={active}>
+        <div className={styles.artboard} data-visible={active} data-snow-scene="">
           <div className={styles.greetingBlock}>
             <h2 className={styles.greeting} id="winter-village-title">
               <span>Christmas in</span>
@@ -223,7 +223,7 @@ function VillagePostcard() {
             <ChristmasCountdown active={active} />
           </div>
           <div className={styles.town} data-hunt-scene="">
-            <Image className={styles.village} src="/images/winter/millstadt-village.webp"
+            <Image className={styles.village} src="/images/winter/millstadt-village.webp" draggable={false}
               alt="A snowy Millstadt Christmas postcard with the old Tin Man water tower, the brick corner store, the former firehouse and St. James Catholic Church. A snowman and Santa flank the street."
               fill sizes="100vw" unoptimized />
             {/* Every painted Christmas bulb on the buildings and trees twinkles: four glow layers
@@ -279,6 +279,7 @@ function VillagePostcard() {
             </div>
           </div>
           <WinterStreetForeground active={inView} />
+          <div className={styles.snowMarks} data-snow-marks="" aria-hidden="true" />
         </div>
       </div>
       {/* Snow globe mode is sideways only: held upright, the scene turns with it and this asks the

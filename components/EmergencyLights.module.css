@@ -1,3 +1,47 @@
+.switchButton {
+  /* Center on the painted front light bar. Grow the tap area upward if
+     centering it would put the bottom edge across the windshield. */
+  --hit-height: max(16px, var(--bar-height));
+  position: absolute;
+  z-index: 3;
+  left: var(--bar-x);
+  top: min(calc(var(--bar-y) - var(--hit-height) / 2), calc(var(--glass) - var(--hit-height)));
+  translate: -50% 0;
+  /* The general 44px button minimum can cover an entire phone-sized truck. */
+  min-inline-size: 24px;
+  min-block-size: 0;
+  width: var(--bar-width);
+  height: var(--hit-height);
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  pointer-events: auto;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+.switchButton[data-vehicle-light="3925"] {
+  --bar-x: 42.2%; --bar-y: 6.3%; --bar-width: 25.1%; --bar-height: 7.7%; --glass: 14%;
+}
+.switchButton[data-vehicle-light="3935"] {
+  --bar-x: 42.9%; --bar-y: 13.6%; --bar-width: 29.5%; --bar-height: 7.7%; --glass: 22%;
+}
+.switchButton[data-vehicle-light="3926"] {
+  --bar-x: 48.9%; --bar-y: 11%; --bar-width: 32.4%; --bar-height: 9%; --glass: 26%;
+}
+.switchButton[data-vehicle-light="fire-engine"] {
+  --bar-x: 65.5%; --bar-y: 5.8%; --bar-width: 4.3%; --bar-height: 8.8%; --glass: 14%;
+}
+@media (any-pointer: coarse) {
+  .switchButton {
+    --hit-height: max(24px, var(--bar-height));
+    /* On a small postcard the medics peek up beside the roof lights. */
+    min-inline-size: clamp(24px, 6.5cqw, 32px);
+  }
+}
+.switchButton:focus-visible { outline: 2px solid #ffe0a0; outline-offset: 3px; }
+
 .beacons {
   position: absolute;
   z-index: 2;

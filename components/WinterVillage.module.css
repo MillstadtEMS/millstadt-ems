@@ -10,9 +10,30 @@
   position: relative;
   isolation: isolate;
   overflow: hidden;
+  -webkit-user-select: none;
+  user-select: none;
   width: 100%;
   background-color: #142942;
   container-type: inline-size;
+}
+/* Snow sticks to the picture, including the ice, without covering a hit target. */
+.snowMarks {
+  position: absolute;
+  inset: 0;
+  z-index: 8;
+  pointer-events: none;
+}
+.snowMarks > i {
+  position: absolute;
+  width: 1em;
+  aspect-ratio: 1.16;
+  translate: -50% -50%;
+  border-radius: 54% 46% 66% 34% / 55% 44% 56% 45%;
+  background: radial-gradient(ellipse at 45% 18%, white 20%, #ecf7ff 64%, #a9c7dd);
+  box-shadow: -.25em .06em 0 -.12em #f5fbff, .28em -.18em 0 -.16em #fcfeff,
+    .04em .29em 0 -.18em #dbefff, .65em .22em 0 -.38em white, -.55em -.46em 0 -.37em #fff;
+  font-size: clamp(13px, 1.7cqw, 31px);
+  filter: drop-shadow(0 1px 1px #12365288);
 }
 .town {
   position: relative;
@@ -99,20 +120,14 @@
   bottom: 17%;
   width: 25%;
   display: block;
-  padding: 0;
-  border: 0;
-  background: none;
-  cursor: pointer;
   pointer-events: auto;
-  touch-action: manipulation;
-  -webkit-tap-highlight-color: transparent;
 }
-.rig:focus-visible { outline: 2px solid #ffe0a0; outline-offset: 3px; border-radius: 6px; }
 .rig[data-unit="3925"] { left: 5.8%; width: 18.2%; bottom: 17.6%; }
 .rig[data-unit="3935"] { left: 26.7%; width: 22%; bottom: 16.2%; }
 .rig[data-unit="3926"] { left: 72.5%; width: 19.9%; bottom: 17.2%; }
 .rig img {
   position: relative;
+  pointer-events: none;
   display: block;
   width: 100%;
   height: auto;
@@ -248,12 +263,13 @@
 /* The real red fish stand on the front snowbank, centred between Jen's and Kenny's snowbank spots
    (33% and 67.5%) so it covers neither of them, below the vehicles' wheels. */
 .fishStand {
+  pointer-events: none;
   position: absolute; left: 38.8%; bottom: 2.2%; width: 22.9%; aspect-ratio: 917 / 709;
   filter: drop-shadow(0 3px 3px #27365788);
 }
 .fishHouse { position: absolute; inset: 0; width: 100%; height: 100%; }
 /* Santa stands in front of the gable with his sign; his rod and the trout swing to the right. */
-.fishSanta { position: absolute; left: 60%; bottom: -1.5%; width: 16.5%; aspect-ratio: 276 / 640; }
+.fishSanta { pointer-events: auto; position: absolute; left: 60%; bottom: -1.5%; width: 16.5%; aspect-ratio: 276 / 640; }
 .fishCheer { position: absolute; inset: 0; transform-origin: 50% 98%; animation: fishCheer 2.6s cubic-bezier(.3,.7,.4,1) infinite; }
 .fishCheer img { position: absolute; z-index: 1; inset: 0; width: 100%; height: 100%; }
 .fishingPole { position: absolute; z-index: 0; left: 0; top: 0; width: 173.9%; height: 100%; overflow: visible; }

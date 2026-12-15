@@ -17,17 +17,11 @@
   width: 21.4%;
   bottom: 20.2%;
   display: block;
-  padding: 0;
-  border: 0;
-  background: none;
-  cursor: pointer;
   pointer-events: auto;
-  touch-action: manipulation;
-  -webkit-tap-highlight-color: transparent;
 }
-.fireEngine:focus-visible { outline: 2px solid #ffe0a0; outline-offset: 3px; border-radius: 6px; }
 
 .fireEngine img {
+  pointer-events: none;
   filter: brightness(.95) drop-shadow(0 2px 1px #1823388c);
 }
 

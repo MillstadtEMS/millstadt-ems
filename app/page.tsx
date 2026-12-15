@@ -67,8 +67,19 @@ export default async function Home({
       <section className={styles.cover} data-agency-cover="" aria-labelledby="agency-name">
         <HeroCarousel />
         <HolidayOverlay />
-        <div className={styles.transparency}>
-            <Link
+        <div className={`wrap hero-content ${styles.intro}`}>
+          <div className={styles.kicker}>{eyebrow}</div>
+          <h1 id="agency-name">{titleLine1} <br /><span>{titleLine2}</span>{" "}<span className={styles.lastLine}>{titleLine3}</span></h1>
+          <p>{subtitle} <br />{subtitle2}</p>
+          <div className={styles.heroLinks} data-no-trinkets="">
+            <div className={styles.actions}>
+              <a href={primaryBtnHref} target="_blank" rel="noopener noreferrer">
+                <CreditCard size={19} aria-hidden />{primaryBtnText}<ArrowUpRight size={16} aria-hidden />
+              </a>
+              <Link href={secondaryBtnHref}><Heart size={18} aria-hidden />{secondaryBtnText}</Link>
+            </div>
+            <div className={styles.transparency}>
+              <Link
               href="/financials-information-hub"
               className="group mt-5 flex items-center justify-center rounded-2xl px-2 py-1 transition-transform hover:-translate-y-1 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#f0b429]"
               aria-label="Open Financial Transparency"
@@ -81,16 +92,8 @@ export default async function Home({
                 className="h-auto w-[230px] drop-shadow-[0_8px_18px_rgba(0,0,0,0.55)] transition group-hover:drop-shadow-[0_8px_22px_rgba(240,180,41,0.3)]"
               />
             </Link>
-        </div>
-        <div className={`wrap hero-content ${styles.intro}`}>
-          <div className={styles.kicker}>{eyebrow}</div>
-          <h1 id="agency-name">{titleLine1} <br /><span>{titleLine2}</span>{" "}<span className={styles.lastLine}>{titleLine3}</span></h1>
-          <p>{subtitle} <br />{subtitle2}</p>
-          <div className={styles.actions} data-no-trinkets="">
-            <a href={primaryBtnHref} target="_blank" rel="noopener noreferrer">
-              <CreditCard size={19} aria-hidden />{primaryBtnText}<ArrowUpRight size={16} aria-hidden />
-            </a>
-            <Link href={secondaryBtnHref}><Heart size={18} aria-hidden />{secondaryBtnText}</Link>
+              <span aria-hidden="true">Financial Transparency <ArrowRight size={17} /></span>
+            </div>
           </div>
         </div>
       </section>
