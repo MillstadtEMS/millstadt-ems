@@ -20,6 +20,14 @@ const cards = [
     label: "View Calendar",
   },
   {
+    href: "/games",
+    icon: "ambulance",
+    title: "EMS Arcade",
+    desc: "Play a round with the Millstadt EMS crew on your phone, tablet or computer.",
+    tone: "gold",
+    label: "Play Games",
+  },
+  {
     href: "/kids-club",
     icon: "ambulance",
     title: "Kids Club",

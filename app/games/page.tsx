@@ -1,20 +1,37 @@
+import Brand from "@/components/ems-arcade/Brand";
+import Tiles from "@/components/ems-arcade/Tiles";
+import { titles } from "@/lib/ems-arcade/rules";
+import { getSeasonalThemePublicConfig } from "@/lib/seasonal/themes";
+import styles from "./arcade.module.css";
 import Image from "next/image";
 import Link from "next/link";
-import { Gamepad2, Play } from "lucide-react";
+import { Play } from "lucide-react";
 import { fullTitle, title } from "@/lib/games/medic-munch/copy";
 
 export const metadata = {
   title: "Games",
-  description: "Play " + fullTitle + ", try the Lead II cardiac monitor simulator or visit Kids Club for 68 family games.",
+  description: "Play " + titles["scene-safe"] + " and " + fullTitle + ", try the Lead II cardiac monitor simulator or visit Kids Club for 68 family games.",
 };
 
 export default function GamesPage() {
+  const winter = getSeasonalThemePublicConfig().initialTheme === "winter";
+  const game = "scene-safe";
   return (
     <div className="mx-auto max-w-5xl px-4 pt-5 pb-28 sm:px-8 md:py-12">
       <h1 className="mb-5 flex items-center gap-3 text-3xl font-black sm:text-4xl">
-        <Gamepad2 aria-hidden className="size-9 text-amber-300" /> Games
+        <span className={styles.brand}><Brand /></span> EMS Arcade
       </h1>
-      <Link href="/games/medic-munch" aria-label={"Play " + title}
+      <Link href="/games/scene-safe" data-snow-own-click="" prefetch={false} aria-label={"Play " + titles[game]}
+        className={styles.scene}>
+        <Tiles game={game} initialWinter={winter} />
+        <div>
+          <h2>{titles[game]}</h2>
+          <p>The rig’s in the shop. Pick your crew, aim the air cannon and see how far one coffee can take you across Millstadt.</p>
+          <span><Play size={19} aria-hidden /> Play {titles[game]}</span>
+          <small>Drag to aim and tap to launch, or use the arrow keys and space bar. Your best stays on this device.</small>
+        </div>
+      </Link>
+      <Link data-snow-own-click="" href="/games/medic-munch" aria-label={"Play " + title}
         className="group grid items-center overflow-hidden rounded-3xl border border-sky-300/20 bg-[#07132a] shadow-xl outline-offset-4 transition-colors hover:border-amber-300 focus-visible:outline-amber-300 sm:grid-cols-[44%_1fr]">
         <Image src="/games/medic-munch-icon.png" alt={fullTitle} width={720} height={720} priority unoptimized
           className="mx-auto w-full max-w-[min(33svh,300px)] [image-rendering:pixelated] sm:max-w-none" />
@@ -29,7 +46,7 @@ export default function GamesPage() {
           <p className="order-3 mt-4 text-sm text-slate-300">Use arrows, WASD, swipes, a controller or a remote. Scores stay on this device.</p>
         </div>
       </Link>
-      <Link href="/games/lead-ii" prefetch={false} aria-label="Play Lead II"
+      <Link data-snow-own-click="" href="/games/lead-ii" prefetch={false} aria-label="Play Lead II"
         className="group mt-6 grid items-center overflow-hidden rounded-3xl border border-emerald-300/25 bg-[#031513] shadow-xl outline-offset-4 transition-colors hover:border-emerald-300 focus-visible:outline-emerald-300 sm:grid-cols-[44%_1fr]">
         <Image src="/lounge/games/lead-ii-pads.png" alt="Millstadt EMS Lead II" width={1536} height={1024}
           sizes="(min-width: 1024px) 424px, (min-width: 640px) 44vw, 100vw"
@@ -45,7 +62,7 @@ export default function GamesPage() {
           <p className="mt-4 text-sm text-slate-300">Adult training simulation only. Draft: awaiting clinical review.</p>
         </div>
       </Link>
-      <Link href="/kids-club" className="mt-8 flex flex-col items-center gap-5 rounded-3xl border-2 border-sky-300 bg-sky-100 p-5 text-center text-[#122957] hover:bg-sky-200 sm:flex-row sm:gap-9 sm:p-8 sm:text-left">
+      <Link data-snow-own-click="" href="/kids-club" className="mt-8 flex flex-col items-center gap-5 rounded-3xl border-2 border-sky-300 bg-sky-100 p-5 text-center text-[#122957] hover:bg-sky-200 sm:flex-row sm:gap-9 sm:p-8 sm:text-left">
         <Image src="/kids-club/rescue-crew.webp" alt="" width={312} height={208} sizes="(min-width:640px) 240px, 205px" className="w-[205px] sm:w-[240px]" />
         <div>
           <h2 className="text-3xl font-black">Millstadt EMS Kids Club</h2>

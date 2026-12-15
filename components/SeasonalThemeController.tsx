@@ -1,5 +1,6 @@
 "use client";
 
+import { isGameStage } from "@/lib/ems-arcade/rules";
 import dynamic from "next/dynamic";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useEffect, useRef } from "react";
@@ -62,7 +63,7 @@ export default function SeasonalThemeController({ config }: { config: SeasonalTh
     <>
       {season === "winter" && <WinterAtmosphere />}
       {/* The flyby keeps its independent Thanksgiving week and preview controls. */}
-      {(season !== "normal" || turkeyPreview) && <TurkeyFlyby />}
+      {!isGameStage(pathname) && (season !== "normal" || turkeyPreview) && <TurkeyFlyby />}
     </>
   );
 }
