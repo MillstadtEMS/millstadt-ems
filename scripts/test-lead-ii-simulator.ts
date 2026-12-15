@@ -22,3 +22,6 @@ test("leaderboards stay separate and reject invalid levels and details", () => {
 
 import "./lead-ii/generators";
 import "./lead-ii/effects";
+import "./lead-ii/sweep";
+import "./lead-ii/paper";
+import "./lead-ii/patient";

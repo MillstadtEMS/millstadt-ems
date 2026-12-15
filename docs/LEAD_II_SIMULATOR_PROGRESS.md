@@ -21,3 +21,11 @@ Replaced catalog runtime requires with typed selectors. The generators now agree
 Baseline build passed. A development build caught a possibly undefined rate policy in a new test while it was being authored. The test now asserts that every selectable rhythm has a rate policy before reading it.
 
 All six requested checks and the production build passed for this step. The simulator suite contained 11 tests.
+
+## Free Monitor
+
+Replaced the default quiz entry with a working monitor and a separate quiz entry. Added three-channel sweep, event-derived heart rate, perfusion coupling, audio, alarm controls, interventions, timed cuff and 12-lead, paper and calipers. The existing ABG audio module is untouched. The draft patient engine includes the first scenario for unit tests. No scored scenarios are exposed in this checkpoint.
+
+Local preview ran outside the application repository with dummy identity and stub endpoints. Reviewed 390 × 844, 844 × 390 and 1280 × 800. Fixed a clipped gain setting, made the rate/current control position visible and constrained Fit to show the full sheet. Confirmed both acquisitions can run concurrently and a rotation preserves timing. Headless Chromium could not start under macOS process restrictions. Used the in-app Chromium browser instead.
+
+All six checks passed, including 28 simulator tests and unchanged lint warnings. Production build passed.

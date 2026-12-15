@@ -296,7 +296,7 @@ export function simulateMonitorWindow(
       mv: t < start ? mv : cpr ? 0.18 * mv + cprArtifactMv(t - start) : mv + movementArtifactMv(t - start),
     }));
     events = [...base.signal.events];
-    const period = cpr ? 60 / MONITOR_RULES.compressionsPerMinute : 0.5;
+    const period = cpr ? 60 / MONITOR_RULES.compressionsPerMinute : MONITOR_RULES.motionBeatSec;
     for (let i = Math.max(0, Math.floor((tStart - start) / period)); ; i++) {
       const t = start + i * period;
       if (t >= tEnd) break;
