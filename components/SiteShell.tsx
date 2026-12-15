@@ -35,7 +35,7 @@ export default function SiteShell({
   children: React.ReactNode;
 }) {
   const pathname = usePathname() || "";
-  const winter = useWinterTheme();
+  const winter = useWinterTheme() && pathname !== "/games";
   useDeviceMarker();
   // Routes that render their own full chrome (their own header/sidebar) and
   // must NOT also get the public site header. /admin uses the same LoungeShell
@@ -53,6 +53,12 @@ export default function SiteShell({
   // Out sign, page surprises or trinkets.
   if (pathname === "/station" || pathname.startsWith("/station/")) {
     return <main className="mems-station flex-1 w-full">{children}</main>;
+  }
+
+  // The public game owns the viewport and sound. Keep other games and
+  // seasonal overlays out of its touch area, including on pause and scores.
+  if (pathname === "/games/medic-munch") {
+    return <main className="flex-1 w-full overflow-x-clip">{children}</main>;
   }
 
   const ambush = winter && <WinterSnowballAmbush key={pathname} pathname={pathname} />;
