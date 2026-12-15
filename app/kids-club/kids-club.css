@@ -96,16 +96,26 @@
 .club-logo p { font-weight:1000; font-size:clamp(1.05rem,2.1vw,1.55rem); margin-bottom:1.25rem; text-wrap:balance; text-shadow:0 1px 0 #fff9,0 0 10px #c8f6ff,0 0 18px #c8f6ff }
 .club-logo .club-btn { font-size:clamp(1.1rem,1.8vw,1.4rem); padding:.85rem 1.6rem; gap:.75rem; border-radius:20px }
 .club-arcade { padding:clamp(26px,3vw,44px) 0 }
-.club-games-heading, .club-pick { display:flex; align-items:center; justify-content:space-between; gap:12px }
+.club-games-heading, .club-group-heading { display:flex; align-items:center; justify-content:space-between; gap:12px }
 .club-games-heading :is(h1,h2) { font:400 clamp(2.15rem,4vw,3.2rem)/1 var(--club-title), sans-serif; display:flex; gap:.28em; align-items:center }
 .club-games-heading :is(h1,h2) svg { width:1.1em; height:1.1em; transform:rotate(-9deg); fill:#70e1ff }
 .club-meter, .club-meter div { display:flex; align-items:center; gap:2px }
 .club-meter { gap:10px; background:white; border-radius:28px; border:2px solid var(--club-ink); padding:7px 15px; box-shadow:0 3px #122957; flex:none }
 .club-meter strong { font-weight:1000; white-space:nowrap }
-.club-pick { margin:4px 0 19px; color:#354e6e; font-size:1.12rem }
-.club-pick button { display:flex; flex:none; align-items:center; gap:6px; min-height:44px; padding:0 7px; color:#0755ac; font-weight:1000; font-size:1.02rem }
-.club-pick button:hover { text-decoration: underline }
-.club-award { margin:0 0 28px }
+.club-surprise { display:flex; align-items:center; gap:7px; min-height:44px; padding:0 14px; white-space:nowrap; border:2px solid currentColor; background:white; border-radius:16px; box-shadow:0 3px; color:#144799; font-weight:1000; font-size:1.05rem }
+.club-surprise:hover { background:#e7f9ff }
+.club-shortcuts { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:clamp(12px,2vw,28px); margin:22px 0 4px }
+.club-shortcuts a { display:flex; align-items:center; justify-content:center; gap:10px; text-align:center; color:var(--club-ink); padding:10px 4px; border-radius:18px; border:3px solid; box-shadow:0 4px, inset 0 3px #ffffff80; font:400 clamp(1.3rem,2.6vw,1.7rem)/1.1 var(--club-title),sans-serif; background:#8deacd }
+.club-shortcuts a:nth-child(2) { background:#ffda39 }
+.club-shortcuts a:nth-child(3) { background:#91dcff }
+.club-shortcuts svg { flex:none; fill:white }
+.club-shortcuts a:hover { filter:brightness(1.05); transform:translateY(-2px) }
+.club-group { padding-top:clamp(25px,3.4vw,40px) }
+
+.club-group-heading :is(h2,h3) { font:400 clamp(1.8rem,3.25vw,2.6rem)/1.1 var(--club-title),sans-serif }
+.club-prize { color:#354e6e; margin:6px 0 20px; font-size:1.07rem }
+.club-prize strong { font-weight:1000 }
+.club-award { margin:16px 0 24px }
 .club-games { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:clamp(15px,2vw,28px) }
 .club-cover {
   display:flex; flex-direction:column; position:relative; background:white;
@@ -114,14 +124,17 @@
   transition:transform .16s ease-out;
 }
 .club-cover-art { aspect-ratio:1.72; border-bottom:3px solid var(--club-ink); background:#b2edff url('/kids-club/game-covers.webp') no-repeat; background-size:203% auto; background-position:.7% 2.2%; position:relative }
-[data-game="pack"] .club-cover-art { background-position:99.3% 2.2% }
-[data-game="paint"] .club-cover-art { background-position:.7% 50% }
-[data-game="pairs"] .club-cover-art { background-position:99.3% 50% }
-[data-game="call"] .club-cover-art { background-position:.7% 97.8% }
-[data-game="choices"] .club-cover-art { background-position:99.3% 97.8% }
+/* Two columns and three rows on each square cover sheet. */
+[data-collection=first] .club-cover-art { background-image:url("/kids-club/first-puzzles.webp") }
+[data-collection=quest] .club-cover-art { background-image:url("/kids-club/quest-puzzles.webp") }
+.club-cover:nth-child(2) .club-cover-art { background-position:99.3% 2.2% }
+.club-cover:nth-child(3) .club-cover-art { background-position:.7% 50% }
+.club-cover:nth-child(4) .club-cover-art { background-position:99.3% 50% }
+.club-cover:nth-child(5) .club-cover-art { background-position:.7% 97.8% }
+.club-cover:nth-child(6) .club-cover-art { background-position:99.3% 97.8% }
 .club-cover-art > span { position:absolute; left:9px; top:9px; display:grid; place-items:center; padding:6px; background:white; border:2px solid var(--club-ink); border-radius:50% }
 .club-cover-title { position:relative; padding:16px 18px 2px; display:flex; justify-content:space-between; gap:7px; align-items:center }
-.club-cover-title h3 { font:400 clamp(1.45rem,2.3vw,2rem)/1.08 var(--club-title), sans-serif }
+.club-cover-title :is(h3,h4) { font:400 clamp(1.45rem,2.3vw,2rem)/1.08 var(--club-title), sans-serif }
 .club-cover-title > span {
   background:var(--club-yellow); width:50px; height:50px; border-radius:50%; border:3px solid var(--club-ink);
   box-shadow:0 3px var(--club-ink); display:grid; place-items:center; padding-left:3px;
@@ -172,14 +185,18 @@
   .club-games-heading :is(h1,h2) svg { width:.96em }
   .club-meter { gap:4px; padding:4px 9px; font-size:.96rem }
   .club-meter svg:not(:first-child), .club-meter span { display:none }
-  .club-pick { font-size:.96rem; margin:9px 0 16px; line-height:1.3; align-items:start }
-  .club-pick button { font-size:.89rem; padding:0; gap:4px }
-  .club-pick button svg { width:19px }
+  .club-games-heading { gap:4px }
+  .club-surprise { font-size:.9rem; padding:0 8px; gap:4px; min-height:44px; border-radius:14px }
+  .club-surprise svg { width:19px }
+  .club-shortcuts { gap:8px; margin:15px 0 4px }
+  .club-shortcuts a { flex-direction:column; font-size:clamp(1rem,4.5vw,1.35rem); border-radius:15px; padding:8px 4px; gap:4px; box-shadow:0 3px; border-width:2px; text-wrap:balance }
+  .club-group-heading :is(h2,h3) { font-size:clamp(1.55rem,7vw,2.1rem) }
+  .club-prize { font-size:.94rem; margin:9px 0 14px; line-height:1.3 }
   .club-games { grid-template-columns:repeat(2,minmax(0,1fr)); gap:19px 12px }
   .club-cover { border-radius:16px; box-shadow:0 4px var(--club-ink); border-width:2.5px }
   .club-cover-art { aspect-ratio:1.55; border-bottom-width:2px }
   .club-cover-title { padding:14px 9px 0 }
-  .club-cover-title h3 { font-size:clamp(1.12rem,5.5vw,1.5rem) }
+  .club-cover-title :is(h3,h4) { font-size:clamp(1.12rem,5.5vw,1.5rem) }
   .club-cover-title > span { width:33px; height:33px; border-width:2px; top:-25px; right:7px; box-shadow:0 2px var(--club-ink) }
   .club-cover-title svg { width:16px }
   .club-cover p { padding:5px 9px 12px; font-size:.9rem; line-height:1.27 }
@@ -194,6 +211,72 @@
   .club-foot-links :first-child { width:100% }
 }
 
+@media (max-width:390px) {
+  .club-games-heading :is(h1,h2) svg { display:none }
+  .club-games-heading :is(h1,h2) { font-size:clamp(1.35rem,6.6vw,1.65rem) }
+  .club-surprise { font-size:.83rem }
+  .club-shortcuts a { padding-inline:10px }
+}
+
+/* One shelf of games at a time. Each set and game is directly linkable. */
+.club-shortcuts { gap:12px 16px; margin-top:19px }
+.club-shortcuts a { position:relative; justify-content:start; padding:8px 14px; gap:10px; font-size:clamp(1.16rem,2.15vw,1.54rem); border-width:2.5px; box-shadow:0 3px, inset 0 3px #ffffff80; border-radius:16px }
+.club-shortcuts a:nth-child(4) { background:#ffbacb }
+.club-shortcuts a:nth-child(5) { background:#cbbaff }
+.club-shortcuts a:nth-child(6) { background:#9bf1fd }
+.club-shortcuts a:nth-child(7) { background:#ffcf88 }
+.club-shortcuts a:nth-child(8) { background:#b4f59b }
+.club-shortcuts a:nth-child(9) { background:#ffc6fa }
+.club-shortcuts a[aria-current] { background:var(--club-ink); color:white; box-shadow:0 3px #061530; border-color:var(--club-ink) }
+.club-shortcuts a[aria-current] svg { fill:var(--club-yellow); color:#122957; stroke:#fff }
+.club-shortcuts a .club-earned { margin-left:auto; fill:#ffda39 }
+.club-shelf { position:relative }
+.club-anchor { position:absolute; top:0; left:0; width:1px; height:1px; pointer-events:none }
+.club-group[hidden] { display:none }
+.club-all { display:flex; align-items:center; justify-content:center; gap:8px; border:2px solid; border-radius:16px; padding:10px 19px; min-height:48px; font-weight:1000; font-size:1.12rem; width:fit-content; margin:34px auto 0; background:white; box-shadow:0 3px }
+.club-all:hover { background:#e2f6ff }
+.club-skill { display:block; margin-top:auto; padding:0 18px 14px; font-size:.92rem; color:#15644e; font-weight:900 }
+.club-cover:has(.club-skill) p { padding-bottom:8px }
+.club-group-heading { flex-wrap:wrap; gap:9px }
+[data-collection=maps] .club-cover-art { background-image:url("/kids-club/maps.webp") }
+[data-collection=build] .club-cover-art { background-image:url("/kids-club/build.webp") }
+[data-collection=math] .club-cover-art { background-image:url("/kids-club/math.webp") }
+[data-collection=think] .club-cover-art { background-image:url("/kids-club/think.webp") }
+[data-collection=words] .club-cover-art { background-image:url("/kids-club/words.webp") }
+[data-collection=clinic] .club-cover-art { background-image:url("/kids-club/clinic.webp") }
+[data-game^=team-] .club-cover-art { background-image:url("/kids-club/team.webp") }
+[data-game=team-tour] .club-cover-art { background-position:99.3% 97.8% }
+.club-cover:is([data-game^=math-],[data-game^=words-],[data-game^=build-],[data-game^=think-],[data-game^=maps-],[data-game^=clinic-]) .club-cover-art {
+  background-position:var(--col, .7%) var(--row, 2%);
+}
+.club-cover:nth-child(even) .club-cover-art { --col:99.3% }
+.club-cover-art:is([data-index="2"],[data-index="3"]) { --row:34% }
+.club-cover-art:is([data-index="4"],[data-index="5"]) { --row:66% }
+.club-cover-art:is([data-index="6"],[data-index="7"]) { --row:98% }
+@media(min-width:1000px) {
+ .club-shortcuts { grid-template-columns: repeat(3,minmax(0,1fr)) }
+ .club-shortcuts a { font-size:clamp(1.06rem,1.81vw,1.35rem); padding:10px 12px; justify-content:center; gap:9px }
+ .club-shortcuts a .club-earned { position:absolute; top:-9px; right:-5px; stroke:#122957 }
+ .club-group:has(.club-cover:nth-child(8)):not(:has(.club-cover:nth-child(9))) .club-games { grid-template-columns: repeat(4,minmax(0,1fr)); gap:22px }
+ .club-group:has(.club-cover:nth-child(8)) .club-cover-title :is(h3,h4) {font-size:clamp(1.3rem,2.13vw,1.77rem)}
+}
+@media(max-width:660px) {
+ .club-shortcuts { margin-top:12px; gap:10px 7px }
+ .club-shortcuts a { padding:7px 2px; justify-content:center; gap:3px; font-size:clamp(.92rem,4.1vw,1.25rem); border-width:2px; border-radius:13px }
+ .club-shortcuts a svg { width:25px; height:25px }
+ .club-shortcuts a .club-earned { position:absolute; right:-3px; top:-4px; stroke:#122957; width:20px; height:20px }
+ .club-skill { font-size:.82rem; padding:0 9px 10px }
+ .club-group-heading { flex-wrap:nowrap }
+ .club-cover-title :is(h3,h4) { overflow-wrap:anywhere }
+}
+@media(max-width:365px) {
+ .club-shortcuts a { padding-inline:3px; min-height:58px; font-size:.88rem }
+ .club-shortcuts a span { max-width:84px }
+}
+@media(min-width:661px) and (max-width:850px) {
+ .club-shortcuts a { font-size:1.16rem; padding-inline:10px }
+ .club-shortcuts a .club-earned { position:absolute; top:-8px; right:0; stroke:#122957 }
+}
 /* Native dialogs keep keyboard and touch focus on one game at a time. */
 html:has([data-kc] dialog[open]) { overflow:hidden }
 .club-game {

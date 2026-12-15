@@ -1,0 +1,13 @@
+.guide { margin:0 auto; width:min(91%,860px); padding:clamp(25px,5vw,60px) 0 64px; font-size:clamp(1.01rem,2.2vw,1.17rem); font-weight:650; line-height:1.55 }
+.guide h2 { font:400 clamp(1.75rem,4vw,2.45rem)/1.1 var(--club-title),sans-serif; margin:1em 0 .4em }
+.guide p { margin:1em 0 }
+.guide .label,.ideas a { display:flex; align-items:center; gap:.5em; font-weight:1000 }
+.guide .label { color:#03665f; margin:0 0 12px }
+.ideas { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,315px),1fr)); gap:15px; margin:22px 0 32px }
+.ideas li { background:white; padding:11px 20px 20px; border:2px solid; border-radius:22px; box-shadow:0 3px }
+.ideas p { margin:.2em 0; font-size:.95em }
+.ideas a { min-height:44px }
+.guide :is(p,ul) a { color:#114e9d; text-decoration:underline; text-underline-offset:3px; font-weight:900 }
+.sources { margin-bottom:27px }
+.sources li { border-top:2px dotted #a7b3be; padding:10px 0 }
+.sources small { display:block; color:#385372 }

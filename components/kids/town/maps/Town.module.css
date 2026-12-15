@@ -1,0 +1,606 @@
+/* The same chunky buttons and yellow hints work across the town boards. */
+.bar,
+.stops,
+.order,
+.clues,
+.trips,
+.pieces,
+.mirrorTop {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.bar button,
+.stops button,
+.trips button,
+.pieces button {
+  border-radius: 16px;
+  border: 2px solid #122957;
+  color: #122957;
+  background: #eff8ff;
+  font-weight: 1000;
+  box-shadow: 0 3px #122957;
+  margin-bottom: 3px;
+}
+.bar {
+  margin-top: 15px;
+}
+.bar button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  min-width: 64px;
+  gap: 4px;
+  background: #1763c4;
+  color: white;
+  padding: 8px clamp(11px, 2vw, 21px);
+  font-size: clamp(16px, 2vw, 19px);
+  text-transform: capitalize;
+}
+.bar .go {
+  background: #147b58;
+}
+.bar button:disabled,
+.pieces button:disabled,
+.stops button:disabled {
+  opacity: 0.48;
+}
+.bar button[data-hint="true"],
+.map button[data-hint="true"],
+.lights [data-hint="true"],
+.lot button[data-hint="true"],
+.stops button[data-hint="true"],
+.pieces button[data-hint="true"],
+.trips button[data-hint="true"] {
+  color: #102452;
+  background: #ffdf4c;
+  box-shadow:
+    0 0 0 3px #ffbd1b,
+    0 4px #122957;
+}
+.map button[data-miss="true"],
+.trips button[data-miss="true"],
+.stops button[data-miss="true"] {
+  background: #ffdbcf;
+  box-shadow: 0 0 0 3px #d94229;
+}
+@media (hover: hover) {
+  .bar button:enabled:hover,
+  .map button:enabled:hover,
+  .trips button:enabled:hover,
+  .stops button:enabled:hover,
+  .lot button:enabled:hover,
+  .lights button:enabled:hover,
+  .pieces button:enabled:hover {
+    transform: translateY(-2px);
+    filter: brightness(1.07);
+  }
+}
+
+/* The road signs and lot checks share the same row/column guides. */
+.map,
+.lot {
+  display: grid;
+  align-items: center;
+  margin: 4px auto;
+  gap: 6px;
+  text-align: center;
+}
+.map > svg,
+.lot > svg {
+  width: 30px;
+  height: 30px;
+}
+.map strong,
+.lot span {
+  min-height: 32px;
+  display: grid;
+  place-items: center;
+  border-radius: 10px;
+  font-weight: 1000;
+  font-size: 22px;
+  background: #d8edff;
+}
+.map strong[data-lit="true"] {
+  background: #ffdf4c;
+}
+.map button,
+.lot button,
+.lot div[role="img"] {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  min-width: 0;
+  aspect-ratio: 1.1;
+  border-radius: 13px;
+  border: 2px solid #24446a;
+  padding: 0;
+  background: linear-gradient(#a5e4fe 52%, #a3e180 52%);
+  box-shadow: 0 2px #24446a;
+}
+.map button > svg,
+.lot div[role="img"] svg,
+.lot button[aria-pressed="true"] > svg {
+  width: 88%;
+  height: auto;
+}
+.map button[data-lit="true"] {
+  background: #fff2b0;
+}
+.lot {
+  background: #28486c;
+  border-radius: 19px;
+  padding: 7px;
+}
+.lot span {
+  color: white;
+  background: #315690;
+}
+.lot span:has(svg[aria-label$="filled"]) {
+  background: #0d8053;
+}
+.lot div[role="img"] {
+  background: #a2bacc;
+  border-color: #466488;
+  box-shadow: none;
+}
+.lot button {
+  background: white;
+  color: #3b6ca2;
+}
+.lot button[aria-pressed="true"] {
+  background: #c7ffde;
+}
+
+/* Black and yellow rear doors with a fixed bank of lights on the left. */
+.mirror {
+  max-width: 456px;
+  margin: auto;
+  border-radius: 22px;
+  background: #1e3556;
+  padding: 5px 2px 10px;
+  box-shadow:
+    inset 0 -8px #ffe12a,
+    0 4px #122957;
+}
+.mirrorTop {
+  color: white;
+  font-size: 24px;
+  font-weight: 1000;
+  padding-bottom: 4px;
+}
+.mirrorTop svg {
+  width: 65px;
+}
+.lights {
+  display: grid;
+  grid-template-columns: 1fr 5px 1fr;
+  gap: 5px;
+  align-items: center;
+}
+.lights > div > :is(div, button) {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-height: 46px;
+  height: clamp(54px, 12vw, 82px);
+  background: #324964;
+  border-radius: 12px;
+  padding: 3px;
+}
+.lights > div > button {
+  position: relative;
+  background: #e2f4ff;
+  border: 2px solid #82c3ee;
+  box-shadow: inset 0 -4px #aacbe3;
+}
+.lights > div > button:disabled {
+  background: #a9f7c7;
+  box-shadow: none;
+}
+.lights button > svg {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 20px;
+  height: 18px;
+  color: white;
+  background: #135aaf;
+  border-radius: 8px;
+}
+.lights button:disabled > svg {
+  background: #14734c;
+}
+.lights > div > i {
+  background: #ffdc32;
+  height: 100%;
+  border-radius: 5px;
+}
+.lamp {
+  flex: 1;
+  min-width: 0;
+  max-width: clamp(40px, 8vw, 56px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  border: 3px solid #122957;
+  background: #61738a;
+  box-shadow:
+    inset 0 4px #ffffff47,
+    inset 0 -4px #1229573d;
+  display: grid;
+  place-items: center;
+}
+.lamp[data-light="1"] {
+  background: #e63342;
+}
+.lamp[data-light="2"] {
+  background: #176fd0;
+}
+.lamp svg {
+  width: 53%;
+  height: 53%;
+  stroke: #122957;
+  stroke-width: 1.3;
+}
+
+/* Dots mark equal blocks along each road. */
+.trips button {
+  min-width: 0;
+  flex: 1 0 min(100%, 235px);
+  max-width: 342px;
+  overflow: hidden;
+}
+.trips button > svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.trips button[data-miss="true"] {
+  opacity: 0.7;
+}
+
+/* Tiny four-way intersection. */
+.junction {
+  width: min(100%, 390px);
+  aspect-ratio: 1.14;
+  position: relative;
+  margin: 0 auto;
+  border-radius: 22px;
+  border: 3px solid #153659;
+  background:
+    linear-gradient(transparent 36%, #fff5da 36% 38%, #344f6a 38% 62%, #fff5da 62% 64%, transparent 64%),
+    linear-gradient(to right, #99df79 37%, #fff5da 37% 39%, #344f6a 39% 61%, #fff5da 61% 63%, #99df79 63%);
+  overflow: hidden;
+}
+.junction::before {
+  content: "";
+  position: absolute;
+  inset: 27% 39%;
+  background: #344f6a;
+}
+.destination,
+.driver {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 31%;
+  height: 31%;
+  transform: translate(-50%, -50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+.destination[data-dir="up"],
+.driver[data-dir="up"] {
+  top: 16.5%;
+}
+.destination[data-dir="down"],
+.driver[data-dir="down"] {
+  top: 83.5%;
+}
+.destination[data-dir="left"],
+.driver[data-dir="left"] {
+  left: 17%;
+}
+.destination[data-dir="right"],
+.driver[data-dir="right"] {
+  left: 83%;
+}
+.destination {
+  border-radius: 16px;
+  background: #d2f6bb;
+  padding: 2px;
+  font-weight: 1000;
+  font-size: clamp(12px, 3.8vw, 16px);
+}
+.destination svg {
+  height: calc(100% - 1.25em);
+  width: auto;
+}
+.destination[data-target="true"] {
+  background: #ffe14d;
+  border: 2px solid #122957;
+}
+.driver {
+  transition:
+    left 0.45s ease-in-out,
+    top 0.45s ease-in-out;
+}
+.driver > div {
+  position: relative;
+  height: 77%;
+  width: 53%;
+  transition: transform 0.25s ease-in-out;
+}
+.driver svg:first-child {
+  position: absolute;
+  top: -34%;
+  left: 23%;
+  width: 54%;
+  height: 41%;
+  stroke: white;
+  stroke-width: 1.4;
+}
+.driver svg:last-child {
+  width: 100%;
+  height: 100%;
+}
+
+/* Garage lanes and moveable toy cars. */
+.garage {
+  position: relative;
+  margin: 8px auto 18px;
+  width: min(calc(100% - 8px), 432px);
+  background-color: #dbeafa;
+  background-image: linear-gradient(#adcce8 2px, transparent 2px), linear-gradient(90deg, #adcce8 2px, transparent 2px);
+  background-size: 20% 25%;
+  aspect-ratio: 5/4;
+  box-shadow:
+    0 0 0 3px #122957,
+    0 6px #122957;
+  border-radius: 14px;
+  overflow: hidden;
+}
+.lane {
+  position: absolute;
+  inset: 25% 0 50%;
+  display: flex;
+  background: #a2fac9;
+  border-block: 3px dashed #248b6d;
+  padding-left: 40%;
+  justify-content: space-around;
+  align-items: center;
+}
+.lane svg {
+  height: 60%;
+  width: 21%;
+  stroke-width: 3;
+  color: #127454;
+}
+.rig {
+  position: absolute;
+  left: 1%;
+  top: 25%;
+  width: 38%;
+  height: 25%;
+  transition: left 0.8s ease-in-out;
+}
+.rig[data-go="true"] {
+  left: 61%;
+}
+.rig svg {
+  height: 100%;
+  width: 100%;
+}
+.car {
+  position: absolute;
+  width: 40%;
+  height: 25%;
+  border-radius: 17px;
+  transition:
+    top 0.18s ease,
+    left 0.18s ease;
+}
+.car[data-vertical="true"] {
+  width: 20%;
+  height: 50%;
+}
+.car[aria-pressed="true"] {
+  background: #ffdc3b;
+  box-shadow: inset 0 0 0 3px #56391a;
+}
+.car svg {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 100%;
+}
+.car[data-vertical="true"] svg {
+  width: 200%;
+  height: 50%;
+  left: -50%;
+  top: 25%;
+  transform: rotate(90deg);
+}
+.car b {
+  position: absolute;
+  top: 50%;
+  left: 48%;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: white;
+  border: 2px solid #122957;
+  width: clamp(28px, 6vw, 36px);
+  aspect-ratio: 1;
+  font-size: 18px;
+  font-weight: 1000;
+}
+
+/* Picture clues and the crew’s visit order. */
+.clues {
+  gap: 5px;
+}
+.clues > div {
+  display: flex;
+  gap: 2px;
+  align-items: center;
+  justify-content: center;
+  background: #f0f6ff;
+  padding: 6px 3px;
+  border-radius: 12px;
+  border: 2px solid #abcae3;
+}
+.clues > div[data-done="true"] {
+  background: #b7f6d7;
+}
+.clues > div svg:not(:nth-child(2)) {
+  width: clamp(26px, 8vw, 52px);
+}
+.order {
+  margin: 18px auto;
+  gap: 5px;
+  flex-wrap: nowrap;
+}
+.order > svg {
+  width: 20%;
+  max-width: 100px;
+}
+.order > div {
+  flex: 1;
+  max-width: 74px;
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  background: #f2f8ff;
+  border: 2px dashed #6d96be;
+  color: #416899;
+  font-size: 20px;
+  border-radius: 13px;
+}
+.order > div svg {
+  width: 90%;
+}
+.stops {
+  display: grid;
+  gap: 5px;
+  max-width: 540px;
+  margin: auto;
+}
+.stops button {
+  min-width: 0;
+  padding: 6px 1px;
+  font-size: clamp(12px, 3.7vw, 18px);
+}
+.stops svg {
+  display: block;
+  max-width: 112px;
+  width: 92%;
+  margin: auto;
+}
+
+/* Plank units stay the same width across each open span. */
+.river {
+  position: relative;
+  width: min(100%, 515px);
+  aspect-ratio: 2.55;
+  margin: 0 auto 18px;
+  border-radius: 18px;
+  overflow: hidden;
+  background: linear-gradient(90deg, #60bc5e 19%, #5edaff 19% 23%, #26b5e7 23% 77%, #5edaff 77% 81%, #60bc5e 81%);
+  border: 3px solid #14325b;
+}
+.river > svg {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.banks {
+  position: absolute;
+  inset: 46% 0 29%;
+  background: linear-gradient(to right, #85451c 19%, transparent 19% 81%, #85451c 81%);
+}
+.span {
+  position: absolute;
+  inset: 46% 19% 29%;
+  display: flex;
+  background: #0c6ea7;
+}
+.span > span {
+  flex: 1;
+  outline: 2px dashed #fff7bb;
+  outline-offset: -2px;
+}
+.crossing {
+  position: absolute;
+  top: 17%;
+  left: 1%;
+  width: 18%;
+  transition: left 0.85s ease-in-out;
+  z-index: 1;
+}
+.crossing[data-cross="true"] {
+  left: 81%;
+}
+.plank {
+  display: flex;
+  height: 100%;
+  width: 100%;
+  overflow: hidden;
+  border: 2px solid #763b20;
+  border-radius: 6px;
+}
+.plank i {
+  flex: 1;
+  background: #eda955;
+  border: 1px solid #a55423;
+  box-shadow:
+    inset 0 4px #f7d493,
+    inset 0 -4px #d27f35;
+}
+.pieces {
+  max-width: 540px;
+  margin: auto;
+}
+.pieces button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 52px;
+  padding: 7px 11px;
+  font-size: 18px;
+}
+.pieces .plank {
+  height: 30px;
+  width: auto;
+}
+.pieces i {
+  flex: none;
+  width: clamp(17px, 4vw, 28px);
+}
+@media (max-width: 380px) {
+  .bar,
+  .clues {
+    gap: 5px;
+  }
+  .clues > div {
+    padding: 4px 2px;
+  }
+  .clues > div svg:not(:nth-child(2)) {
+    width: 24px;
+  }
+  .stops button {
+    border-radius: 10px;
+  }
+  .pieces {
+    gap: 7px;
+  }
+}

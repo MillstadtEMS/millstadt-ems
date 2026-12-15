@@ -5,7 +5,7 @@ import { fullTitle, title } from "@/lib/games/medic-munch/copy";
 
 export const metadata = {
   title: "Games",
-  description: "Play " + fullTitle + ", try the Lead II cardiac monitor simulator or visit Kids Club for six family games.",
+  description: "Play " + fullTitle + ", try the Lead II cardiac monitor simulator or visit Kids Club for 68 family games.",
 };
 
 export default function GamesPage() {
@@ -49,7 +49,7 @@ export default function GamesPage() {
         <Image src="/kids-club/rescue-crew.webp" alt="" width={312} height={208} sizes="(min-width:640px) 240px, 205px" className="w-[205px] sm:w-[240px]" />
         <div>
           <h2 className="text-3xl font-black">Millstadt EMS Kids Club</h2>
-          <p className="mt-2 text-lg font-semibold">Join Patch for six games. Build a road, pack an ambulance or give 3935 a new paint job.</p>
+          <p className="mt-2 text-lg font-semibold">Play 68 games with Patch. Meet the EMS crew, solve picture puzzles or give ambulance 3935 a new paint job.</p>
           <span className="mt-4 inline-flex min-h-12 items-center gap-2 rounded-xl bg-[#122957] px-5 font-black text-white"><Play size={17} aria-hidden fill="currentColor" /> Visit Kids Club</span>
         </div>
       </Link>

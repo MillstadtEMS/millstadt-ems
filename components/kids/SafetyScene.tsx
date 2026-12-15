@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { ArrowRight, Check, Circle, CircleCheck, Lightbulb, Sparkles, Square, Volume2 } from "lucide-react";
+import { ArrowRight, Check, Circle, CircleCheck, Lightbulb, Sparkles } from "lucide-react";
+import Listen from "./Listen";
 import type { deal } from "@/lib/kids/play";
 import styles from "./SafetyScene.module.css";
 
@@ -195,73 +196,6 @@ export type SafetyRound = {
   why: string;
 };
 
-// Only offer read-aloud when the device has an English voice that works locally.
-// No microphone, transcription or remote fallback. Stop speech on navigation.
-function Listen({ text }: { text: string }) {
-  const [voice, setVoice] = useState<SpeechSynthesisVoice>();
-  const [talking, setTalking] = useState(false);
-  const current = useRef<SpeechSynthesisUtterance | null>(null);
-
-  useEffect(() => {
-    if (!window.speechSynthesis || !window.SpeechSynthesisUtterance) return;
-    const synth = window.speechSynthesis;
-    function loadVoices() {
-      const available = synth.getVoices().filter(v => v.localService && /^en\b/i.test(v.lang));
-      setVoice(available.find(v => v.lang === "en-US" && v.default) ?? available[0]);
-    }
-    loadVoices();
-    synth.addEventListener("voiceschanged", loadVoices);
-    return () => synth.removeEventListener("voiceschanged", loadVoices);
-  }, []);
-
-  useEffect(() => {
-    setTalking(false);
-    return () => {
-      if (current.current) {
-        current.current = null;
-        window.speechSynthesis.cancel();
-      }
-    };
-  }, [text]);
-
-  if (!voice) return null;
-  function speak() {
-    if (current.current) {
-      current.current = null;
-      setTalking(false);
-      window.speechSynthesis.cancel();
-      return;
-    }
-    if (!voice) return;
-    const speech = new SpeechSynthesisUtterance(text.replaceAll("911", "nine one one"));
-    speech.voice = voice;
-    speech.lang = voice.lang;
-    speech.rate = 0.92;
-    speech.onend = speech.onerror = () => {
-      if (current.current === speech) {
-        current.current = null;
-        setTalking(false);
-      }
-    };
-    current.current = speech;
-    setTalking(true);
-    try {
-      window.speechSynthesis.speak(speech);
-    } catch {
-      current.current = null;
-      setTalking(false);
-      setVoice(undefined);
-    }
-  }
-
-  return (
-    <button type="button" className={styles.listen} onClick={speak}>
-      {talking ? <Square size={16} aria-hidden fill="currentColor" /> : <Volume2 size={18} aria-hidden />}
-      {talking ? "Stop" : "Listen"}
-    </button>
-  );
-}
-
 export function PlayRounds({ rounds, onWin, call = false }: {
   rounds: ReturnType<typeof deal<SafetyRound>>;
   onWin: () => void;
@@ -307,7 +241,7 @@ export function PlayRounds({ rounds, onWin, call = false }: {
                 color={i === index ? ink : "#718aa4"} strokeWidth={2.5}/>
           )}
         </div>
-        <Listen text={`Pretend only. ${narration}`}/>
+        <Listen className={styles.listen} text={`Pretend only. ${narration}`}/>
       </div>
       <div className={styles.board}>
         <div className={styles.picture}>

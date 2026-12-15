@@ -5,14 +5,36 @@ import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import {
-  ArrowRight, Award, Compass, Dices, Gamepad2, PencilLine, Play, RotateCcw,
+  Ambulance, ArrowRight, Award, Compass, Dices, Gamepad2, Map, PencilLine, Play, Puzzle, RotateCcw,
   Sparkles, Star, Volume2, VolumeX, X,
 } from "lucide-react";
-import { awardLink, games, readStars, type Game, type GameId } from "@/lib/kids/games";
+import { badgeSlug, collectionFor, collections, games, readStars, scoreFor, type Collection, type Game, type GameId } from "@/lib/kids/games";
+import { Blocks, Calculator, Brain, Stethoscope, Route, BookOpen } from "lucide-react";
 import ClubLandscape from "./ClubLandscape";
 
 const loading = () => <div className="club-loading" role="status">Getting the game ready…</div>;
+const townBoards = {
+  math: dynamic(() => import("./town/math"), { loading }),
+  think: dynamic(() => import("./town/think"), { loading }),
+  clinic: dynamic(() => import("./town/clinic"), { loading }),
+  words: dynamic(() => import("./town/words"), { loading }),
+  maps: dynamic(() => import("./town/maps"), { loading }),
+  build: dynamic(() => import("./town/build"), { loading }),
+  team: dynamic(() => import("./town/team"), { loading }),
+};
 const boards = {
+  shadow: dynamic(() => import("./puzzles/ShadowMatch"), { loading }),
+  odd: dynamic(() => import("./puzzles/OddOneOut"), { loading }),
+  count: dynamic(() => import("./puzzles/CountCrew"), { loading }),
+  patterns: dynamic(() => import("./puzzles/PatternParade"), { loading }),
+  size: dynamic(() => import("./puzzles/SizeLine"), { loading }),
+  snacks: dynamic(() => import("./puzzles/SnackShare"), { loading }),
+  maze: dynamic(() => import("./puzzles/PuppyMaze"), { loading }),
+  picture: dynamic(() => import("./puzzles/PicturePuzzle"), { loading }),
+  missing: dynamic(() => import("./puzzles/WhatsMissing"), { loading }),
+  twist: dynamic(() => import("./puzzles/FlipTiles"), { loading }),
+  copy: dynamic(() => import("./puzzles/CopyCat"), { loading }),
+  route: dynamic(() => import("./puzzles/RescueCode"), { loading }),
   roads: dynamic(() => import("./RescueRoads"), { loading }),
   pack: dynamic(() => import("./AmbulanceExplorer"), { loading }),
   pairs: dynamic(() => import("./GearMatch"), { loading }),
@@ -43,7 +65,14 @@ function ClubHero() {
   );
 }
 
-function StarMeter({ score }: { score: number }) {
+const groupIcons = { first: Puzzle, quest: Map, crew: Ambulance, clinic: Stethoscope, maps: Route, math: Calculator, words: BookOpen, build: Blocks, think: Brain };
+
+function awardLink(group: Collection) {
+  return "/kids-club/badge/" + badgeSlug(group.award);
+}
+
+function StarMeter({ score, group }: { score: number; group: Collection }) {
+  const games = group.games;
   return (
     <div className="club-meter" role="img" aria-label={score + " of " + games.length + " game stars earned"}>
       <div aria-hidden>
@@ -99,7 +128,9 @@ function GameWindow({ game, score, close, earn }: {
   const [win, setWin] = useState(0);
   const [confirm, setConfirm] = useState(false);
   const chime = useChime();
-  const Board = boards[game.id];
+  const Board = game.id in boards ? boards[game.id as keyof typeof boards] : null;
+  const TownBoard = townBoards[game.id.split("-")[0] as keyof typeof townBoards];
+  const group = collectionFor(game);
 
   useEffect(() => {
     const dialog = panel.current!;
@@ -143,7 +174,7 @@ function GameWindow({ game, score, close, earn }: {
       <div className="club-board" inert={confirm} onClickCapture={event => {
         if ((event.target as Element).closest("button:not(:disabled):not([aria-disabled=true]),[role=button]")) chime.tap();
       }}>
-        <Board key={round} onWin={finish} onResume={() => setWin(0)} />
+        {Board ? <Board key={round} onWin={finish} onResume={() => setWin(0)} /> : <TownBoard id={game.id} key={round} onWin={finish} />}
       </div>
       {win > 0 && <>
         <div key={win} className="club-confetti" aria-hidden>
@@ -151,8 +182,8 @@ function GameWindow({ game, score, close, earn }: {
         </div>
         <div className="club-result" role="status">
           <Star size={32} fill="#ffcf26" aria-hidden />
-          <div><strong>{score === games.length ? "All six stars!" : "Star earned!"}</strong> {game.win}</div>
-          {score === games.length && <Link href={awardLink}>Get certificate</Link>}
+          <div><strong>{score === group.games.length ? "All " + group.games.length + " stars!" : "Star earned!"}</strong> {game.win}</div>
+          {score === group.games.length && <Link href={awardLink(group)}>Get certificate</Link>}
           {game.id !== "paint" && <button type="button" onClick={replay}>Play again</button>}
           <button type="button" onClick={close}>More games <ArrowRight size={17} aria-hidden /></button>
         </div>
@@ -163,14 +194,20 @@ function GameWindow({ game, score, close, earn }: {
 
 export default function ClubArcade({ home = false }: { home?: boolean }) {
   const [current, setCurrent] = useState<Game>();
+  const [active, select] = useState<Collection>(collections[0]);
   const [stars, setStars] = useState<GameId[]>([]);
   const Heading = home ? "h2" : "h1";
+  const GroupTitle = home ? "h3" : "h2";
+  const CardTitle = home ? "h4" : "h3";
   const opener = useRef<HTMLElement | null>(null);
   const openedHere = useRef(false);
 
   useEffect(() => {
     function syncGame() {
-      const game = games.find(item => "#" + item.id === window.location.hash);
+      const id = window.location.hash.slice(1);
+      const game = games.find(item => item.id === id);
+      const group = collections.find(g => g.id === id);
+      select(game ? collectionFor(game) : group ?? collections[0]);
       if (game) opener.current = document.activeElement as HTMLElement | null;
       setCurrent(game);
     }
@@ -187,7 +224,7 @@ export default function ClubArcade({ home = false }: { home?: boolean }) {
   function close() {
     if (openedHere.current) window.history.back();
     else {
-      window.history.replaceState(null, "", window.location.pathname + window.location.search);
+      window.history.replaceState(null, "", "#" + active.id);
       setCurrent(undefined);
     }
     requestAnimationFrame(() => opener.current?.focus({ preventScroll: true }));
@@ -211,34 +248,62 @@ export default function ClubArcade({ home = false }: { home?: boolean }) {
       {home && <ClubHero />}
       <section className="club-arcade club-wrap" aria-labelledby="club-arcade-title">
         <div className="club-games-heading">
-          <Heading id="club-arcade-title"><Gamepad2 size={40} aria-hidden />{home ? "Pick a game" : "Kids Club games"}</Heading>
-          <StarMeter score={stars.length} />
+          <Heading tabIndex={-1} id="club-arcade-title"><Gamepad2 size={40} aria-hidden />{home ? "Pick a game" : "Kids Club games"}</Heading>
+          <button type="button" className="club-surprise" onClick={surprise} aria-haspopup="dialog"><Dices size={22} aria-hidden /> Surprise me</button>
         </div>
-        <div className="club-pick">
-          <p>Earn a star in each game to get your Rescue Crew certificate.</p>
-          <button type="button" onClick={surprise} aria-haspopup="dialog"><Dices size={22} aria-hidden /> Surprise me</button>
-        </div>
-        {stars.length === games.length && <Link className="club-btn club-award" href={awardLink}><Award aria-hidden /> Get your certificate</Link>}
-        <div className="club-games">
-          {games.map(game => (
-            <a key={game.id} href={"#" + game.id} className="club-cover" data-game={game.id} aria-haspopup="dialog">
-              <div className="club-cover-art">
-                {stars.includes(game.id) && <span><Star size={24} fill="#ffcf26" aria-hidden /><span className="sr-only">Star earned</span></span>}
+        <nav className="club-shortcuts" aria-label="Jump to games">
+          {collections.map(group => {
+            const Icon = groupIcons[group.id];
+            return <a key={group.id} href={"#" + group.id} aria-current={group.id === active.id ? "true" : undefined}>
+              <Icon aria-hidden size={28} strokeWidth={2.4} /><span>{group.title}</span>
+              {scoreFor(group,stars) === group.games.length && <Award className="club-earned" size={22} aria-label="Certificate earned" />}
+            </a>;
+          })}
+        </nav>
+        <div className="club-shelf">
+          {collections.map(group => <span className="club-anchor" aria-hidden key={group.id} id={group.id} />)}
+        {collections.map(group => {
+          const score = scoreFor(group, stars);
+          return (
+            <section hidden={active.id !== group.id} key={group.id} className="club-group" data-collection={group.id} aria-labelledby={group.id + "-title"}>
+              <div className="club-group-heading">
+                <GroupTitle id={group.id + "-title"}>{group.title}</GroupTitle>
+                <StarMeter score={score} group={group} />
               </div>
-              <div className="club-cover-title">
-                <h3>{game.title}</h3>
-                <span><Play size={21} fill="currentColor" aria-hidden /></span>
+              {score === group.games.length
+                ? <Link className="club-btn club-award" href={awardLink(group)}><Award aria-hidden /> Get your {group.award} certificate</Link>
+                : <p className="club-prize">Earn all {group.games.length} stars for your <strong>{group.award}</strong> certificate.</p>}
+              <div className="club-games">
+                {group.games.map((game, index) => (
+                  <a key={game.id} href={"#" + game.id} className="club-cover" data-game={game.id} aria-haspopup="dialog">
+                    <div className="club-cover-art" data-index={group.id === "clinic" ? index - 2 : index}>
+                      {stars.includes(game.id) && <span><Star size={24} fill="#ffcf26" aria-hidden /><span className="sr-only">Star earned</span></span>}
+                    </div>
+                    <div className="club-cover-title">
+                      <CardTitle>{game.title}</CardTitle>
+                      <span><Play size={21} fill="currentColor" aria-hidden /></span>
+                    </div>
+                    <p>{game.goal}</p>
+                    {"skill" in game && <small className="club-skill">{game.skill}</small>}
+                  </a>
+                ))}
               </div>
-              <p>{game.goal}</p>
-            </a>
-          ))}
+            </section>
+          );
+        })}
         </div>
+        <a className="club-all" href="#club-arcade-title" onClick={event => {
+          event.preventDefault();
+          const heading = document.getElementById("club-arcade-title");
+          heading?.scrollIntoView();
+          heading?.focus({preventScroll:true});
+        }}><Gamepad2 size={24} aria-hidden/> Pick another set</a>
       </section>
       <div className="club-wrap club-more">
         <Link href="/kids-club/activities"><Compass aria-hidden /><span>Family missions<small>Try 24 activities with a grown-up.</small></span><ArrowRight aria-hidden /></Link>
         <Link href="/kids-club/printables"><PencilLine aria-hidden /><span>Coloring pages<small>Pick a picture to print at home.</small></span><ArrowRight aria-hidden /></Link>
       </div>
-      {current && <GameWindow key={current.id} game={current} score={stars.length} close={close} earn={() => earn(current.id)} />}
+      {current && <GameWindow key={current.id} game={current} score={scoreFor(collectionFor(current), stars)} close={close} earn={() => earn(current.id)} />}
     </>
   );
 }

@@ -11,7 +11,7 @@ const display = localFont({ src: "./lilita.woff2", weight: "400", display: "swap
 
 export const metadata: Metadata = {
   title: "Kids Club",
-  description: "Join Patch and Millstadt EMS for rescue games, family safety missions and printable ambulance coloring pages.",
+  description: "Join Patch and Millstadt EMS for 68 games and puzzles, family safety missions and printable ambulance coloring pages.",
 };
 
 export default function KidsClubLayout({ children }: { children: React.ReactNode }) {
@@ -24,9 +24,11 @@ export default function KidsClubLayout({ children }: { children: React.ReactNode
         <div className="club-wrap">
           <details>
             <summary>For grown-ups <ChevronDown aria-hidden /></summary>
+            <p>Start with First puzzles for counting, matching and sorting. Try Puzzle quest for memory and planning games. Each of the nine game sets earns a printable certificate.</p>
             <p>Play along and ask your child what they would do next. Practice calls are pretend. This site cannot send help. In a real emergency, call 911.</p>
             <p>Game stars stay in this browser tab. Kids don’t need to sign in or type in a name or address.</p>
             <div>
+              <Link href="/kids-club/grown-ups">Play tips and research</Link>
               <Link href="/kids-club/printables/911-call-guide">Family 911 guide</Link>
               <Link href="/community-education">Station visits</Link>
               {PARTNER_LINKS.map(link => (
