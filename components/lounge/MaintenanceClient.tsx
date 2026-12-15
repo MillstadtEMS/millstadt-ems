@@ -74,6 +74,7 @@ export default function MaintenanceClient({ isAdmin }: { isAdmin: boolean }) {
 
   const [failed, setFailed] = useState(false);
   const generation = useRef(0);
+  const invalidateReads = useCallback(() => { generation.current++; }, []);
   const load = useCallback(async () => {
     const current = ++generation.current;
     setLoading(true);
@@ -100,7 +101,7 @@ export default function MaintenanceClient({ isAdmin }: { isAdmin: boolean }) {
     }
   }, [isAdmin]);
 
-  useEffect(() => { void load(); return () => { generation.current++; }; }, [load]);
+  useEffect(() => { void load(); return invalidateReads; }, [load, invalidateReads]);
 
   const visible = scope === "all" ? all : mine;
   const open = visible.filter((r) => r.status === "open" || r.status === "in_progress");

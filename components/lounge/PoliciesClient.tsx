@@ -51,10 +51,21 @@ export default function PoliciesClient() {
       .catch(() => router.push("/lounge/login"));
   }, [router]);
 
+  const [loadFailed, setLoadFailed] = useState(false);
   const load = useCallback(async () => {
-    const r = await fetch("/api/lounge/policies");
-    if (r.ok) setPolicies((await r.json()).policies);
-    setLoading(false);
+    setLoading(true);
+    try {
+      const r = await fetch("/api/lounge/policies");
+      if (!r.ok) throw new Error("Unavailable");
+      const result = await r.json();
+      if (!Array.isArray(result?.policies)) throw new Error("Missing list");
+      setPolicies(result.policies);
+      setLoadFailed(false);
+    } catch {
+      setLoadFailed(true);
+    } finally {
+      setLoading(false);
+    }
   }, []);
   useEffect(() => { if (me) load(); }, [me, load]);
 
@@ -140,6 +151,8 @@ export default function PoliciesClient() {
 
         {loading ? (
           <p style={{ color: "#64748b", marginTop: 24 }}>Loading…</p>
+        ) : loadFailed ? (
+          <p role="alert">Couldn’t load policies. <button type="button" style={ghostBtn} onClick={load}>Try again</button></p>
         ) : visible.length === 0 ? (
           <div style={emptyStyle}>
             <div style={{ fontSize: "2rem" }}>📘</div>
@@ -314,7 +327,7 @@ function Composer({
   onCreate,
 }: {
   onCancel: () => void;
-  onCreate: (fd: FormData) => void;
+  onCreate: (fd: FormData) => Promise<void>;
 }) {
   const [title, setTitle] = useState("");
   const [summary, setSummary] = useState("");
@@ -323,7 +336,12 @@ function Composer({
   const [version, setVersion] = useState("");
   const [file, setFile] = useState<File | null>(null);
 
-  function submit() {
+  const [busy, setBusy] = useState(false);
+  const [uncertain, setUncertain] = useState(false);
+  async function submit() {
+    if (busy || !title.trim()) return;
+    setBusy(true);
+    setUncertain(false);
     const fd = new FormData();
     fd.set("title", title.trim());
     fd.set("summary", summary.trim());
@@ -331,7 +349,13 @@ function Composer({
     fd.set("tags", tags);
     if (version.trim()) fd.set("version", version.trim());
     if (file) fd.set("file", file);
-    onCreate(fd);
+    try {
+      await onCreate(fd);
+    } catch {
+      setUncertain(true);
+    } finally {
+      setBusy(false);
+    }
   }
 
   return (
@@ -348,7 +372,7 @@ function Composer({
     >
       <div style={eyebrowStyle}>New Policy</div>
       <input
-        value={title}
+        aria-label="Policy title" disabled={busy} value={title}
         onChange={(e) => setTitle(e.target.value)}
         placeholder="Title (e.g. Stretcher loading SOP)"
         style={inputStyle}
@@ -356,7 +380,7 @@ function Composer({
       />
       <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
         <select
-          value={category}
+          aria-label="Policy category" disabled={busy} value={category}
           onChange={(e) => setCategory(e.target.value as Category)}
           style={{ ...inputStyle, width: "auto", flex: "1 1 200px" }}
         >
@@ -365,20 +389,20 @@ function Composer({
           ))}
         </select>
         <input
-          value={version}
+          aria-label="Policy version" disabled={busy} value={version}
           onChange={(e) => setVersion(e.target.value)}
           placeholder="Version (e.g. 2026.1)"
           style={{ ...inputStyle, flex: "1 1 200px" }}
         />
       </div>
       <input
-        value={tags}
+        aria-label="Policy tags" disabled={busy} value={tags}
         onChange={(e) => setTags(e.target.value)}
         placeholder="Tags (comma-separated: stretcher, lifting, back-safety)"
         style={inputStyle}
       />
       <textarea
-        value={summary}
+        aria-label="Policy summary" disabled={busy} value={summary}
         onChange={(e) => setSummary(e.target.value)}
         placeholder="Short summary. What does this cover and when does it apply?"
         rows={4}
@@ -387,21 +411,22 @@ function Composer({
       <label style={{ display: "grid", gap: 6, fontSize: "0.78rem", color: "#94a3b8" }}>
         Document (PDF preferred, ≤25 MB)
         <input
-          type="file"
+          disabled={busy} type="file"
           accept="application/pdf,.doc,.docx,.txt,.md"
           onChange={(e) => setFile(e.target.files?.[0] ?? null)}
           style={{ ...inputStyle, padding: 10 }}
         />
       </label>
       <div style={{ display: "flex", gap: 10, justifyContent: "flex-end" }}>
-        <button type="button" onClick={onCancel} style={ghostBtn}>Cancel</button>
+        {uncertain && <p role="alert">Couldn’t confirm this policy. Check the list before trying again.</p>}
+        <button type="button" disabled={busy} onClick={onCancel} style={ghostBtn}>Cancel</button>
         <button
           type="button"
           onClick={submit}
-          disabled={!title.trim()}
+          disabled={busy || !title.trim()}
           style={{ ...goldBtn, opacity: !title.trim() ? 0.5 : 1 }}
         >
-          Post Policy
+          {busy ? "Posting…" : "Post Policy"}
         </button>
       </div>
     </section>

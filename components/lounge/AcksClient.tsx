@@ -43,6 +43,7 @@ export default function AcksClient() {
   const [changeFailed, setChangeFailed] = useState("");
   const [posting, setPosting] = useState(false);
   const generation = useRef(0);
+  const invalidateReads = useCallback(() => { generation.current++; }, []);
   const [composing, setComposing] = useState(false);
   const [loading, setLoading] = useState(true);
 
@@ -77,8 +78,8 @@ export default function AcksClient() {
   }, [view]);
   useEffect(() => {
     if (me) void load();
-    return () => { generation.current++; };
-  }, [me, load]);
+    return invalidateReads;
+  }, [me, load, invalidateReads]);
 
   async function onCreate(input: {
     title: string;

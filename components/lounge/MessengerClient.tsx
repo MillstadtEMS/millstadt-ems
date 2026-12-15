@@ -242,9 +242,13 @@ export default function MessengerClient({ meId }: { meId: string }) {
       } catch { /* Presence is optional. */ }
     }
     void loadPresence();
-    const presenceTimer = setInterval(loadPresence, 30_000);
-    const listTimer = setInterval(() => void loadConversations(true), POLL_MS * 2);
+    const updateList = () => { if (!document.hidden) void loadConversations(true); };
+    const updatePresence = () => { if (!document.hidden) void loadPresence(); };
+    const presenceTimer = setInterval(updatePresence, 30_000);
+    const listTimer = setInterval(updateList, POLL_MS * 2);
+    document.addEventListener("visibilitychange", updateList);
     return () => {
+      document.removeEventListener("visibilitychange", updateList);
       clearInterval(listTimer);
       clearInterval(presenceTimer);
       listRequest.current?.abort();
@@ -585,9 +589,12 @@ function Thread({ activeConv, meId, activeOnline, back, composer, edit, refreshL
     live.current = true;
     title.current?.focus({ preventScroll: true });
     void refresh();
-    const id = setInterval(() => void refresh(true), POLL_MS);
+    const updateThread = () => { if (!document.hidden) void refresh(true); };
+    const id = setInterval(updateThread, POLL_MS);
+    document.addEventListener("visibilitychange", updateThread);
     return () => {
       live.current = false;
+      document.removeEventListener("visibilitychange", updateThread);
       clearInterval(id);
       poll.current?.abort();
       poll.current = null;

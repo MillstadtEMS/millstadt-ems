@@ -45,6 +45,7 @@ export function useNotifications() {
   const [status, setStatus] = useState<"loading" | "ready" | "unavailable">("loading");
   const [readFailed, setReadFailed] = useState(false);
   const generation = useRef(0);
+  const invalidateReads = useCallback(() => { generation.current++; }, []);
   const markingAll = useRef(false);
   // Last-seen ID must live in STATE (not a ref) so dismissing the toast
   // triggers a re-render. Persisted to localStorage so it survives reloads
@@ -85,13 +86,13 @@ export function useNotifications() {
     };
     window.addEventListener("storage", onStorage);
     return () => {
-      generation.current++;
+      invalidateReads();
       window.clearTimeout(firstLoad);
       clearInterval(id);
       document.removeEventListener("visibilitychange", onVisible);
       window.removeEventListener("storage", onStorage);
     };
-  }, [load]);
+  }, [load, invalidateReads]);
 
   // Detect a brand-new notification since the last seen one for the toast.
   const newest = items[0] ?? null;

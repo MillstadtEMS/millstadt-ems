@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { canSendReport, stationDate } from "./stationInputs";
 import { useRouter } from "next/navigation";
 import LoungePageHeader from "@/components/lounge/LoungePageHeader";
 
@@ -55,10 +56,21 @@ export default function IncidentsClient() {
       .catch(() => router.push("/lounge/login"));
   }, [router]);
 
+  const [loadFailed, setLoadFailed] = useState(false);
   const load = useCallback(async () => {
-    const r = await fetch("/api/lounge/incidents");
-    if (r.ok) setReports((await r.json()).reports);
-    setLoading(false);
+    setLoading(true);
+    try {
+      const r = await fetch("/api/lounge/incidents");
+      if (!r.ok) throw new Error("Unavailable");
+      const result = await r.json();
+      if (!Array.isArray(result?.reports)) throw new Error("Missing list");
+      setReports(result.reports);
+      setLoadFailed(false);
+    } catch {
+      setLoadFailed(true);
+    } finally {
+      setLoading(false);
+    }
   }, []);
   useEffect(() => { if (me) load(); }, [me, load]);
 
@@ -79,10 +91,9 @@ export default function IncidentsClient() {
         media: (input.photos ?? []).map((p) => ({ url: p.url, kind: "image", name: p.name })),
       }),
     });
-    if (res.ok) {
-      setComposing(false);
-      load();
-    }
+    if (!res.ok) throw new Error("Report unconfirmed");
+    setComposing(false);
+    void load();
   }
 
   async function setStatus(id: string, status: Status) {
@@ -134,6 +145,8 @@ export default function IncidentsClient() {
 
       {loading ? (
         <p style={{ color: "#64748b", marginTop: 24 }}>Loading…</p>
+      ) : loadFailed ? (
+        <p role="alert">Couldn’t load reports. <button type="button" style={ghostBtn} onClick={load}>Try again</button></p>
       ) : reports.length === 0 ? (
         <div
           style={{
@@ -179,10 +192,9 @@ function Composer({
 }: {
   me: { id: string; firstName: string; lastName: string };
   onCancel: () => void;
-  onCreate: (input: Partial<Report> & { summary: string; photos?: { url: string; name?: string }[] }) => void;
+  onCreate: (input: Partial<Report> & { summary: string; photos?: { url: string; name?: string }[] }) => Promise<void>;
 }) {
-  const today = new Date().toISOString().slice(0, 10);
-  const [date, setDate] = useState(today);
+  const [date, setDate] = useState(() => stationDate(new Date()));
   const [time, setTime] = useState("");
   const [city, setCity] = useState("");
   const [location, setLocation] = useState("");
@@ -196,6 +208,11 @@ function Composer({
   const [photos, setPhotos] = useState<{ url: string; name?: string }[]>([]);
   const [uploading, setUploading] = useState(false);
 
+  const [saving, setSaving] = useState(false);
+  const [saveFailed, setSaveFailed] = useState(false);
+  const [photoFailed, setPhotoFailed] = useState(false);
+  const ready = canSendReport(summary, saving, uploading, photoFailed);
+
   // Involved employees (roster pick)
   const [roster, setRoster] = useState<RosterEntry[]>([]);
   const [involved, setInvolved] = useState<{ id: string; name: string }[]>([
@@ -204,25 +221,38 @@ function Composer({
   const [rosterSearch, setRosterSearch] = useState("");
   const [showPicker, setShowPicker] = useState(false);
 
-  useEffect(() => {
-    fetch("/api/lounge/roster").then(async (r) => {
-      if (r.ok) setRoster((await r.json()).employees ?? []);
-    });
+  const [rosterFailed, setRosterFailed] = useState(false);
+  const getRoster = useCallback(async () => {
+    setRosterFailed(false);
+    try {
+      const response = await fetch("/api/lounge/roster");
+      if (!response.ok) throw new Error("Unavailable");
+      const result = await response.json();
+      if (!Array.isArray(result?.employees)) throw new Error("Missing roster");
+      setRoster(result.employees);
+    } catch {
+      setRosterFailed(true);
+    }
   }, []);
+  useEffect(() => { void getRoster(); }, [getRoster]);
 
-  async function onFiles(files: FileList | null) {
-    if (!files || files.length === 0) return;
+  async function onFiles(input: HTMLInputElement) {
+    const files = Array.from(input.files ?? []);
+    if (!files.length || uploading || saving) return;
+    input.value = "";
     setUploading(true);
     try {
-      for (const f of Array.from(files)) {
+      for (const f of files) {
         const form = new FormData();
         form.append("file", f);
         const r = await fetch("/api/lounge/incidents/photo", { method: "POST", body: form });
-        if (r.ok) {
-          const d = await r.json();
-          setPhotos((s) => [...s, { url: d.url, name: d.name ?? f.name }]);
-        }
+        if (!r.ok) throw new Error("Upload failed");
+        const d = await r.json();
+        if (!d?.url || typeof d.url !== "string") throw new Error("Missing photo");
+        setPhotos((s) => [...s, { url: d.url, name: d.name ?? f.name }]);
       }
+    } catch {
+      setPhotoFailed(true);
     } finally {
       setUploading(false);
     }
@@ -246,25 +276,33 @@ function Composer({
       return `${r.firstName} ${r.lastName}`.toLowerCase().includes(q);
     });
 
-  function submit() {
-    if (!summary.trim()) return;
-    onCreate({
-      incidentDate: date || undefined,
-      incidentTime: time || undefined,
-      city: city.trim() || undefined,
-      specificLocation: location.trim() || undefined,
-      unitInvolved: unit || undefined,
-      payload: {
+  async function submit() {
+    if (!ready) return;
+    setSaving(true);
+    setSaveFailed(false);
+    try {
+      await onCreate({
+        incidentDate: date || undefined,
+        incidentTime: time || undefined,
+        city: city.trim() || undefined,
+        specificLocation: location.trim() || undefined,
+        unitInvolved: unit || undefined,
+        payload: {
+          summary: summary.trim(),
+          patientInvolved: patientInvolved.trim(),
+          witnesses: witnesses.trim(),
+          actionsTaken: actionsTaken.trim(),
+          submittedBy: `${me.firstName} ${me.lastName}`,
+          involvedEmployees: involved,
+        },
         summary: summary.trim(),
-        patientInvolved: patientInvolved.trim(),
-        witnesses: witnesses.trim(),
-        actionsTaken: actionsTaken.trim(),
-        submittedBy: `${me.firstName} ${me.lastName}`,
-        involvedEmployees: involved,
-      },
-      summary: summary.trim(),
-      photos,
-    });
+        photos,
+      });
+    } catch {
+      setSaveFailed(true);
+    } finally {
+      setSaving(false);
+    }
   }
 
   return (
@@ -280,6 +318,7 @@ function Composer({
       }}
     >
       <div style={eyebrowStyle}>New Incident Report</div>
+      <fieldset disabled={saving} style={{ minWidth: 0, margin: 0, padding: 0, border: 0, display: "grid", gap: 12 }}>
       <Row>
         <Field label="Date"><input type="date" value={date} onChange={(e) => setDate(e.target.value)} style={inputStyle} /></Field>
         <Field label="Time"><input type="time" value={time} onChange={(e) => setTime(e.target.value)} style={inputStyle} /></Field>
@@ -341,6 +380,7 @@ function Composer({
               placeholder="Search employees…"
               style={{ ...inputStyle, padding: "8px 10px", fontSize: 13 }}
             />
+            {rosterFailed && <p role="alert">Couldn’t load the roster. <button type="button" style={ghostBtn} onClick={getRoster}>Try again</button></p>}
             <div style={{ maxHeight: 200, overflowY: "auto", marginTop: 8, display: "grid", gap: 4 }}>
               {filteredRoster.map((r) => (
                 <button
@@ -376,14 +416,20 @@ function Composer({
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
           <label className="incident-photo-control" style={{ ...goldBtn, cursor: uploading ? "wait" : "pointer", padding: "10px 16px" }}>
             Take photo
-            <input type="file" accept="image/*" capture="environment" onChange={(e) => onFiles(e.target.files)} />
+            <input type="file" accept="image/*" capture="environment" disabled={uploading || saving} onChange={(e) => onFiles(e.currentTarget)} />
           </label>
           <label className="incident-photo-control" style={{ ...ghostBtn, cursor: uploading ? "wait" : "pointer", padding: "10px 16px" }}>
             Upload
-            <input type="file" accept="image/*" multiple onChange={(e) => onFiles(e.target.files)} />
+            <input type="file" accept="image/*" multiple disabled={uploading || saving} onChange={(e) => onFiles(e.currentTarget)} />
           </label>
           {uploading && <span role="status" style={{ color: "#f0b429", fontSize: 12, alignSelf: "center" }}>Uploading…</span>}
         </div>
+        {photoFailed && (
+          <div role="alert">
+            Some photos didn’t upload. Add any missing photos again, then check the previews.
+            <button type="button" style={ghostBtn} disabled={uploading} onClick={() => setPhotoFailed(false)}>Use only the photos shown</button>
+          </div>
+        )}
         {photos.length > 0 && (
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(120px, 1fr))", gap: 8, marginTop: 12 }}>
             {photos.map((p, index) => (
@@ -396,10 +442,12 @@ function Composer({
         )}
       </div>
 
+      </fieldset>
       <div style={{ display: "flex", flexWrap: "wrap", gap: 10, justifyContent: "flex-end" }}>
-        <button type="button" onClick={onCancel} style={ghostBtn}>Cancel</button>
-        <button type="button" onClick={submit} disabled={!summary.trim()} style={{ ...goldBtn, opacity: !summary.trim() ? 0.5 : 1 }}>
-          Submit Report
+        {saveFailed && <p role="alert">Couldn’t confirm this report. Check the report list before trying again. Your draft is still here.</p>}
+        <button type="button" disabled={saving || uploading} onClick={onCancel} style={ghostBtn}>Cancel</button>
+        <button type="button" onClick={submit} disabled={!ready} style={{ ...goldBtn, opacity: !ready ? 0.5 : 1 }}>
+          {saving ? "Submitting…" : "Submit Report"}
         </button>
       </div>
     </section>

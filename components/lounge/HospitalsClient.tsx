@@ -1,12 +1,13 @@
 "use client";
 
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { isUsableEta, type LiveEta } from "./stationInputs";
 import type { Hospital } from "@/lib/lounge/hospitals";
 import LoungePageHeader from "./LoungePageHeader";
 
 interface H extends Hospital { miles: number }
 
-interface LiveEta { minutes: number; miles: number; source: "osrm" | "estimate"; rush: boolean }
+
 
 function fmtPhone(raw: string) {
   const digits = raw.replace(/\D/g, "");
@@ -48,6 +49,7 @@ export default function HospitalsClient({
           if (!r.ok) continue;
           const d = await r.json();
           if (cancelled) return;
+          if (!isUsableEta(d)) continue;
           setLiveEtas((s) => ({ ...s, [h.id]: d }));
         } catch { /* swallow */ }
       }
