@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useReducer, useRef, useState, type KeyboardEvent } from "react";
+import { bindSnowballHold } from "@/lib/seasonal/snowballHold";
 import { Pause, Play, Snowflake, Trophy, X } from "lucide-react";
 import {
   CREW, FLIGHT_MS, PRACTICE_HITS, ROUND_MS, initialRound, nextRoundDelay, roundReducer, wave, type Lane,
@@ -99,11 +100,16 @@ export default function WinterSnowballGame({ onExit }: { onExit: () => void }) {
     // Starting/resuming replaces the focused button. Keep keyboard shortcuts inside
     // the modal instead of leaving focus on the document body.
     dialog.current?.querySelector<HTMLButtonElement>('button[aria-keyshortcuts="1"]')?.focus({ preventScroll: true });
+    const holds = [...dialog.current!.querySelectorAll<HTMLButtonElement>("button[data-snow-lane]")].map((button, index) =>
+      bindSnowballHold(button, () => {
+        if (button.getAttribute("aria-disabled") !== "true") send({ type: "throw", index, now: performance.now() });
+      }, "round"));
     function pause() { send({ type: "pause", now: performance.now() }); }
     function visibility() { if (document.hidden) pause(); }
     document.addEventListener("visibilitychange", visibility);
     window.addEventListener("blur", pause);
     return () => {
+      holds.forEach(unbind => unbind());
       document.removeEventListener("visibilitychange", visibility);
       window.removeEventListener("blur", pause);
     };
@@ -166,14 +172,14 @@ export default function WinterSnowballGame({ onExit }: { onExit: () => void }) {
             {game.lanes.map((lane, i) => {
               const active = lane && !lane.hit && elapsed < lane.throwAt;
               const label = active ? `Throw at ${crewNames[lane.person]} in lane ${i + 1}` : `Lane ${i + 1}, wait`;
-              return <button key={i} type="button" className={styles.lane} aria-label={label} aria-keyshortcuts={String(i + 1)}
+              return <button key={i} type="button" className={styles.lane} data-snow-lane="" aria-label={label} aria-keyshortcuts={String(i + 1)}
                 aria-disabled={!active} onClick={() => toss(i, performance.now())}>
                 {lane && <CrewMember key={lane.person} lane={lane} elapsed={elapsed} />}
                 <span className={styles.marker} aria-hidden="true">{i + 1}</span>
               </button>;
             })}
           </div>
-          <div className={styles.hint}>Tap a crew member or press 1, 2 or 3</div>
+          <div className={styles.hint}>Tap or hold a lane, or press 1, 2 or 3</div>
           <span className={styles.sr} role="status">{game.notice}</span>
         </> : <div className={styles.intro}>
           <div className={styles.copy}>

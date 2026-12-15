@@ -1,3 +1,4 @@
+import { alreadyThrew, registerSnowTarget } from "@/lib/seasonal/snowballHold";
 import { isPageVisible, isTap, prefersReducedMotion, reachSamples, subscribePageVisibility, subscribeReducedMotion, touchReach } from "@/lib/motion";
 import { isSnowballTimeout, snowballTimeoutEvent } from "@/lib/seasonal/snowballTimeout";
 import { claimPeople, isPersonOut } from "@/lib/seasonal/cast";
@@ -350,16 +351,20 @@ export function runCast(env: Env) {
     play(actor, wait => retreat(actor, wait));
   }
   const pointer = (event: PointerEvent) => { start = { clientX: event.clientX, clientY: event.clientY, pointerType: event.pointerType }; };
+  function aimAt(at: Point, type: string, under: Element) {
+    if (!actors.size || guarded() || under.closest(offLimits)) return false;
+    const reach = reachSamples(touchReach(type));
+    const hit = [...actors.values()].reverse().find(a => a.hittable && !a.incoming && reach.some(([dx, dy]) => inkAt(a, at.x + dx, at.y + dy)));
+    if (!hit) return false;
+    counter(hit, at);
+    return true;
+  }
   function click(event: MouseEvent) {
-    if (!actors.size || !event.detail || event.button || event.defaultPrevented || guarded() || !(event.target instanceof Element) ||
-        event.target.closest(offLimits) || !isTap(start, event)) return;
-    // A finger tap that lands just off the costume still counts.
-    const reach = reachSamples(touchReach(start.pointerType));
-    const hit = [...actors.values()].reverse().find(a => a.hittable && !a.incoming && reach.some(([dx, dy]) => inkAt(a, event.clientX + dx, event.clientY + dy)));
-    if (!hit) return;
-    event.preventDefault();
-    event.stopImmediatePropagation();
-    counter(hit, { x: event.clientX, y: event.clientY });
+    if (alreadyThrew() || !event.detail || event.button || event.defaultPrevented || !(event.target instanceof Element) || !isTap(start, event)) return;
+    if (aimAt({ x: event.clientX, y: event.clientY }, start.pointerType, event.target)) {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+    }
   }
   // Caught by the site-wide snowball fight: a quick jolt, no score.
   function struck(event: Event) {
@@ -387,6 +392,7 @@ export function runCast(env: Env) {
       counter(target);
     }
   }, { signal });
+  signal.addEventListener("abort", registerSnowTarget(aimAt));
   document.addEventListener("pointerdown", pointer, { signal, passive: true, capture: true });
   document.addEventListener("pointermove", hover, { signal, passive: true, capture: true });
   // On the window: a tap on a pop-up is theirs before the site-wide fight's document listener

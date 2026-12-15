@@ -2,7 +2,9 @@
 
 import Image from "next/image";
 import { createPortal } from "react-dom";
-import { useCallback, useEffect, useRef, useState, type CSSProperties, type MouseEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
+import { visitorThrow } from "@/lib/seasonal/snowballFlight";
+import { bindSnowballHold } from "@/lib/seasonal/snowballHold";
 import { isSnowballTimeout, snowballTimeoutEvent } from "@/lib/seasonal/snowballTimeout";
 import { tapSlop } from "@/lib/device/profile";
 import { claimPerson } from "@/lib/seasonal/cast";
@@ -50,6 +52,7 @@ export default function WinterSnowChief({ person }: { person: Person }) {
   const chief = people[person];
   const actor = useRef<HTMLDivElement>(null);
   const figure = useRef<HTMLDivElement>(null);
+  const target = useRef<HTMLButtonElement>(null);
   const palm = useRef<HTMLSpanElement>(null);
   const image = useRef<HTMLImageElement>(null);
   const poseRef = useRef<Pose>("waiting");
@@ -170,10 +173,15 @@ export default function WinterSnowChief({ person }: { person: Person }) {
     };
   }, [cancelFight, person]);
 
-  function throwSnow(event: MouseEvent<HTMLButtonElement>) {
-    if (poseRef.current !== "out" || busy.current || !figure.current || (event.detail !== 0 && gesture.current.drag)) return;
+  const throwSnow = useCallback(() => {
+    if (poseRef.current !== "out" || isSnowballTimeout() || !figure.current) return;
     const area = figure.current.getBoundingClientRect();
     const faceX = area.left + area.width * chief.faceX, faceY = area.top + area.height * chief.faceY;
+    // Extra hits can land throughout the exchange without restarting the chief's return throw.
+    if (busy.current) {
+      void visitorThrow({ x: faceX, y: faceY });
+      return;
+    }
     busy.current = true;
     setFlight({
       startX: window.innerWidth * .59,
@@ -199,7 +207,11 @@ export default function WinterSnowChief({ person }: { person: Person }) {
     after(1740, () => { setPhase("splat"); setStatus(`${chief.name} got you back!`); });
     after(2200, () => setPhase("recover"));
     after(2560, () => { busy.current = false; timers.current = []; setPhase("idle"); setFlight(null); });
-  }
+  }, [cancelFight, chief]);
+
+  useEffect(() => {
+    if (pose === "out" && target.current) return bindSnowballHold(target.current, throwSnow);
+  }, [pose, throwSnow]);
 
   const angry = phase !== "idle" && phase !== "incoming" && phase !== "recover";
   return (
@@ -221,8 +233,8 @@ export default function WinterSnowChief({ person }: { person: Person }) {
             {person === "jen" && <Image className={styles.hat} src="/images/winter/snow-chief-hat.webp" alt="" width={661} height={600} loading="eager" unoptimized />}
             <div className={styles.impactPuff} aria-hidden="true" />
           </div>
-          {pose === "out" && <button type="button" className={styles.hit} aria-label={`Throw a snowball at ${chief.name} in the snowbank`}
-            aria-disabled={phase !== "idle"} data-snow-target={phase === "idle" ? "" : undefined} onClick={throwSnow}
+          {pose === "out" && <button ref={target} type="button" className={styles.hit} aria-label={`Throw a snowball at ${chief.name} in the snowbank`}
+            data-snow-target="" onClick={e => { if (!e.detail || !gesture.current.drag) throwSnow(); }}
             onPointerDown={(e) => { gesture.current = { x: e.clientX, y: e.clientY, drag: false }; }}
             onPointerMove={(e) => { if (e.buttons && Math.hypot(e.clientX - gesture.current.x, e.clientY - gesture.current.y) > tapSlop(e.pointerType)) gesture.current.drag = true; }}
             onPointerCancel={() => { gesture.current.drag = true; }} />}

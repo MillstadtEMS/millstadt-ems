@@ -1,6 +1,7 @@
 import Image from "next/image";
-import { useEffect, useId, useRef, useState, type CSSProperties } from "react";
+import { useCallback, useEffect, useId, useRef, useState, type CSSProperties } from "react";
 import { isTap } from "@/lib/motion";
+import { bindSnowballHold } from "@/lib/seasonal/snowballHold";
 import { useSnowballTimeout } from "@/lib/seasonal/snowballTimeout";
 import CrewKit from "../../CrewKit";
 import { skaterArt, type SkaterArt, type SkaterId } from "./simulation";
@@ -42,6 +43,10 @@ function SkaterLane({ art, timeout, onShoot }: { art: SkaterArt; timeout: boolea
   const id = useId(), rig = rigs[art.id];
   const box = art.frames[0].body;
   const drag = useRef({ clientX: 0, clientY: 0, moved: false });
+  const target = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (!timeout && target.current) return bindSnowballHold(target.current, () => onShoot(art.id));
+  }, [art.id, onShoot, timeout]);
   const style = {
     "--tall": art.tall, "--aspect": `${art.width} / ${art.height}`,
     "--bx": box[0] * 100 + "%", "--by": box[1] * 100 + "%", "--bw": box[2] * 100 + "%", "--bh": box[3] * 100 + "%",
@@ -66,7 +71,7 @@ function SkaterLane({ art, timeout, onShoot }: { art: SkaterArt; timeout: boolea
           unoptimized draggable={false} loading="eager" />
       </span>
       <span className={styles.hitCount} aria-hidden="true"><i /><i /><i /></span>
-      <button type="button" className={styles.skateTarget} data-snow-target="" aria-disabled={timeout || undefined}
+      <button ref={target} type="button" className={styles.skateTarget} data-snow-target="" aria-disabled={timeout || undefined}
         aria-label={`Throw a snowball at ${art.name}`} aria-describedby="rink-snowball-instructions"
         onPointerDown={e => { drag.current = { clientX: e.clientX, clientY: e.clientY, moved: false }; }}
         onPointerMove={e => { if (e.buttons && !isTap(drag.current, e)) drag.current.moved = true; }}
@@ -83,6 +88,8 @@ function SkaterLane({ art, timeout, onShoot }: { art: SkaterArt; timeout: boolea
 export function RinkSkaters({ active }: { active: boolean }) {
   const ice = useRef<HTMLDivElement>(null);
   const shoot = useRef<((id: SkaterId) => void) | null>(null);
+  // Keep the hold alive when the live score updates on each hit.
+  const onShoot = useCallback((id: SkaterId) => shoot.current?.(id), []);
   const [status, setStatus] = useState("");
   const timeout = useSnowballTimeout();
 
@@ -106,7 +113,7 @@ export function RinkSkaters({ active }: { active: boolean }) {
       <svg className={styles.tracks} viewBox="0 0 490 100" preserveAspectRatio="none" aria-hidden="true" focusable="false">
         {skaterArt.map(art => <path key={art.id} data-track={art.id} />)}
       </svg>
-      {skaterArt.map(art => <SkaterLane key={art.id} art={art} timeout={timeout} onShoot={id => shoot.current?.(id)} />)}
+      {skaterArt.map(art => <SkaterLane key={art.id} art={art} timeout={timeout} onShoot={onShoot} />)}
       <i className={styles.puck} data-part="puck" data-on="false" aria-hidden="true" />
       <span role="status" className={styles.announcement}>{status}</span>
     </div>

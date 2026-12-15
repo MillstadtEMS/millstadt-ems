@@ -1,5 +1,6 @@
 "use client";
 
+import { alreadyThrew, registerSnowTarget } from "@/lib/seasonal/snowballHold";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { claimPerson } from "@/lib/seasonal/cast";
 import { isSnowballTimeout, snowballTimeoutEvent } from "@/lib/seasonal/snowballTimeout";
@@ -260,15 +261,19 @@ function runMedics(env: Env) {
     });
   }
   function pointer(event: PointerEvent) { startX = event.clientX; startY = event.clientY; startType = event.pointerType; }
-  function click(event: MouseEvent) {
-    if (event.target instanceof Element && event.target.closest('dialog,[aria-modal="true"],[data-vehicle-light]')) return;
-    if (!medic?.up || !event.detail || event.button || event.defaultPrevented || isSnowballTimeout() ||
-        Math.hypot(event.clientX - startX, event.clientY - startY) > tapSlop(startType)) return;
-    if (!reachSamples(touchReach(startType)).some(([dx, dy]) => inkAt(event.clientX + dx, event.clientY + dy))) return;
-    event.preventDefault();
-    event.stopImmediatePropagation();
-    const at = { x: event.clientX, y: event.clientY };
+  function aimAt(at: Point, type: string, under: Element) {
+    if (!medic?.up || under.closest('dialog,[aria-modal="true"],[data-vehicle-light]') ||
+        !reachSamples(touchReach(type)).some(([dx, dy]) => inkAt(at.x + dx, at.y + dy))) return false;
     void visitorThrow(at, { onImpact: () => struck(at) });
+    return true;
+  }
+  function click(event: MouseEvent) {
+    if (alreadyThrew() || !(event.target instanceof Element) || !event.detail || event.button || event.defaultPrevented ||
+        isSnowballTimeout() || Math.hypot(event.clientX - startX, event.clientY - startY) > tapSlop(startType)) return;
+    if (aimAt({ x: event.clientX, y: event.clientY }, startType, event.target)) {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+    }
   }
   /** The keyboard button: throw at the medic's face. */
   function shoot() {
@@ -319,6 +324,7 @@ function runMedics(env: Env) {
   }
 
   const abort = new AbortController(), signal = abort.signal;
+  signal.addEventListener("abort", registerSnowTarget(aimAt));
   document.addEventListener("pointerdown", pointer, { signal, passive: true, capture: true });
   document.addEventListener("pointermove", hover, { signal, passive: true, capture: true });
   // On the window: a tap on the medic is theirs before the site-wide fight's document listener

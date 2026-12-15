@@ -30,3 +30,14 @@ html[data-mems-season="winter"][data-snow-aim]:not([data-snowball-timeout]) * {
    sits above the header, tab bar and hanging crew, with the snowballs flying above it. */
 html:has([data-globe]) main { isolation: auto; }
 html:has([data-globe]) [data-snowball-sky] { z-index: 1001 !important; }
+
+/* Long presses on artwork keep throwing on touchscreens. Leave scrolling,
+   pinch zoom and text selection on the rest of the site to the browser. */
+html[data-mems-season="winter"]:not([data-snowball-timeout]) :is([data-snow-scene], [data-living-room], [data-snow-fighter], [data-snow-target]) {
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+html[data-mems-season="winter"]:not([data-snowball-timeout]) :is([data-snow-scene], [data-living-room], [data-snow-fighter]) img {
+  -webkit-user-drag: none;
+}

@@ -1,5 +1,6 @@
 "use client";
 
+import { alreadyThrew, registerSnowTarget } from "@/lib/seasonal/snowballHold";
 import CoalParachute from "./CoalParachute";
 import { fallDuration, fallPose, releaseTime } from "@/lib/seasonal/crewFall";
 import { carryPose, groundPose, lowerPose, type RescuePose } from "@/lib/seasonal/crewRescue";
@@ -428,7 +429,7 @@ function HangingCrew({ chief, anchor, menuOpen, station = false }: { chief: Chie
   }
 
   const throwSnowball = useCallback((x: number, y: number, slip = false) => {
-    if (offLights(chief) || isSnowballTimeout()) return;
+    if (offLights(chief) || isSnowballTimeout() || document.querySelector("[data-ladder-stage]")) return;
     fallenChiefs.add(chief);
     if (lineup.every(c => fallenChiefs.has(c))) latchEveryoneDown();
     crewListeners.forEach(listener => listener());
@@ -534,32 +535,36 @@ function HangingCrew({ chief, anchor, menuOpen, station = false }: { chief: Chie
       }
       return false;
     }
-    function hit(event: MouseEvent) {
+    function aimAt({ x, y }: { x: number; y: number }, type: string, under: Element) {
       const mask = alpha.current;
-      if (!figure || figure.hasAttribute("data-away") || event.defaultPrevented || !event.detail || event.button !== 0 || isSnowballTimeout() ||
-          offLights(chief) || Math.hypot(event.clientX - startX, event.clientY - startY) > tapSlop(startType)) return;
-      // Keep the complete tap area of controls, including the wall switch, usable on phones.
-      if (!(event.target instanceof Element) || event.target.closest(controls)) return;
+      if (!figure || figure.hasAttribute("data-away") || offLights(chief) || under.closest(controls) ||
+          document.querySelector("[data-ladder-stage]")) return false;
       // Ask the browser which rotated/clipped costume pieces are at this point (and, for a finger,
       // a small ring around it). The overlay only participates in hit-testing during this
       // synchronous lookup, so page links, form fields, text selection and touch scrolling retain priority.
       // Skip the expensive SVG pixel probe entirely for taps elsewhere.
-      const reach = touchReach(startType);
+      const reach = touchReach(type);
       const box = figure.querySelector("[data-snow-fighter]")?.getBoundingClientRect();
       const margin = reach + (box?.width ?? 0) * .12;
-      if (!box || event.clientX < box.left - margin || event.clientX > box.right + margin ||
-          event.clientY < box.top - margin || event.clientY > box.bottom + margin) return;
+      if (!box || x < box.left - margin || x > box.right + margin ||
+          y < box.top - margin || y > box.bottom + margin) return false;
       figure.dataset.sampling = "";
       let visibleInk = false;
       try {
-        visibleInk = reachSamples(reach).some(([dx, dy]) => inkAt(event.clientX + dx, event.clientY + dy, mask));
+        visibleInk = reachSamples(reach).some(([dx, dy]) => inkAt(x + dx, y + dy, mask));
       } finally { delete figure.dataset.sampling; }
-      if (visibleInk) {
+      if (visibleInk) throwSnowball(x, y);
+      return visibleInk;
+    }
+    function hit(event: MouseEvent) {
+      if (alreadyThrew() || event.defaultPrevented || !event.detail || event.button || isSnowballTimeout() ||
+          !(event.target instanceof Element) || Math.hypot(event.clientX - startX, event.clientY - startY) > tapSlop(startType)) return;
+      if (aimAt({ x: event.clientX, y: event.clientY }, startType, event.target)) {
         event.preventDefault();
         event.stopImmediatePropagation();
-        throwSnowball(event.clientX, event.clientY);
       }
     }
+    const unregister = registerSnowTarget(aimAt);
     // The snowball reticle shows over the crew too: a mouse resting on visible costume (not on a
     // page control underneath) marks html[data-snow-aim] (winter-snowball-play.css).
     let hoverFrame = 0, hoverAt: PointerEvent | null = null, aiming = false;
@@ -596,6 +601,7 @@ function HangingCrew({ chief, anchor, menuOpen, station = false }: { chief: Chie
     document.addEventListener("pointermove", hover, { passive: true });
     return () => {
       document.removeEventListener("pointerdown", start, true);
+      unregister();
       window.removeEventListener("click", hit, true);
       document.removeEventListener("pointermove", hover);
       cancelAnimationFrame(hoverFrame);
