@@ -13,10 +13,11 @@ type Props = {
   toggleMenu: MouseEventHandler<HTMLButtonElement>;
   activeHref?: string;
   winter: SeasonalNavigation | null;
+  showRoofline: boolean;
   children: ReactNode;
 };
 
-export default function NavigationBar({ menuButtonRef, open, toggleMenu, activeHref, winter, children }: Props) {
+export default function NavigationBar({ menuButtonRef, open, toggleMenu, activeHref, winter, showRoofline, children }: Props) {
   const [dispatchFlash, setDispatchFlash] = useState(false);
   const isActive = (href: string) => activeHref === href;
 
@@ -95,7 +96,8 @@ export default function NavigationBar({ menuButtonRef, open, toggleMenu, activeH
             </button>
           </div>
         </div>
-        {winter && <winter.Roofline menuOpen={open} />}
+        {/* Keep the hanging crew clear of the arcade without changing the navigation. */}
+        {winter && showRoofline && <winter.Roofline menuOpen={open} />}
       </div>
     </CommunityAlertProvider>
   );

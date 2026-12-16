@@ -63,9 +63,7 @@ const MENU_GROUPS: MenuGroup[] = [
 
 export default function Nav() {
   const pathname = usePathname();
-  const seasonal = useSeasonalNavigation();
-  // The roofline and snowball controls would cover the game launcher.
-  const winter = pathname === "/games" ? null : seasonal;
+  const winter = useSeasonalNavigation();
   const { navRef, menuButtonRef, open, toggle, close } = useNavigation(pathname, Boolean(winter));
   const [expandedGroup, setExpandedGroup] = useState<string | null>(null);
   const groups = useMenuGroups(MENU_GROUPS);
@@ -85,7 +83,7 @@ export default function Nav() {
     <header ref={navRef} className="mems-site-nav fixed top-[46px] left-0 right-0 z-50">
       {open && <div data-menu-shade="" aria-hidden="true" onClick={() => close(true)} className={styles.shade} />}
       <NavigationBar menuButtonRef={menuButtonRef} open={open} toggleMenu={toggleMenu}
-        activeHref={activeHref} winter={winter}>
+        activeHref={activeHref} winter={winter} showRoofline={pathname !== "/games"}>
         <WeatherTicker pathname={pathname} winter={winter} menuOpen={open} weather={weather} />
       </NavigationBar>
 

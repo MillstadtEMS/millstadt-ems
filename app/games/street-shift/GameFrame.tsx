@@ -46,7 +46,7 @@ export default function GameFrame() {
         title="Street Shift"
         src={game}
         className="block h-full w-full border-0"
-        allow="gamepad; fullscreen"
+        allow="gamepad; fullscreen; accelerometer 'self'; gyroscope 'self'"
       />
     </div>
   );
