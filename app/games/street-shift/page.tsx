@@ -3,7 +3,7 @@ import GameFrame from "./GameFrame";
 
 const title = "Street Shift";
 const description =
-  "Drive M3935 around a 3D model of Millstadt, Illinois. Find local landmarks, practice parking or switch off the route guide and test your memory.";
+  "Explore Millstadt, Illinois in your choice of EMS, fire and police vehicles. Visit the firehouse, find local landmarks or try a three-stop shift.";
 const url = "https://www.millstadtems.org/games/street-shift";
 const cover = {
   url: url + "/cover.webp",
