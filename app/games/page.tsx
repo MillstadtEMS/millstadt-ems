@@ -1,3 +1,4 @@
+import { menu as clearMenu, title as clearTitle } from "@/lib/games/in-the-clear/copy";
 import Poster from "@/components/epi-route/Poster";
 import { GAME_NAME, GAME_PATH } from "@/lib/epi-route/config";
 import Brand from "@/components/ems-arcade/Brand";
@@ -13,7 +14,7 @@ import { fullTitle, title } from "@/lib/games/medic-munch/copy";
 
 export const metadata = {
   title: "Games",
-  description: "Play Millstadt Kart Rush, Redline EMS, Escape the Ambulance, Siren Run, " + GAME_NAME + ", " + titles["stand-clear"] + ", " + titles["scene-safe"] + " and " + fullTitle + ", try the Lead II cardiac monitor simulator or visit Kids Club for 68 family games.",
+  description: "Play " + clearTitle + ", Millstadt Kart Rush, Redline EMS, Escape the Ambulance, Siren Run, " + GAME_NAME + ", " + titles["stand-clear"] + ", " + titles["scene-safe"] + " and " + fullTitle + ", try the Lead II cardiac monitor simulator or visit Kids Club for 68 family games.",
 };
 
 export default function GamesPage() {
@@ -24,6 +25,17 @@ export default function GamesPage() {
       <h1 className="mb-5 flex items-center gap-3 text-3xl font-black sm:text-4xl">
         <span className={styles.brand}><Brand /></span> EMS Arcade
       </h1>
+      <Link href="/games/in-the-clear" data-snow-own-click="" prefetch={false} aria-label={clearMenu.play}
+        className={styles.scene}>
+        <Image src="/games/in-the-clear/cover.webp" width={1672} height={941} alt={clearMenu.alt}
+          sizes="(max-width: 719px) 100vw, 426px" loading="eager" className="h-full w-full object-cover object-center" />
+        <div>
+          <h2>{clearTitle}</h2>
+          <p>{clearMenu.description}</p>
+          <span><Play size={19} aria-hidden /> {clearMenu.play}</span>
+          <small>{clearMenu.controls}</small>
+        </div>
+      </Link>
       <Link href="/games/kart-rush" data-snow-own-click="" prefetch={false} aria-label="Play Millstadt Kart Rush"
         className={styles.scene}>
         <Image src="/games/kart-rush/assets/cover.webp" width={1672} height={941}
