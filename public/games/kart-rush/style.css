@@ -233,7 +233,7 @@ body:has(.touch) .logo{bottom:calc(var(--g) + var(--pedal,16vmin)*1.13);left:var
  .hero{padding-top:7vh;gap:4.1vh}
  .sub{font-size:3.32vh}
  nav{gap:1.8vh}
- .mode{font-size:min(2.28vw,4.23vh);min-height:2.25em}
+ .mode{font-size:min(2.28vw,4.23vh);min-height:max(2.25em,10.6vh)}
  .exit{font-size:3.24vh}
  .wordmark{font-size:min(10.3vw,17vh)}
  .roster{width:min(100%,94vh);height:64vh;gap:1.6vh}
@@ -241,13 +241,13 @@ body:has(.touch) .logo{bottom:calc(var(--g) + var(--pedal,16vmin)*1.13);left:var
  .selected{padding:.55em .8em}
  .selected small{font-size:.77em}
  .stats label{font-size:.78em}
- .primary,.back{font-size:4vh}
+ .primary,.back{font-size:max(12px,4vh);min-height:11vh}
  .courses{inset:17% 6% 15%}
  .courseList button{font-size:4.41vh}
  .summary small{font-size:.77em}
  .detail{gap:1vh}
  .detail p{font-size:3.25vh;min-height:0}
- .levels button{min-height:6vh}
+ .levels button{min-height:clamp(28px,9.8vh,44px)}
  .finish{padding:9vh 9% 13vh}
  .finish li{font-size:3.7vh}
  .portrait img{width:21vh}
@@ -292,7 +292,10 @@ body:has(.touch) .logo{bottom:calc(var(--g) + var(--pedal,16vmin)*1.13);left:var
  #modal section{width:min(660px,92vw);padding:2vh 3.4vh;gap:1.4vh;font-size:clamp(12px,3.5vh,17px)}
  #modal .option,#modal .primary{min-height:2.12em}
  #modal h2{font-size:5.2vh}
- #modal .round{width:7.6vh;height:7.6vh}
+ #modal .round{width:clamp(34px,11vh,44px);height:clamp(34px,11vh,44px)}
+ #modal section[aria-label=pause]{grid-template-columns:1fr 1fr;column-gap:1em;row-gap:2vh}
+ #modal section[aria-label=pause] :is(.modhead,p,.primary){grid-column:1/-1}
+ #modal section[aria-label=pause] button:not(.round){min-height:clamp(38px,14vh,54px)}
  #modal .iteminfo{grid-template-columns:repeat(4,1fr);gap:.12em}
  #modal .iteminfo svg{margin-right:.12em}
  #modal td,#modal th{padding:.1em}
@@ -317,7 +320,8 @@ body:has(.touch) .logo{bottom:calc(var(--g) + var(--pedal,16vmin)*1.13);left:var
  #modal section[aria-label=settings]{grid-template-columns:1fr 1fr;column-gap:1.2em}
  #modal section[aria-label=settings] :is(.modhead,.calibration,p,.tiltButton,.primary){grid-column:1/-1}
  #modal section[aria-label=settings] [data-do=auto]{grid-column:1/-1}
- #modal section[aria-label=settings] .option{font-size:1.05em;min-height:2.45em}
+ #modal section[aria-label=settings] .option{font-size:1.05em;min-height:clamp(32px,11.7vh,48px)}
+ #modal section[aria-label=settings] .primary{min-height:clamp(32px,11.7vh,48px)}
  #modal section[aria-label=settings] p{min-height:1.22em}
  .tiltChoice,.centerInRace{font-size:3.28vh}
  .touch #alert{bottom:16%}
@@ -325,4 +329,39 @@ body:has(.touch) .logo{bottom:calc(var(--g) + var(--pedal,16vmin)*1.13);left:var
 }
 @media(orientation:landscape){
  .tiltChoice{top:auto;bottom:var(--g);right:calc(var(--g) + 7.65em)}
+}
+/* The hit areas stay still while the thumb moves and the button lights up. */
+#race .pedal,#race .activate{transform:none;touch-action:none;-webkit-touch-callout:none;transition:none}
+#race .pedal svg,#race .activate>*{pointer-events:none}
+#race .pedal.held{background:linear-gradient(#fff25c,#ffba08);border-color:#fff7c4;box-shadow:inset 0 3px 6px #bf700f55,0 0 12px #ffdf4666}
+#race .pedal:not(.held):active{filter:none}
+#race .activate:before{content:"";position:absolute;inset:-5px}
+@media(orientation:landscape) and (max-height:540px){
+ :root{
+  --ctrl:max(44px,9vh);
+  --drive-size:min(clamp(68px,21.5vh,104px),16vw,25vh);
+  --drive-gap:clamp(10px,3.1vh,16px);
+  --drive-step:calc(var(--drive-size) + var(--drive-gap));
+  --drive-side:clamp(20px,6.4vh,36px);
+  --drive-bottom:clamp(16px,5.4vh,30px);
+ }
+ .touch{--pedal:var(--drive-size)}
+ .touch .pedal{bottom:var(--drive-bottom);border-radius:30%;font-size:clamp(14px,4.2vh,22px)}
+ .touch .left{left:var(--drive-side)}
+ .touch .right{left:calc(var(--drive-side) + var(--drive-step))}
+ .touch .drift,.touch .gas,.touch.auto #item{right:var(--drive-side)}
+ .touch .brake,.touch #item{right:calc(var(--drive-side) + var(--drive-step))}
+ .touch #item,.touch .gas{bottom:calc(var(--drive-bottom) + var(--drive-step))}
+ .touch .activate{font-size:clamp(11px,3.25vh,16px)}
+ .touch .activate span{max-width:100%;overflow-wrap:anywhere}
+ [data-page=race]:has(.touch) .logo{bottom:calc(var(--drive-bottom) + var(--drive-step));left:var(--drive-side)}
+ .touch #alert{max-width:min(44vw,calc(100% - 2 * (var(--drive-side) + 2 * var(--drive-step))))}
+ .touch #radar{top:calc(var(--g) + var(--ctrl) + 4px)}
+ .tilting .centerInRace{min-height:42px;left:var(--drive-side)}
+}
+@media(orientation:landscape) and (max-height:324px){
+ header h1{font-size:7.3vh}
+ #garage,.courses{top:max(17%,calc(var(--g) + var(--ctrl) + 6px))}
+ .roster{height:min(100%,64vh)}
+ .touch #radar{width:min(21vh,calc(48vh - 74px))}
 }

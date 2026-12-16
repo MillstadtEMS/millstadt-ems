@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { start, tick, courses, crew, points, clamp, mod, powerNames, xy } from './race.js';
 import { routes } from './routes.js';
 import { screenTilt, TiltSteering } from './tilt.js';
-import { Pedals } from './pedals.js';
+import { Pedals, pedalAt } from './pedals.js';
 
 const dt = 1 / 60;
 const idle = { gas: false, brake: false, steer: 0, drift: false, use: false };
@@ -235,6 +235,69 @@ test('An interrupted left press cannot return when the right thumb lifts or the 
   pedals.release(5);
   assert.equal(pedals.steering, undefined);
   assert.ok(!left.held.size && !right.held.size);
+});
+
+test('Landscape steering covers the seam without flickering during small thumb movements', () => {
+  const left = button('left'), right = button('right');
+  for (const size of [59, 68, 84, 95, 104]) {
+    const gap = Math.round(size * 0.15);
+    const zones = [left, right].map((button, i) => {
+      const x = 20 + i * (size + gap);
+      return { button, rect: { left: x, right: x + size, top: 100, bottom: 100 + size } };
+    });
+    const y = 100 + size / 2, seam = 20 + size + gap / 2;
+    for (let x = 20; x < 20 + size * 2 + gap; x++) assert.ok(pedalAt(zones, x, y));
+    assert.equal(pedalAt(zones, 16, 97), left);
+    assert.equal(pedalAt(zones, seam + 2, y, left), left);
+    assert.equal(pedalAt(zones, seam - 2, y, right), right);
+    assert.equal(pedalAt(zones, seam + 12, y, left), right);
+    assert.equal(pedalAt(zones, 40, 85, left), left);
+    assert.equal(pedalAt(zones, 40, 65, left), null);
+  }
+});
+
+test('Quick taps count once between frames, while canceled inputs and old directions never fire', () => {
+  const p = new Pedals(), left = button('left'), right = button('right'), brake = button('brake');
+  const idle = { steer: undefined, brake: false, drift: false, gas: false };
+  p.press(1, left);
+  p.press(2, brake);
+  p.release(1, true);
+  p.release(2, true);
+  p.release(1); // lostpointercapture after pointerup
+  p.clear(true); // final touchend before the next tick
+  assert.deepEqual(p.sample(), { ...idle, steer: -1, brake: true });
+  assert.deepEqual(p.sample(), idle);
+  p.press(1, left);
+  p.release(1, true);
+  p.press(2, right);
+  assert.equal(p.sample().steer, 1);
+  p.release(2, true);
+  p.press(3, left);
+  p.release(3);
+  assert.deepEqual(p.sample(), idle);
+  p.press(2, brake);
+  p.release(2, true);
+  p.clear();
+  assert.deepEqual(p.sample(), idle);
+});
+
+test('Steering and pedal slides stay independent, including after crossing the screen', () => {
+  const p = new Pedals(), left = button('left'), right = button('right');
+  const gas = button('gas'), brake = button('brake'), drift = button('drift');
+  p.press(4, left);
+  p.press(9, gas);
+  p.slide(9, drift);
+  assert.deepEqual(p.sample(), { steer: -1, drift: true, gas: false, brake: false });
+  p.slide(4, right);
+  p.slide(9, brake);
+  assert.deepEqual(p.sample(), { steer: 1, drift: false, gas: false, brake: true });
+  p.slide(4, gas);
+  p.slide(9, left);
+  assert.deepEqual(p.sample(), { steer: 0, drift: false, gas: false, brake: false });
+  p.slide(4, right);
+  p.slide(9, gas);
+  p.clear();
+  assert.ok([gas, brake, drift, left, right].every((b) => !b.held.size));
 });
 
 test('No progress while parked, with increasing opponent pace at each difficulty', () => {

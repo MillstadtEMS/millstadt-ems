@@ -1,5 +1,5 @@
 import { TiltSteering } from './tilt.js';
-import { Pedals } from './pedals.js';
+import { Pedals, pedalAt } from './pedals.js';
 import { crew, start, tick, points, courses, clamp, mod, powerNames } from './race.js';
 import { streets } from './streets.js';
 import { View } from './view.js';
@@ -151,6 +151,7 @@ let last = performance.now(),
 const keys = new Set(),
   pedals = new Pedals(),
   pad = { steer: 0, brake: false, gas: false, drift: false };
+let zones;
 const inRace = () => page === 'race';
 const btn = (cmd, html, cl = '', attr = '') =>
   `<button type="button" data-do="${cmd}" class="${cl}" ${attr}>${html}</button>`;
@@ -164,6 +165,7 @@ function updateTools() {
 function resetKeys() {
   keys.clear();
   pedals.clear();
+  zones = null;
   action = false;
 }
 function show(next, html, initial) {
@@ -427,6 +429,7 @@ async function toggleTilt() {
 }
 function rotatePhone() {
   pedals.clear();
+  zones = null;
   if (tiltMode === 'off') return;
   tilt.reset();
   settleUntil = performance.now() + 260;
@@ -874,35 +877,45 @@ document.addEventListener('click', (e) => {
   const b = e.target.closest('[data-do]');
   if (b) run(b.dataset.do);
 });
+function pedalUnder(e) {
+  // Measure once per layout, outside the rendering and pointermove loops.
+  zones ??= Array.from(root.querySelectorAll('.pedal'), (button) => ({
+    button,
+    rect: button.getBoundingClientRect(),
+  })).filter(({ rect }) => rect.width > 0);
+  return pedalAt(zones, e.clientX, e.clientY, pedals.contacts.get(e.pointerId));
+}
 document.addEventListener('pointerdown', (e) => {
   audio.unlock();
-  if (e.pointerType === 'touch') {
+  if (e.pointerType === 'touch' && !touch) {
     touch = true;
-    root.classList.add('touch');
+    setLayout();
   }
-  const b = e.target.closest('[data-key]');
-  if (!b || dialog || !inRace()) return;
+  if (dialog || !inRace() || !root.contains(e.target) || e.target.closest('[data-do]')) return;
+  const b = e.target.closest('[data-key]') ?? pedalUnder(e);
+  if (!b) return;
   e.preventDefault();
   if (b.dataset.key === 'item') {
     action = true;
     return;
   }
-  b.setPointerCapture(e.pointerId);
   pedals.press(e.pointerId, b);
+  // Document-level listeners still handle releases if capture is unavailable.
+  try {
+    b.setPointerCapture(e.pointerId);
+  } catch {}
 });
 document.addEventListener('pointermove', (e) => {
-  if (!e.buttons) return pedals.release(e.pointerId);
-  if (e.pointerId !== pedals.thumb) return;
-  // Pointer capture keeps targeting the first arrow even after a slide.
-  const underThumb = document.elementFromPoint(e.clientX, e.clientY);
-  pedals.slide(e.pointerId, underThumb?.closest('[data-key]'));
+  if (!pedals.contacts.has(e.pointerId)) return;
+  if (e.pointerType === 'mouse' && !e.buttons) return pedals.release(e.pointerId);
+  pedals.slide(e.pointerId, pedalUnder(e));
 });
 for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture'])
-  document.addEventListener(ev, (e) => pedals.release(e.pointerId), true);
+  document.addEventListener(ev, (e) => pedals.release(e.pointerId, ev === 'pointerup' && !countdown), true);
 // Some phone gestures interrupt the pointer stream before pointerup.
 for (const ev of ['touchend', 'touchcancel'])
   document.addEventListener(ev, (e) => {
-    if (!e.touches.length) pedals.clear();
+    if (!e.touches.length) pedals.clear(ev === 'touchend' && !countdown);
   }, { passive: true, capture: true });
 window.addEventListener('keydown', (e) => {
   if (e.metaKey || e.altKey || e.ctrlKey) return;
@@ -959,10 +972,11 @@ function poll() {
   lastPad = down;
 }
 function input() {
-  const held = (k, ...codes) => pedals.held(k) || codes.some((code) => keys.has(code));
+  const buttons = pedals.sample();
+  const held = (k, ...codes) => buttons[k] || codes.some((code) => keys.has(code));
   const left = keys.has('KeyA') || keys.has('ArrowLeft'),
     right = keys.has('KeyD') || keys.has('ArrowRight');
-  const steer = pedals.steering ?? (left || right
+  const steer = buttons.steer ?? (left || right
     ? Number(right) - Number(left)
     : pad.steer || (activeTilt() ? tilt.value(performance.now()) : 0));
   return {
@@ -993,6 +1007,7 @@ document.addEventListener('visibilitychange', () => {
   }
 });
 function setLayout() {
+  zones = null;
   root.classList.toggle('touch', touch || activeTilt() || innerWidth <= 600 || innerHeight <= 500);
   root.classList.toggle('auto', prefs.auto);
   root.classList.toggle('tilting', activeTilt());
@@ -1021,12 +1036,11 @@ function loop(now) {
     else if (inRace()) {
       if (countdown > 0) countdown = Math.max(0, countdown - dt);
       else {
-        const i = input();
         accum += dt;
-        game.cars[0].brake = i.brake;
         while (accum >= 1 / 60) {
+          const i = input();
+          game.cars[0].brake = i.brake;
           tick(game, i, 1 / 60);
-          i.use = false;
           action = false;
           accum -= 1 / 60;
         }
