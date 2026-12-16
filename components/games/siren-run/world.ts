@@ -1,5 +1,6 @@
 import { illustrations, oval, rand } from "./scenery";
 import { drawTruck } from "./truck";
+import { drawMoon } from "./moon";
 import { road } from "./road";
 import type { Cue, Item, Run } from "@/lib/games/siren-run/run";
 
@@ -39,14 +40,15 @@ export class World {
     const r = run.rig;
     if (cue === "land") this.shake = 0.11;
     if (cue === "crash") this.shake = 0.26;
-    if (!item && !this.shake) return;
+    const boost = cue === "jump";
+    if (!item && cue !== "crash" && cue !== "land" && !boost) return;
     for (let i = 0; i < (item ? 6 : 12); i++) {
       this.particles.push({
         x: item?.x ?? r.x + Math.random() * 4 - 2,
         y: item?.y ?? r.y - 0.82,
         vx: (Math.random() - 0.5) * 7 + r.vx * 0.43,
         vy: Math.random() * 5,
-        spark: !!item,
+        spark: !!item || boost,
         life: 0.3 + Math.random() * 0.23,
       });
     }
@@ -144,7 +146,10 @@ export class World {
     this.speed += (Math.abs(r.vx) - this.speed) * Math.min(1, dt * 3);
     const zoom = Math.min(this.speed / 17, 1);
     const portrait = h > w;
-    const scale = Math.min(w / ((portrait ? 15 : 23) + zoom * (portrait ? 8 : 10)), h / (10.7 + 4.8 * zoom));
+    const normalScale = Math.min(w / ((portrait ? 15 : 23) + zoom * (portrait ? 8 : 10)), h / (10.7 + 4.8 * zoom));
+    // Keep the landing in view on long lunar arcs.
+    const clearance = Math.max(0, r.y - run.height(r.x) - 1.5);
+    const scale = run.moon ? Math.min(normalScale, h / (9 + 1.75 * clearance)) : normalScale;
     const center = r.y * 0.78 + (run.height(r.x + this.speed * 0.34) + 1.29) * 0.22;
     this.cy += (center - this.cy) * Math.min(1, dt * 6);
     this.cy = clamp(this.cy, r.y - (h / scale) * 0.15, r.y + (h / scale) * 0.105);
@@ -152,7 +157,8 @@ export class World {
     const origin = h * (portrait ? 0.505 : 0.55) + scale * this.cy;
     const left = r.x - truckX / scale,
       right = left + w / scale;
-    this.scenery(w, h, r.x, run.player.route);
+    if (run.moon) drawMoon(c, w, h, r.x, calm ? 0 : this.elapsed, this.art.tower, this.cy);
+    else this.scenery(w, h, r.x, run.player.route);
     c.save();
     c.translate(-left * scale, origin + (calm ? 0 : this.shake * scale * Math.sin(122 * this.elapsed)));
     this.shake *= Math.exp(-dt * 11);
@@ -204,10 +210,10 @@ export class World {
       }
       p.x += p.vx * dt;
       p.y += p.vy * dt;
-      p.vy -= dt * 7;
+      p.vy -= dt * (run.moon ? 2.1 : 7);
       c.globalAlpha = p.life * 1.65;
       const size = p.spark ? 0.13 : 0.54 - p.life * 0.8;
-      oval(c, p.x, -p.y, size, size, p.spark ? "#a3f6ff" : "#ffe299");
+      oval(c, p.x, -p.y, size, size, p.spark ? "#a3f6ff" : run.moon ? "#c9cafe" : "#ffe299");
     }
     c.globalAlpha = 1;
     c.translate(r.x, -r.y);
@@ -219,7 +225,8 @@ export class World {
       c.fillStyle = beam;
       c.fill(new Path2D("M2 0 L10 -1.2 L10 1.4 L2 .18Z"));
     }
-    drawTruck(c, r.rear, r.front, r.spin, this.elapsed, run.player.lights && !calm);
+    const { tires, rims, accent, lights } = run.player;
+    drawTruck(c, r.rear, r.front, r.spin, this.elapsed, lights && !calm, tires, rims, accent);
     c.restore();
   }
 }

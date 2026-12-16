@@ -23,14 +23,14 @@ test("profile restores by route, dropping only invalid save fields", () => {
     profile(
       JSON.stringify({
         stars: -9,
-        route: 3,
+        route: 4,
         levels: [2, 99, -1, "1"],
         best: [7, 1.5, -3],
         muted: "yes",
         lights: 0,
       }),
     ),
-    { ...profile(), levels: [2, 0, 0, 0], best: [7, 0, 0] },
+    { ...profile(), levels: [2, 0, 0, 0], best: [7, 0, 0, 0] },
   );
 });
 
@@ -161,4 +161,135 @@ test("both harder routes are playable stock and have reachable refills at speed"
     assert.ok(tuned.game.distance >= 250);
     assert.ok(tuned.events.filter((c) => c === "fuel").length >= 2);
   }
+});
+
+test("stock Water Tower Way pays for both flip directions on a real jump, including a bounce", () => {
+  for (const front of [false, true]) {
+    const events: Cue[] = [];
+    const game = new Run(profile(), (cue) => events.push(cue));
+    let bounced = false;
+    let banner = "";
+    for (let i = 0; i < 1_800; i++) {
+      const gas = front ? i < 1332 || i >= 1536 : i < 1404 || i >= 1488;
+      const brake = front && i >= 1332 && i < 1452;
+      game.tick(Number(gas), Number(brake));
+      bounced ||= game.rig.recovering;
+      if (game.flipMessage) banner = game.flipMessage;
+      if (game.flips && !events.includes("flip")) assert.fail("missing flip cue");
+    }
+    assert.equal(game.end, null);
+    assert.ok(game.distance >= 170);
+    if (front) assert.ok(bounced);
+    assert.equal(banner, (front ? "Front flip" : "Backflip") + "  +15");
+    assert.equal(game.flips, 1);
+    assert.equal(events.filter((cue) => cue === "flip").length, 1);
+    assert.ok(events.includes("bonus"));
+    assert.equal(game.earned, events.filter((cue) => cue === "star").length + 4 + 15);
+    assert.equal(game.earned, game.player.stars);
+  }
+});
+
+test("two rotations pay once for both, while a spin ending on the roof pays nothing", () => {
+  for (const sign of [-1, 1]) {
+    for (const hold of [140, 180]) {
+      const events: Cue[] = [];
+      const game = new Run(profile(), (cue) => events.push(cue));
+      game.started = true;
+      Object.assign(game.rig, { y: 6, vy: 11 });
+      let banner = "";
+      for (let i = 0; i < 600; i++) {
+        game.tick(Number(sign > 0 && i < hold), Number(sign < 0 && i < hold));
+        if (game.flipMessage) banner = game.flipMessage;
+        if (i < 170) assert.equal(game.flips, 0);
+      }
+      if (hold === 140) {
+        assert.equal(game.end, "Rolled over");
+        assert.ok(!events.includes("flip"));
+        assert.equal(game.earned, 0);
+        assert.equal(game.flips, 0);
+      } else {
+        assert.ok(game.rig.grounded && !game.end);
+        assert.equal(game.flips, 2);
+        assert.match(banner, /^2× (Front flip|Backflip)  \+30$/);
+        assert.equal(events.filter((cue) => cue === "flip").length, 1);
+        assert.equal(game.earned, 30 + Math.floor(game.longest * 4));
+        assert.equal(game.flipMessage, "");
+      }
+    }
+  }
+});
+
+test("older garages retain their upgrades, currency and records and get a fourth route", () => {
+  const original = { stars: 130, best: [70, 260, 87], levels: [2, 4, 3, 1], route: 2 };
+  const p = profile(JSON.stringify(original));
+  assert.deepEqual(p, { ...profile(), ...original, best: [70, 260, 87, 0] });
+  for (let tires = 0; tires < 3; tires++)
+    for (let rims = 0; rims < 3; rims++)
+      for (let accent = 0; accent < 3; accent++) {
+        const custom = { ...p, tires, rims, accent, route: 3 };
+        assert.deepEqual(profile(JSON.stringify(custom)), custom);
+      }
+  assert.deepEqual(profile('{"tires":3,"rims":-1,"accent":"blue"}'), profile());
+});
+
+test("jump takes off once and Lunar tires shorten recharge by one second", () => {
+  for (const tires of [0, 1, 2]) {
+    const cues: Cue[] = [];
+    const game = new Run({ ...profile(), tires }, (cue) => cues.push(cue));
+    game.jump();
+    game.tick(0, 0);
+    assert.ok(game.started && !game.jumpReady);
+    assert.equal(game.recharge, tires === 2 ? 3 : 4);
+    for (let i = 0; i < 400; i++) {
+      if (i < 160) game.jump();
+      game.tick(0, 0);
+    }
+    assert.equal(game.jumpReady, tires === 2);
+    assert.equal(cues.filter((c) => c === "jump").length, 1);
+  }
+});
+
+test("Moon gravity gives longer flights, fivefold flip and airtime rewards, and no midair jump resets", () => {
+  for (const route of [0, 3]) {
+    const g = new Run({ ...profile(), route, tires: 2 }, () => {});
+    let height = 0;
+    g.jump();
+    for (let i = 0; i < 650; i++) {
+      g.tick(+(i < 102), 0);
+      height = Math.max(height, g.rig.y);
+      if (route === 3 && i === 361) {
+        assert.ok(!g.rig.grounded && !g.jumpReady && g.recharge === 0);
+        g.jump();
+      }
+    }
+    assert.equal(g.flips, 1);
+    assert.equal(g.earned, (15 + Math.floor(g.longest * 4)) * (route === 3 ? 5 : 1));
+    assert.equal(g.earned, g.player.stars);
+    if (route === 3) assert.ok(height > 6 && g.longest > 3);
+    else assert.ok(height < 4 && g.longest < 1.5);
+  }
+});
+
+test("the Moon has stacked pickup arcs, multispin bonuses, refills and a playable stock course", () => {
+  let flips = 0,
+    fuels = 0,
+    stars = 0,
+    air = 0,
+    checkpoints = 0;
+  const g: Run = new Run({ ...profile(), route: 3 }, (cue) => {
+    if (cue === "flip") flips += Number(g.flipMessage.split("+")[1]);
+    if (cue === "bonus") air += Number(g.message.split("+")[1]);
+    if (cue === "fuel") fuels++;
+    if (cue === "star") stars++;
+    if (cue === "best") checkpoints++;
+  });
+  assert.ok(g.items.some((i) => i.y - g.height(i.x) > 6));
+  for (let t = 0; t < 6000 && !g.end; t++) {
+    g.tick(1, 0);
+    assert.ok(g.items.length <= 120);
+  }
+  assert.ok(g.flips > 2 && flips === g.flips * 75);
+  assert.ok(fuels >= 1 && g.distance >= 100);
+  assert.equal(g.earned, flips + air + stars * 5 + checkpoints * 125);
+  assert.equal(g.earned, g.player.stars);
 });

@@ -4,6 +4,8 @@ type Context = CanvasRenderingContext2D;
 type Paint = string | CanvasGradient;
 const ink = "#0a1223";
 const white = "#fff";
+const arch = "M113 353 Q135 264 224 264 Q337 264 361 349 M727 352 Q751 267 864 267 Q977 267 1001 352";
+const fenderGlint = "M126 318 Q159 251 251 267 M740 321 Q782 251 891 270";
 
 function painter(c: Context) {
   c.lineJoin = c.lineCap = "round";
@@ -107,7 +109,6 @@ function body(c: Context, logo?: HTMLImageElement, decals?: HTMLImageElement) {
   const glass = tint(106, 119, "#183350", "#2d719a", "#76d0fa");
   const stripe = "#ffffff33";
   const red = tint(12, 14, "#ff8174", "#ff1526", "#a90325");
-  const arch = "M113 353 Q135 264 224 264 Q337 264 361 349 M727 352 Q751 267 864 267 Q977 267 1001 352";
 
   // Frame rails, bumper shadows and steel kick plate.
   box(40, 302, 988, 88, 24, ink, 7);
@@ -229,7 +230,7 @@ function body(c: Context, logo?: HTMLImageElement, decals?: HTMLImageElement) {
   shape("M113 353 Q135 264 224 264 Q337 264 361 349 V393 H113Z", ink);
   line(arch, 35);
   line(arch, 24, tint(251, 105, "#fffda0", "#ffef00", "#ffba00"));
-  line("M126 318 Q159 251 251 267 M740 321 Q782 251 891 270", 5, white);
+  line(fenderGlint, 5, white);
   for (const x of [224, 864]) {
     c.beginPath();
     c.arc(x, 400, x === 224 ? 110 : 130, Math.PI, Math.PI * 2);
@@ -274,9 +275,39 @@ const lamps = [
   [696, 66, true],
 ] as const;
 
-// Off-road tread and rim spin, while highlights stay on the sun-facing side.
-function wheel(c: Context) {
-  const { shape, line, box, disc } = painter(c);
+// Keep the wrap separate from the photographic decals. Break the belt line
+// at the latch hardware and door seams, just as on the stock module.
+function trim(c: Context, fire: boolean) {
+  const { line, shape, box, tint } = painter(c);
+  const hot = fire ? "#ff303e" : "#00eaff";
+  const light = fire ? "#ffc48a" : "#c9ffff";
+  const deep = fire ? "#a00928" : "#0062ca";
+  const rail = "M21 61 L174 224 H314 M338 224 H422 M465 224 H526";
+  line(rail, 14, ink);
+  line(rail, 10, hot);
+  line("M21 57 L176 220 H314 M339 220 H420 M465 220 H524", 2, light);
+  line("M601 244 H779 M796 244 H856 M564 149 V115 Q564 98 584 98 H743", 7, hot);
+  line("M810 158 L846 206 L982 225", 6, hot);
+  // Racing chevrons under the side door and a matching skid plate.
+  for (const x of [442, 464, 486]) {
+    shape(`M${x} 329 l20 -32 h14 l-20 32Z`, hot, 3);
+  }
+  box(374, 362, 171, 11, 4, tint(362, 11, light, hot, deep), 3);
+  box(561, 361, 146, 15, 4, tint(361, 15, light, hot, deep), 3);
+  line("M390 397 H471 M647 397 H706", 6, hot);
+  line(arch, 24, tint(251, 105, light, hot, hot, deep));
+  line(fenderGlint, 5, white);
+  for (const x of [224, 864]) {
+    for (let i = 0; i < 5; i++) {
+      line(`M${x - 20} ${291 + i * 16} l40 -5`, 7, hot);
+      line(`M${x - 13} ${289 + i * 16} l16 -2`, 2, light);
+    }
+  }
+}
+
+// All three casings share the 0.61 m rolling radius and the same bead seat.
+function stock(c: Context) {
+  const { line, box, disc } = painter(c);
   disc(0, 0, 115, "#263044", 9);
   for (let i = 0; i < 24; i++) {
     c.rotate(Math.PI / 12);
@@ -285,6 +316,50 @@ function wheel(c: Context) {
   }
   disc(0, 0, 103, "#1f2a41", 5);
   disc(0, 0, 92, "#151b2c", 3, "#39455a");
+}
+
+function mud(c: Context) {
+  const { disc, shape, line } = painter(c);
+  disc(0, 0, 104, "#141b2a", 6);
+  for (let i = 0; i < 16; i++) {
+    c.rotate(Math.PI / 8);
+    // Staggered shoulder blocks with a cut on the trailing edge.
+    shape("M-18 -92 L-15 -118 L8 -120 L19 -109 L14 -90 L-5 -83Z", "#263244", 5);
+    shape("M-13 -115 L7 -117 L15 -109 L-13 -106Z", "#586678");
+    line("M-10 -112 L5 -113", 3, "#93a3b6");
+    line("M16 -105 L-4 -102 L-10 -94", 4);
+    shape("M-1 -90 L11 -98 L10 -88 L-3 -82Z", "#465267");
+  }
+  disc(0, 0, 87, "#222739", 4);
+  disc(0, 0, 82, ink, 3, "#768295");
+  for (let i = 0; i < 4; i++) {
+    c.rotate(Math.PI / 2);
+    line("M-42 -78 Q-15 -91 18 -86", 5, "#f4e9d5");
+    line("M27 -83 L32 -81", 5, "#f4e9d5");
+  }
+}
+
+function lunar(c: Context) {
+  const { disc, shape, line } = painter(c);
+  disc(0, 0, 117, "#13213a", 9);
+  disc(0, 0, 109, "#163459", 6, "#7299c0");
+  for (let i = 0; i < 24; i++) {
+    c.rotate(Math.PI / 12);
+    // Wire mesh alternating with ribbed, articulated titanium tread pads.
+    line("M-12 -104 L11 -86 M12 -104 L-11 -86", 3, "#8ec9ef");
+    shape("M-12 -111 L-11 -120 H10 L13 -111 L10 -107 H-9Z", "#7e9dbf", 3);
+    line("M-8 -117 H8", 3, "#e3fcff");
+    if (i % 3 === 0) {
+      shape("M-11 -83 L-5 -108 H5 L11 -83Z", "#0986c4", 3);
+      line("M0 -103 V-90", 5, "#91ffff");
+    }
+  }
+  disc(0, 0, 85, "#214371", 6);
+  disc(0, 0, 83, "#081838", 6, "#4dffff");
+}
+
+function chromeRim(c: Context) {
+  const { shape, line, disc } = painter(c);
   disc(0, 0, 75, "#9caec4", 8);
   disc(0, 0, 68, "#354664", 4, "#f0ffff");
   for (let i = 0; i < 8; i++) {
@@ -302,9 +377,41 @@ function wheel(c: Context) {
   disc(0, 0, 9, "#56687f", 3);
 }
 
-function gloss(c: Context) {
+function forgedRim(c: Context, gold: boolean) {
+  const { shape, disc, line, tint } = painter(c);
+  const edge = gold ? "#fff1ac" : "#8b9ab1";
+  const shadow = gold ? "#a85508" : "#070c15";
+  const face = gold ? "#ffbd22" : "#242c3d";
+  const metal = tint(-75, 150, edge, face, shadow, face, edge);
+  disc(0, 0, 76, metal, 5);
+  disc(0, 0, 66, "#080e19", 4, edge);
+  disc(0, 0, 52, "#1c2232", 3, "#475470");
+  const spokes = gold ? 10 : 6;
+  for (let i = 0; i < spokes; i++) {
+    c.rotate((Math.PI * 2) / spokes);
+    if (gold) {
+      shape("M-9 -28 L-6 -65 H12 L7 -54 L5 -22Z", face, 3, shadow);
+      shape("M-5 -62 H8 L-3 -37Z", edge);
+      line("M9 -65 L16 -69", 4, face);
+    } else {
+      // Machined edges on a recessed split spoke.
+      shape("M-12 -17 L-7 -42 L-23 -63 L-9 -68 L2 -49 L18 -65 L22 -56 L8 -35 L12 -18Z", face, 3, shadow);
+      line("M-16 -62 L-2 -43 L-6 -29 M3 -43 L18 -61", 3, "#708197");
+      line("M-9 -64 L2 -48 L12 -58", 3);
+    }
+  }
+  disc(0, 0, 29, metal, 4, shadow);
+  for (let i = 0; i < 6; i++) {
+    c.rotate(Math.PI / 3);
+    disc(0, -23, 5, "#e5f2ff", 2);
+  }
+  disc(0, 0, 14, ink, 3, edge);
+  disc(0, 0, 7, gold ? "#ffd344" : "#8996a8");
+}
+
+function gloss(c: Context, radius = 119) {
   const { line, disc, tint } = painter(c);
-  disc(0, 0, 119, tint(-117, 234, "#beeaff38", "#00000000", "#01072288"));
+  disc(0, 0, radius, tint(-117, 234, "#beeaff38", "#00000000", "#01072288"));
   line("M-88 -58 A105 105 0 0 1 -20 -103", 4, "#bfd9ec77");
   line("M-69 -7 A69 69 0 0 1 25 -64", 5, white);
   line("M-30 -5 A30 30 0 0 1 -9 -29", 4, "#faffff96");
@@ -336,11 +443,22 @@ function sprite(w: number, h: number, x: number, y: number, paint: (ctx: Context
 
 const loaded = new Set<() => void>();
 
+// Build a layer the first time it is equipped, then share it across builds.
+function options(width: number, height: number, x: number, y: number, paints: ((c: Context) => void)[]) {
+  const layers: HTMLCanvasElement[] = [];
+  return (choice: number) => {
+    const i = Number.isInteger(choice) && choice >= 0 && choice < paints.length ? choice : 0;
+    return (layers[i] ??= sprite(width, height, x, y, paints[i]));
+  };
+}
+
 function artwork() {
   const cache = {
     chassis: sprite(1080, 436, 10, 6, body),
-    tire: sprite(248, 248, 124, 124, wheel),
-    shine: sprite(248, 248, 124, 124, gloss),
+    trim: options(1080, 436, 10, 6, [(c) => trim(c, false), (c) => trim(c, true)]),
+    tire: options(248, 248, 124, 124, [stock, mud, lunar]),
+    rim: options(160, 160, 80, 80, [chromeRim, (c) => forgedRim(c, false), (c) => forgedRim(c, true)]),
+    shine: options(248, 248, 124, 124, [gloss, (c) => gloss(c, 104)]),
     red: sprite(154, 154, 77, 77, (c) => pulse(c, false)),
     blue: sprite(154, 154, 77, 77, (c) => pulse(c, true)),
   };
@@ -381,20 +499,29 @@ export function drawTruck(
   rotation: number,
   time: number,
   lights: boolean,
+  tires = 0,
+  rims = 0,
+  accent = 0,
 ) {
-  const { chassis, tire, shine, red, blue } = (art ??= artwork());
+  const cache = (art ??= artwork());
+  const { chassis, red, blue } = cache;
+  const tire = cache.tire(tires);
+  const rim = cache.rim(rims);
+  const shine = cache.shine(tires === 1 ? 1 : 0);
   ctx.save();
   ctx.imageSmoothingEnabled = true;
   ctx.imageSmoothingQuality = "medium";
   ctx.scale(0.005, 0.005);
   ctx.translate(-544, -292);
   ctx.drawImage(chassis, -10, -6);
+  if (accent === 1 || accent === 2) ctx.drawImage(cache.trim(accent - 1), -10, -6);
   for (const x of [224, 864]) {
     const y = 292 + 200 * (x === 224 ? rear : front);
     ctx.save();
     ctx.translate(x, y);
     ctx.rotate(rotation);
     ctx.drawImage(tire, -124, -124);
+    ctx.drawImage(rim, -80, -80);
     ctx.restore();
     ctx.drawImage(shine, x - 124, y - 124);
   }

@@ -10,7 +10,7 @@ export const viewport: Viewport = {
 export const metadata = {
   title: "Siren Run",
   description:
-    "Jump the hills of Millstadt in M3935. Collect Stars of Life, keep the tank full and upgrade your ambulance across three routes.",
+    "Customize M3935, land flips for Stars of Life and drive four routes from the water tower to low gravity on Millstadt Moon.",
   openGraph: null,
   twitter: null,
 };

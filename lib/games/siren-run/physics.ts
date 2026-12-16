@@ -10,6 +10,8 @@ export type Rig = {
   rear: number;
   front: number;
   spin: number;
+  hold: number; // signed seconds of sustained midair pedal input
+  recovering: boolean;
   grounded: boolean;
   crashed: boolean;
 };
@@ -49,6 +51,8 @@ export function spawn(height: Ground): Rig {
     rear: rest,
     front: rest,
     spin: 0,
+    hold: 0,
+    recovering: false,
     grounded: true,
     crashed: false,
   };
@@ -95,18 +99,70 @@ function bump(r: Rig, tx: number, ty: number, lever: number, depth: number, rebo
   r.omega += (lever * impulse) / inertia;
 }
 
-// Both overhangs can scrape on a rough landing. Pivot around that corner
-// until the wheels regain contact or the upper body actually hits the road.
-function bumper(r: Rig, height: Ground, c: number, s: number, offset: number) {
-  const dx = offset * c + 0.5 * s;
+// Local outline: bumpers, hood, cab, and the extended roof of the patient box.
+const hull = [
+  [-2.64, -0.5],
+  [2.5, -0.5],
+  [2.51, 0.14],
+  [1.52, 1],
+  [0.25, 1.43],
+  [-1.21, 1.43],
+  [-2.67, 1.43],
+] as const;
+const inverted = -Math.cos((25 * Math.PI) / 180);
+
+// Resolve the deepest contact once per step. A corner striking a hillside
+// can roll back onto its wheels. Only a roof landing relative to that slope
+// ends the run, even when the chassis has spun through several turns.
+function bodyContact(r: Rig, height: Ground) {
+  const c = Math.cos(r.angle),
+    s = Math.sin(r.angle);
+  let depth = 0,
+    dx = 0,
+    dy = 0;
+  for (const [x, y] of hull) {
+    const rx = x * c - y * s,
+      ry = x * s + y * c;
+    const overlap = height(r.x + rx) - r.y - ry;
+    if (overlap > depth) {
+      depth = overlap;
+      dx = rx;
+      dy = ry;
+    }
+    if (overlap >= 0 && y >= 1) {
+      const slope = (height(r.x + rx + 0.1) - height(r.x + rx - 0.1)) * 5;
+      if ((c + s * slope) / Math.hypot(1, slope) <= inverted) {
+        r.crashed = true;
+        return;
+      }
+    }
+  }
+  if (!depth) return;
   const x = r.x + dx;
-  const dy = offset * s - 0.5 * c;
-  const depth = height(x) - r.y - dy;
-  if (depth <= 0) return;
   const slope = (height(x + 0.1) - height(x - 0.1)) * 5;
   const tx = 1 / Math.sqrt(1 + slope * slope),
     ty = slope * tx;
-  bump(r, tx, ty, dx * tx + dy * ty, depth * tx, 0.04);
+  const lever = dx * tx + dy * ty;
+  const normal = r.vy * tx - r.vx * ty;
+  const impact = Math.max(0, -normal - r.omega * lever);
+  // Separate along the road normal so a sliding end can't tunnel into it.
+  r.x -= depth * tx * ty;
+  r.y += depth * tx * tx;
+  bump(r, tx, ty, lever, depth * tx, 0.22);
+  if (c * tx + s * ty > 0.55) return;
+
+  // Give a steep hit a short, springy kick toward the wheels. Bias spin
+  // only at contact, leaving the player free to trim the rebound in the air.
+  const direction = Math.sign(c * ty - s * tx);
+  const kick = Math.min(4.5, 1.8 + 0.18 * impact);
+  r.omega = direction * Math.max(kick, direction * r.omega);
+  // Limit energy transferred from a fast spin into the second jump.
+  const outgoing = r.vy * tx - r.vx * ty;
+  const lift = clamp(outgoing, Math.min(3.6, impact * 0.32), Math.max(4, normal)) - outgoing;
+  r.vx -= ty * lift;
+  r.vy += tx * lift;
+  r.hold = 0;
+  r.recovering = true;
 }
 
 /** Advance exactly 1/120 s. Pedals are analog [0, 1], upgrades range from 0 to 4. */
@@ -118,6 +174,8 @@ export function step(
   motor: number,
   grip: number,
   suspension: number,
+  moon = false,
+  mudTires = false,
 ) {
   if (r.crashed) return;
   const c = Math.cos(r.angle),
@@ -132,24 +190,29 @@ export function step(
   r.grounded = Math.min(r.front, r.rear) < extended;
 
   const pedal = gas - brake;
+  if (r.grounded) r.recovering = false;
+  const spinning = !r.grounded && !r.recovering && Math.abs(pedal) >= 0.8;
+  if (!spinning || pedal * r.hold < 0) r.hold = 0;
   const speed = r.vx * c + r.vy * s;
   let wheelSpeed = speed;
   let ax = -0.0026 * r.vx * Math.abs(r.vx);
-  let ay = -gravity;
+  // Lunar springs keep their stiffness. More traction at low normal load
+  // lets a stock rig leave the start and accelerate between long jumps.
+  let ay = moon ? -gravity * 0.3 : -gravity;
   let torque = 0;
   if (load > 0) {
     const revs = Math.max(0, speed) / (16.7 + 1.25 * motor);
     const drive = (6.45 + 0.95 * motor) * Math.max(0, 1 - revs ** 4);
     const reverse = speed > 0 ? 11.5 : 5 * clamp(1 + speed / 5.5, -1, 1);
     const demand = pedal * (pedal > 0 ? drive : reverse) - clamp(speed / dt, -0.4, 0.4);
-    const friction = 0.55 + 0.12 * grip;
+    const friction = (0.55 + 0.12 * grip + (mudTires ? 0.16 : 0)) * (moon ? 3.15 : 1);
     // Split drive and braking by normal load so the wheel off the ground
     // cannot accelerate the truck or apply a phantom pitching moment.
     const traction = clamp(demand / load, -friction, friction);
     for (const wheel of [back, front]) {
       ax += wheel.force * (-wheel.ty + traction * wheel.tx);
       ay += wheel.force * (wheel.tx + traction * wheel.ty);
-      torque += wheel.force * (wheel.lever + traction * wheel.arm);
+      torque += wheel.force * (wheel.lever + traction * wheel.arm * (moon ? 0.28 : 1));
     }
     const slip = clamp(demand - traction * load, -4, 4);
     // Hard braking locks the tires before the truck starts reversing.
@@ -157,8 +220,12 @@ export function step(
   } else if (!r.grounded) {
     // Small taps trim the attitude. Commit to a spin for a full flip or
     // countersteer to slow the rotation before touching down.
-    const spinUp = 2.5 * Math.max(0, r.omega * pedal - 1.5);
-    const damping = r.omega * pedal < 0 ? 2.4 : 2 - 1.6 * Math.abs(pedal);
+    if (spinning) r.hold += Math.sign(pedal) * dt;
+    const spinUp = 40 * clamp((Math.abs(r.hold) - 0.23) / 0.12, 0, 1);
+    let damping = 2 - 1.6 * Math.abs(pedal);
+    if (r.recovering) damping = 2.5;
+    else if (Math.abs(r.omega) > 3 && r.omega * pedal <= 0) damping = 6;
+    else if (r.omega * pedal < 0) damping = 2.4;
     torque = inertia * (pedal * (2.8 + spinUp) - r.omega * damping);
     wheelSpeed = r.vx + 4 * pedal;
   }
@@ -168,20 +235,16 @@ export function step(
   r.vy += ay * dt;
   r.omega += (torque * dt) / inertia;
   for (const wheel of [back, front]) {
-    if (wheel.length === stop) bump(r, wheel.tx, wheel.ty, wheel.lever, wheel.depth, 0.14 - 0.03 * suspension);
+    if (wheel.length === stop)
+      bump(r, wheel.tx, wheel.ty, wheel.lever, wheel.depth, 0.14 - 0.03 * suspension);
   }
-  bumper(r, height, c, s, -2.64);
-  bumper(r, height, c, s, 2.5);
-  r.omega = clamp(r.omega, -6.3, 6.3);
+  r.omega = clamp(r.omega, -9.2, 9.2);
   r.x += r.vx * dt;
   r.y += r.vy * dt;
   r.angle += r.omega * dt;
+  bodyContact(r, height);
   if (r.x < -4) {
     r.x = -4;
     r.vx = Math.max(0, r.vx);
   }
-  const cos = Math.cos(r.angle),
-    sin = Math.sin(r.angle);
-  const hit = (dx: number, dy: number) => r.y + dx * sin + dy * cos <= height(r.x + dx * cos - dy * sin);
-  r.crashed = hit(-2.67, 1.43) || hit(0.25, 1.43) || hit(1.52, 1) || hit(2.51, 0.14);
 }

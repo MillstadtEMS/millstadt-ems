@@ -149,3 +149,87 @@ test("leaving saves stars and best but discards the run, ignoring a held control
   assert.equal(frame().earned, 0);
   driver.dispose();
 });
+
+for (const source of ["keyboard", "touch", "controller"]) {
+  test(`${source} can land a flip, bank the reward, and retry with a clean counter`, (t) => {
+    const { driver, pad, key, frame, saved } = mount(t);
+    driver.act("play");
+    if (source === "keyboard") key("ArrowRight");
+    else if (source === "touch") driver.pointer(7, "gas");
+    else {
+      pad.connected = true;
+      pad.buttons[7].value = 1;
+    }
+    const landing = frame(220);
+    assert.equal(landing.mode, "drive");
+    assert.equal(landing.flips, 1);
+    assert.match(landing.flipMessage, /Backflip\s+\+15/);
+    assert.ok(landing.earned >= 15);
+    driver.act("pause");
+    assert.equal(JSON.parse(saved.get("mems.siren-run.v1")!).stars, landing.earned);
+    driver.act("play");
+    const retry = frame();
+    assert.equal(retry.p.stars, landing.earned);
+    assert.equal(retry.flips, 0);
+    assert.equal(retry.flipMessage, "");
+    driver.dispose();
+  });
+}
+
+test("garage choices are free, persist, and cannot be changed during a run", (t) => {
+  const { driver, frame, saved } = mount(t);
+  driver.act("garage");
+  driver.act("customize", 1);
+  driver.act("tires", 2);
+  driver.act("rims", 2);
+  driver.act("accent", 1);
+  driver.act("tires", 98);
+  const fitted = frame();
+  assert.ok(fitted.customizing);
+  assert.deepEqual([fitted.p.tires, fitted.p.rims, fitted.p.accent], [2, 2, 1]);
+  assert.equal(fitted.p.stars, 0);
+  driver.act("play");
+  driver.act("tires", 1);
+  assert.equal(frame().p.tires, 2);
+  assert.deepEqual(JSON.parse(saved.get("mems.siren-run.v1")!), fitted.p);
+  driver.dispose();
+});
+
+test("Moon shortcut and both arrows cycle all four routes", (t) => {
+  const { driver, frame, key } = mount(t);
+  key("ArrowLeft");
+  assert.equal(frame().p.route, 3);
+  key("ArrowRight");
+  assert.equal(frame().p.route, 0);
+  driver.act("moon");
+  assert.equal(frame().p.route, 3);
+  driver.act("moon");
+  assert.equal(frame().p.route, 0);
+  driver.dispose();
+});
+
+for (const source of ["keyboard", "touch", "controller"]) {
+  test(`${source} can jump on the Moon and only set the Moon distance record`, (t) => {
+    const { driver, pad, frame, key } = mount(t);
+    driver.act("moon");
+    driver.act("play");
+    key("ArrowRight");
+    frame(18);
+    if (source === "keyboard") key("Space");
+    if (source === "touch") driver.act("jump");
+    if (source === "controller") {
+      pad.connected = true;
+      pad.buttons[2].pressed = true;
+    }
+    const flight = frame(16);
+    assert.ok(flight.airborne && flight.recharge > 2 && !flight.jumpReady);
+    assert.equal(flight.mode, "drive");
+    key("ArrowRight", false);
+    frame(110);
+    driver.act("pause");
+    const view = frame();
+    assert.ok(view.flips >= 1 && view.earned >= 75);
+    assert.deepEqual(view.p.best, [0, 0, 0, view.distance]);
+    driver.dispose();
+  });
+}

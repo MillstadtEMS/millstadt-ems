@@ -1,5 +1,5 @@
 import { spawn, step } from "./physics";
-import { terrain } from "./routes";
+import { moonMultiplier, moonRoute, routes, terrain } from "./routes";
 
 export const parts = [
   ["Engine", "Faster acceleration and top speed"],
@@ -8,7 +8,16 @@ export const parts = [
   ["Fuel tank", "Drive farther between cans"],
 ] as const;
 export const prices = [30, 80, 160, 280];
+export const styles = {
+  tires: ["Stock", "Mud", "Lunar"],
+  rims: ["Chrome", "Blackout", "Gold"],
+  accent: ["Classic", "Ice", "Fire"],
+} as const;
+export type Style = keyof typeof styles;
 export type Profile = {
+  tires: number;
+  rims: number;
+  accent: number;
   stars: number;
   levels: number[];
   best: number[];
@@ -28,8 +37,11 @@ export function profile(raw?: string | null): Profile {
   return {
     stars: safe(source?.stars ?? source?.coins),
     levels: parts.map((_, i) => safe(source?.levels?.[i], prices.length)),
-    best: [0, 1, 2].map((i) => safe(source?.best?.[i])),
-    route: safe(source?.route, 2),
+    best: routes.map((_, i) => safe(source?.best?.[i])),
+    route: safe(source?.route, routes.length - 1),
+    tires: safe(source?.tires, styles.tires.length - 1),
+    rims: safe(source?.rims, styles.rims.length - 1),
+    accent: safe(source?.accent, styles.accent.length - 1),
     muted: source?.muted === true,
     lights: source?.lights !== false,
   };
@@ -44,7 +56,8 @@ export function purchase(p: Profile, i: number) {
 }
 
 export type Item = { x: number; y: number; fuel: boolean; taken: boolean };
-export type Cue = "land" | "star" | "fuel" | "low" | "bonus" | "crash" | "empty" | "best";
+export type Cue = "jump" | "land" | "star" | "fuel" | "low" | "bonus" | "flip" | "crash" | "empty" | "best";
+export const starsPerFlip = 15;
 const dt = 1 / 120;
 const turn = 2 * Math.PI;
 export class Run {
@@ -52,8 +65,15 @@ export class Run {
   readonly rig;
   readonly items: Item[] = [];
   readonly previous: number;
+  readonly moon: boolean;
+  readonly multiplier: number;
+  private lastGround = 0;
+  private nextJump = 0;
+  private jumpRequested = false;
   private nextGroup = 0;
-  private jumpedAt = 0;
+  private landedTurn = 0;
+  private settled = 0;
+  private flipUntil = 0;
   private air = 0;
   private milestone = 250;
   private lastBonus = -10;
@@ -66,6 +86,8 @@ export class Run {
   fuel = 1;
   time = 0;
   earned = 0;
+  flips = 0;
+  flipMessage = "";
   peak = 0;
   longest = 0;
   message = "";
@@ -74,6 +96,8 @@ export class Run {
     readonly player: Profile,
     readonly event: (cue: Cue, item?: Item) => void,
   ) {
+    this.moon = player.route === moonRoute;
+    this.multiplier = this.moon ? moonMultiplier : 1;
     this.height = terrain(player.route);
     this.rig = spawn(this.height);
     this.previous = player.best[player.route];
@@ -97,6 +121,24 @@ export class Run {
         this.items.push({ x, y: this.height(x) + 1.7, fuel: true, taken: false });
         continue;
       }
+      if (this.moon) {
+        // Two arcs through the same crater for low rides and big jumps.
+        for (let i = 0; i < 7; i++) {
+          const x = n * 20 + 5 + i * 2.05;
+          const base = this.height(x) + 1.5;
+          this.items.push({ x, y: base, fuel: false, taken: false });
+          // Leave room for the starting instructions and the top controls.
+          if (n === 0 && i < 2) continue;
+          const arc = Math.sin((i * Math.PI) / 6);
+          this.items.push({
+            x,
+            y: base + (n === 0 ? 1.65 + 0.6 * arc : 2.1 + 3.4 * arc),
+            fuel: false,
+            taken: false,
+          });
+        }
+        continue;
+      }
       for (let i = 0; i < 5; i++) {
         const x = n * 20 + 6 + i * 1.67;
         const lift = Math.sin(i * 0.785) * (n % 3 === 1 ? 1.8 : 0.52);
@@ -111,48 +153,92 @@ export class Run {
     this.messageUntil = this.time + duration;
   }
 
-  private award(amount: number) {
+  private award(base: number) {
+    const amount = base * this.multiplier;
     this.earned += amount;
     this.player.stars += amount;
+    return amount;
+  }
+
+  get recharge() {
+    return Math.max(0, this.nextJump - this.time);
+  }
+
+  get jumpReady() {
+    return !this.end && !this.recharge && !this.rig.recovering && this.time - this.lastGround < 0.12;
+  }
+
+  jump() {
+    if (this.jumpReady) this.jumpRequested = true;
+  }
+
+  private scoreLanding() {
+    const r = this.rig;
+    // Ignore brief tire grazes. A corner bounce can still finish the trick
+    // when the wheels come down, but a roof strike earns nothing.
+    if (!r.grounded || r.recovering || Math.abs(r.omega) > 3.5) {
+      this.settled = 0;
+      return;
+    }
+    this.settled += dt;
+    if (this.settled < 0.05) return;
+    // Pitch is continuous through ±π. Compare successive wheels-down
+    // orientations so landing on a different grade never costs a rotation.
+    const landed = Math.round(r.angle / turn);
+    const flips = Math.abs(landed - this.landedTurn);
+    if (!flips) return;
+    const name = landed > this.landedTurn ? "Backflip" : "Front flip";
+    this.landedTurn = landed;
+    this.flips += flips;
+    const reward = this.award(starsPerFlip * flips);
+    this.flipMessage = (flips > 1 ? flips + "× " : "") + name + "  +" + reward;
+    this.flipUntil = this.time + 1.6;
+    this.event("flip");
   }
 
   tick(gas: number, brake: number) {
-    if (this.end || (!this.started && gas <= 0)) return;
+    if (this.end || (!this.started && gas <= 0 && !this.jumpRequested)) return;
     this.started = true;
     this.time += dt;
     if (this.time > this.messageUntil) this.message = "";
+    if (this.time > this.flipUntil) this.flipMessage = "";
     const { rig: r, player: p } = this;
     const [motor, grip, shocks, tank] = p.levels;
-    const wasGrounded = r.grounded;
-    step(r, this.height, gas, brake, motor, grip, shocks);
+    if (this.jumpRequested) {
+      // One impulse at takeoff, with a short grace period over the lip.
+      this.jumpRequested = false;
+      this.nextJump = this.time + (p.tires === 2 ? 3 : 4);
+      r.vy = (this.moon ? 6.5 : 8.25) + Math.min(1.5, Math.max(-1, r.vy * 0.5));
+      this.event("jump");
+    }
+    step(r, this.height, gas, brake, motor, grip, shocks, this.moon, p.tires === 1);
+    if (r.grounded) this.lastGround = this.time;
     this.distance = Math.max(this.distance, Math.floor(r.x));
     this.peak = Math.max(this.peak, Math.abs(r.vx));
-    this.fuel = Math.max(0, this.fuel - (dt * (0.021 + 0.044 * gas + 0.016 * brake)) / (1 + 0.12 * tank));
+    const burn = (0.021 + 0.044 * gas + 0.016 * brake) * (this.moon ? 0.55 : 1);
+    this.fuel = Math.max(0, this.fuel - (dt * burn) / (1 + 0.12 * tank));
     if (r.crashed) {
       this.end = "Rolled over";
       this.event("crash");
       return;
     }
     if (!r.grounded) {
-      if (wasGrounded) this.jumpedAt = r.angle;
-      this.air += dt;
-    } else if (!wasGrounded) {
+      if (!r.recovering) this.air += dt;
+    } else if (this.air > 0) {
       this.longest = Math.max(this.longest, this.air);
       if (this.air > 0.32) this.event("land");
       if (this.air > 0.59 && r.x > this.lastBonus + 4) {
-        const flips = Math.floor(Math.abs(r.angle - this.jumpedAt) / turn + 0.22);
-        const reward = flips ? 15 * flips : Math.floor(this.air * 4);
-        this.award(reward);
+        const reward = this.award(Math.floor(this.air * 4));
         this.lastBonus = r.x;
-        const trick = flips ? (r.angle > this.jumpedAt ? "Backflip" : "Front flip") : "Air time";
-        this.announce(trick + "  +" + reward);
+        this.announce("Air time  +" + reward);
         this.event("bonus");
       }
       this.air = 0;
     }
+    this.scoreLanding();
     if (this.distance >= this.milestone) {
-      this.award(25);
-      this.announce(this.milestone + " m   +25", 1.6);
+      const reward = this.award(25);
+      this.announce(this.milestone + " m   +" + reward, 1.6);
       this.milestone += 250;
       this.event("best");
     }

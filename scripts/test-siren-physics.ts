@@ -104,3 +104,46 @@ test("a full airborne rotation can land, while an inverted roof strike ends the 
   step(inverted, flat, 1, 0, 4, 4, 4);
   assert.deepEqual(inverted, stopped);
 });
+
+test("a nose or tail landing rebounds and settles without snapping the chassis upright", () => {
+  for (const grade of [-0.45, 0, 0.45]) {
+    const slope = Math.atan(grade);
+    const ground = (x: number) => (x - 100) * grade;
+    for (const degrees of [-140, -100, -90, -75, 75, 90, 100, 140]) {
+      const r = { ...spawn(flat), x: 100, y: 4, angle: slope + (degrees * Math.PI) / 180, vy: -8 };
+      let bounced = false;
+      for (let i = 0; i < 360; i++) {
+        const angle = r.angle;
+        step(r, ground, 0, 0, 0, 0, 0);
+        assert.ok(!r.crashed && Math.abs(r.angle - angle) < 0.08);
+        if (r.recovering && r.vy - grade * r.vx > 0.5) bounced = true;
+      }
+      assert.ok(bounced && r.grounded && !r.recovering);
+      assert.ok(Math.abs(r.angle - slope) < 0.15);
+    }
+  }
+});
+
+test("a roof landing is measured against the hillside after multiple turns", () => {
+  for (const grade of [-0.7, 0, 0.7]) {
+    const hill = (x: number) => x * grade;
+    for (const turns of [-3, 2]) {
+      const angle = Math.atan(grade) + (2 * turns + 1) * Math.PI;
+      const r = { ...spawn(flat), angle, y: 4, vy: -4 };
+      step(r, hill, 0, 0, 0, 0, 0);
+      assert.ok(!r.crashed);
+      for (let i = 0; i < 120; i++) step(r, hill, 0, 0, 0, 0, 0);
+      assert.ok(r.crashed);
+    }
+  }
+});
+
+test("taps trim pitch, a held pedal spins up, and letting go slows the rotation", () => {
+  const r = { ...spawn(flat), y: 10 };
+  for (let i = 0; i < 24; i++) step(r, flat, 1, 0, 0, 0, 0);
+  assert.ok(r.angle < 0.1);
+  for (let i = 0; i < 48; i++) step(r, flat, 1, 0, 0, 0, 0);
+  assert.ok(r.omega > 8);
+  for (let i = 0; i < 24; i++) step(r, flat, 0, 0, 0, 0, 0);
+  assert.ok(r.omega < 3 && !r.grounded);
+});

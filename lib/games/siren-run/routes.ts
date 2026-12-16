@@ -1,7 +1,10 @@
+export const moonRoute = 3;
+export const moonMultiplier = 5;
 export const routes = [
   { name: "Water Tower Way", level: "Easy", time: "Day" },
   { name: "Orchard Hills", level: "Sport", time: "Sunset" },
   { name: "Route 158", level: "Expert", time: "Midnight" },
+  { name: "Millstadt Moon", level: "Low gravity", time: moonMultiplier + "× stars" },
 ] as const;
 
 function ease(amount: number) {
@@ -12,6 +15,15 @@ function ease(amount: number) {
 // All runs on a route share the same contours. Compose smooth waves at
 // different scales so the suspension, art and scattered objects agree.
 export function terrain(route: number) {
+  if (route === moonRoute) {
+    // Round crater rims provide a run-up before each long, low-gravity arc.
+    return (x: number) => {
+      if (x < 5) return 0;
+      const rim = Math.sin(0.173 * x + 0.8 * Math.sin(x * 0.06) - 1.25);
+      const craters = Math.sin(x * 0.081) + 0.62 * Math.sin(0.28 * x + 0.4);
+      return ease((x - 5) / 16) * ((1.55 + ease(x / 350)) * rim + craters + 0.25 * rim ** 3);
+    };
+  }
   const phase = route * 1.97;
   return (x: number) => {
     if (x < 3) return 0;

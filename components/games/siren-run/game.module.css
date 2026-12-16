@@ -385,6 +385,16 @@
   color: #ffeb72;
   letter-spacing: 0;
 }
+.tip .flip {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 0.28em;
+  color: var(--gold);
+}
+.tip .flip .star {
+  font-size: 0.9em;
+}
 .pedals {
   position: absolute;
   justify-content: space-between;
@@ -899,7 +909,12 @@
   .cover::before {
     background-size: 157% auto;
     background-position: 97% 53%;
-    mask-image: linear-gradient(transparent calc(53% - 46.5vw), black calc(53% - 36vw), black 59%, transparent 75%);
+    mask-image: linear-gradient(
+      transparent calc(53% - 46.5vw),
+      black calc(53% - 36vw),
+      black 59%,
+      transparent 75%
+    );
   }
 }
 @media (orientation: portrait) and (min-aspect-ratio: 3/4) {
@@ -944,5 +959,193 @@
 @media (prefers-reduced-motion: reduce) {
   .stage * {
     transition: none;
+  }
+}
+.lunarCover {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: -1;
+  pointer-events: none;
+}
+.stage .moonButton {
+  position: absolute;
+  bottom: calc(100% + 12px);
+  left: 50%;
+  translate: -50% 0;
+  border-radius: 24px;
+  background: linear-gradient(#453780, #18194a);
+  border-color: #100e36;
+  font-size: clamp(13px, 2vmin, 19px);
+  font-weight: 900;
+  min-height: clamp(40px, 6vmin, 55px);
+  padding: 0.2em 0.9em;
+  white-space: nowrap;
+  box-shadow:
+    inset 0 2px #978cff,
+    0 3px #0b102e,
+    0 5px 12px #0005;
+}
+.stage .moonButton:active:not(:disabled) {
+  translate: -50% 3px;
+}
+.moonButton b {
+  color: #ffea61;
+}
+.moonButton svg {
+  width: 1.4em;
+  height: 1.4em;
+  color: #83eafa;
+}
+.route[data-moon="true"] {
+  background: linear-gradient(#342d75, #15153b);
+}
+.stage .jump {
+  margin: 7px auto 0;
+  position: relative;
+  min-width: 0;
+  min-height: clamp(44px, 6.7vh, 62px);
+  width: min(29vw, 184px);
+  pointer-events: auto;
+  color: #f6feff;
+  text-shadow: 0 1px 2px #041248;
+  background: linear-gradient(#31cef7, #107ee5 53%, #1a4bb9);
+  box-shadow:
+    inset 0 2px #99fdff,
+    inset 0 -4px #123192,
+    0 4px #0a132c;
+  font-size: clamp(14px, 2.5vmin, 23px);
+  font-style: italic;
+  text-transform: uppercase;
+  font-weight: 1000;
+  line-height: 1;
+  padding: 0.25em;
+}
+.stage .jump:disabled {
+  background: #122854e0;
+  color: #b8cef5;
+  box-shadow:
+    inset 0 2px #6a8abe,
+    0 3px var(--ink);
+}
+.jump svg {
+  width: 1.2em;
+  height: 1.2em;
+}
+.jump kbd {
+  font: 800 0.62em system-ui;
+}
+.tabs,
+.options {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  padding: 4px;
+  gap: 4px;
+  border-radius: 13px;
+  background: #030b23a8;
+}
+.tabs {
+  margin-bottom: 0.6em;
+}
+.panel :is(.tabs, .options) button {
+  font-size: 0.96em;
+  padding: 0.35em 0.1em;
+  border: 0;
+  border-radius: 10px;
+  min-width: 0;
+  color: #c2d4ee;
+  background: transparent;
+  box-shadow: none;
+}
+.panel :is(.tabs, .options) button[aria-pressed="true"] {
+  color: #101b36;
+  background: linear-gradient(#ffe975, #ffba25);
+  box-shadow:
+    inset 0 2px #fff69a,
+    inset 0 -3px #ed921c;
+}
+.custom {
+  text-align: left;
+  display: grid;
+  gap: 0.85em;
+}
+.options {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin-top: 0.22em;
+}
+.custom b {
+  text-transform: uppercase;
+  color: #98d3ff;
+  font-size: 0.76em;
+  letter-spacing: 0.13em;
+}
+.custom small {
+  display: block;
+  color: #d3e6fc;
+  font-size: 0.8em;
+  margin-top: 0.3em;
+}
+@media (hover: none), (max-width: 520px) {
+  .jump kbd {
+    display: none;
+  }
+}
+@media (orientation: landscape) and (max-height: 530px) {
+  .stage .moonButton {
+    bottom: calc(100% + 7px);
+    min-height: 34px;
+    font-size: 12px;
+  }
+  .stage .jump {
+    margin-top: 4px;
+    width: 132px;
+    min-height: 38px;
+  }
+  .stage .panel :is(.tabs, .options) button {
+    min-height: 32px;
+    padding: 0.15em;
+  }
+  .custom {
+    gap: 0.3em;
+  }
+  .tabs,
+  .options {
+    padding: 2px;
+  }
+  .stage[data-screen="garage"] .panel {
+    padding: 6px 12px;
+  }
+  .stage[data-screen="garage"] .panel header,
+  .stage[data-screen="garage"] .panel footer {
+    margin: 0.22em 0;
+  }
+  .tabs {
+    margin-bottom: 0.3em;
+  }
+}
+@media (max-width: 680px) and (orientation: portrait) {
+  .stage .panel :is(.tabs, .options) button {
+    min-height: 40px;
+  }
+  .stage[data-screen="garage"] .panel header {
+    margin-bottom: 0.6em;
+  }
+  .custom {
+    gap: 0.5em;
+  }
+  .stage .moonButton {
+    bottom: calc(100% + 9px);
+  }
+}
+@media (max-height: 670px) and (orientation: portrait) {
+  .stage .panel :is(.tabs, .options) button {
+    min-height: 34px;
+  }
+  .stage .rig {
+    height: 14vh;
+  }
+  .stage .moonButton {
+    min-height: 36px;
   }
 }

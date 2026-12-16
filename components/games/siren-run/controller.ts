@@ -1,4 +1,5 @@
-import { Run, profile, purchase, type Profile } from "@/lib/games/siren-run/run";
+import { moonRoute, routes } from "@/lib/games/siren-run/routes";
+import { Run, profile, purchase, styles, type Profile, type Style } from "@/lib/games/siren-run/run";
 import { Sound } from "./audio";
 import { World } from "./world";
 
@@ -14,6 +15,10 @@ export type Action =
   | "prev"
   | "next"
   | "buy"
+  | "jump"
+  | "moon"
+  | "customize"
+  | Style
   | "back";
 const key = "mems.siren-run.v1";
 const gasKeys = ["ArrowRight", "ArrowUp", "KeyD", "KeyW"];
@@ -24,7 +29,12 @@ export function initial() {
     p: profile(),
     mode: "home" as Mode,
     distance: 0,
+    customizing: false,
+    jumpReady: true,
+    recharge: 0,
     message: "",
+    flipMessage: "",
+    flips: 0,
     speed: 0,
     fuel: 100,
     peak: 0,
@@ -74,12 +84,16 @@ export function connect(canvas: HTMLCanvasElement, render: (view: View) => void)
     lastSave = 0,
     freeze = 0;
   let padLock = false;
+  let customizing = false;
   const refresh = () =>
     render({
       p: { ...p, best: [...p.best], levels: [...p.levels] },
       mode,
       saved,
       distance: run?.distance ?? 0,
+      customizing,
+      jumpReady: !!run?.jumpReady,
+      recharge: run?.recharge ?? 0,
       started: !!run?.started,
       speed: Math.round(Math.abs(run?.rig.vx ?? 0) * 2.237),
       peak: Math.round((run?.peak ?? 0) * 2.237),
@@ -88,6 +102,8 @@ export function connect(canvas: HTMLCanvasElement, render: (view: View) => void)
       previous: run?.previous ?? 0,
       longest: run?.longest ?? 0,
       message: run?.message ?? "",
+      flipMessage: run?.flipMessage ?? "",
+      flips: run?.flips ?? 0,
       reason: run?.end ?? "",
       gas: gas > 0,
       brake: brake > 0,
@@ -118,6 +134,10 @@ export function connect(canvas: HTMLCanvasElement, render: (view: View) => void)
   };
   function act(action: Action, index = 0) {
     sound.unlock();
+    if (action === "jump") {
+      if (mode === "drive") run?.jump();
+      return;
+    }
     if (action === "play") {
       world.reset();
       freeze = lastSave = 0;
@@ -133,16 +153,23 @@ export function connect(canvas: HTMLCanvasElement, render: (view: View) => void)
       p.muted = !p.muted;
       sound.setMuted(p.muted);
     } else if (action === "lights") p.lights = !p.lights;
-    else if (action === "buy") {
+    else if (action === "customize" && mode === "garage") customizing = !!index;
+    else if (action === "tires" || action === "rims" || action === "accent") {
+      if (mode !== "garage" || !styles[action][index]) return;
+      p[action] = index;
+    } else if (action === "buy") {
       if (mode === "garage" && purchase(p, index)) sound.play("upgrade");
       save();
       refresh();
       return;
+    } else if (action === "moon" && mode === "home") {
+      p.route = p.route === moonRoute ? 0 : moonRoute;
     } else if (action === "prev" || action === "next") {
       if (mode !== "home") return;
-      p.route = (p.route + (action === "next" ? 1 : 2)) % 3;
+      p.route = (p.route + (action === "next" ? 1 : -1) + routes.length) % routes.length;
     } else if (action === "home") change("home");
     else if (action === "garage" || action === "help") {
+      customizing = false;
       previousMode = mode;
       change(action);
     } else if (mode === "garage" || mode === "help") change(previousMode);
@@ -158,6 +185,11 @@ export function connect(canvas: HTMLCanvasElement, render: (view: View) => void)
     const code = e.code;
     const pedal = gasKeys.includes(code) || brakeKeys.includes(code);
     const select = code === "Enter" || code === "Space";
+    if (mode === "drive" && code === "Space") {
+      e.preventDefault();
+      if (!e.repeat) act("jump");
+      return;
+    }
     if (select && (e.target instanceof HTMLButtonElement || e.target instanceof HTMLAnchorElement)) return;
     if (!pedal && !select && !["KeyP", "Escape", "KeyM", "KeyG", "KeyR", "KeyH"].includes(code)) return;
     e.preventDefault();
@@ -215,6 +247,7 @@ export function connect(canvas: HTMLCanvasElement, render: (view: View) => void)
       if (mode === "home" && edge(9)) act("play");
       else act("back");
     } else if (mode === "drive") {
+      if (edge(2)) act("jump");
       const trigger = (i: number) => Math.max(0, ((pad?.buttons[i]?.value ?? 0) - 0.06) / 0.94);
       padGas = Math.max(trigger(7), axis > 0.2 ? axis : 0, buttons[0] || pad.buttons[15]?.pressed ? 1 : 0);
       padBrake = Math.max(trigger(6), axis < -0.2 ? -axis : 0, buttons[1] || pad.buttons[14]?.pressed ? 1 : 0);

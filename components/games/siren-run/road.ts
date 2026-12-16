@@ -1,4 +1,5 @@
-import { line, oval, rand } from "./scenery";
+import { line, oval, rand, sprite } from "./scenery";
+import { moonRoute } from "@/lib/games/siren-run/routes";
 import type { Run } from "@/lib/games/siren-run/run";
 
 type C = CanvasRenderingContext2D;
@@ -37,6 +38,7 @@ export function road(c: C, run: Run, start: number, end: number, bottom: number,
   const left = Math.floor(start) - 3,
     right = Math.ceil(end) + 3;
   c.lineJoin = "round";
+  if (run.player.route === moonRoute) return moonRoad(c, y, left, right, bottom, end - start < 21);
   for (let i = Math.floor(left / 50); i <= Math.ceil(right / 50); i++) {
     if (i >= 0) {
       const compact = end - start < 21;
@@ -134,6 +136,246 @@ export function road(c: C, run: Run, start: number, end: number, bottom: number,
   if (run.player.route === 2) {
     c.fillStyle = "#0b0b3855";
     c.fill(ground);
+  }
+  c.restore();
+}
+
+// Cache the small illustrations at high resolution. They share the same world
+// coordinates as the physics surface, so they stay put during zoom and recoil.
+function moonArt() {
+  const rock = sprite(64, 44, (c) => {
+    c.scale(0.65, 0.65);
+    const shape = new Path2D("M3 50L14 23L40 5L70 10L94 37L90 55L63 64L20 61Z");
+    c.fillStyle = "#526391";
+    c.fill(shape);
+    c.fillStyle = "#a6bce2";
+    c.fill(new Path2D("M3 50L14 23L40 5L70 10L51 27L20 33Z"));
+    c.fillStyle = "#e5f6ff";
+    c.fill(new Path2D("M10 32L14 23L40 5L70 10L39 13Z"));
+    c.fillStyle = "#7e94bc";
+    c.fill(new Path2D("M20 33L51 27L63 64L20 61L10 53Z"));
+    c.fillStyle = "#344071";
+    c.fill(new Path2D("M51 27L94 37L90 55L63 64L73 47Z"));
+    c.strokeStyle = "#1c2b53";
+    c.lineWidth = 3;
+    c.stroke(shape);
+    oval(c, 38, 46, 6, 4, "#a0b5d7");
+    oval(c, 38, 44, 6, 4, "#515c89");
+  });
+  const crater = sprite(80, 44, (c) => {
+    c.scale(0.5, 0.5);
+    oval(c, 80, 48, 76, 38, "#0c193e55");
+    oval(c, 80, 42, 70, 36, "#8699c4");
+    oval(c, 78, 39, 69, 35, "#cfdef1");
+    oval(c, 81, 39, 60, 29, "#263863");
+    oval(c, 91, 44, 48, 23, "#536692");
+    oval(c, 92, 51, 39, 16, "#7185af");
+    oval(c, 91, 53, 28, 11, "#526089");
+    oval(c, 75, 48, 5, 2, "#26375e");
+    oval(c, 125, 33, 4, 3, "#8598bf");
+  });
+  const quartz = sprite(120, 92, (c) => {
+    const glow = c.createRadialGradient(60, 52, 5, 60, 52, 53);
+    glow.addColorStop(0, "#65fffd9c");
+    glow.addColorStop(1, "#21dbff00");
+    c.fillStyle = glow;
+    c.fillRect(0, 0, 120, 92);
+    for (const [x, angle, size] of [
+      [55, -0.66, 0.75],
+      [69, 0.73, 0.7],
+      [52, 0.14, 1],
+      [64, -0.2, 0.58],
+    ]) {
+      c.save();
+      c.translate(x, 84);
+      c.rotate(angle);
+      c.scale(size, size);
+      const crystal = new Path2D("M-11 0L-14 -57L-2 -79L13 -59L10 -4Z");
+      c.fillStyle = "#11bedb";
+      c.fill(crystal);
+      c.fillStyle = "#67fff8";
+      c.fill(new Path2D("M-11 0L-14 -57L-2 -79L-5 -51L-4 -3Z"));
+      c.fillStyle = "#1262b5";
+      c.fill(new Path2D("M-4 0L-5 -51L13 -59L10 -4Z"));
+      c.fillStyle = "#ecffff";
+      c.fill(new Path2D("M-14 -57L-2 -79L-5 -51Z"));
+      c.strokeStyle = "#063e78";
+      c.lineWidth = 2;
+      c.stroke(crystal);
+      c.restore();
+    }
+    c.drawImage(rock, 26, 62, 39, 27);
+    c.drawImage(rock, 56, 65, 35, 24);
+  });
+  const beacon = sprite(90, 124, (c) => {
+    const glow = c.createRadialGradient(45, 38, 4, 45, 38, 39);
+    glow.addColorStop(0, "#ffb438dd");
+    glow.addColorStop(1, "#ff7a0000");
+    c.fillStyle = glow;
+    c.fillRect(0, 0, 90, 85);
+    line(c, 45, 47, 45, 120, 16, "#132344");
+    line(c, 44, 47, 44, 120, 9, "#a3b5d8");
+    for (const y of [60, 78, 96]) line(c, 40, y, 49, y + 6, 8, "#f57932");
+    line(c, 45, 36, 45, 47, 23, "#fe9020");
+    line(c, 44, 34, 44, 42, 15, "#ffffcb");
+    line(c, 32, 52, 58, 52, 7, "#283455");
+    line(c, 29, 114, 61, 114, 13, "#30436f");
+    line(c, 29, 110, 61, 110, 4, "#d4ecff");
+  });
+  return { rock, crater, quartz, beacon };
+}
+let lunar: ReturnType<typeof moonArt> | undefined;
+
+function moonMarker(c: C, x: number, y: number, distance: number, compact: boolean) {
+  c.save();
+  c.translate(x, y);
+  c.scale(0.02, 0.02);
+  const top = !distance && compact ? -214 : -138;
+  for (const dx of [-47, 47]) {
+    line(c, dx, top + 46, dx, 80, 10, "#14234a");
+    line(c, dx - 1, top + 46, dx - 1, 80, 4, "#adc3e8");
+    line(c, dx, top + 58, 0, top + 96, 5, "#6576a2");
+  }
+  c.translate(0, top);
+  const shape = new Path2D("M-63 0H63L74 11V53L63 64H-63L-74 53V11Z");
+  c.lineWidth = 8;
+  c.strokeStyle = "#152345";
+  c.stroke(shape);
+  c.fillStyle = "#17356b";
+  c.fill(shape);
+  c.strokeStyle = "#9af9ff";
+  c.lineWidth = 3;
+  c.stroke(shape);
+  c.textAlign = "center";
+  c.font = "bold 15px Arial";
+  c.fillStyle = "#81f9ff";
+  c.fillText(distance ? "CHECKPOINT" : "MILLSTADT", 0, 22);
+  c.font = "bold 34px Arial";
+  c.fillStyle = "#ffffff";
+  c.fillText(distance ? distance + " m" : "MOON", 0, 54, 129);
+  for (const dx of [-62, 62]) oval(c, dx, 15, 3.6, 3.6, "#ffb441");
+  c.restore();
+}
+
+function moonRoad(c: C, y: (x: number) => number, left: number, right: number, bottom: number, compact: boolean) {
+  const { rock, crater, quartz, beacon } = (lunar ??= moonArt());
+  const track = new Path2D();
+  const heights = [y(left)];
+  track.moveTo(left, heights[0]);
+  let base = Math.max(bottom, heights[0] + 1);
+  let top = heights[0];
+  for (let i = left * 6 + 1; i <= right * 6; i++) {
+    const h = y(i / 6);
+    heights.push(h);
+    base = Math.max(base, h + 1);
+    top = Math.min(top, h);
+    track.lineTo(i / 6, h);
+  }
+  if (top > bottom + 3) return;
+  // Sample each point only once, then share it between the tire line,
+  // the strata below and props resting on the tangent of the grade.
+  function place(index: number) {
+    c.translate(left + index / 6, heights[index]);
+    c.rotate(Math.atan((heights[index + 1] - heights[index - 1]) * 3));
+  }
+  for (let i = Math.floor(left / 250); i <= Math.ceil(right / 250); i++) {
+    const x = i === 0 ? (compact ? -1.94 : -4.48) : i * 250;
+    if (i >= 0 && x > left - 2 && x < right + 2) moonMarker(c, x, y(x), i * 250, compact);
+  }
+  for (let i = left + 1; i < right; i++) {
+    if (i > 0 && i % 25 === 18) c.drawImage(beacon, i - 0.54, heights[(i - left) * 6] - 1.39, 1.08, 1.49);
+    const size = 0.19 + rand(i * 317 + 43) ** 3 * 0.76;
+    c.save();
+    place((i - left) * 6 + Math.floor(rand(i * 21 + 77) * 5) - 2);
+    c.drawImage(rock, -size * 0.5, -size * 0.41, size, size * 0.7);
+    if (size > 0.67) c.drawImage(rock, 0.12, -0.2, 0.47, 0.33);
+    if (i % 13 === 4) {
+      const width = 0.79 + rand(i * 91) * 0.58;
+      c.drawImage(quartz, -width * 0.5, -width * 0.63, width, width * 0.77);
+    }
+    c.restore();
+  }
+  const ground = new Path2D(track);
+  ground.lineTo(right, base);
+  ground.lineTo(left, base);
+  ground.closePath();
+  c.fillStyle = "#6b81ac";
+  c.fill(ground);
+
+  // Broken volcanic strata below the continuous tire line.
+  for (const [depth, color] of [
+    [1.1, "#526593"],
+    [1.85, "#2e3c6e"],
+    [2.6, "#34467b"],
+    [3.4, "#22345f"],
+    [4.7, "#17264b"],
+    [7.5, "#101932"],
+  ] as const) {
+    if (top + depth * 0.8 > bottom) break;
+    c.beginPath();
+    c.moveTo(left, base);
+    for (let i = left * 2; i <= right * 2; ++i) {
+      const x = i * 0.5;
+      const ripple = 0.11 * Math.sin(x * 1.3 + depth) + 0.12 * rand(i + 311);
+      c.lineTo(x, heights[(i - left * 2) * 3] + depth * (1 + ripple) - 0.13);
+    }
+    c.lineTo(right, base);
+    c.fillStyle = color;
+    c.fill();
+  }
+  c.save();
+  c.clip(ground);
+  for (let i = left; i < right; i++) {
+    const h = heights[(i - left) * 6];
+    for (let j = 0; j < 9; j++) {
+      const k = i * 53 + j + 573;
+      const x = i + rand(k * 31),
+        z = rand(k * 51);
+      const depth = 0.68 + z * z * 7.8;
+      if (depth + h > bottom + 1) continue;
+      const size = (0.14 + rand(k * 71) * 0.56) * (z + 0.48);
+      if (size < 0.15) continue;
+      c.globalAlpha = 0.49 - 0.35 * z;
+      c.drawImage(rock, x, h + depth, size, size * 0.53);
+    }
+    c.globalAlpha = 1;
+    if (Math.abs(i + 4) % 13 === 0) {
+      const size = 1.13 + rand(i * 31) * 0.89;
+      c.save();
+      c.translate(i, h + 2.1 + rand(i * 147) * 1.5);
+      c.rotate((rand(i * 431) - 0.5) * 1.1);
+      c.scale(size, size);
+      oval(c, 0, 0, 0.52, 0.35, "#142249a6");
+      c.drawImage(quartz, -0.5, -0.48, 1, 0.77);
+      c.drawImage(rock, -0.45, 0.09, 0.38, 0.24);
+      c.drawImage(rock, 0.15, 0.15, 0.25, 0.17);
+      c.restore();
+    }
+  }
+  for (const [width, color] of [
+    [1.48, "#293d6a"],
+    [1.29, "#7f98c2"],
+    [1.09, "#a8bfdb"],
+    [0.51, "#c8e0f5"],
+    [0.15, "#f6ffff"],
+  ] as const) {
+    c.lineWidth = width;
+    c.strokeStyle = color;
+    c.stroke(track);
+  }
+  for (let i = left * 2 + 1; i < right * 2; i++) {
+    const size = 0.1 + rand(i * 201 + 7) ** 2 * 0.46;
+    c.save();
+    place((i - left * 2) * 3 + Math.floor(rand(i * 87 + 27) * 2));
+    c.drawImage(crater, -size * 0.5, 0.14 + rand(i * 418 + 1) * 0.16, size, size * 0.53);
+    if (i % 5 === 1 && rand(i * 92) > 0.25) {
+      const width = 0.65 + rand(i * 611) * 0.63;
+      const depth = 0.8 + rand(i * 228) * 0.64;
+      c.globalAlpha = 0.76;
+      c.drawImage(crater, -width * 0.5, depth, width, width * 0.54);
+      c.drawImage(crater, width * 0.33, depth + width * 0.4, width * 0.38, width * 0.21);
+    }
+    c.restore();
   }
   c.restore();
 }
