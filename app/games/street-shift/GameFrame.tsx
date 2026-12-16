@@ -18,7 +18,7 @@ export default function GameFrame() {
       const location = element?.contentWindow?.location;
       if (location?.pathname !== game) return;
       const hash = window.location.hash;
-      const start = startingPoints.has(hash) || /^#drive-(?:391[012789]|vintage)$/.test(hash) || /^#visit-[a-z0-9-]{1,70}$/.test(hash) ? hash : "";
+      const start = startingPoints.has(hash) || /^#drive-(?:391[012789]|engine32|vintage)$/.test(hash) || /^#visit-[a-z0-9-]{1,70}$/.test(hash) ? hash : "";
       if (location.hash !== start) {
         // Use the game's hashchange handler without adding a second Back step.
         location.replace(game + start);
