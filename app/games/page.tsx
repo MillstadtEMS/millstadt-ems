@@ -14,7 +14,7 @@ import { fullTitle, title } from "@/lib/games/medic-munch/copy";
 
 export const metadata = {
   title: "Games",
-  description: "Play " + clearTitle + ", Millstadt Kart Rush, Redline EMS, Escape the Ambulance, Siren Run, " + GAME_NAME + ", " + titles["stand-clear"] + ", " + titles["scene-safe"] + " and " + fullTitle + ", try the Lead II cardiac monitor simulator or visit Kids Club for 68 family games.",
+  description: "Play Medics vs Nurses, " + clearTitle + ", Millstadt Kart Rush, Redline EMS, Escape the Ambulance, Siren Run, " + GAME_NAME + ", " + titles["stand-clear"] + ", " + titles["scene-safe"] + " and " + fullTitle + ", try the Lead II cardiac monitor simulator or visit Kids Club for 68 family games.",
 };
 
 export default function GamesPage() {
@@ -25,6 +25,18 @@ export default function GamesPage() {
       <h1 className="mb-5 flex items-center gap-3 text-3xl font-black sm:text-4xl">
         <span className={styles.brand}><Brand /></span> EMS Arcade
       </h1>
+      <Link href="/games/medics-vs-nurses" data-snow-own-click="" prefetch={false} aria-label="Play Medics vs Nurses"
+        className={styles.scene}>
+        <Image src="/games/medics-vs-nurses/cover.webp" width={1672} height={941}
+          alt="A Millstadt medic flings a backboard at a sleepy nurse’s clipboard."
+          sizes="(max-width: 719px) 100vw, 426px" loading="eager" className="h-full w-full object-contain" />
+        <div>
+          <h2>Medics vs Nurses</h2>
+          <p>The night shift wants coffee. Your job is to hold the ambulance bay! Save cash, sling backboards and fix barricades before the nurses break through. Answer Dr. Hsu’s questions for bonus cash.</p>
+          <span><Play size={19} aria-hidden /> Play Medics vs Nurses</span>
+          <small>Six rounds, three waves each, then endless Overtime. Play with touch, mouse, keyboard or a controller.</small>
+        </div>
+      </Link>
       <Link href="/games/in-the-clear" data-snow-own-click="" prefetch={false} aria-label={clearMenu.play}
         className={styles.scene}>
         <Image src="/games/in-the-clear/cover.webp" width={1672} height={941} alt={clearMenu.alt}

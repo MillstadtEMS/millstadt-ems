@@ -21,7 +21,7 @@ export function rulesFor(game: BoardGame) {
 }
 
 export function isGameStage(path: string) {
-  return path === "/games/in-the-clear" || path === "/games/kart-rush" || path === "/games/redline" || path === "/games/escape-the-ambulance" || path === "/games/siren-run" || path === GAME_PATH || path === "/games/scene-safe" || path === "/games/stand-clear";
+  return path === "/games/medics-vs-nurses" || path === "/games/in-the-clear" || path === "/games/kart-rush" || path === "/games/redline" || path === "/games/escape-the-ambulance" || path === "/games/siren-run" || path === GAME_PATH || path === "/games/scene-safe" || path === "/games/stand-clear";
 }
 
 // Work in calendar days after resolving the Chicago date. UTC day arithmetic
