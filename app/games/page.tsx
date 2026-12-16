@@ -13,7 +13,7 @@ import { fullTitle, title } from "@/lib/games/medic-munch/copy";
 
 export const metadata = {
   title: "Games",
-  description: "Play Redline EMS, Escape the Ambulance, Siren Run, " + GAME_NAME + ", " + titles["stand-clear"] + ", " + titles["scene-safe"] + " and " + fullTitle + ", try the Lead II cardiac monitor simulator or visit Kids Club for 68 family games.",
+  description: "Play Millstadt Kart Rush, Redline EMS, Escape the Ambulance, Siren Run, " + GAME_NAME + ", " + titles["stand-clear"] + ", " + titles["scene-safe"] + " and " + fullTitle + ", try the Lead II cardiac monitor simulator or visit Kids Club for 68 family games.",
 };
 
 export default function GamesPage() {
@@ -24,6 +24,18 @@ export default function GamesPage() {
       <h1 className="mb-5 flex items-center gap-3 text-3xl font-black sm:text-4xl">
         <span className={styles.brand}><Brand /></span> EMS Arcade
       </h1>
+      <Link href="/games/kart-rush" data-snow-own-click="" prefetch={false} aria-label="Play Millstadt Kart Rush"
+        className={styles.scene}>
+        <Image src="/games/kart-rush/assets/cover.webp" width={1672} height={941}
+          alt="Ambulance and police karts racing past Millstadt’s Tin Man water tower"
+          sizes="(max-width: 719px) 100vw, 426px" loading="eager" className="h-full w-full object-cover object-[79%_center]" />
+        <div>
+          <h2>Millstadt Kart Rush</h2>
+          <p>Pick one of 13 EMS and police drivers. Drift past the Tin Man against seven rivals in Quick Race, chase the Millstadt Cup across five courses or beat your best in Time Trial.</p>
+          <span><Play size={19} aria-hidden /> Play Millstadt Kart Rush</span>
+          <small>Fictional closed courses follow real Millstadt streets. Play with touch, tilt steering, keyboard or a controller. Records stay on this device.</small>
+        </div>
+      </Link>
       <Link href="/games/redline" data-snow-own-click="" prefetch={false} aria-label="Play Redline EMS"
         className={styles.scene}>
         <Image src="/games/redline/cover.webp" width={1320} height={900} alt="Millstadt EMS racing at sunset by the water tower"
