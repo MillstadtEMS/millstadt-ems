@@ -3,7 +3,7 @@
 import { useEffect, useRef } from "react";
 
 const game = "/games/street-shift/index.html";
-const startingPoints = new Set(["#kropp", "#circle-k", "#four-way", "#east-white", "#caseys"]);
+const startingPoints = new Set(["#alpine", "#kropp", "#circle-k", "#four-way", "#east-white", "#caseys"]);
 
 export default function GameFrame() {
   const frame = useRef<HTMLIFrameElement>(null);
