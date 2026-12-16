@@ -3,7 +3,7 @@
 import { useEffect, useRef } from "react";
 
 const game = "/games/street-shift/index.html";
-const startingPoints = new Set(["#circle-k", "#four-way", "#east-white", "#caseys"]);
+const startingPoints = new Set(["#kropp", "#circle-k", "#four-way", "#east-white", "#caseys"]);
 
 export default function GameFrame() {
   const frame = useRef<HTMLIFrameElement>(null);
@@ -17,7 +17,8 @@ export default function GameFrame() {
       // case, and the initial call covers a game cached before hydration.
       const location = element?.contentWindow?.location;
       if (location?.pathname !== game) return;
-      const start = startingPoints.has(window.location.hash) ? window.location.hash : "";
+      const hash = window.location.hash;
+      const start = startingPoints.has(hash) || /^#visit-[a-z0-9-]{1,70}$/.test(hash) ? hash : "";
       if (location.hash !== start) {
         // Use the game's hashchange handler without adding a second Back step.
         location.replace(game + start);
