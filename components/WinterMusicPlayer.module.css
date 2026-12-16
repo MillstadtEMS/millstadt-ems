@@ -40,6 +40,27 @@
    stays entirely on its own colour. */
 .controls[data-docked] .knob { width: 80px; }
 .controls[data-docked] .toggle, .controls[data-docked] .resize { width: 44px; height: 44px; border-radius: var(--radius-control); }
+/* Give the controls their own space in the phone header. Equal flexible sides
+   keep the pair centered until the navigation needs more room on the right. */
+@media (max-width: 767px) {
+  :global(.mems-nav-content):has(.controls[data-docked]) {
+    flex-wrap: wrap;
+  }
+  :global(.mems-nav-content):has(.controls[data-docked]) > :is(:global(.mems-nav-alert-group), :global(.mems-nav-actions)) {
+    flex: 1 1 0;
+    min-width: max-content;
+  }
+  :global(.mems-nav-weather):has(.controls[data-docked]) {
+    flex: none;
+  }
+  .controls[data-docked] { position: static; translate: none; }
+  .controls[data-docked] .knob { width: clamp(52px, 16vw, 80px); }
+  .controls[data-docked] .knob small { font-size: clamp(8px, 2.2vw, 9px); letter-spacing: .025em; }
+}
+@media (max-width: 359px) {
+  :global(.mems-nav-content):has(.controls[data-docked]) { padding-inline: 4px; }
+  :global(.mems-nav-content):has(.controls[data-docked]) [data-mems-brand="home"] img { height: 44px; }
+}
 .knob { display: grid; justify-items: center; gap: 2px; }
 .knob small {
   font: 800 9px/1 system-ui, sans-serif;

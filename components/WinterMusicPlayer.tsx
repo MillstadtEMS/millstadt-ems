@@ -532,8 +532,8 @@ function Soundtrack() {
       )}
       {/* The picture tube's glass: a soft reflection and scan lines over the video. */}
       <i className={styles.tvGlass} aria-hidden="true" />
-      {/* The TV's buttons, each with its word underneath, docked on the header's red-and-green
-          split right above the TV. */}
+      {/* The winter weather readout moves into the ribbon. Use its vacated column
+          so phones reserve space for the player between the logo and Games. */}
       {(() => {
         const buttons = (
           <div ref={controlsRef} className={styles.controls} data-docked={dock ? "" : undefined}>
@@ -548,7 +548,7 @@ function Soundtrack() {
             </span>
           </div>
         );
-        return dock ? createPortal(buttons, dock) : buttons;
+        return dock ? createPortal(buttons, dock.querySelector(".mems-nav-weather") ?? dock) : buttons;
       })()}
     </aside>
     {/* The fridge beside the fireplace, and the scenes that take turns there (the turkey heist). */}
