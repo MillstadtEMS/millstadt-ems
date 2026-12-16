@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { start, tick, courses, crew, points, clamp, mod, powerNames, xy } from './race.js';
-import { routes } from './routes.js';
+import { landmarks, routes } from './routes.js';
 import { screenTilt, TiltSteering } from './tilt.js';
 import { Pedals, pedalAt } from './pedals.js';
 
@@ -103,6 +103,21 @@ test('Five distinct street loops, continuous finish seams and matched road label
     assert.deepEqual(road.at(0), road.at(road.length));
     assert.ok(road.points.every((p) => Number.isFinite(p.k) && Math.abs(Math.hypot(p.dx, p.dz) - 1) < 1e-6));
   }
+});
+
+test('The Rocket Park approach passes the climbing rocket on the left along Parkview', () => {
+  const road = courses.find((r) => r.name === 'Rocket Park');
+  const rockets = landmarks.filter((a) => a.type === 'rocket');
+  assert.equal(rockets.length, 1);
+  const { x, z } = xy(rockets[0].lon, rockets[0].lat);
+  const distance = (p) => Math.hypot(x - p.x, z - p.z);
+  const nearest = road.points.reduce((a, b) => (distance(a) < distance(b) ? a : b));
+  assert.equal(nearest.road, 'W Parkview Dr');
+  const lateral = (p) => (z - p.z) * p.dx - (x - p.x) * p.dz;
+  assert.ok(lateral(nearest) < -16 && lateral(nearest) > -21, 'Keep the playground just beyond the sidewalk');
+  // The first bend should point even a narrow portrait view toward the rocket.
+  const bend = road.at(160);
+  assert.ok(distance(bend) < 110 && Math.abs(lateral(bend)) < 10);
 });
 
 test('Every playable driver starts against seven unique rivals including the three officers', () => {

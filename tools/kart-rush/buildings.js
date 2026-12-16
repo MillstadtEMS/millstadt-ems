@@ -702,12 +702,56 @@ export function building(kind, variant = 0) {
       red = '#e02b35';
     drum(0, 0.003, 0, 3.71, 3.63, 0.079, '#956042', 22);
     drum(0, 0.054, 0, 0.1, 0.1, 8.35, blue, 8);
-    for (const y of [1.58, 4.2, 6.84]) drum(0, y, 0, 1.21, 1.21, 0.107, white, 28);
-    for (let i = 0; i < 44; i++) {
-      let a = (i * Math.PI) / 22;
+    for (const y of [1.58, 4.2, 6.84]) drum(0, y, 0, 1.21, 1.21, 0.14, white, 28);
+    // The slide runs west-southwest from an opening in the middle deck.
+    const angle = (-9 * Math.PI) / 22;
+    const slide = (d, y, side) => [
+      d * Math.sin(angle) + side * Math.cos(angle),
+      y,
+      d * Math.cos(angle) - side * Math.sin(angle),
+    ];
+    for (let i = -22; i < 22; i++) {
+      const a = (i * Math.PI) / 22;
       const p = (r, y) => [Math.sin(a) * r, y, Math.cos(a) * r];
-      beam(p(1.18, 1.53), p(1.18, 6.9), 0.053, white);
-      beam(p(1.18, 6.9), p(0.49, 9.75), 0.056, white);
+      const opening = Math.abs(i + 9) <= 2;
+      beam(p(1.18, 1.53), p(1.18, opening ? 4.28 : 6.9), 0.069, white);
+      if (opening) beam(p(1.18, 5.88), p(1.18, 6.9), 0.069, white);
+      beam(p(1.18, 6.9), p(0.49, 9.75), 0.069, white);
+    }
+    beam(slide(1.08, 5.88, -0.5), slide(1.08, 5.88, 0.5), 0.09, white);
+    const chute = [
+      [1.04, 4.34],
+      [1.52, 4.29],
+      [5.76, 0.76],
+      [6.25, 0.52],
+      [7.06, 0.39],
+    ];
+    for (let i = 1; i < chute.length; i++) {
+      const [d, y] = chute[i - 1],
+        [end, h] = chute[i];
+      const panel = [slide(d, y, -0.42), slide(d, y, 0.42), slide(end, h, 0.42), slide(end, h, -0.42)];
+      face(...panel, '#7588a2');
+      face(...panel.reverse(), '#d5e7f2');
+      for (const side of [-0.42, 0.42]) {
+        beam(slide(d, y + 0.06, side), slide(end, h + 0.06, side), 0.14, '#a6bac9');
+        beam(slide(d, y + 0.15, side), slide(end, h + 0.15, side), 0.06, red);
+      }
+    }
+    for (const side of [-0.39, 0.39]) {
+      beam(slide(5.76, 0.76, side), slide(5.76, -0.07, side), 0.075, '#8599aa');
+      beam(slide(1.1, 4.99, side), slide(1.67, 4.98, side), 0.055, red);
+      beam(slide(1.67, 4.98, side), slide(2.12, 3.93, side), 0.055, red);
+    }
+    // The low swing set beside the rocket shares its mesh and material.
+    beam([3.7, 3.1, -6.5], [10.1, 3.1, -6.5], 0.13, red);
+    for (const x of [3.8, 6.9, 10])
+      for (const s of [-1, 1]) beam([x, 3.1, -6.5], [x, -0.07, -6.5 + s * 1.2], 0.098, white);
+    for (const x of [4.6, 6.1, 7.7, 9.2]) {
+      for (const s of [-1, 1]) {
+        beam([x + s * 0.4, 3.1, -6.5], [x + s * 0.31, 0.64, -6.5], 0.029, '#495469');
+        beam([x + s * 0.31, 0.64, -6.5], [x, 0.54, -6.5], 0.095, '#273142');
+      }
+      drum(x, -0.06, -6.5, 0.69, 0.69, 0.063, '#ad754e', 12);
     }
     for (const s of [-1, 1]) box(s * 0.39, 3.49, 0, 0.091, 6.9, 0.091, blue);
     for (let i = 0; i < 21; i++) box(0, 0.26 + i * 0.32, 0, 0.83, 0.077, 0.077, blue);

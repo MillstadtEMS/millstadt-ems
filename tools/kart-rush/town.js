@@ -288,7 +288,7 @@ export function makeTown(scene, road, shadow = true) {
     return taken.some((a) => close(p, a, r + a.radius));
   }
   for (const a of sites) {
-    const kind = a.type === 'park' && a.name.startsWith('Rocket') ? 'rocket' : a.type;
+    const kind = a.type;
     if (kind === 'lake') {
       const water = mesh(scene, new T.CircleGeometry(1, 40), paint('#46b8e4'), a.x, -0.055, a.z, 36, 21);
       water.rotation.x = -Math.PI / 2;
@@ -296,11 +296,15 @@ export function makeTown(scene, road, shadow = true) {
       continue;
     }
     if (kind === 'park' || kind === 'downtown') continue;
-    let face = kind === 'tower' ? 0.18 : kind === 'ems' ? Math.PI : kind === 'police' ? Math.PI : 0;
-    model(kind, a, face);
-    taken.push({ ...a, radius: kind === 'tower' ? 16 : 11 });
+    const face = kind === 'tower' ? 0.18 : kind === 'ems' || kind === 'police' ? Math.PI : 0;
+    // Enlarge the open frame for a readable silhouette at race speed. Leave room for the slide.
+    const size = kind === 'rocket' ? 1.5 : 1;
+    model(kind, a, face, 0, size);
+    taken.push({ ...a, radius: kind === 'tower' ? 16 : 11 * size });
   }
 
+  // Leave the sightline across the Parkview bend open on the playground side.
+  const parkApproach = (s) => park && s >= 128 && s <= 260;
   for (const side of sides) {
     let lastShop = -1;
     for (let s = 0; s < length; s += 16) {
@@ -336,13 +340,16 @@ export function makeTown(scene, road, shadow = true) {
         taken.push({ ...spot, radius: 7 });
       }
       const decor = at(s, side * 9.45);
-      if (s % 48 === 0) model('lamp', decor, angle, 0, 1, 0.11);
+      const playground = side < 0 && parkApproach(s);
+      if (playground) model('flowers', decor, angle, v, 1, 0.11);
+      else if (s % 48 === 0) model('lamp', decor, angle, 0, 1, 0.11);
       else if (festiv || s % 64 === 0) model('flag', decor, angle, v % 3, 1, 0.11);
       else if (v === 2) model('hydrant', decor, angle, 0, 1, 0.11);
       else if (v % 2) model('flowers', decor, angle, v, 1, 0.11);
       for (let j = 0; j < 3; j++) {
         const a = at(s + 4 + rng() * 6, side * ([12, 30, 58][j] + rng() * [0.6, 17, 37][j]));
-        if (nearRoad(a, 11) || overlaps(a, 2.4) || onStreet(a, 5) || (festiv && j === 0)) continue;
+        if (j === 0 && (festiv || playground)) continue;
+        if (nearRoad(a, 11) || overlaps(a, 2.4) || onStreet(a, 5)) continue;
         if (j === 0 && rng() < 0.46) model('hedge', a, angle, v % 2, 1.1);
         else
           model(
@@ -449,6 +456,7 @@ export function makeTown(scene, road, shadow = true) {
   mesh(gantry, plane, stripe, 0, 5.55, 0.5, 18.1, 0.45);
   const tri = new T.ConeGeometry(0.4, 1.05, 3);
   for (let s = 24; s < length; s += 127) {
+    if (parkApproach(s)) continue;
     const a = at(s),
       cloth = [0xffcf08, 0x187ad5, 0xff3852, 0xffffff];
     for (const d of sides)
@@ -553,13 +561,14 @@ export function placeItems(scene, items, road) {
 // Each postcard uses the same landmark mesh as the race, with a clear foreground
 // for the orbit camera and a smaller streetscape behind it.
 export function makeLandmark(scene, index) {
-  const kind = index === 5 ? 'rocket' : sites[index].type;
+  const kind = sites[index].type;
   const park = kind === 'rocket' || kind === 'tower';
   const light = daylight(scene, 0, true),
     rng = random(68 + index);
   const sun = scene.children.find((o) => o.isDirectionalLight);
+  const ground = new T.BoxGeometry();
   const slab = (x, y, z, width, depth, col) => {
-    const floor = mesh(scene, cube, new T.MeshLambertMaterial({ color: col }), x, y - 0.05, z, width, 0.1, depth);
+    const floor = mesh(scene, ground, new T.MeshLambertMaterial({ color: col }), x, y - 0.05, z, width, 0.1, depth);
     floor.receiveShadow = true;
   };
   function place(name, x, z, variant = 0, size = 1, y = 0, rotation = 0) {

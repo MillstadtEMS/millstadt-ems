@@ -323,7 +323,7 @@ export class View {
       angle = Math.sin(t * 0.22) * 0.36 + 0.09;
     const kind = sites[site].type,
       tower = kind === 'tower',
-      rocket = kind === 'park',
+      rocket = kind === 'rocket',
       hall = kind === 'cityhall';
     const narrow = cam.aspect < 1;
     const range = tower
@@ -336,7 +336,8 @@ export class View {
     const aim = tower ? 24 : rocket ? 5 : hall ? 6.2 : 4.6;
     cam.fov = 53;
     const dy = narrow ? 0.123 : 0.032;
-    const dx = narrow ? 0 : 0.088;
+    // Reserve the left edge for the slide throughout the orbit, including on tall phones.
+    const dx = rocket ? 0.135 : narrow ? 0 : 0.088;
     cam.setViewOffset(innerWidth, innerHeight, -dx * innerWidth, dy * innerHeight, innerWidth, innerHeight);
     cameraTo(cam, Math.sin(angle) * range, tower ? 17 : rocket ? 5 : 8, Math.cos(angle) * range, 0, aim, 0);
     this.light(cam);

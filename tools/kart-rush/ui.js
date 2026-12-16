@@ -315,8 +315,10 @@ function mapArt(canvas, road, mode) {
       let u = x(a.x),
         v = y(a.z);
       if (u < 18 || u > w - 25 || v < 20 || v > h - 18 || a.type === 'downtown') continue;
+      // Parkview runs east from the rocket. Keep its label clear of the route.
       const l = ctx.measureText(a.name).width + 24,
-        start = u > w * 0.68 ? u - l - 12 : u + 12;
+        left = u > w * 0.68 || (a.type === 'rocket' && u > l + 12),
+        start = left ? u - l - 12 : u + 12;
       if (used.some(([left, z, len]) => Math.abs(v - z) < 36 && left < start + l && start < left + len)) continue;
       ctx.fillStyle = '#46f2da';
       ctx.beginPath();
@@ -528,7 +530,7 @@ function tour() {
   show(
     'tour',
     `<div class="tourLabel"><small>${icon('MapPin')}  Millstadt, Illinois</small><h2>${s.name}</h2>
- <p>${['The restored 1931 water tower above Water Tower Park.', 'The ambulance station on East Laurel Street.', 'The village police station near South Monroe Street.', 'Village Hall in downtown Millstadt.', 'The climbing rocket in the village park.'][atTour]}</p>
+ <p>${['The restored 1931 water tower above Water Tower Park.', 'The ambulance station on East Laurel Street.', 'The village police station near South Monroe Street.', 'Village Hall in downtown Millstadt.', 'The climbing rocket and slide along Parkview Drive.'][atTour]}</p>
  </div><div class="bottom">${back()}<div class="steps">${round('prev', 'ChevronLeft', 'Previous stop')}${atTour + 1} / 5${round('next', 'ChevronRight', 'Next stop')}</div></div>
  <div class="credits">Illustrated landmarks · U.S. Census Bureau TIGER/Line 2025 · <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a></div>`,
     'next',
@@ -567,7 +569,7 @@ function race(fresh = false) {
   mapCache.height = 300;
   const coords = mapArt(mapCache, game.road, 'radar');
   mapCache.coords = coords;
-  labels = sites.filter((a) => !['downtown'].includes(a.type));
+  labels = sites.filter((a) => a.type !== 'downtown');
   view.setup(game);
   view.draw(game, clock, 0.016, 3.38);
   last = performance.now();
@@ -579,6 +581,7 @@ function race(fresh = false) {
   audio.mode('race', track);
   raceHUD(true);
 }
+const landmarkRange = { tower: 103, lake: 75, rocket: 120 };
 function raceHUD(first) {
   const g = game,
     c = g.cars[0],
@@ -593,9 +596,7 @@ function raceHUD(first) {
   fill('lap', `Lap ${Math.min(g.laps, c.lap + 1)} / ${g.laps}`);
   const q = road.at(c.s),
     s = mod(c.s, road.length),
-    near = labels.find(
-      (a) => Math.hypot(a.x - q.x, a.z - q.z) < (a.type === 'tower' ? 103 : a.type === 'lake' ? 75 : 56),
-    );
+    near = labels.find((a) => Math.hypot(a.x - q.x, a.z - q.z) < (landmarkRange[a.type] ?? 56));
   fill('street', q.road);
   fill('spot', near ? near.name : mode === 'cup' ? `Millstadt Cup · ${track + 1} / 5` : 'Millstadt, IL');
   const map = $('radar').getContext('2d'),
