@@ -1,6 +1,6 @@
 // Test player only. Every candidate is evaluated by the real, fixed-step game.
 // Returning inputs instead of edited game state lets a recording or a test replay
-// the whole route independently, including drifting rides and nurse sight lines.
+// the whole route independently, including moving carts and nurse sight lines.
 import { clone, press, step, type Game, type Direction } from "../lib/games/in-the-clear/rules";
 
 type Input = Direction | null;
@@ -21,8 +21,8 @@ export function route(initial: Game, door: number, tempo: number | number[] = 8)
   }
 
   // Search in successive time slices, giving preference to forward progress and then
-  // distance to the right exit. Keep alternatives in case a ride passes us by.
-  // The position buckets only prune the search. No simulated step is rounded.
+  // distance to the chosen exit. Keep alternatives in case a gap closes.
+  // A passenger one hop behind can make two paths to the same tile differ.
   const duration = (i: number) => intervals[i % intervals.length];
   for (const width of [16, 64]) {
     let frontier: Candidate[] = [{ game: initial, tape: [], cost: 0 }];
@@ -31,7 +31,7 @@ export function route(initial: Game, door: number, tempo: number | number[] = 8)
       const next = new Map<number, Candidate>();
       for (const { game, tape } of frontier) {
         for (const action of actions) {
-          if (action === "up" && game.row === 12 && Math.abs(game.x - 2 * door) > 0.7) continue;
+          if (action === "up" && game.row === 12 && Math.abs(game.x - 2 * door) > 0.7 + 1e-9) continue;
           const g = clone(game);
           if (action) press(g, action);
           let ticks = 0;
@@ -47,7 +47,8 @@ export function route(initial: Game, door: number, tempo: number | number[] = 8)
           }
           if (g.mode !== "play" || g.doors !== initial.doors) continue;
 
-          const key = g.row * 100 + Math.round(g.x * 4);
+          const follower = g.passenger ? g.passenger.row * 9 + g.passenger.x : 0;
+          const key = (g.row * 9 + g.x) * 128 + follower;
           const cost = 13 - g.row + 0.6 * Math.abs(g.x - 2 * door) + g.seen / 60;
           const other = next.get(key);
           if (!other || cost < other.cost) {

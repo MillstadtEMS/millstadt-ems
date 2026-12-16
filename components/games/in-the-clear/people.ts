@@ -223,17 +223,22 @@ export function patrol(c: C, a: Art, m: Mover, t: number) {
   if (m.stop) paper(c, 20, -44);
   c.restore();
 }
-export function ride(c: C, a: Art, m: Mover, t: number, amber: boolean) {
+// Keep the entire silhouette, including the pushing tech, inside the
+// collision width. Shorter lanes compress the equipment instead of borrowing
+// space from the gap the player needs to hop through.
+export function transport(c: C, a: Art, m: Mover, t: number, amber: boolean) {
   const row = m.row,
-    w = m.len * 100,
+    width = m.len * 100,
+    w = Math.max(width, row === 11 ? 212 : 140),
     dir = m.v > 0 ? 1 : -1;
   c.save();
   c.translate(X(m.x), Y(row));
-  c.scale(dir, 1);
-  dot(c, 0, -5, w / 2, 12, "#0b245888");
-  person(c, a, 8, -w / 2 + 13, -1, 1, t * Math.abs(m.v) * 7, 0.82, undefined, "push");
-  c.translate(17, 0);
-  const len = w - 34,
+  c.scale((dir * width) / w, 1);
+  box(c, -w / 2, -14, w, 21, 10, "#10234678");
+  box(c, -w / 2 + 4, -9, w - 8, 12, 6, "#07173296");
+  person(c, a, 8, -w / 2 + 36, -1, 1, t * Math.abs(m.v) * 7, 0.82, undefined, "push");
+  c.translate(27, 0);
+  const len = w - 62,
     half = len / 2;
   if (row === 9) bed(c, 0, 0, len, m.pad ? (amber ? "#ffac12" : "#008bff") : "");
   else if (row === 10) {
@@ -265,34 +270,14 @@ export function ride(c: C, a: Art, m: Mover, t: number, amber: boolean) {
     if (row === 8)
       for (let i = 0; i < 3; i++) box(c, -half + 12, -61 + i * 14, len - 24, 11, 5, "#c4ebef", "#268b9d", 1);
   }
-  line(c, "#aaffff", 4, -half + 4, -2, half - 3, -2);
-  c.restore();
-}
-export function hide(c: C, a: Art, id: number, row: number, x: number, y: number) {
-  c.save();
-  c.translate(x, y);
-  if (row === 8) {
-    for (let j = 0; j < 2; j++) box(c, 22 + j * 14, -99, 17, 25, 5, ink, white, 2);
-    box(c, -49, -109, 83, 40, 18, grad(c, -109, 40, white, "#97c4ea"), ink, 4);
-    line(c, "#cce3ff", 6, -37, -96, -12, -100, 9, -90);
-  } else if (row === 12) {
-    face(c, a, id, 0, -67, 59);
-    box(c, -37, -69, 74, 40, 7, "#c25092", ink, 3);
-    line(c, "#ffb0e4", 7, -34, -64, 34, -64);
-    for (const s of [-1, 1]) dot(c, s * 24, -68, 7, 6, hands[id], ink, 2);
-  } else {
-    face(c, a, id, 0, -89, 59);
-    const color = row === 9 ? "#81cdff" : row === 10 ? "#6755ab" : "#437599";
-    box(c, -38, -68, 76, 35, 11, grad(c, -68, 38, white, color), ink, 3);
-    if (row === 10) {
-      for (const s of [-1, 1]) box(c, s * 12 - 11, -98, 23, 16, 5, ink, white, 1.5);
-      line(c, ink, 4, -3, -92, 3, -92);
-    }
-    if (row === 11) {
-      dot(c, 0, -110, 33, 16, "#b2cae1", ink, 3);
-      dot(c, 0, -126, 6, 5, gold, ink);
-      line(c, white, 5, -33, -107, 32, -107);
-    }
+  // Black and orange diagonal tape on the frame, never on the floor.
+  const chair = row === 10;
+  const decalWidth = chair ? 34 : 57;
+  const x = chair ? half - decalWidth - 4 : -decalWidth / 2;
+  const y = row === 9 || chair ? -47 : -29;
+  box(c, x, y, decalWidth, 14, 3, "#ff8c19", ink, 2);
+  for (let i = 4; i < decalWidth - 6; i += 11) {
+    line(c, ink, 5, x + i, y + 12, x + i + 6, y + 2);
   }
   c.restore();
 }

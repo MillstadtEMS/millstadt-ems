@@ -4,7 +4,7 @@ import { prepareTruck } from "../siren-run/truck";
 import { paintRoom } from "./room";
 import { rig, story } from "./story";
 import { gold, ink, aqua, white, label, tag, pic, dot, line, box, type C, type Art } from "./ink";
-import { patrol, person, X, Y, burger, paper, bed, ride, hide, face, wheel } from "./people";
+import { patrol, person, X, Y, burger, paper, bed, transport, face, wheel } from "./people";
 
 function field(c: C, g: Game, m: Mover) {
   const { front, direction, reach } = sight(g, m);
@@ -82,54 +82,50 @@ function driver(c: C, g: Game, a: Art, id: number, t: number, calm: boolean) {
     wheel(c, u + 19, v - 9, 9);
   }
   dot(c, x, y - 4, 44, 14, "#17245281", gold, 5);
-  if (g.row > 7 && !h && !escort && g.mode !== "escort" && g.ride >= 0) {
-    hide(c, a, id, g.row, x, y);
-  } else {
-    let nearest = Infinity,
-      side = 1;
-    for (const m of g.movers)
-      if (m.row < 7) {
-        const d = Math.abs(m.row - g.row) + Math.abs(m.x - g.x);
-        if (d < nearest) {
-          nearest = d;
-          side = g.x < m.x ? 1 : -1;
-        }
+  let nearest = Infinity,
+    side = 1;
+  for (const m of g.movers)
+    if (m.row < 7) {
+      const d = Math.abs(m.row - g.row) + Math.abs(m.x - g.x);
+      if (d < nearest) {
+        nearest = d;
+        side = g.x < m.x ? 1 : -1;
       }
-    const dir = h?.direction === "left" ? -1 : h?.direction === "right" ? 1 : side;
-    const leap = calm ? 0 : arc,
-      squash = calm ? 0 : g.squash / 6;
-    const post = g.row === 7 && !h && g.charge === "up";
-    c.save();
-    c.translate(x, y - leap * 22 + (calm ? 0 : Math.sin(g.bounce * 0.31) * 10));
-    c.scale(1 + squash * 0.18 - leap * 0.08, 1 - squash * 0.17 + leap * 0.12);
-    const phase = h ? arc * 1.56 : g.mode === "escort" ? t * 11 : Math.sin(t * 3) * 0.07;
-    const prop = post ? ["poster", "sky", "banana"][g.pose] : g.trips === 4 ? "pen" : "";
-    if (prop === "sky") c.rotate(-0.2);
-    person(c, a, id, 0, 0, dir, phase, 1.08, g, prop, dir * side);
-    if (!post && g.row < 7 && g.mode === "play") {
-      c.save();
-      c.translate(-dir * (55 + leap * 8), -10 + Math.sin(p * 3 - 0.7) * 5);
-      c.rotate(leap * -0.18 * dir);
-      if (g.trips === 0) {
-        line(c, ink, 5, 0, -18, dir * 30, -34);
-        c.scale(0.5, 0.5);
-        bed(c, 0, 0, 150);
-      }
-      if (g.trips === 1) {
-        box(c, -22, -42, 44, 41, 6, gold, ink, 4);
-        box(c, -15, -35, 30, 21, 3, ink);
-        line(c, aqua, 3, -11, -23, 0, -26, 4, -18, 11, -24);
-      }
-      if (g.trips === 2 || g.trips === 3) face(c, a, g.trips === 2 ? 8 : 1 - id, 0, -28, 39);
-      c.restore();
     }
+  const dir = h?.direction === "left" ? -1 : h?.direction === "right" ? 1 : side;
+  const leap = calm ? 0 : arc,
+    squash = calm ? 0 : g.squash / 6;
+  const post = g.row === 7 && !h && g.charge === "up";
+  c.save();
+  c.translate(x, y - leap * 22 + (calm ? 0 : Math.sin(g.bounce * 0.31) * 10));
+  c.scale(1 + squash * 0.18 - leap * 0.08, 1 - squash * 0.17 + leap * 0.12);
+  const phase = h ? arc * 1.56 : g.mode === "escort" ? t * 11 : Math.sin(t * 3) * 0.07;
+  const prop = post ? ["poster", "sky", "banana"][g.pose] : g.trips === 4 ? "pen" : "";
+  if (prop === "sky") c.rotate(-0.2);
+  person(c, a, id, 0, 0, dir, phase, 1.08, g, prop, dir * side);
+  if (!post && g.row < 7 && g.mode === "play") {
+    c.save();
+    c.translate(-dir * (55 + leap * 8), -10 + Math.sin(p * 3 - 0.7) * 5);
+    c.rotate(leap * -0.18 * dir);
+    if (g.trips === 0) {
+      line(c, ink, 5, 0, -18, dir * 30, -34);
+      c.scale(0.5, 0.5);
+      bed(c, 0, 0, 150);
+    }
+    if (g.trips === 1) {
+      box(c, -22, -42, 44, 41, 6, gold, ink, 4);
+      box(c, -15, -35, 30, 21, 3, ink);
+      line(c, aqua, 3, -11, -23, 0, -26, 4, -18, 11, -24);
+    }
+    if (g.trips === 2 || g.trips === 3) face(c, a, g.trips === 2 ? 8 : 1 - id, 0, -28, 39);
     c.restore();
   }
+  c.restore();
   if (g.mode === "escort") {
     person(c, a, g.nurse, x + (x > 450 ? -87 : 87), y, 1, t * 9, 1);
     tag(c, lines.returning, 450, 684, 470, white, 38);
   }
-  const arrowY = y - (g.row > 7 && !h ? 143 : 171) - (calm ? 0 : arc * 45);
+  const arrowY = y - 171 - (calm ? 0 : arc * 45);
   if (g.seen || g.grace || g.alarm >= 90)
     tag(
       c,
@@ -147,6 +143,19 @@ function driver(c: C, g: Game, a: Art, id: number, t: number, calm: boolean) {
     line(c, gold, 9, u - 16, v - 9, u, v + 3, u + 16, v - 9);
   }
 }
+function floorHint(g: Game, tall: boolean) {
+  if (g.alarm >= 90) return lines.alarm;
+  if (g.notice) return lines.rescue;
+  if (g.grace) return lines.pass;
+  if (g.cheer) return lines.cheer;
+  if (g.row === 7 && g.charge === "up") return g.pose === 2 ? lines.banana : lines.watch;
+  if (g.row >= 7) return lines.dodge;
+  if (g.quiet) return lines.rush;
+  if (g.forms) return lines.forms;
+  if (g.passenger) return lines.buddy;
+  if (g.row === 1) return lines.tip;
+  return tall ? lines.levels[1] : lines.todo + " • " + lines.things[Math.min(g.trips, 4)];
+}
 function info(c: C, g: Game, a: Art, id: number, t: number, slow: boolean, tall: boolean) {
   const left = seconds(g);
   rig(c, a, id, 434, -51 + (t ? Math.sin(t * 12) : 0), 344, 0, left / 30);
@@ -161,31 +170,7 @@ function info(c: C, g: Game, a: Art, id: number, t: number, slow: boolean, tall:
   }
   label(c, String(left), 798, -66, 59, gold, 113, ink);
   if (g.mode !== "play") return;
-  const hint = g.notice
-    ? lines.rescue
-    : g.grace
-      ? lines.pass
-      : g.cheer
-        ? lines.cheer
-        : g.quiet
-          ? lines.rush
-          : g.forms && g.row <= 6
-            ? lines.forms
-            : g.passenger
-              ? lines.buddy
-              : g.row === 7
-                ? g.charge === "up"
-                  ? g.pose === 2
-                    ? lines.banana
-                    : lines.watch
-                  : lines.ride
-                : g.row === 1
-                  ? lines.tip
-                  : tall
-                    ? g.row > 7
-                      ? lines.ride
-                      : lines.levels[1]
-                    : lines.todo + " • " + lines.things[Math.min(g.trips, 4)];
+  const hint = floorHint(g, tall);
   label(c, hint, 450, 1345, 39, white, 860);
   if (slow) label(c, lines.slow, 450, 1392, 29, aqua);
 }
@@ -211,7 +196,7 @@ export function createScene(canvas: HTMLCanvasElement) {
     "answer0",
     "answer1",
     "handoff",
-    "ending",
+    "station",
     "logo",
     ...Array.from({ length: 8 }, (_, i) => "head" + i),
     ...Array.from({ length: 6 }, (_, i) => "nurse" + (i + 2)),
@@ -237,7 +222,7 @@ export function createScene(canvas: HTMLCanvasElement) {
     if (x < -width / 2 || x > 900 + width / 2) return;
     const shoulder = m.row < 7;
     const phase = Math.floor((((t * 7 * Math.abs(m.v)) % (Math.PI * 2)) * 12) / (Math.PI * 2));
-    const alert = g.ride === m.id && g.alarm >= 90;
+    const alert = m.pad && g.alarm >= 90;
     const key = [m.row, phase, !!m.back, !!m.stop, m.pad, alert, shoulder ? m.id : 0].join(".");
     let b = cache.get(key);
     if (!b) {
@@ -248,7 +233,7 @@ export function createScene(canvas: HTMLCanvasElement) {
       k.translate(width / 2 - x, 151 - y);
       const time = (phase * Math.PI) / 42 / Math.abs(m.v);
       if (shoulder) patrol(k, a, m, time);
-      else ride(k, a, m, time, alert);
+      else transport(k, a, m, time, alert);
       if (cache.size > 275) cache.clear();
       cache.set(key, b);
     }

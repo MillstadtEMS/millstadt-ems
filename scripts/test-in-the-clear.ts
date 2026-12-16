@@ -36,7 +36,7 @@ function replay(game: Game, tape: ReturnType<typeof route>, fps = 60) {
   return game;
 }
 
-test("a scored crossing, including ride drift, replays identically at 30, 60 and 120 Hz", () => {
+test("a scored crossing through moving traffic replays identically at 30, 60 and 120 Hz", () => {
   const seed = 3935;
   const tape = route(ready(seed), 0, 9);
   const saved = replay(ready(seed), tape);
@@ -231,6 +231,7 @@ test("wall, occupied doors and break times never cost a catch, and door toleranc
     g.row = 12;
     g.x = x;
     g.doors = doors;
+    g.movers.find((m) => m.row === 12)!.x = x;
     press(g, "up");
     advance(g, 8);
     assert.deepEqual([g.row, g.x, g.mode, g.doors, g.score, g.uniform], [12, x, "play", doors, 0, 0]);
@@ -251,6 +252,16 @@ test("wall, occupied doors and break times never cost a catch, and door toleranc
   assert.equal(g.block, 0);
   for (let t = 0; t < 180; t++) {
     assert.equal(blocked(g, 0), t >= 60);
+    if (t === 60) {
+      const bounce = clone(g);
+      bounce.x = 0;
+      bounce.row = 12;
+      bounce.movers.find((m) => m.row === 12)!.x = 0;
+      press(bounce, "up");
+      advance(bounce, 8);
+      assert.deepEqual([bounce.row, bounce.x, bounce.mode, bounce.doors], [12, 0, "play", 30]);
+      assert.ok(bounce.bounce > 0);
+    }
     step(g);
   }
   assert.equal(blocked(g, 0), false);
@@ -281,39 +292,65 @@ test("new rows pay once per trip, cold burger costs only its bonus, and clean le
   }
 });
 
-test("rides are judged on landing with 0.3 tile grace, then carry the rider into Radiology", () => {
-  for (const extra of [0.3, 0.301]) {
-    const g = ready(120);
-    g.row = 7;
-    const linen = g.movers.find((m) => m.row === 8)!;
-    g.movers = [linen];
-    linen.id = 0;
-    linen.x = g.x - linen.len / 2 - extra - (linen.v * 8) / 60;
-    press(g, "up");
-    advance(g, 7);
-    assert.equal(g.mode, "play");
-    step(g);
-    if (extra > 0.3) {
-      assert.deepEqual([g.mode, g.cause], ["catch", "squeak"]);
-    } else {
-      assert.equal(g.ride, 0);
-      advance(g, 60);
-      assert.ok(Math.abs(g.x - (4 + linen.v)) < 1e-8);
-      advance(g, 500);
-      assert.deepEqual([g.mode, g.cause], ["catch", "radiology"]);
+test("all five transport lanes allow walking on the floor and judge contact at landing", () => {
+  for (let row = 8; row <= 12; row++) {
+    for (const extra of [0.189, 0.191]) {
+      const g = ready(120, 3);
+      const cart = g.movers.find((m) => m.row === row)!;
+      g.movers = [cart];
+      g.row = row - 1;
+      // The cart is moving away. Both attempts overlap at takeoff.
+      cart.x = g.x + Math.sign(cart.v) * (cart.len / 2 + extra) - (cart.v * 8) / 60;
+      press(g, "up");
+      advance(g, 7);
+      assert.equal(g.mode, "play");
+      step(g);
+      if (extra < 0.19) {
+        assert.deepEqual([g.mode, g.cause], ["catch", "cart"]);
+      } else {
+        advance(g, 60);
+        assert.deepEqual([g.mode, g.row, g.x], ["play", row, 4]);
+      }
     }
   }
 });
 
-test("alarm beds give 90 ticks to amber and 150 to discovery, plain beds never tell", () => {
+test("a passing cart can catch a stationary medic or the passenger one step behind", () => {
+  for (const follower of [false, true]) {
+    const g = ready(120);
+    const cart = g.movers.find((m) => m.row === 8)!;
+    g.movers = [cart];
+    g.row = follower ? 9 : 8;
+    if (follower) g.passenger = { row: 8, x: 4 };
+    cart.x = g.x + cart.len / 2 + 0.4;
+    step(g);
+    assert.equal(g.mode, "play");
+    advance(g, 50);
+    assert.deepEqual([g.mode, g.cause], ["catch", "cart"]);
+    assert.equal(g.x, 4);
+    if (follower) assert.equal(g.passenger?.x, 4);
+  }
+});
+
+test("blue pads warn at 90 ticks and catch at 150 unless the medic leaves the lane", () => {
   for (const pad of [true, false]) {
     const g = ready(321, 3);
     const bed = g.movers.find((m) => m.row === 9 && m.pad === pad)!;
+    g.movers = [bed];
     g.row = 9;
-    g.ride = bed.id;
-    bed.x = g.x;
+    bed.v = 0;
+    bed.x = g.x - bed.len / 2 - 1.24;
     advance(g, 90);
     assert.equal(g.alarm, pad ? 90 : 0);
+    const sideways = clone(g);
+    press(sideways, "right");
+    advance(sideways, 90);
+    assert.equal(sideways.mode, pad ? "catch" : "play");
+    if (pad) assert.equal(sideways.cause, "pad");
+    const leaving = clone(g);
+    press(leaving, "up");
+    advance(leaving, 90);
+    assert.deepEqual([leaving.mode, leaving.alarm], ["play", 0]);
     advance(g, 59);
     assert.equal(g.mode, "play");
     step(g);

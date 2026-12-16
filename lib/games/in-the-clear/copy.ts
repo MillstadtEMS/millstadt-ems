@@ -47,7 +47,7 @@ export const menu = {
   play: "Play " + title,
   alt: "A Millstadt medic tiptoes away with the cot as a nurse’s shadow reaches his boots. M3935 waits outside.",
   description:
-    "Your patient’s tucked in. Sneak past the nurses, hitch a ride on a linen cart and get back to M3935 before you end up on next week’s schedule.",
+    "Your patient’s tucked in. Sneak past the nurses, dodge the carts and get back to M3935 before you end up on next week’s schedule.",
   controls:
     "Tap, swipe or use a keyboard or controller. Slow night runs at 70% speed with its own best on this device.",
   tagline: "Five doors. One good pen. No eye contact.",
@@ -80,8 +80,8 @@ export const menu = {
       "Avoid the dashed light. If you see a question mark, hop out fast. At the station, a sigh and a pen click mean freeze until the charge nurse looks down.",
     ],
     [
-      "Keep your boots dry",
-      "Hop from cart to cart. Leave a blue bed pad before it gives you away. Don’t ride off the edge.",
+      "Aim for open floor",
+      "Dodge the carts, beds, wheelchairs and bins. Wait for a gap and hop through. If a blue bed pad turns amber, leave that row fast.",
     ],
     [
       "Use all five doors",
@@ -100,9 +100,8 @@ export const lines = {
   causes: {
     nurse: "Busted!",
     light: "Spotted!",
-    squeak: "SQUEAK!",
+    cart: "Traffic jam!",
     charge: "Caught moving!",
-    radiology: "Found in Radiology",
     pad: "Bed alarm!",
   },
   roles: [
@@ -124,7 +123,8 @@ export const lines = {
   check: "Patient tucked in",
   handoff: "Handoff signed",
   tip: "Tap to hop. Swipe to change direction.",
-  ride: "Ride the carts. Keep those boots dry!",
+  dodge: "Dodge the carts. Aim for open floor!",
+  alarm: "Bed alarm! Leave this row!",
   warn: "Pen cap…",
   stop: "Freeze!",
   watch: "Act natural",
@@ -171,7 +171,7 @@ export const lines = {
     "",
     "Slip behind the nurses.",
     "Watch the charge nurse.",
-    "Blue bed pads tell on you.",
+    "Pass blue beds quickly.",
     "The new grad had coffee.",
     "Check the doorways.",
     "Somebody recognizes you.",

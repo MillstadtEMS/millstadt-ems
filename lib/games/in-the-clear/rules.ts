@@ -2,7 +2,7 @@ import { jokes, effect } from "./copy";
 
 export type Direction = "left" | "right" | "up" | "down";
 type Mode = "handoff" | "play" | "catch" | "iv" | "miss" | "escort" | "trip" | "ending" | "end";
-type Cause = "nurse" | "light" | "charge" | "squeak" | "radiology" | "pad";
+type Cause = "nurse" | "light" | "charge" | "cart" | "pad";
 type Point = { x: number; row: number };
 type Hop = Point & { elapsed: number; direction: Direction };
 export type Mover = Point & {
@@ -46,7 +46,6 @@ export type Game = Point & {
   quiet: number;
   hr: boolean;
   notice: number;
-  ride: number;
   alarm: number;
   grace: number;
   squash: number;
@@ -108,10 +107,12 @@ function setup(g: Game) {
   g.charge = "down";
   g.breakIn = 180;
   g.block = -1;
-  for (const [row, rate, length, spacing] of rows) {
-    const single = row < 7 && (g.level === 1 || (g.level === 2 && row % 2 === 0));
-    const len = length + (row > 7 ? ([0, 1, 0.6, 0.3][g.level] ?? 0) : 0);
-    const gap = single ? 9 + len : spacing;
+  for (const [row, rate, len, spacing] of rows) {
+    // Start with one crossing per lane. Open wider gaps between carts while
+    // players learn to read the wheels, then bring the traffic closer together.
+    const single = g.level === 1 || (g.level === 2 && row < 7 && row % 2 === 0);
+    const space = row > 7 ? Math.max(0.6, 2.4 - 0.5 * (g.level - 2)) : 0;
+    const gap = single ? 9 + len : spacing + space;
     const count = single ? 1 : Math.ceil((9 + len) / gap);
     const offset = (roll(g, 10000) * gap) / 10000;
     for (let i = 0; i < count; i++)
@@ -165,7 +166,6 @@ export function createGame(seed: number, level = 1, deck: Deck = { intro: 0, bag
     quiet: 0,
     hr: false,
     notice: 0,
-    ride: -1,
     alarm: 0,
     grace: 0,
     squash: 0,
@@ -193,7 +193,6 @@ function startTrip(g: Game, job: string) {
   g.row = 1;
   g.maxRow = 1;
   g.seen = g.alarm = g.squash = g.bounce = g.grace = g.clock = g.cheer = 0;
-  g.ride = -1;
   g.passenger = job === "transfer" ? { x: 4, row: 1 } : null;
   g.forms = job === "paper";
   g.papers = [];
@@ -223,7 +222,7 @@ function caught(g: Game, cause: Cause, nurse = 2) {
   g.nurse = nurse;
   g.joke = draw(g);
   g.seen = 0;
-  g.cues.push(cause === "squeak" ? "squeak" : "hm");
+  g.cues.push(cause === "cart" ? "squeak" : "hm");
 }
 function penalty(g: Game) {
   g.uniform++;
@@ -363,11 +362,6 @@ function traffic(g: Game) {
     m.x += dx;
     if (m.x < -0.5 - m.len / 2) m.x += m.cycle;
     else if (m.x >= m.cycle - 0.5 - m.len / 2) m.x -= m.cycle;
-    if (!g.hop && m.row > 7) {
-      if (g.ride === m.id) g.x += dx;
-      if (g.passenger?.row === m.row && Math.abs(m.x - g.passenger.x) <= m.len / 2 + 0.3 + 1e-9)
-        g.passenger.x += dx;
-    }
     const i = g.papers.findIndex((p) => p.row === m.row && Math.abs(p.x - m.x) <= m.len / 2);
     if (i >= 0) {
       g.papers.splice(i, 1);
@@ -375,15 +369,27 @@ function traffic(g: Game) {
     }
   }
 }
-function checkRide(g: Game) {
-  const m = g.movers.find((m) => m.row === g.row && Math.abs(m.x - g.x) <= m.len / 2 + 0.3 + 1e-9);
-  if (!m) {
-    g.ride = -1;
-    caught(g, "squeak");
-    return;
+// A blue pad starts watching the lane when you pass close to it.
+// Leaving the lane resets its countdown, even if you immediately come back.
+function nearPad(g: Game, m: Mover) {
+  return m.pad && m.row === g.row && Math.abs(m.x - g.x) <= m.len / 2 + 1.25;
+}
+function checkTraffic(g: Game) {
+  let near = false;
+  for (const m of g.movers) {
+    if (m.row < 8) continue;
+    for (const p of [g, g.passenger]) {
+      if (p?.row === m.row && Math.abs(m.x - p.x) < m.len / 2 + 0.19) {
+        caught(g, "cart", m.row - 6);
+        return;
+      }
+    }
+    if (nearPad(g, m)) near = true;
   }
-  if (g.ride !== m.id) g.alarm = 0;
-  g.ride = m.id;
+  if (g.row !== 9) g.alarm = 0;
+  else if (near || g.alarm) {
+    if (++g.alarm >= 150) caught(g, "pad", 3);
+  }
 }
 export function blocked(g: Game, i: number) {
   return g.block === i && g.breakIn <= -61;
@@ -394,9 +400,7 @@ function land(g: Game, h: Hop) {
   if (h.row === 13) {
     const door = Math.round(h.x / 2);
     if (Math.abs(h.x - 2 * door) > 0.7 + 1e-9 || g.doors & (1 << door) || blocked(g, door)) {
-      // Return to the same point on the moving bin, even on repeated wall hops.
-      const bin = g.movers[g.ride];
-      if (bin) g.x += (bin.v * Math.ceil(h.elapsed / 5)) / 60;
+      // A blocked exit returns you to the same floor tile unharmed.
       g.bounce = 10;
       return;
     }
@@ -443,11 +447,6 @@ function land(g: Game, h: Hop) {
       g.cues.push("turn");
     }
   }
-  if (g.row >= 8) checkRide(g);
-  else {
-    g.ride = -1;
-    g.alarm = 0;
-  }
 }
 // Fifths of a tick preserve a 120 ms hop without rounding every buffered press up.
 export function step(g: Game) {
@@ -486,14 +485,8 @@ export function step(g: Game) {
     if (h.elapsed < 36) return;
     land(g, h);
     if (g.mode !== "play") return;
-  } else if (g.row > 7) {
-    if (g.x < -0.5 || g.x > 8.5) {
-      caught(g, "radiology");
-      return;
-    }
-    if (g.ride < 0) checkRide(g);
-    if (g.movers[g.ride]?.pad && ++g.alarm >= 150) caught(g, "pad");
   }
+  if (h?.row !== 13 && (g.row >= 8 || g.alarm || (g.passenger?.row ?? 0) >= 8)) checkTraffic(g);
   if (g.mode !== "play") return;
   watch(g);
   if (g.queue && g.mode === "play") {

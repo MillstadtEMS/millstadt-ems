@@ -123,14 +123,14 @@ export function story(c: C, g: Game, a: Art, id: number, calm: boolean, best: nu
     );
     box(c, -2, 318, 904, 514, 16, white, ink, 8);
     const show = end && g.age < 106 && !calm;
-    if (show) c.drawImage(a.ending, 0, 175, 850, 477, 6, 326, 888, 498);
-    else pic(c, a[g.mode], 6, 326, 888, 498);
+    if (show) c.drawImage(a.station, 0, 210, 850, 477, 6, 326, 888, 498);
+    else pic(c, end ? a.station : a.handoff, 6, 326, 888, 498);
     if (end) {
       if (g.age >= 124 && g.age < 237) tag(c, lines.pen, 570, 862, 550, gold, 57);
-      if (g.age >= 237) {
-        box(c, 606, 326, 288, 498, 2, grad(c, 326, 498, "#683825", "#d78949", "#643d35"), ink, 7);
-        dot(c, 650, 610, 12, 12, gold, ink);
-        label(c, lines.overtime, 450, 977, 55, aqua);
+      if (g.age >= 237 || (calm && g.age < 106)) {
+        box(c, 700, 326, 194, 498, 2, grad(c, 326, 498, "#683825", "#d78949", "#643d35"), ink, 7);
+        dot(c, 727, 610, 12, 12, gold, ink);
+        if (g.age >= 237) label(c, lines.overtime, 450, 977, 55, aqua);
       }
     } else sign(c, g);
     label(c, lines.skip, 450, 1153, 31, white);
