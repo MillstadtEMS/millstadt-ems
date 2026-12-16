@@ -1,4 +1,5 @@
 import { TiltSteering } from './tilt.js';
+import { Pedals } from './pedals.js';
 import { crew, start, tick, points, courses, clamp, mod, powerNames } from './race.js';
 import { streets } from './streets.js';
 import { View } from './view.js';
@@ -148,7 +149,7 @@ let last = performance.now(),
   atTour = 0,
   viewSince = 0;
 const keys = new Set(),
-  pointers = new Map(),
+  pedals = new Pedals(),
   pad = { steer: 0, brake: false, gas: false, drift: false };
 const inRace = () => page === 'race';
 const btn = (cmd, html, cl = '', attr = '') =>
@@ -162,9 +163,8 @@ function updateTools() {
 }
 function resetKeys() {
   keys.clear();
-  pointers.clear();
+  pedals.clear();
   action = false;
-  for (const a of document.querySelectorAll('.held')) a.classList.remove('held');
 }
 function show(next, html, initial) {
   resetKeys();
@@ -426,6 +426,7 @@ async function toggleTilt() {
   }
 }
 function rotatePhone() {
+  pedals.clear();
   if (tiltMode === 'off') return;
   tilt.reset();
   settleUntil = performance.now() + 260;
@@ -879,7 +880,7 @@ document.addEventListener('pointerdown', (e) => {
     touch = true;
     root.classList.add('touch');
   }
-  let b = e.target.closest('[data-key]');
+  const b = e.target.closest('[data-key]');
   if (!b || dialog || !inRace()) return;
   e.preventDefault();
   if (b.dataset.key === 'item') {
@@ -887,15 +888,22 @@ document.addEventListener('pointerdown', (e) => {
     return;
   }
   b.setPointerCapture(e.pointerId);
-  pointers.set(e.pointerId, b.dataset.key);
-  b.classList.add('held');
+  pedals.press(e.pointerId, b);
+});
+document.addEventListener('pointermove', (e) => {
+  if (!e.buttons) return pedals.release(e.pointerId);
+  if (e.pointerId !== pedals.thumb) return;
+  // Pointer capture keeps targeting the first arrow even after a slide.
+  const underThumb = document.elementFromPoint(e.clientX, e.clientY);
+  pedals.slide(e.pointerId, underThumb?.closest('[data-key]'));
 });
 for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture'])
+  document.addEventListener(ev, (e) => pedals.release(e.pointerId), true);
+// Some phone gestures interrupt the pointer stream before pointerup.
+for (const ev of ['touchend', 'touchcancel'])
   document.addEventListener(ev, (e) => {
-    const k = pointers.get(e.pointerId);
-    pointers.delete(e.pointerId);
-    if (k) document.querySelector('[data-key="' + k + '"]')?.classList.remove('held');
-  });
+    if (!e.touches.length) pedals.clear();
+  }, { passive: true, capture: true });
 window.addEventListener('keydown', (e) => {
   if (e.metaKey || e.altKey || e.ctrlKey) return;
   const k = e.code;
@@ -951,12 +959,12 @@ function poll() {
   lastPad = down;
 }
 function input() {
-  const touches = [...pointers.values()],
-    held = (k, ...codes) => touches.includes(k) || codes.some((code) => keys.has(code));
-  const steer =
-    Number(held('right', 'KeyD', 'ArrowRight')) - Number(held('left', 'KeyA', 'ArrowLeft')) ||
-    pad.steer ||
-    (activeTilt() ? tilt.value(performance.now()) : 0);
+  const held = (k, ...codes) => pedals.held(k) || codes.some((code) => keys.has(code));
+  const left = keys.has('KeyA') || keys.has('ArrowLeft'),
+    right = keys.has('KeyD') || keys.has('ArrowRight');
+  const steer = pedals.steering ?? (left || right
+    ? Number(right) - Number(left)
+    : pad.steer || (activeTilt() ? tilt.value(performance.now()) : 0));
   return {
     steer,
     gas: prefs.auto || held('gas', 'KeyW', 'ArrowUp') || pad.gas,

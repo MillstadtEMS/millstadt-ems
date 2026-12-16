@@ -296,11 +296,20 @@ function move(g, c, inpt, dt) {
   // Lateral tire force, slide from curvature, and limited steering assistance at low difficulty.
   const force = k * c.v * c.v * (drifting ? 0.38 : c.i ? 0.49 : [0.31, 0.57, 0.72][level]);
   const grip = (drifting ? 2.75 : 4.7) + driver.grip * 0.35;
-  c.side += dt * ((c.steer * (drifting ? 9.75 : 10.35) * Math.min(1, c.v * 0.09) - c.side) * grip - force);
+  const traction = Math.min(1, c.v * 0.09);
+  // Bends push the kart outward. Only assist near the rails, with enough
+  // resistance to prevent a lingering tilt from pinning it there.
+  const edge = c.l - clamp(c.l, -3.7, 3.7);
+  const outward = Math.max(0, c.steer * Math.sign(edge));
+  const recovery = c.i ? 0 : edge * (1.55 + 4.1 * outward);
+  const targetSide = (c.steer * (drifting ? 9.75 : 10.35) - recovery) * traction;
+  c.side += dt * ((targetSide - c.side) * grip - force);
   c.l += dt * c.side;
   if (Math.abs(c.l) > 6.18) {
-    c.l = 6.16 * Math.sign(c.l);
-    c.side *= -0.54;
+    const rail = Math.sign(c.l);
+    c.l = rail * 6.16;
+    // Even a shallow scrape or a shove from a rival must kick inward.
+    c.side = -rail * Math.max(Math.abs(c.side) * 0.54, c.i ? 0 : 3 * traction);
     if (!c.wall && !c.shield) {
       c.v *= 0.68;
       c.boost = 0;

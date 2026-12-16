@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { start, tick, courses, crew, points, clamp, mod, powerNames, xy } from './race.js';
 import { routes } from './routes.js';
 import { screenTilt, TiltSteering } from './tilt.js';
+import { Pedals } from './pedals.js';
 
 const dt = 1 / 60;
 const idle = { gas: false, brake: false, steer: 0, drift: false, use: false };
@@ -160,6 +161,80 @@ test('Full cup keeps the field together and awards points by finish position', (
     points.reduce((a, b) => a + b, 0) * 5,
   );
   assert.ok(totals.get(2) >= points[2] * 5);
+});
+
+test('Successive bends never pin a released wheel or slight tilt to a rail on lap two', () => {
+  for (const road of courses) {
+    for (const steer of [-0.15, 0, 0.15]) {
+      const g = start(road.index, 0, 'trial', 1);
+      let frames = 0, nearRail = 0, streak = 0;
+      finishRace(g, (_, car) => {
+        if (car.lap === 1) {
+          frames++;
+          if (Math.abs(car.l) > 5.7) {
+            nearRail++;
+            streak++;
+          } else streak = 0;
+          assert.ok(streak * dt < 1.5, road.name + ' stuck on rail');
+        }
+        return { ...gas, steer };
+      });
+      assert.ok(nearRail < frames * 0.1, road.name + ' riding the rail');
+    }
+  }
+});
+
+test('Either guardrail releases the kart and leaves countersteering responsive', () => {
+  for (const sign of [-1, 1]) {
+    const g = start(0, 0, 'trial', 1), c = g.cars[0];
+    g.items = [];
+    Object.assign(c, { s: g.road.length + 30, lap: 1, l: sign * 6.2, v: 30, side: sign * 0.5 });
+    tick(g, gas, dt);
+    assert.ok(c.wall > 0 && sign * c.side < 0);
+    run(g, 40, gas);
+    assert.ok(sign * c.l < 5);
+    run(g, 42, { ...gas, steer: -sign });
+    assert.ok(sign * c.l < 1);
+  }
+});
+
+const button = (key) => {
+  const held = new Set();
+  return { dataset: { key }, classList: { add: (s) => held.add(s), remove: (s) => held.delete(s) }, held };
+};
+
+test('A thumb can slide left, off, then right without losing a second finger on drift', () => {
+  const pedals = new Pedals(), left = button('left'), right = button('right'), drift = button('drift');
+  pedals.press(1, left);
+  pedals.press(2, drift);
+  assert.equal(pedals.steering, -1);
+  pedals.slide(1, null);
+  assert.equal(pedals.steering, 0);
+  assert.ok(!left.held.has('held'));
+  pedals.slide(1, right);
+  assert.equal(pedals.steering, 1);
+  assert.ok(right.held.has('held'));
+  pedals.release(1);
+  assert.equal(pedals.steering, undefined);
+  assert.ok(pedals.held('drift'));
+  pedals.clear();
+  assert.ok(!drift.held.has('held'));
+});
+
+test('An interrupted left press cannot return when the right thumb lifts or the phone rotates', () => {
+  const pedals = new Pedals(), left = button('left'), right = button('right');
+  pedals.press(5, left);
+  pedals.press(6, right);
+  pedals.slide(5, left);
+  assert.equal(pedals.steering, 1);
+  pedals.release(6);
+  assert.equal(pedals.steering, undefined);
+  pedals.press(5, left);
+  pedals.clear();
+  pedals.slide(5, left);
+  pedals.release(5);
+  assert.equal(pedals.steering, undefined);
+  assert.ok(!left.held.size && !right.held.size);
 });
 
 test('No progress while parked, with increasing opponent pace at each difficulty', () => {
