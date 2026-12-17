@@ -78,7 +78,8 @@ export async function POST(req: NextRequest) {
     // inputs are never sent to the client and never stored in a session.
     try {
       if (packed.length !== 32) return reject(503);
-      const { release, base, backup } = await currentBuild();
+      const { release, base: source, backup } = await currentBuild();
+      const base = source === "/street-shift-dev" ? source : "/dev/data";
       const { id, seed, flight, game } = release;
       const derived = hkdfSync("sha256", packed, Buffer.from(seed, "hex"), "Street Shift /dev release v2", 32);
       const keyBytes = Buffer.from(derived);

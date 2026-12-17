@@ -95,7 +95,7 @@ export const flightGate = String.raw`<!doctype html>
         pending=true;
         try{
           cachedGame??=await load('game');
-          const url=URL.createObjectURL(new Blob([cachedGame],{type:'text/html;charset=UTF-8'}));
+          if(hash&&!/^[a-z0-9-]+$/i.test(hash))throw Error();
           const stage=document.createElement('div');
           stage.id='dev-stage';
           stage.style.cssText='position:fixed;inset:0;z-index:10000;background:#092632;display:flex;flex-direction:column;padding-top:env(safe-area-inset-top)';
@@ -109,9 +109,10 @@ export const flightGate = String.raw`<!doctype html>
           const frame=document.createElement('iframe');
           frame.title='Street Shift · DEV';frame.allow='fullscreen; gamepad';
           frame.style.cssText='border:0;width:100%;flex:1;min-height:0;background:#092632';
-          frame.src=url+(hash?'#'+hash:'');
+          // Preserve the launch choice without a blob: frame or a policy exception.
+          frame.srcdoc=hash?cachedGame.replace('<head>',()=>'<head><script>location.hash="'+hash+'";<\/script>'):cachedGame;
           frame.onload=()=>frame.focus();
-          const cleanup=()=>{stage.remove();URL.revokeObjectURL(url)};
+          const cleanup=()=>stage.remove();
           lock.onclick=()=>location.replace('/dev');
           back.onclick=()=>{
             removeEventListener('pagehide',cleanup);
