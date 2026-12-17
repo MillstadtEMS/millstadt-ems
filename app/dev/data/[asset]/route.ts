@@ -4,16 +4,17 @@ import { currentBuild } from "../../channel";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-// Serve only the two encrypted files named by the signed channel. The browser
+// Serve only the encrypted files named by the signed channel. The browser
 // can keep its same-origin policy and checks the digest and GCM tag itself.
 export async function GET(req: NextRequest, context: { params: Promise<{ asset: string }> }) {
   const { asset } = await context.params;
   const digest = req.nextUrl.searchParams.get("v");
-  if ((asset !== "flight.bin" && asset !== "game.bin") || !digest || !/^[a-f0-9]{64}$/.test(digest)) {
+  if (!/^(flight|game|bay|turn|tour|map)\.bin$/.test(asset) || !digest || !/^[a-f0-9]{64}$/.test(digest)) {
     return new Response(null, { status: 404 });
   }
   const { base, release } = await currentBuild();
-  const expected = asset === "flight.bin" ? release.flight : release.game;
+  const expected = asset === "flight.bin" ? release.flight :
+    asset === "game.bin" ? release.game : release.exercises?.[asset.slice(0, -4)];
   if (expected !== digest || !base.startsWith("https://")) {
     return new Response(null, { status: 409, headers: { "Cache-Control": "no-store" } });
   }

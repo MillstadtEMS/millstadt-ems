@@ -75,12 +75,13 @@ export const flightGate = String.raw`<!doctype html>
     const key=await crypto.subtle.importKey('raw',raw,'AES-GCM',false,['decrypt']);
     raw.fill(0);
     async function load(name){
-      const url=auth.base+'/'+name+'.bin?v='+auth[name];
+      const expected=auth.exercises?.[name]||auth[name];
+      const url=auth.base+'/'+name+'.bin?v='+expected;
       const res=await fetch(url,{credentials:'omit',redirect:'error',referrerPolicy:'no-referrer',cache:'no-store'});
       if(!res.ok)throw Error();
       const data=new Uint8Array(await res.arrayBuffer());
       const digest=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',data)),b=>b.toString(16).padStart(2,'0')).join('');
-      if(digest!==auth[name])throw Error();
+      if(digest!==expected)throw Error();
       const aad=new TextEncoder().encode('Street Shift /dev '+auth.id+' '+name);
       const gzip=await crypto.subtle.decrypt({name:'AES-GCM',iv:data.subarray(0,12),additionalData:aad},key,data.subarray(12));
       return new Response(new Blob([gzip]).stream().pipeThrough(new DecompressionStream('gzip'))).text();
@@ -90,11 +91,13 @@ export const flightGate = String.raw`<!doctype html>
     let pending=false,cachedGame;
     globalThis.streetShiftDev={
       id:auth.id+(auth.backup?' · Backup':''),
+      exercises:!!auth.exercises,
       async play(hash,resume){
         if(pending)throw Error();
         pending=true;
         try{
-          cachedGame??=await load('game');
+          const exercise=auth.exercises&&Object.hasOwn(auth.exercises,hash);
+          const content=exercise?await load(hash):(cachedGame??=await load('game'));
           if(hash&&!/^[a-z0-9-]+$/i.test(hash))throw Error();
           const stage=document.createElement('div');
           stage.id='dev-stage';
@@ -110,7 +113,7 @@ export const flightGate = String.raw`<!doctype html>
           frame.title='Street Shift · DEV';frame.allow='fullscreen; gamepad';
           frame.style.cssText='border:0;width:100%;flex:1;min-height:0;background:#092632';
           // Preserve the launch choice without a blob: frame or a policy exception.
-          frame.srcdoc=hash?cachedGame.replace('<head>',()=>'<head><script>location.hash="'+hash+'";<\/script>'):cachedGame;
+          frame.srcdoc=hash&&!exercise?content.replace('<head>',()=>'<head><script>location.hash="'+hash+'";<\/script>'):content;
           frame.onload=()=>frame.focus();
           const cleanup=()=>stage.remove();
           lock.onclick=()=>location.replace('/dev');

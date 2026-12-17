@@ -10,6 +10,7 @@ type Release = {
   webHash: string;
   flight: string;
   game: string;
+  exercises?: Record<string, string>;
 };
 
 const repo = "https://raw.githubusercontent.com/MillstadtEMS/millstadt-ems";
@@ -25,6 +26,10 @@ function authenticate(envelope: typeof baseline, publicKey: Buffer): Release {
       ![build.seed, build.webHash, build.flight, build.game].every(v => typeof v === "string" && hex.test(v))) {
     throw Error("Invalid DEV release");
   }
+  if (build.exercises !== undefined && (
+    !build.exercises || Object.keys(build.exercises).sort().join(",") !== "bay,map,tour,turn" ||
+    !Object.values(build.exercises).every(v => typeof v === "string" && hex.test(v))
+  )) throw Error("Invalid DEV practice assets");
   return build;
 }
 
