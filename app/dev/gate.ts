@@ -42,9 +42,9 @@ export const flightGate = String.raw`<!doctype html>
 <body>
 <header><span class="brand"><svg viewBox="0 0 32 32" aria-hidden="true"><path fill="#092632" d="M16 1 30 30 16 23 2 30Z"/><path fill="#ddfa49" d="M16 10v11l-8 4Z"/></svg>Street Shift</span></header>
 <main>
-<div class="rail">Millstadt · Illinois</div>
+<div class="rail">Millstadt · DEV __BUILD__</div>
 <h1>Free flight</h1>
-<p>Explore from street level to the skyline. Fly anywhere, hover, or jump to a landmark.</p>
+<p>Fly anywhere in Millstadt. Use Jump to for featured views or Play to drive, run calls and open protocols.</p>
 <form method="post" action="/dev" autocomplete="off">
  <label for="access">Flight passcode</label>
  <input type="password" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" id="access" autocomplete="off" placeholder="Enter 6 digits" required aria-describedby="feedback">
@@ -53,7 +53,7 @@ export const flightGate = String.raw`<!doctype html>
  <noscript>Enable JavaScript to use free flight.</noscript>
 </form>
 </main>
-<footer><a href="/games/street-shift">← Back to the game</a><small>District explorer &nbsp; / &nbsp; 3D</small></footer>
+<footer><a href="/games/street-shift">← Back to the game</a><small>Flight &nbsp; / &nbsp; Street Shift</small></footer>
 <script>
 (()=>{
  const form=document.querySelector('form'),field=document.querySelector('input'),button=document.querySelector('button'),feedback=document.querySelector('#feedback');
@@ -69,12 +69,76 @@ export const flightGate = String.raw`<!doctype html>
       feedback.textContent=reply.status===401?'Incorrect passcode. Try again.':reply.status===429?'Too many attempts. Try again in a few minutes.':'Flight access is unavailable. Try again later.';
       return;
     }
-    if(reply.headers.get('content-type')!=='application/gzip'||!reply.body)throw Error();
+    const auth=await reply.json();
+    const raw=Uint8Array.from(atob(auth.material),s=>s.charCodeAt(0));
+    delete auth.material;
+    const key=await crypto.subtle.importKey('raw',raw,'AES-GCM',false,['decrypt']);
+    raw.fill(0);
+    async function load(name){
+      const url=auth.base+'/'+name+'.bin?v='+auth[name];
+      const res=await fetch(url,{credentials:'omit',redirect:'error',referrerPolicy:'no-referrer',cache:'no-store'});
+      if(!res.ok)throw Error();
+      const data=new Uint8Array(await res.arrayBuffer());
+      const digest=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',data)),b=>b.toString(16).padStart(2,'0')).join('');
+      if(digest!==auth[name])throw Error();
+      const aad=new TextEncoder().encode('Street Shift /dev '+auth.id+' '+name);
+      const gzip=await crypto.subtle.decrypt({name:'AES-GCM',iv:data.subarray(0,12),additionalData:aad},key,data.subarray(12));
+      return new Response(new Blob([gzip]).stream().pipeThrough(new DecompressionStream('gzip'))).text();
+    }
     feedback.textContent='Loading Millstadt…';
-    const source=await new Response(reply.body.pipeThrough(new DecompressionStream('gzip'))).text();
+    const source=await load('flight');
+    let pending=false,cachedGame;
+    globalThis.streetShiftDev={
+      id:auth.id+(auth.backup?' · Backup':''),
+      async play(hash,resume){
+        if(pending)throw Error();
+        pending=true;
+        try{
+          cachedGame??=await load('game');
+          const url=URL.createObjectURL(new Blob([cachedGame],{type:'text/html;charset=UTF-8'}));
+          const stage=document.createElement('div');
+          stage.id='dev-stage';
+          stage.style.cssText='position:fixed;inset:0;z-index:10000;background:#092632;display:flex;flex-direction:column;padding-top:env(safe-area-inset-top)';
+          const bar=document.createElement('div');
+          bar.style.cssText='display:flex;justify-content:space-between;align-items:center;padding:0 max(8px,env(safe-area-inset-right)) 0 max(8px,env(safe-area-inset-left));min-height:38px;gap:4px';
+          const back=document.createElement('button'),lock=document.createElement('button'),label=document.createElement('small');
+          back.textContent='← Back to flight';back.style.color='#ddfa49';
+          lock.textContent='Lock';lock.setAttribute('aria-label','Lock DEV');
+          label.textContent='DEV '+auth.id;
+          bar.append(back,label,lock);
+          const frame=document.createElement('iframe');
+          frame.title='Street Shift · DEV';frame.allow='fullscreen; gamepad';
+          frame.style.cssText='border:0;width:100%;flex:1;min-height:0;background:#092632';
+          frame.src=url+(hash?'#'+hash:'');
+          frame.onload=()=>frame.focus();
+          const cleanup=()=>{stage.remove();URL.revokeObjectURL(url)};
+          lock.onclick=()=>location.replace('/dev');
+          back.onclick=()=>{
+            removeEventListener('pagehide',cleanup);
+            cleanup();document.querySelector('#overlay').inert=false;pending=false;resume();
+          };
+          addEventListener('pagehide',cleanup,{once:true});
+          document.querySelector('#overlay').inert=true;stage.append(bar,frame);document.body.append(stage);
+        }catch(error){pending=false;throw error}
+      }
+    };
     const script=document.createElement('script');
     script.textContent=source;document.body.append(script);script.remove();
     if(!document.getElementById('sky'))throw Error();
+    async function check(){
+      if(document.hidden||document.getElementById('dev-update'))return;
+      try{
+        const status=await fetch('/dev?build=1',{cache:'no-store',redirect:'error'});
+        const next=await status.json();
+        if(next.backup||next.flight===auth.flight)return;
+        const button=document.createElement('button');
+        button.id='dev-update';button.textContent='New DEV build · Reload';
+        button.className='glass';button.style.cssText='left:50%;top:30%;transform:translateX(-50%);color:#ddfa49;padding:8px 16px';
+        button.onclick=()=>location.replace('/dev');document.body.append(button);
+      }catch{}
+    }
+    const timer=setInterval(check,90000);
+    addEventListener('pagehide',()=>clearInterval(timer),{once:true});
   }catch{
     feedback.textContent='Could not open free flight. Check your connection and use a current browser.';
   }finally{
