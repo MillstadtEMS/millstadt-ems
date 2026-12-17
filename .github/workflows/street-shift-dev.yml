@@ -2,8 +2,8 @@ name: Street Shift DEV verification
 
 on:
   push:
-    branches-ignore: [street-shift-dev]
-    paths: [public/games/street-shift/index.html]
+    branches: ['**']
+    paths: [public/games/street-shift/index.html, app/dev/current.json]
 
 permissions:
   contents: read
@@ -11,7 +11,7 @@ permissions:
 jobs:
   verify-dev:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -40,10 +40,13 @@ jobs:
             return response.json();
           }
 
+          const pinned = JSON.parse(readFileSync('app/dev/current.json', 'utf8'));
+          const id = JSON.parse(pinned.message).id;
+          if (!/^[a-f0-9]{8}$/.test(id)) throw Error('Expected a DEV build id');
           // The release branch and the game move together. Allow for CDN propagation.
-          for (let attempt = 1; attempt <= 8; attempt++) {
+          for (let attempt = 1; attempt <= 32; attempt++) {
             try {
-              const url = new URL('https://raw.githubusercontent.com/MillstadtEMS/millstadt-ems/street-shift-dev/app/dev/current.json');
+              const url = new URL('https://raw.githubusercontent.com/MillstadtEMS/millstadt-ems/dev-data-' + id + '/app/dev/current.json');
               url.searchParams.set('v', Date.now().toString());
               const { message, signature } = await getJSON(url);
               if (typeof message !== 'string' || typeof signature !== 'string' ||
@@ -62,8 +65,8 @@ jobs:
               console.log('Verified Street Shift DEV build ' + release.id + ' with game SHA-256 ' + webHash);
               break;
             } catch (error) {
-              if (attempt === 8) throw error;
-              console.log('Attempt ' + attempt + ' of 8 failed. Retrying in 8 seconds.');
+              if (attempt === 32) throw error;
+              console.log('Attempt ' + attempt + ' of 32 failed. Retrying in 8 seconds.');
               await wait(8000);
             }
           }

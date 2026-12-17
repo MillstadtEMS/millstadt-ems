@@ -22,7 +22,7 @@ export async function GET(req: NextRequest) {
   const { release, backup } = await currentBuild();
   const { id, created, webHash, flight, game } = release;
   if (req.nextUrl.searchParams.get("build") === "1") {
-    return Response.json({ id, created, webHash, flight, game, backup }, { headers });
+    return Response.json({ id, created, webHash, flight, game, exercises: release.exercises, backup }, { headers });
   }
   return new Response(flightGate.replace("__BUILD__", id + (backup ? " · Backup" : "")), {
     headers: { ...headers, "Content-Type": "text/html; charset=utf-8" },
@@ -83,7 +83,7 @@ export async function POST(req: NextRequest) {
       const { id, seed, flight, game } = release;
       const derived = hkdfSync("sha256", packed, Buffer.from(seed, "hex"), "Street Shift /dev release v2", 32);
       const keyBytes = Buffer.from(derived);
-      const result = Response.json({ id, base, backup, flight, game, material: keyBytes.toString("base64") }, { headers });
+      const result = Response.json({ id, base, backup, flight, game, exercises: release.exercises, material: keyBytes.toString("base64") }, { headers });
       keyBytes.fill(0);
       return result;
     } finally {
