@@ -1,0 +1,17 @@
+{
+  "name": "Street Shift",
+  "short_name": "Street Shift",
+  "description": "Drive the Millstadt EMS and fire fleet, explore the district and practice routes.",
+  "lang": "en",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0b2630",
+  "theme_color": "#0b2630",
+  "categories": ["games", "education"],
+  "icons": [
+    {"src": "./street-shift-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+    {"src": "./street-shift-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+    {"src": "./street-shift-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ]
+}
