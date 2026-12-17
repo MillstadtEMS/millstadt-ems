@@ -1,8 +1,8 @@
 // Built by app/build.mjs. Each version bundles its own code, CSS and district
 // in one HTML file. Never handle site pages, APIs, queries or aerial imagery.
 const prefix='street-shift-app-';
-const version=prefix+'UXhKBjX2ENPqfBdlCmqOqKrexmmWP55s3Uvc4aOXviA=';
-const integrity={"index.html":"sha256-TPWsYykEi9VMeyOeDjr2Uj2WEDM6hFHdXUyl4golWUw=","manifest.webmanifest":"sha256-+FwVrA6QKGcaabtwHf69kMwGd3Q226LinFJnVWcYs40=","street-shift-180.png":"sha256-Ojx4rZQfKiu2IIDTJQlqzvqaE3DkzzG1jETULYp6QOQ=","street-shift-192.png":"sha256-j+VXFYwJMuXZaygh+PccFFuFN1JV+fGRn1HncBto2+8=","street-shift-512.png":"sha256-+/EPMmT1XBpvIqdE3ZjwSsaWS8mgeFizTu4GgFPJ1qU=","street-shift-maskable.png":"sha256-mUnM+dAjxew68SRy0G6zm7ugdSD4BhEa2J+DGXEOcG4="};
+const version=prefix+'k2S96KsZWgoqXPtAOMff9lJ56Jz5/HUZ7r/gOszFz9Y=';
+const integrity={"index.html":"sha256-qXVvOvd5WtjDndtk6Xqb2Iv1tDJihLFGCGcngojHlCI=","manifest.webmanifest":"sha256-+FwVrA6QKGcaabtwHf69kMwGd3Q226LinFJnVWcYs40=","street-shift-180.png":"sha256-Ojx4rZQfKiu2IIDTJQlqzvqaE3DkzzG1jETULYp6QOQ=","street-shift-192.png":"sha256-j+VXFYwJMuXZaygh+PccFFuFN1JV+fGRn1HncBto2+8=","street-shift-512.png":"sha256-+/EPMmT1XBpvIqdE3ZjwSsaWS8mgeFizTu4GgFPJ1qU=","street-shift-maskable.png":"sha256-mUnM+dAjxew68SRy0G6zm7ugdSD4BhEa2J+DGXEOcG4=","bay-check.html":"sha256-ttk3zM7N3jqdxRIeR54EMRu+NBiK56minKeGbN9tE5Y=","Millstadt-Turn-Practice.html":"sha256-eFTjapcbsebeUFPEJKnhUvB1keGsUKYupbclx6it4Oo="};
 const scope=self.registration.scope;
 const index=new URL('index.html',scope).href;
 const assets=new Set(Object.keys(integrity).map(file=>new URL(file,scope).href));
@@ -40,7 +40,7 @@ self.addEventListener('fetch',event=>{
   if(req.method!=='GET'||req.headers.has('range')||req.headers.has('authorization'))return;
   const path=req.url.split('#',1)[0];
   const url=path===scope?index:path;
-  if(!assets.has(url)||(url===index&&req.mode!=='navigate'))return;
+  if(!assets.has(url)||(url.endsWith('.html')&&req.mode!=='navigate'))return;
   event.respondWith((async()=>{
     const cached=await caches.match(url,{cacheName:version}).catch(()=>null);
     if(cached&&req.cache!=='reload')return cached;
