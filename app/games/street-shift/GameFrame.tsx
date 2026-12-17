@@ -3,7 +3,15 @@
 import { useEffect, useRef } from "react";
 
 const game = "/games/street-shift/index.html";
-const startingPoints = new Set(["#ladder-evergreen", "#ladder-tower", "#ladder-station", "#holiday-lights", "#tow-cargo", "#tow-bbq", "#firehouse", "#firehouse-white", "#white-stop", "#josiah-stop", "#adderly-stop", "#josiah", "#rocket-park", "#ballfields", "#lake-audrey", "#evergreen", "#benham", "#trails", "#coronation", "#elm-park", "#east-laurel", "#158-in", "#158-back", "#alpine", "#kropp", "#circle-k", "#four-way", "#east-white", "#caseys"]);
+const startingPoints = new Set([
+  "#west-laurel", "#laurel-mill", "#south-main", "#west-white",
+  "#calls", "#arch", "#tiller", "#ems-laurel", "#ems-breese", "#ems-alley",
+  "#imbs-station", "#roachtown", "#roenicke", "#nollmann", "#sunflower", "#north-163", "#floraville",
+  "#ladder-evergreen", "#ladder-tower", "#ladder-station", "#holiday-lights", "#tow-cargo", "#tow-bbq", "#firehouse", "#firehouse-white",
+  "#white-stop", "#josiah-stop", "#adderly-stop", "#josiah", "#rocket-park", "#ballfields", "#lake-audrey",
+  "#evergreen", "#benham", "#trails", "#coronation", "#elm-park", "#east-laurel", "#158-in",
+  "#158-back", "#alpine", "#kropp", "#circle-k", "#four-way", "#east-white", "#caseys",
+]);
 
 export default function GameFrame() {
   const frame = useRef<HTMLIFrameElement>(null);
