@@ -1,0 +1,70 @@
+name: Street Shift DEV verification
+
+on:
+  push:
+    branches-ignore: [street-shift-dev]
+    paths: [public/games/street-shift/index.html]
+
+permissions:
+  contents: read
+
+jobs:
+  verify-dev:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+      - name: Match the pushed game to the signed release and live flight page
+        shell: bash
+        run: |
+          node --input-type=module <<'NODE'
+          import { createHash, createPublicKey, verify } from 'node:crypto';
+          import { readFileSync } from 'node:fs';
+          import { setTimeout as wait } from 'node:timers/promises';
+
+          const key = createPublicKey(readFileSync('app/dev/signing-public.pem'));
+          if (key.asymmetricKeyType !== 'ed25519') throw Error('Expected an Ed25519 DEV signing key.');
+          const webHash = createHash('sha256')
+            .update(readFileSync('public/games/street-shift/index.html')).digest('hex');
+
+          async function getJSON(url) {
+            const response = await fetch(url, {
+              cache: 'no-store', redirect: 'error', signal: AbortSignal.timeout(8000),
+            });
+            if (!response.ok) throw Error('Failed to read ' + url.hostname + ' (HTTP ' + response.status + ').');
+            return response.json();
+          }
+
+          // The release branch and the game move together. Allow for CDN propagation.
+          for (let attempt = 1; attempt <= 8; attempt++) {
+            try {
+              const url = new URL('https://raw.githubusercontent.com/MillstadtEMS/millstadt-ems/street-shift-dev/app/dev/current.json');
+              url.searchParams.set('v', Date.now().toString());
+              const { message, signature } = await getJSON(url);
+              if (typeof message !== 'string' || typeof signature !== 'string' ||
+                  !verify(null, Buffer.from(message, 'utf8'), key, Buffer.from(signature, 'base64'))) {
+                throw Error('Invalid DEV release signature.');
+              }
+              const release = JSON.parse(message);
+              if (typeof release.id !== 'string' || !/^[0-9a-f]{8}$/i.test(release.id) ||
+                  release.webHash !== webHash) {
+                throw Error('The signed DEV release does not match the pushed game. Publish both together.');
+              }
+              const live = await getJSON(new URL('https://www.millstadtems.org/dev?build=1'));
+              if (live.backup || live.id !== release.id || live.webHash !== webHash || live.flight !== release.flight || live.game !== release.game) {
+                throw Error('Live /dev has not picked up the signed build ' + release.id + '.');
+              }
+              console.log('Verified Street Shift DEV build ' + release.id + ' with game SHA-256 ' + webHash);
+              break;
+            } catch (error) {
+              if (attempt === 8) throw error;
+              console.log('Attempt ' + attempt + ' of 8 failed. Retrying in 8 seconds.');
+              await wait(8000);
+            }
+          }
+          NODE

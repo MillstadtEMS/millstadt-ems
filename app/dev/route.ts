@@ -1,9 +1,10 @@
-import { createDecipheriv, scrypt } from "node:crypto";
+import { createDecipheriv, hkdfSync, scrypt } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import type { NextRequest } from "next/server";
 import { isSameOriginRequest, readBoundedJson } from "@/lib/security/http";
 import { checkRateLimit } from "@/lib/security/rate-limit";
+import { currentBuild } from "./channel";
 import { flightGate } from "./gate";
 
 export const runtime = "nodejs";
@@ -17,8 +18,13 @@ const headers = {
   "Referrer-Policy": "no-referrer",
 };
 
-export function GET() {
-  return new Response(flightGate, {
+export async function GET(req: NextRequest) {
+  const { release, backup } = await currentBuild();
+  const { id, created, webHash, flight, game } = release;
+  if (req.nextUrl.searchParams.get("build") === "1") {
+    return Response.json({ id, created, webHash, flight, game, backup }, { headers });
+  }
+  return new Response(flightGate.replace("__BUILD__", id + (backup ? " · Backup" : "")), {
     headers: { ...headers, "Content-Type": "text/html; charset=utf-8" },
   });
 }
@@ -55,10 +61,10 @@ export async function POST(req: NextRequest) {
     });
     if (!limit.allowed) return reject(429, limit.retryAfterSeconds);
     const key = await flightKey(code, Buffer.from(salt, "hex"));
-    const packet = await readFile(join(process.cwd(), "app/dev/district.bin"));
+    const packet = await readFile(join(process.cwd(), "app/dev/publisher.bin"));
     const decipher = createDecipheriv("aes-256-gcm", key, packet.subarray(0, 12));
     key.fill(0);
-    decipher.setAAD(Buffer.from("Street Shift /dev v1"));
+    decipher.setAAD(Buffer.from("Street Shift /dev publisher v2"));
     decipher.setAuthTag(packet.subarray(12, 28));
     // Never release provisional plaintext until GCM has verified the tag.
     const packed = decipher.update(packet.subarray(28));
@@ -68,9 +74,20 @@ export async function POST(req: NextRequest) {
       packed.fill(0);
       return reject(401);
     }
-    return new Response(new Uint8Array(packed), {
-      headers: { ...headers, "Content-Type": "application/gzip" },
-    });
+    // Release only a build-specific key. The publisher key and the scrypt
+    // inputs are never sent to the client and never stored in a session.
+    try {
+      if (packed.length !== 32) return reject(503);
+      const { release, base, backup } = await currentBuild();
+      const { id, seed, flight, game } = release;
+      const derived = hkdfSync("sha256", packed, Buffer.from(seed, "hex"), "Street Shift /dev release v2", 32);
+      const keyBytes = Buffer.from(derived);
+      const result = Response.json({ id, base, backup, flight, game, material: keyBytes.toString("base64") }, { headers });
+      keyBytes.fill(0);
+      return result;
+    } finally {
+      packed.fill(0);
+    }
   } catch {
     return reject(503);
   }
