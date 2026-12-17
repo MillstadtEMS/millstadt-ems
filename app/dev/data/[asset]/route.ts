@@ -15,12 +15,15 @@ export async function GET(req: NextRequest, context: { params: Promise<{ asset: 
   const { base, release } = await currentBuild();
   const expected = asset === "flight.bin" ? release.flight :
     asset === "game.bin" ? release.game : release.exercises?.[asset.slice(0, -4)];
-  if (expected !== digest || !base.startsWith("https://")) {
+  if (expected !== digest) {
     return new Response(null, { status: 409, headers: { "Cache-Control": "no-store" } });
   }
   try {
     // Do not forward visitor headers, cookies or credentials to the file host.
-    const source = await fetch(base + "/" + asset + "?v=" + expected, {
+    // A session opened before promotion still uses /dev/data after the
+    // matching immutable files become local. Keep that verified URL usable.
+    const root = base === "/street-shift-dev" ? "https://www.millstadtems.org" + base : base;
+    const source = await fetch(root + "/" + asset + "?v=" + expected, {
       cache: "no-store", redirect: "error", signal: AbortSignal.timeout(25000),
     });
     if (source.status !== 200 || !source.body) throw Error();
