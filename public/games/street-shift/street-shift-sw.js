@@ -1,8 +1,8 @@
 // Built by app/build.mjs. Each version bundles its own code, CSS and district
 // in one HTML file. Never handle site pages, APIs, queries or aerial imagery.
 const prefix='street-shift-app-';
-const version=prefix+'x+bAQaGNi7N/+K+n6Fxt04aISn+Ducqiav4McxdnOdU=';
-const integrity={"index.html":"sha256-Nwc4s0bu9hoyC8Qxmny7jSqiyNv/2aPADWs8WjAvcYw=","manifest.webmanifest":"sha256-+FwVrA6QKGcaabtwHf69kMwGd3Q226LinFJnVWcYs40=","street-shift-180.png":"sha256-Ojx4rZQfKiu2IIDTJQlqzvqaE3DkzzG1jETULYp6QOQ=","street-shift-192.png":"sha256-j+VXFYwJMuXZaygh+PccFFuFN1JV+fGRn1HncBto2+8=","street-shift-512.png":"sha256-+/EPMmT1XBpvIqdE3ZjwSsaWS8mgeFizTu4GgFPJ1qU=","street-shift-maskable.png":"sha256-mUnM+dAjxew68SRy0G6zm7ugdSD4BhEa2J+DGXEOcG4=","bay-check.html":"sha256-ttk3zM7N3jqdxRIeR54EMRu+NBiK56minKeGbN9tE5Y=","Millstadt-Turn-Practice.html":"sha256-HVeTKJk4kFopNLV/LYiv3rdX0uLq3/1neAnPCg/Cv2c="};
+const version=prefix+'5Xh6ULCmPsyc/PCKc0x8lj9PgShAbUDC5w0NzGGkHok=';
+const integrity={"index.html":"sha256-PORfaS+Hn094x4bmgRFpERVocBns+SlsouYQcHXGNLk=","manifest.webmanifest":"sha256-+FwVrA6QKGcaabtwHf69kMwGd3Q226LinFJnVWcYs40=","street-shift-180.png":"sha256-Ojx4rZQfKiu2IIDTJQlqzvqaE3DkzzG1jETULYp6QOQ=","street-shift-192.png":"sha256-j+VXFYwJMuXZaygh+PccFFuFN1JV+fGRn1HncBto2+8=","street-shift-512.png":"sha256-+/EPMmT1XBpvIqdE3ZjwSsaWS8mgeFizTu4GgFPJ1qU=","street-shift-maskable.png":"sha256-mUnM+dAjxew68SRy0G6zm7ugdSD4BhEa2J+DGXEOcG4=","bay-check.html":"sha256-ttk3zM7N3jqdxRIeR54EMRu+NBiK56minKeGbN9tE5Y=","Millstadt-Turn-Practice.html":"sha256-WBbBOWS30Ohk5E62zomckmUgOefhR1baXKfHGLUVsSg="};
 const scope=self.registration.scope;
 const index=new URL('index.html',scope).href;
 const assets=new Set(Object.keys(integrity).map(file=>new URL(file,scope).href));

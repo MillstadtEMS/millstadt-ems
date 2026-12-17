@@ -5,6 +5,7 @@ import { useEffect, useRef } from "react";
 const game = "/games/street-shift/index.html";
 const startingPoints = new Set([
   "#weather-clear", "#weather-cloudy", "#weather-rain", "#weather-thunderstorm", "#weather-snow",
+  "#weather-ice", "#weather-flood",
   "#weather-blizzard", "#weather-fog", "#weather-hail", "#weather-heatwave", "#weather-tornado", "#weather-earthquake",
   "#west-laurel", "#laurel-mill", "#south-main", "#west-white",
   "#calls", "#protocols", "#response", "#pool", "#pool-gate", "#pool-deck", "#backroads", "#weather", "#arch", "#tiller", "#ems-laurel", "#ems-breese", "#ems-alley",
