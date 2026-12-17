@@ -1,8 +1,8 @@
 // Built by app/build.mjs. Each version bundles its own code, CSS and district
 // in one HTML file. Never handle site pages, APIs, queries or aerial imagery.
 const prefix='street-shift-app-';
-const version=prefix+'zu9NGtmE2guWrfd+ol1K9qgeG3YToyIaihpalwf49LU=';
-const integrity={"index.html":"sha256-ZfGITwBXxT/2UlxM3VI0yhJj1lJTMG3CG35UyDQtePI=","manifest.webmanifest":"sha256-+FwVrA6QKGcaabtwHf69kMwGd3Q226LinFJnVWcYs40=","street-shift-180.png":"sha256-Ojx4rZQfKiu2IIDTJQlqzvqaE3DkzzG1jETULYp6QOQ=","street-shift-192.png":"sha256-j+VXFYwJMuXZaygh+PccFFuFN1JV+fGRn1HncBto2+8=","street-shift-512.png":"sha256-+/EPMmT1XBpvIqdE3ZjwSsaWS8mgeFizTu4GgFPJ1qU=","street-shift-maskable.png":"sha256-mUnM+dAjxew68SRy0G6zm7ugdSD4BhEa2J+DGXEOcG4="};
+const version=prefix+'ysnZ3t6/xI9xSWMhOj0JjTnel3bH7mChaOq/5xlQRLI=';
+const integrity={"index.html":"sha256-jUFuH4jNnMtl7JiRz3zoAUkK5HR9t7eGqv/ZJ8q+VLM=","manifest.webmanifest":"sha256-+FwVrA6QKGcaabtwHf69kMwGd3Q226LinFJnVWcYs40=","street-shift-180.png":"sha256-Ojx4rZQfKiu2IIDTJQlqzvqaE3DkzzG1jETULYp6QOQ=","street-shift-192.png":"sha256-j+VXFYwJMuXZaygh+PccFFuFN1JV+fGRn1HncBto2+8=","street-shift-512.png":"sha256-+/EPMmT1XBpvIqdE3ZjwSsaWS8mgeFizTu4GgFPJ1qU=","street-shift-maskable.png":"sha256-mUnM+dAjxew68SRy0G6zm7ugdSD4BhEa2J+DGXEOcG4="};
 const scope=self.registration.scope;
 const index=new URL('index.html',scope).href;
 const assets=new Set(Object.keys(integrity).map(file=>new URL(file,scope).href));
