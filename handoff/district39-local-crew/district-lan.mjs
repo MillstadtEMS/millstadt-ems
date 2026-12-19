@@ -94,6 +94,11 @@ export function createDistrictLanLobby({room,build,admission=createLanAdmission(
     for(const c of crews.values())c.host.tick();
     for(const entry of active.values())if(entry.channel.readyState!=="open")release(entry.crewId,entry.slot);
   }
+  function sampleHost({frameMs,simulationMs}={}){
+    const stats=[...crews.values()].map(c=>c.host.networkHealth());
+    const missing=stats.some(s=>s.peerRttMs===null||s.queuedBytes===null);
+    return admission.sample({frameMs,simulationMs,peerRttMs:missing?null:Math.max(0,...stats.map(s=>s.peerRttMs)),queuedBytes:missing?null:Math.max(0,...stats.map(s=>s.queuedBytes))});
+  }
   function close(){for(const k of [...pending.keys(),...active.keys()]){const [crewId,slot]=k.split(":");release(crewId,slot);}for(const c of crews.values())c.host.close();crews.clear();}
-  return {addCrew,invite,attach,release,tick,close,sample:admission.sample,status:admission.status};
+  return {addCrew,invite,attach,release,tick,close,sampleHost,sample:admission.sample,status:admission.status};
 }

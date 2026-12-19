@@ -198,3 +198,49 @@ test("multi-apparatus LAN grows beyond four without shared player IDs or duplica
   now+=1400;lobby.tick();assert.equal(lobby.status().total,1);
   lobby.close();
 });
+import {pairingFrames,createPairingCollector,sharePairing,waitForNearbyChannel,bindNearbyMobileLifecycle} from "./mobile-link.mjs";
+const pairingSignal=(nonce="nonce")=>JSON.stringify({v:1,type:"offer",room:"district/ems",slot:"P2",build:"test",nonce,description:{type:"offer",sdp:"v=0\r\na=candidate:".repeat(200)}});
+test("mobile offline pairing frames survive reverse order, duplicate scans, and reject mixed invites",()=>{
+  const raw=pairingSignal(),frames=pairingFrames(raw),collector=createPairingCollector();assert(frames.length>1);
+  assert(!collector.read(frames.at(-1)).complete);
+  assert.equal(collector.read(frames.at(-1)).received,1);
+  assert.throws(()=>collector.read(pairingFrames(pairingSignal("other"))[0]),/another invitation/);
+  let result;for(const f of [...frames.slice(0,-1)].reverse())result=collector.read(f);
+  assert.deepEqual(result,{complete:true,raw});
+  const corrupt=[...frames];corrupt[0]=corrupt[0].replace(/.$/,x=>x==="A"?"B":"A");
+  assert.throws(()=>corrupt.forEach(f=>collector.read(f)),/Invalid/);
+  assert.deepEqual(collector.read(raw),{complete:true,raw});
+});
+test("mobile share has clipboard and manual fallbacks, cancellation does not send",async()=>{
+  const raw=pairingSignal();let copied=null;
+  assert.equal(await sharePairing(raw,{share:async()=>{},clipboard:{writeText:async()=>{throw Error("must not copy")}}}),"shared");
+  assert.equal(await sharePairing(raw,{share:async()=>{throw Object.assign(Error(),{name:"AbortError"})}}),"cancelled");
+  assert.equal(await sharePairing(raw,{share:async()=>{throw Error()},clipboard:{writeText:async x=>{copied=x}}}),"copied");assert.equal(copied,raw);
+  assert.equal(await sharePairing(raw,{}),"manual");
+});
+test("channel open waits safely, times out, and cancels",async()=>{
+  const c=new Channel();c.readyState="connecting";const p=waitForNearbyChannel(c,{timeoutMs:100});
+  await Promise.resolve();c.readyState="open";c.dispatchEvent(new Event("open"));assert.equal(await p,c);
+  await assert.rejects(waitForNearbyChannel(new Promise(()=>{}),{timeoutMs:5}),/timed out/);
+  const ctl=new AbortController(),p2=waitForNearbyChannel(new Promise(()=>{}),{signal:ctl.signal});ctl.abort();await assert.rejects(p2,/cancelled/);
+});
+test("mobile screen sleep releases input, closes peer, and requires neutral before motion",()=>{
+  class Doc extends EventTarget{hidden=false}
+  const document=new Doc(),window=new EventTarget(),events=[];let gas=1;
+  const lifecycle=bindNearbyMobileLifecycle({document,window,intervalMs:60000,readInput:()=>({gas}),client:{heartbeat:()=>events.push("heartbeat"),input:x=>events.push(x),close:()=>events.push("close")},onPaused:()=>events.push("paused")});
+  assert.deepEqual(events,["heartbeat"]);gas=0;lifecycle.sample();gas=1;lifecycle.sample();
+  document.hidden=true;document.dispatchEvent(new Event("visibilitychange"));lifecycle.sample();
+  assert.deepEqual(events,["heartbeat",{gas:0},{gas:1},{},"close","paused"]);
+});
+test("real packet latency probe uses host clock, missing peer measurements block admission",()=>{
+  let now=1000;const s=createCrewSession({service:"ems",playerCount:2,unitId:"M3935"}),[h,c]=pair();
+  const host=createNearbyHost({session:s,room:"health",build:"A",clock:()=>now});
+  assert.equal(host.networkHealth().peerRttMs,0);
+  host.attach("P2",h);assert.equal(host.networkHealth().peerRttMs,null);
+  const client=createNearbyClient({channel:c,room:"health",slot:"P2",build:"A"});
+  // Simulate a 40 ms round trip measured only on the host.
+  const original=c.send.bind(c);c.send=data=>{now+=40;original(data)};
+  host.tick();assert.equal(host.networkHealth().peerRttMs,40);
+  now+=3100;assert.equal(host.networkHealth().peerRttMs,null);
+  client.close();host.close();
+});

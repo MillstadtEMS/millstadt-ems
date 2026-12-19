@@ -79,13 +79,17 @@ export function createNearbyHost({session,room,build,onInput=()=>{},onIntent=()=
   function attach(slot,channel){
     const p=session.snapshot().players.find(q=>q.id===slot);
     if(!p||(!allowRemoteDriver&&slot==="P1")||peers.has(slot)||channel.readyState!=="open"||p.device&&p.device!=="nearby:"+slot)throw Error("Local player slot is unavailable");
-    const conn={channel,lastSeq:-1,lastSeen:clock(),lastInputAt:null,lastIntentAt:-Infinity,open:null,close:null,message:null};
+    const conn={channel,lastSeq:-1,lastSeen:clock(),lastInputAt:null,lastIntentAt:-Infinity,lastProbeAt:-Infinity,probeId:0,probe:null,rtt:[],open:null,close:null,message:null};
     const sendSnapshot=()=>transmit(channel,{v:VERSION,kind:"state",room,build,state:session.snapshot(),world:getWorldSnapshot()});
     function handle(event){
       let m;try{m=parseJSON(event.data,MAX_PACKET);}catch{return;}
-      if(m.v!==VERSION||m.room!==room||m.build!==build||!Number.isSafeInteger(m.seq)||m.seq<=conn.lastSeq||m.slot!==slot||!["input","intent","heartbeat"].includes(m.kind))return;
+      if(m.v!==VERSION||m.room!==room||m.build!==build||!Number.isSafeInteger(m.seq)||m.seq<=conn.lastSeq||m.slot!==slot||!["input","intent","heartbeat","probe-reply"].includes(m.kind))return;
       conn.lastSeq=m.seq;conn.lastSeen=clock();
       if(m.kind==="heartbeat")return;
+      if(m.kind==="probe-reply"){
+        if(conn.probe&&m.probe===conn.probe.id){conn.rtt.push({at:clock(),ms:Math.max(0,clock()-conn.probe.at)});conn.probe=null;conn.rtt=conn.rtt.slice(-12);}
+        return;
+      }
       if(m.kind==="input"){
         const x=normalizeInput(m.input);
         // A reconnected/held controller does not start a moving unit until
@@ -109,10 +113,20 @@ export function createNearbyHost({session,room,build,onInput=()=>{},onIntent=()=
       if(now-c.lastSeen>peerTimeout){disconnect(slot);continue;}
       // A live heartbeat without input cannot latch a previous pedal.
       if(c.lastInputAt!==null&&now-c.lastInputAt>250){c.lastInputAt=null;onInput(slot,normalizeInput(null));}
+      if(now-c.lastProbeAt>=1000){c.lastProbeAt=now;c.probe={id:++c.probeId,at:now};transmit(c.channel,{v:VERSION,kind:"probe",room,build,probe:c.probe.id});}
       transmit(c.channel,{v:VERSION,kind:"state",room,build,state:session.snapshot(),world:getWorldSnapshot()});
     }
   }
-  return {attach,tick,disconnect,close(){for(const slot of [...peers.keys()])disconnect(slot);},get remoteCount(){return peers.size;}};
+  function networkHealth(){
+    const now=clock();let rtt=[],queuedBytes=0,missing=false;
+    for(const c of peers.values()){
+      const recent=c.rtt.filter(r=>now-r.at<=3000).map(r=>r.ms);
+      if(!recent.length||!Number.isFinite(c.channel.bufferedAmount))missing=true;
+      rtt.push(...recent);queuedBytes=Math.max(queuedBytes,c.channel.bufferedAmount);
+    }
+    rtt.sort((a,b)=>a-b);return {peerCount:peers.size,peerRttMs:missing?null:rtt.length?rtt[Math.ceil(rtt.length*.95)-1]:0,queuedBytes:missing?null:queuedBytes};
+  }
+  return {attach,tick,disconnect,networkHealth,close(){for(const slot of [...peers.keys()])disconnect(slot);},get remoteCount(){return peers.size;}};
 }
 
 export function createNearbyClient({channel,room,slot,build,onState=()=>{},onDisconnect=()=>{}}){
@@ -124,7 +138,9 @@ export function createNearbyClient({channel,room,slot,build,onState=()=>{},onDis
   const read=event=>{
     if(closed)return;
     let m;try{m=parseJSON(event.data,524288);}catch{return;}
-    if(m.v!==VERSION||m.kind!=="state"||m.room!==room||m.build!==build||!isObject(m.state)||!Number.isSafeInteger(m.state.revision)||m.state.revision<lastRevision)return;
+    if(m.v!==VERSION||m.room!==room||m.build!==build)return;
+    if(m.kind==="probe"&&Number.isSafeInteger(m.probe)){send("probe-reply",{probe:m.probe});return;}
+    if(m.kind!=="state"||!isObject(m.state)||!Number.isSafeInteger(m.state.revision)||m.state.revision<lastRevision)return;
     lastRevision=m.state.revision;onState(m.state,m.world);
   };
   const close=()=>{if(closed)return;closed=true;channel.removeEventListener?.("message",read);channel.removeEventListener?.("close",close);onDisconnect();};
