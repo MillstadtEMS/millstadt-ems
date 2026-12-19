@@ -21,7 +21,7 @@ function publicPath(path) {
 }
 
 function cachePath(path) {
-  return publicPath(path) && path === path.trim() && !/[#%?:]/.test(path);
+  return path !== '__proto__' && publicPath(path) && path === path.trim() && !/[#%?:]/.test(path);
 }
 const zero = '0'.repeat(40);
 const utf8 = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true });
@@ -190,6 +190,15 @@ function promote(source) {
     if (candidate) result.set(path, candidate);
     else result.delete(path);
     updates.push((candidate ? candidate.mode + ' ' + candidate.oid : '0 ' + zero) + '\t' + path + '\0');
+  }
+  // git update-index otherwise permits a/b to implicitly remove a (or a/extra).
+  // Reject file/directory collisions created by combining independent edits.
+  for (const path of result.keys()) {
+    let slash = path.indexOf('/');
+    while (slash !== -1) {
+      requireState(!result.has(path.slice(0, slash)), 'File/directory conflict on main: ' + path);
+      slash = path.indexOf('/', slash + 1);
+    }
   }
   requireState(equal(result.get(manifest), sourceFiles.get(manifest)), 'New manifest cannot be staged');
   compareWorkers(mainWorker, verifyFiles(result, next.release));
