@@ -1,8 +1,8 @@
 // The shell pins a matching district pack. Companion tools cache only on
 // first use. Never handle site pages, APIs, queries or aerial imagery.
 const prefix='street-shift-app-';
-const version=prefix+'X01R9wU8aOglPHaXKnnGP9/JCrEkizi8YR77SoTecyY=';
-const integrity={"index.html":"sha256-ohnk53krSQ4Z5t4v6jCrqP/hYzMWSuczH2bAhjfqyZQ=","manifest.webmanifest":"sha256-14hgEA9yYbCdigYpATWb1wNCNgAvgkupCkPURbCVJUM=","street-shift-180.png":"sha256-BlnIeuvpdZGYR/4q2DxRkO283+L617sKAreZYNrk3kg=","street-shift-192.png":"sha256-inyrKRS/S/L9eHZUIPp4t4PtM9gMA3WQt3/HzevJGvs=","street-shift-512.png":"sha256-3iO7LQTnirSdI4jrAxlk+A1p3gBU4oYME5hS2zRsurc=","street-shift-maskable.png":"sha256-/0use/6PKQjGtPUGkXRCk6r2a+rn6xt1zhM/UbQ+00E=","district-7893568c4241a8d1.bin":"sha256-eJNWjEJBqNGuWn3B6gnRlaMlmCthIhGvgqkwVUUKoq8=","protocols/reader.js":"sha256-FU+55PcTmSQ1B2siKo7FiObSYnXjwn2SzFP2uueeY7g=","bay-check.html":"sha256-BHZwPgLzE0Eu/fuC4l79O/1yjA6EFBrEj7T8kpoPY3A=","Millstadt-Turn-Practice.html":"sha256-q4R7Gy59X7U4stA3BjwuQE30FX+bwfq8pus5QtSAWWQ="};
+const version=prefix+'Ds7i+CkyLrAzzCRAD1eWZrbKO9Z+Z3bDefxOWHJnh0Y=';
+const integrity={"index.html":"sha256-vADhAydcnC0evrRLgJzgdV5qPz2vRL+Fz8gkP/PUo+c=","manifest.webmanifest":"sha256-14hgEA9yYbCdigYpATWb1wNCNgAvgkupCkPURbCVJUM=","street-shift-180.png":"sha256-BlnIeuvpdZGYR/4q2DxRkO283+L617sKAreZYNrk3kg=","street-shift-192.png":"sha256-inyrKRS/S/L9eHZUIPp4t4PtM9gMA3WQt3/HzevJGvs=","street-shift-512.png":"sha256-3iO7LQTnirSdI4jrAxlk+A1p3gBU4oYME5hS2zRsurc=","street-shift-maskable.png":"sha256-/0use/6PKQjGtPUGkXRCk6r2a+rn6xt1zhM/UbQ+00E=","district-7893568c4241a8d1.bin":"sha256-eJNWjEJBqNGuWn3B6gnRlaMlmCthIhGvgqkwVUUKoq8=","protocols/reader.js":"sha256-FU+55PcTmSQ1B2siKo7FiObSYnXjwn2SzFP2uueeY7g=","bay-check.html":"sha256-BHZwPgLzE0Eu/fuC4l79O/1yjA6EFBrEj7T8kpoPY3A=","Millstadt-Turn-Practice.html":"sha256-1q2vSVRwRgclqzr9mV5h3p1a2N4YmfmqCTASM23yWBY="};
 const optional=new Set(["bay-check.html","Millstadt-Turn-Practice.html","protocols/reader.js"]);
 const scope=self.registration.scope;
 const index=new URL('index.html',scope).href;
