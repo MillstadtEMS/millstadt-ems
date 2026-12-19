@@ -257,12 +257,12 @@ export async function discoverPlaces(frame) {
         add(
           "outing-" + name,
           title(b),
-          "Neighborhoods",
+          "Around town",
           (d) => {
             water(d);
             press($(d, '#sheet [data-outing="' + name + '"]'));
           },
-          "This visit uses the neighborhood’s simulated time and weather.",
+          "Check the game’s date and street for this outing.",
         );
       }
       const show = $(doc, "#sheet [data-launches]");

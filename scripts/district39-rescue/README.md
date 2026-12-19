@@ -38,3 +38,11 @@ For a repeatable software replay across browser pages, run the two commands belo
 D39_MOCK_LAN=1 python scripts/district39-rescue/test-rescue-lan.py
 python scripts/district39-rescue/test-rescue-lan-integration.py
 ```
+
+## Cases, movies and protocol library
+
+In Rescue Shift, select Airway lab. The 20 fictional patient profiles have stylet, bougie, nasal and rescue branches. The DEV directory replays 160 outcomes through the same case engine. A repeat attempt can recover after a missed cue. The rescue variants are game challenges, not instructions for performing a procedure.
+
+The medication movie uses a chosen simulation volume or a matching simulated dose and label strength. A confirmation inside the signed game must be recorded in the chart to open its movie. The 13 drill choices and 60 indexed medication pages serve different purposes. Page numbers and chart actions are not doses. Two index conflicts remain flagged. No guideline concentrations are inferred.
+
+The protocol library uses the March 2026 index in the game. Its continuous reader needs the corresponding original 702-page PDF. It can reuse a verified copy from the same browser or open a copy selected on the device. Saving is optional and local. The PDF, private clinical footage and patient data are not included in this release. Content is for fictional gameplay only.

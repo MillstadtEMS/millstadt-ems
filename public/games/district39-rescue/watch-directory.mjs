@@ -1,3 +1,8 @@
+import { connectProtocols } from "./protocol-install.mjs";
+import { PROTOCOLS } from "./protocol-index.mjs";
+import { CASE_REPLAYS } from "./watch-cases.mjs";
+import { FORMULARY, MEDICATIONS } from "./medication-catalog.mjs";
+import { connectMedications } from "./medication-host.mjs";
 // Installed after the existing DEV flight gate succeeds. Only public files and
 // the game's normal menu actions are used in this catalog.
 import { getPracticeHomes } from "./rescue-homes.mjs";
@@ -198,6 +203,28 @@ export function installDirectory({ build }) {
       kind: "play",
       url: folder + "index.html",
     },
+    ...CASE_REPLAYS.map((s) => ({ ...s, kind: "watch", replay: s.id })),
+    ...FORMULARY.map((f) => ({
+      id: "med-" + f.page,
+      title: f.name + " · p. " + f.page,
+      category: "Medication library",
+      kind: f.conflict ? "play" : "watch",
+      url: folder + "medications.html?page=" + f.page,
+    })),
+    ...MEDICATIONS.map((m) => ({
+      id: "drill-med-" + m.id,
+      title: m.label,
+      category: "Drill medications",
+      kind: "watch",
+      url: folder + "medications.html?id=" + m.id,
+    })),
+    ...PROTOCOLS.map((p) => ({
+      id: "topic-" + p.id,
+      title: p.title,
+      category: "Ten-Eight protocols",
+      kind: "play",
+      url: folder + "protocols.html?topic=" + encodeURIComponent(p.id),
+    })),
     ...basics(),
   ];
   if (globalThis.streetShiftDev?.exercises) {
@@ -288,7 +315,12 @@ export function installDirectory({ build }) {
   }
   input.oninput = reset;
   category.onchange = reset;
+  let disposeMeds, disposeBooks;
   function stop() {
+    disposeBooks?.();
+    disposeBooks = null;
+    disposeMeds?.();
+    disposeMeds = null;
     serial++;
     probe?.remove();
     probe = null;
@@ -326,7 +358,9 @@ export function installDirectory({ build }) {
   window.addEventListener("message", (e) => {
     if (
       e.origin === location.origin &&
-      e.data?.type === "district39-rescue-exit" &&
+      ["district39-rescue-exit", "district39-medication-exit", "district39-protocol-exit"].includes(
+        e.data?.type,
+      ) &&
       e.source === stage.querySelector("iframe")?.contentWindow
     )
       backToIndex();
@@ -441,6 +475,10 @@ export function installDirectory({ build }) {
     frame.onload = async () => {
       if (ticket !== serial) return;
       try {
+        if (!s.url && !s.replay) {
+          disposeMeds = connectMedications(frame.contentDocument);
+          disposeBooks = connectProtocols(frame.contentDocument);
+        }
         if (s.activate) await s.activate(frame, notify);
         if (ticket !== serial) return;
         if (message.textContent.startsWith("Opening ")) notify("");
