@@ -12,7 +12,7 @@ const startingPoints = new Set([
   "#imbs-station", "#roachtown", "#roenicke", "#nollmann", "#sunflower", "#north-163", "#floraville",
   "#ladder-evergreen", "#ladder-tower", "#ladder-station", "#holiday-lights", "#tow-cargo", "#tow-bbq", "#firehouse", "#firehouse-white",
   "#white-stop", "#josiah-stop", "#adderly-stop", "#josiah", "#rocket-park", "#ballfields", "#lake-audrey",
-  "#evergreen", "#benham", "#trails", "#coronation", "#elm-park", "#east-laurel", "#158-in",
+  "#evergreen", "#benham", "#trails", "#coronation", "#elm-park", "#elm-junction", "#elm-courts", "#east-laurel", "#158-in",
   "#158-back", "#alpine", "#kropp", "#circle-k", "#four-way", "#east-white", "#caseys",
 ]);
 
