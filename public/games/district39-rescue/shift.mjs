@@ -1,3 +1,15 @@
+import {
+  CASES,
+  createCase,
+  advanceCase,
+  inputCase,
+  caseCaption,
+  casePhase,
+  drawCase,
+  caseVitals,
+} from "./airway-cases.mjs";
+import { showProtocols } from "./protocol-view.mjs";
+import { openMedication } from "./medication-host.mjs";
 import { createRescueWorld } from "./rescue-world.mjs";
 import { renderIncident } from "./incident-view.mjs";
 import { renderAirway, AIRWAY_LANDMARKS } from "./airway-view.mjs";
@@ -81,6 +93,32 @@ let sim = 0,
   flash = null,
   previous = "",
   padFocus = false;
+let patient = null,
+  caseId = 1,
+  method = "stylet",
+  lastAlarm = 0,
+  medOpen = false;
+function prepare(route) {
+  if (route === "ng") {
+    patient = null;
+    round = newRound(route, Math.random, practice);
+  } else {
+    patient = createCase(caseId, route === "oral" ? method : route, practice);
+    round = patient.round;
+  }
+}
+function openMed(id) {
+  if (medOpen) return;
+  medOpen = true;
+  openMedication(document, {
+    page: id,
+    onExit: () => {
+      medOpen = false;
+      last = 0;
+      refresh();
+    },
+  });
+}
 const guest = () => !!net?.guest;
 const connected = () => !!net?.connected;
 function wakeAudio() {
@@ -164,6 +202,8 @@ function labPanel() {
         ),
       )
       .join("") +
+    button("meds", "Medication movies · Emma & partner") +
+    button("library", "Ten-Eight · Protocol library") +
     button("study", "Review anatomy") +
     flex(
       button("pace", practice ? "Pace · Relaxed" : "Pace · Standard", "current"),
@@ -330,11 +370,74 @@ function airwayPanel() {
               : rank,
     live ? "" : notes,
   );
+  if (patient) {
+    const p = patient.profile;
+    const code = String(p.seed).padStart(2, "0");
+    const text = caseCaption(patient);
+    const v = caseVitals(patient);
+    const alert = k === "crisis" || k === "escalate";
+    radio(
+      "Sim " + code + " · " + p.name,
+      k === "crisis" ? "Backup crew" : "Partner",
+      text,
+      alert
+        ? meters(["Pulse", v.hr], ["BP", v.sys + "/" + v.dia], ["SpO₂", v.spo2 + "%"], ["Last CO₂", v.co2])
+        : live
+          ? ""
+          : notes,
+    );
+    if (k === "review" && r.route !== "cric")
+      return (
+        head("Difficult airway", r.complication ? "Backup took over" : "Attempt paused", r.reason) + bar
+      );
+    if (k === "crisis")
+      return (
+        head(
+          "Simulated emergency",
+          { igel: "i-gel unsuccessful", bag: "Poor ventilation", alarm: "Oxygen falling" }[
+            casePhase(patient)
+          ],
+          "The team is trying backup options. Watch the monitor.",
+        ) + bar
+      );
+    if (k === "escalate")
+      return (
+        head(
+          "Fictional scenario",
+          "Rescue airway",
+          "The team has declared an oxygenation emergency. Take over the bloodless trainer challenge.",
+        ) +
+        button("air-cric", "Begin cric challenge", "primary") +
+        button("relieve", "Have the backup team finish")
+      );
+  }
   const title = (t) => head(name + "  /  " + (r.practice ? "Relaxed" : "Standard"), t);
   const back = button("back-lab", attached ? "Return to call" : "Back to lab", "subtle");
+  const chooser =
+    k === "brief" && patient
+      ? (patient.escalated
+          ? ""
+          : flex(
+              button("prev-case", "‹ Patient"),
+              button("next-case", "Patient ›"),
+              button("patients", caseId + " of 20 · All", "subtle"),
+            )) +
+        (r.route === "oral"
+          ? flex(
+              button("stylet", "Stylet", method === "stylet" ? "current" : ""),
+              button("bougie", "Bougie", method === "bougie" ? "current" : ""),
+            )
+          : "") +
+        (r.route === "cric"
+          ? '<p class="strip">' +
+            escape(patient.profile.kitLabel + " · " + patient.profile.setting) +
+            "</p>"
+          : "")
+      : "";
   if (k === "brief")
     return (
       title("Catch the rhythm") +
+      chooser +
       '<p class="lead">Watch ' +
       r.pattern.length +
       " cues. When you see “Your turn”, repeat them in order at the same speed. Tap the pads or use A, B, X and Y.</p>" +
@@ -342,6 +445,12 @@ function airwayPanel() {
         ? '<p class="strip">Bloodless cricothyrotomy manikin challenge. This is a rhythm game, with no cutting or procedural steps.</p>'
         : "") +
       button("air-start", "Play pattern", "primary") +
+      (r.route === "oral"
+        ? flex(
+            button("ketamine", "Ketamine movie", "subtle"),
+            button("rocuronium", "Rocuronium movie", "subtle"),
+          )
+        : "") +
       button("pace", practice ? "Relaxed · No timer" : "Standard · Rhythm bonus", "current") +
       back
     );
@@ -437,6 +546,15 @@ function airwayPanel() {
       "</p>" +
       button("air-recheck", "Record the recheck", "primary")
     );
+  if (k === "review" && patient)
+    return (
+      title("Regroup with your crew") +
+      "<p>" +
+      escape(r.reason) +
+      "</p>" +
+      button("air-retry", "Retry the cric challenge", "primary") +
+      button("relieve", "Have the backup team finish")
+    );
   if (k === "review")
     return (
       title(r.complication ? "Backup took over" : "Attempt paused") +
@@ -447,7 +565,13 @@ function airwayPanel() {
       back
     );
   return (
-    title(ng ? "NG case complete" : "Airway secured") +
+    title(
+      r.feedback === "Backup team completed the rescue."
+        ? "Crew rescue complete"
+        : ng
+          ? "NG case complete"
+          : "Airway secured",
+    ) +
     "<p>" +
     (ng
       ? "The receiving team has the placement report."
@@ -489,7 +613,25 @@ function refresh() {
   } else if (mode === "home") html = homePanel();
   else if (mode === "scene") html = fieldPanel();
   else if (mode === "lab") html = labPanel();
-  else if (mode === "study") {
+  else if (mode === "patients") {
+    radio(
+      "Training roster",
+      "Partner",
+      "Choose a fictional adult. Each patient has a separate airway profile and rescue challenge.",
+    );
+    html =
+      head("Medic 3935", "Choose a patient") +
+      button("close-patients", "Back to case", "subtle") +
+      '<div class="grid">' +
+      CASES.map((p) =>
+        button(
+          "patient-" + p.seed,
+          p.seed + " · " + p.name + " · " + p.age + " yr",
+          caseId === p.seed ? "current" : "",
+        ),
+      ).join("") +
+      "</div>";
+  } else if (mode === "study") {
     radio(
       "Study mode",
       "Partner",
@@ -554,6 +696,10 @@ function exit() {
   }
 }
 function menuBack() {
+  if (mode === "patients") {
+    go("air");
+    return;
+  }
   if (net?.isOpen) {
     net.gamepad("back");
     return;
@@ -630,8 +776,51 @@ function handle(id) {
     command(id.slice(4));
     return;
   }
+  if (id === "library") {
+    medOpen = true;
+    showProtocols(document, { library: true }, () => {
+      medOpen = false;
+      last = 0;
+      refresh();
+    });
+    return;
+  }
+  if (id === "meds" || id === "ketamine" || id === "rocuronium") {
+    openMed({ ketamine: 658, rocuronium: 680 }[id]);
+    return;
+  }
+  if (id === "patients") {
+    go("patients");
+    return;
+  }
+  if (id === "close-patients") {
+    go("air");
+    return;
+  }
+  if (id === "relieve" && patient) {
+    round.stage = "complete";
+    round.feedback = "Backup team completed the rescue.";
+    round.age = 0;
+    refresh();
+    return;
+  }
+  if (id === "prev-case" || id === "next-case" || id.startsWith("patient-")) {
+    caseId = id.startsWith("patient-")
+      ? Number(id.slice(8))
+      : ((caseId + (id === "next-case" ? 0 : 18)) % 20) + 1;
+    prepare(round.route);
+    go("air");
+    return;
+  }
+  if (id === "stylet" || id === "bougie") {
+    method = id;
+    prepare("oral");
+    refresh();
+    return;
+  }
   if (id === "pace") {
     practice = !practice;
+    if (patient) patient.practice = practice;
     if (round) round.practice = practice;
     if (round) round.beat = practice ? 950 : 640;
     refresh();
@@ -649,7 +838,8 @@ function handle(id) {
   }
   if (id === "case-air" && !guest()) {
     attached = true;
-    round = newRound("oral", Math.random, practice);
+    caseId = 1 + Math.floor(Math.random() * 20);
+    prepare("oral");
     go("air");
     return;
   }
@@ -661,7 +851,7 @@ function handle(id) {
     return;
   }
   if (id === "retry" || id.startsWith("route-")) {
-    round = newRound(id === "retry" ? round.route : id.slice(6), Math.random, practice);
+    prepare(id === "retry" ? round.route : id.slice(6));
     go("air");
     return;
   }
@@ -672,7 +862,11 @@ function handle(id) {
       flash = { key, until: time + 170 };
       ping(key);
     } else tone(410, 0.1);
-    play(round, key);
+    if (patient) {
+      inputCase(patient, key);
+      round = patient.round;
+      if (before === "echo") el("message").textContent = caseCaption(patient);
+    } else play(round, key);
     if (before !== round.stage || before !== "echo") refresh();
   }
 }
@@ -702,15 +896,17 @@ function drawAir() {
   if (stage === "insert") phase = "insert";
   else if (["verify", "review", "secure"].includes(stage)) phase = "verify";
   else if (["fasten", "recheck", "complete"].includes(stage)) phase = "secure";
-  renderAirway(ctx, {
-    time,
-    route: r.route,
-    phase,
-    progress: stage === "insert" ? Math.min(1, r.age / 1550) : 0,
-    variant: r.variant,
-    quiz: stage === "quiz" ? r.quiz : false,
-  });
-  const monitor = r.route !== "ng" && ["verify", "secure", "fasten", "recheck", "complete"].includes(stage);
+  if (patient) drawCase(ctx, patient, time);
+  else
+    renderAirway(ctx, {
+      time,
+      route: r.route,
+      phase,
+      progress: stage === "insert" ? Math.min(1, r.age / 1550) : 0,
+      variant: r.variant,
+      quiz: stage === "quiz" ? r.quiz : false,
+    });
+  const monitor = r.route !== "ng" && ["verify", "secure", "fasten", "recheck"].includes(stage);
   el("trace").hidden = !monitor;
   if (monitor) trace(r.confirmed);
   if (stage === "show" || stage === "echo") {
@@ -728,6 +924,8 @@ function drawAir() {
   }
   if (el("left")) el("left").textContent = Math.ceil((20000 - r.age) / 1000);
   const fractions = {
+    review: r.age / 3600,
+    crisis: r.age / 11000,
     show: Math.max(0, (r.age - 400) / (r.beat * r.pattern.length)),
     echo: (r.age % r.beat) / r.beat,
     insert: r.age / 1900,
@@ -750,7 +948,20 @@ function tick(delta) {
   if (mode === "air") {
     const before = round.stage,
       lit = round.lit;
-    advance(round, delta);
+    if (patient) {
+      const prev = casePhase(patient),
+        sec = Math.floor(round.age / 500);
+      advanceCase(patient, delta);
+      round = patient.round;
+      if (round.stage === "crisis" || round.stage === "escalate") {
+        if (prev !== casePhase(patient) || sec !== Math.floor(round.age / 500)) refresh();
+        if (time - lastAlarm > (casePhase(patient) === "alarm" ? 830 : 1350)) {
+          tone(820, 0.12);
+          tone(745, 0.12, 0.16);
+          lastAlarm = time;
+        }
+      }
+    } else advance(round, delta);
     if (before !== round.stage) {
       if (round.stage === "echo") tone(780, 0.09);
       if (round.stage === "complete") {
@@ -859,12 +1070,12 @@ let last = 0,
 function loop(now) {
   const delta = Math.max(0, Math.min(120, now - (last || now)));
   last = now;
-  if (!document.hidden) pads();
+  if (!document.hidden && !medOpen) pads();
   if (now - lastNet >= 90) {
     net?.tick();
     lastNet = now;
   }
-  if (!paused && !document.hidden && !net?.isOpen) {
+  if (!medOpen && !paused && !document.hidden && !net?.isOpen) {
     tick(delta);
     if (now - lastDraw >= 30) {
       draw();
@@ -904,7 +1115,7 @@ document.addEventListener(
   { passive: true },
 );
 document.addEventListener("keydown", (e) => {
-  if (e.metaKey || e.altKey || e.ctrlKey || net?.isOpen) return;
+  if (medOpen || e.metaKey || e.altKey || e.ctrlKey || net?.isOpen) return;
   const key = e.key.toUpperCase();
   if (e.repeat && KEYS.includes(key)) {
     e.preventDefault();

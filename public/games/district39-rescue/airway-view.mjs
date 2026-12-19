@@ -82,7 +82,70 @@ function backdrop(c, p, x, y, r, w, h) {
     p.line(tick, major ? "#a4e4e8a3" : "#94c5d361", Math.max(1, (major ? 0.008 : 0.003) * r));
   }
 }
-function anatomy(c, p, partial, breath) {
+// The simulation profiles are visual art direction. No score or clinical
+// finding is inferred here. Quiz targets reuse the same geometry as the folds.
+const factor = (v, base = 0) => (Number.isFinite(v) ? clamp(v, 0, 1) : base);
+function shapeFor(profile, wobble, time, freeze) {
+  const active = !!profile,
+    seed = clamp(Math.round(profile?.seed || 1), 1, 20);
+  const wave = (n) => (active ? Math.sin(seed * n) : 0);
+  const angle = Number.isFinite(profile?.angle) ? clamp(profile.angle, -1, 1) : 0;
+  const sw = factor(profile?.swelling),
+    narrow = factor(profile?.narrow),
+    tone = factor(profile?.tone, 0.5);
+  const motion = freeze ? 0 : wobble;
+  const strain = motion * (0.66 + 0.34 * Math.sin(time * 0.016 + seed));
+  const breath = freeze ? 0 : Math.sin(time * (0.0026 + 0.0019 * motion) + wave(1.66));
+  const swelling = clamp(sw + strain * 0.08, 0, 1);
+  const core = 1 - 0.285 * narrow - 0.205 * swelling + 0.043 * wave(3.38) - strain * 0.052;
+  const folds = 1 - 0.175 * narrow - 0.125 * swelling + 0.042 * wave(2.19);
+  const ridge = 1 + 0.15 * swelling + 0.035 * wave(2.66);
+  const inset = 14 * swelling + 7 * narrow + wave(3.92) * 4;
+  const rise = swelling * 6 + wave(1.82) * 3;
+  const leafWidth = 1 + wave(0.79) * 0.083 - swelling * 0.04;
+  const leafScale = 1 + swelling * 0.21 + wave(2.33) * 0.045;
+  const leafDrop = 14 * swelling + wave(1.29) * 10 + 6 * strain;
+  return {
+    seed,
+    swelling,
+    narrow,
+    angle,
+    active,
+    core,
+    folds,
+    ridge,
+    inset,
+    rise,
+    leafWidth,
+    leafScale,
+    leafDrop,
+    breath,
+    tint: active ? (tone - 0.5) * 2 : 0,
+    shiftX: wave(2.618) * 19 + angle * 8,
+    shiftY: wave(1.624) * 14,
+    roll: angle * 0.35 + wave(1.22) * 0.049,
+    scaleX: 1 + 0.063 * wave(1.537),
+    scaleY: 1 + 0.058 * wave(0.5),
+    shiftSide: wave(2.04) * 0.045,
+    pressure: strain,
+  };
+}
+function heatRing(c, p, x, y, r, effort, settling) {
+  const opacity = Math.max(effort, settling);
+  if (opacity < 0.02) return;
+  c.save();
+  c.globalAlpha = Math.min(0.97, opacity);
+  const ink = settling > effort ? "#75ecdb" : "#ffba61";
+  for (const side of [-1, 1]) {
+    const start = side < 0 ? Math.PI : 0,
+      arc = new Path2D();
+    arc.arc(x, y, r * 1.022, start - 0.42 * opacity, start + 0.42 * opacity);
+    p.line(arc, ink, Math.max(2, r * 0.017));
+  }
+  c.restore();
+}
+function anatomy(c, p, partial, shape) {
+  const { breath, core, folds, ridge, inset, rise, leafWidth, leafScale, leafDrop, swelling } = shape;
   const { paint, line, oval, grad, radial } = p;
   // Posterior pharynx, tongue base, recesses and posterior inlet.
   paint(oval(0, 0, 350, 350), radial(-36, -32, 310, "#efa08f", "#b75467", "#682d4b", "#1e1225"));
@@ -120,6 +183,8 @@ function anatomy(c, p, partial, breath) {
     radial(0, -5, 139, "#231527", "#492336", "#a14b62", "#f6a18f"),
   );
   const glottis = "M0 -80 C-16 -55 -36 -2 -65 55 Q-45 78 0 81 Q47 76 65 55 C36 -1 15 -58 0 -80Z";
+  c.save();
+  c.scale(core, 1);
   paint(glottis, radial(0, 2, 92, "#090e1d", "#1b1427", "#3c2139", "#794056"));
   c.save();
   c.clip(path(glottis));
@@ -131,12 +196,13 @@ function anatomy(c, p, partial, breath) {
   }
   paint(oval(0, 9, 30, 37), radial(0, 11, 38, "#080d1c", "#0b0c1c00"));
   c.restore();
+  c.restore();
   for (const s of [-1, 1]) {
     c.save();
     c.scale(s, 1);
     if (s === -1) c.transform(1, -0.025, 0.015, 1, 0, 0);
     c.save();
-    c.scale(1 + breath * 0.024, 1);
+    c.scale(core * (1 + breath * 0.024), 1);
     paint(
       "M1 -85 C37 -78 46 -31 85 23 Q97 54 68 69 C36 11 20 -36 1 -77Z",
       grad(24, 26, 82, -2, "#efd9c3", "#fff4dc", "#e5bfb7", "#9c6275"),
@@ -146,6 +212,16 @@ function anatomy(c, p, partial, breath) {
     line("M15 -66 Q41 -18 74 32", "#fffcdbc0", 1.5);
     c.restore();
     // False vocal folds are pink and lateral to true folds.
+    c.save();
+    c.scale(folds * (1 + s * shape.shiftSide), 1);
+    if (swelling > 0.01 || shape.narrow > 0.01) {
+      // Broad, smooth lateral ridges narrow the visible opening. Keep the
+      // true folds separately visible, including during a landmark quiz.
+      paint(
+        "M10 -92 Q87 -104 135 -5 L129 63 Q97 79 69 30 C46 -16 31 -56 10 -92Z",
+        grad(37, 13, 128, -19, "#67304e", "#c76171", "#ffa583", "#9b435d"),
+      );
+    }
     paint(
       "M9 -96 C45 -104 101 -80 123 -21 Q139 31 89 53 C76 -1 32 -51 9 -96Z",
       grad(51, 27, 118, -31, "#702744", "#bd5668", "#f9a897", "#df807d", "#9c465c"),
@@ -156,7 +232,25 @@ function anatomy(c, p, partial, breath) {
       "M39 -87 C107 -98 144 -43 136 7 Q129 50 98 61 L102 38 Q147 -26 39 -87Z",
       grad(101, -89, 126, 26, "#c16270", "#87354d", "#853852", "#c66974"),
     );
+    c.restore();
+    if (swelling > 0.01 || shape.narrow > 0.01) {
+      const fullness = swelling * 0.81 + shape.narrow * 0.19;
+      c.save();
+      c.globalAlpha = Math.min(1, fullness * 1.45);
+      c.translate(-22 * fullness, 0);
+      c.rotate(s * shape.shiftSide * 0.77);
+      paint(
+        "M78 -59 C116 -74 142 -39 136 -9 Q121 27 113 53 C87 58 74 22 62 -8 Q48 -39 78 -59Z",
+        radial(87, -26, 74, "#ffc3ab", "#ee888c", "#c15873", "#843452"),
+      );
+      line("M67 -37 Q71 -56 90 -51", "#ffdfca99", 3.3);
+      line("M67 -31 Q72 -49 80 -47", "#ffe0ce7f", 1.2);
+      paint(oval(82, -40, 5, 2, -0.35), "#fff3daaa");
+      c.restore();
+    }
     // Aryepiglottic ridge and posterolateral mounds.
+    c.save();
+    c.translate(-inset * 0.62, -rise);
     paint(
       "M82 -129 C188 -112 178 -42 148 32 Q121 96 90 112 L87 62 Q113 44 125 -13 Q135 -95 82 -129Z",
       grad(103, -27, 165, 3, "#7e3352", "#c46a76", "#ffc0a8", "#d97874", "#852f4c"),
@@ -166,6 +260,11 @@ function anatomy(c, p, partial, breath) {
       "M125 2 C157 5 157 55 133 80 Q112 100 94 101 Q118 61 125 2Z",
       radial(140, 29, 60, "#ffb19b", "#d97576", "#984658"),
     );
+    c.restore();
+    c.save();
+    c.translate(76 - inset, 77 - rise);
+    c.scale(ridge, ridge);
+    c.translate(-76, -77);
     paint(
       "M109 45 C133 66 129 94 105 110 C80 135 32 129 21 101 Q10 74 38 61 Q53 51 60 32 Q92 25 109 45Z",
       radial(75, 60, 69, "#ffe5c9", "#f9b395", "#e98d82", "#b35065", "#70334a"),
@@ -178,6 +277,7 @@ function anatomy(c, p, partial, breath) {
     line("M76 106 Q94 105 104 95", "#ffad9a65", 2.4);
     line("M46 99 Q28 88 41 73", "#ffefe365", 1.7);
     c.restore();
+    c.restore();
   }
   paint(
     "M-41 88 C-12 75 10 74 45 89 Q28 111 0 111 Q-29 111 -41 88Z",
@@ -186,8 +286,9 @@ function anatomy(c, p, partial, breath) {
   line("M-29 91 Q0 82 29 91", "#ffc9b39c", 2);
   // Leaf-shaped epiglottis rolls down over part of the viewing field.
   c.save();
-  c.translate(0, partial * 48);
-  c.scale(1, 1 + partial * 0.045);
+  c.translate(0, partial * 48 + leafDrop - 143);
+  c.scale(leafWidth, leafScale + partial * 0.045);
+  c.translate(0, 143);
   paint(
     "M-142 -67 Q-154 -184 -64 -176 Q-13 -174 20 -175 Q140 -187 154 -74 C128 -123 97 -118 81 -87 Q11 -53 -83 -89 Q-129 -121 -142 -67Z",
     grad(0, -177, 0, -66, "#cb776f", "#ad5360", "#81354c", "#472339"),
@@ -210,32 +311,109 @@ function anatomy(c, p, partial, breath) {
     [72, 45, 5, 2],
     [-102, 78, 4, 2],
     [-111, 85, 2, 1.7],
-    [-69, -159 + partial * 48, 7, 1.5],
-    [99, -153 + partial * 48, 3, 2],
+    [-69 * leafWidth, -143 - 16 * leafScale + partial * 48 + leafDrop, 7, 1.5],
+    [99 * leafWidth, -143 - 10 * leafScale + partial * 48 + leafDrop, 3, 2],
     [43, 89, 3.4, 1.5],
     [154, -79, 3, 1.2],
     [-162, 101, 2, 3],
   ]) {
     paint(oval(x, y, rx, ry, -0.4), "#fff7d8a8");
   }
+  if (shape.active) {
+    c.save();
+    c.globalAlpha = 0.185 * Math.abs(shape.tint);
+    paint(oval(0, 0, 350, 350), shape.tint > 0 ? "#b55283" : "#ffd38c");
+    c.globalAlpha = swelling * 0.32;
+    paint(oval(0, 0, 335, 335), radial(0, 8, 240, "#a22d5400", "#db5c7866", "#972550", "#751837"));
+    c.restore();
+  }
 }
-function tube(c, p, route, variant, progress, time, secured) {
+// Guide and curved-tube motifs are abstract game indicators. A shared
+// quadratic lets the wider tube follow precisely the same illustrated path.
+function guide(c, p, startX, startY, bendX, bendY, targetX, targetY, end) {
+  const sample = (t) => {
+    const u = 1 - t;
+    return [
+      startX * u * u + 2 * u * t * bendX + t * t * targetX,
+      startY * u * u + 2 * u * t * bendY + t * t * targetY,
+    ];
+  };
+  const [tx, ty] = sample(end),
+    path = new Path2D();
+  path.moveTo(startX, startY);
+  path.quadraticCurveTo(startX + (bendX - startX) * end, startY + (bendY - startY) * end, tx, ty);
+  c.save();
+  c.translate(3, 5);
+  p.line(path, "#1d122a76", 15);
+  c.restore();
+  p.line(path, "#553228", 13);
+  p.line(path, "#e08c22", 10);
+  p.line(path, "#ffd95f", 7);
+  c.save();
+  c.translate(-1.4, -1.4);
+  p.line(path, "#fff4ba", 2.4);
+  c.restore();
+  for (let i = 1; i <= 5; i++) {
+    const t = end - i * 0.115;
+    if (t <= 0) break;
+    const [x, y] = sample(t),
+      [a, b] = sample(t + 0.013);
+    const mark = new Path2D();
+    mark.moveTo(x, y);
+    mark.lineTo(a, b);
+    p.line(mark, "#236176", 10);
+  }
+  if (end < 0.995) {
+    p.paint(p.oval(tx, ty, 6, 6), "#fff2b0");
+    p.paint(p.oval(tx, ty, 4, 4), "#f8c832");
+  } else {
+    p.paint(p.oval(tx, ty, 8, 8), p.radial(tx, ty, 9, "#0d1b29a3", "#0d1b2900"));
+  }
+}
+function tube(c, p, route, variant, progress, time, secured, technique, wobble, shape) {
   if (progress <= 0) return;
   const { paint, line, oval, grad } = p;
   const gastric = route === "ng",
     nasal = route === "nasal";
   const posterior = gastric ? variant !== "airway" : variant === "esophageal";
   const miss = variant === "difficult" || variant === "miss";
-  const f = ease(progress);
+  const stylet = technique === "stylet" && !gastric,
+    bougie = technique === "bougie" && !gastric;
   const startX = nasal ? -210 : gastric ? 204 : 203;
   const startY = nasal || gastric ? -200 : 200,
     side = nasal ? -1 : 1;
-  const targetX = miss ? 82 : posterior ? 14 : 0,
-    targetY = miss ? 63 : posterior ? 139 : 18;
-  const tx = startX + (targetX - startX) * f + side * Math.sin(progress * Math.PI) * 14;
-  const ty = startY + (targetY - startY) * f + (gastric ? 22 : -8) * Math.sin(progress * Math.PI);
-  const bendX = tx + (startX - tx) * 0.57 + side * 36;
-  const bendY = ty + (startY - ty) * 0.34 + (nasal || gastric ? 45 : -12);
+  const targetX = miss ? 82 - shape.inset : posterior ? 14 : 0,
+    targetY = miss ? 63 - shape.rise : posterior ? 139 : 18;
+  const effort = wobble * Math.sin(Math.PI * progress);
+  // Animated hesitation, then a smooth recovery as the skill beat resolves.
+  const cycle = progress * TAU * 2.65 + shape.seed * 0.81;
+  const driftX = effort * (Math.sin(cycle) * 20 + Math.cos(time * 0.018) * 6);
+  const driftY = effort * (Math.cos(cycle) * 14 + Math.sin(time * 0.017) * 7);
+  let travel = clamp(progress + effort * 0.082 * Math.sin(progress * TAU * 3.8), 0, 1);
+  let f = ease(travel);
+  let tx = startX + (targetX - startX) * f + side * Math.sin(travel * Math.PI) * 14 + driftX;
+  let ty = startY + (targetY - startY) * f + (gastric ? 22 : -8) * Math.sin(travel * Math.PI) + driftY;
+  let bendX = tx + (startX - tx) * 0.57 + side * 36;
+  let bendY = ty + (startY - ty) * 0.34 + (nasal || gastric ? 45 : -12);
+  if (stylet || bougie) {
+    const guidedX = targetX + driftX,
+      guidedY = targetY + driftY;
+    const arcX = guidedX + side * (stylet ? 196 : 110);
+    const arcY = guidedY + (nasal ? -1 : 1) * (stylet ? -66 : 10);
+    if (bougie) {
+      const end = ease(clamp(travel / 0.45, 0, 1));
+      guide(c, p, startX, startY, arcX, arcY, guidedX, guidedY, end);
+      travel = clamp((travel - 0.4) / 0.6, 0, 1);
+      if (travel <= 0) return;
+    }
+    // Subdivide the shared quadratic to avoid jumps as the prop advances.
+    const a = ease(travel),
+      b = 1 - a;
+    tx = b * b * startX + 2 * b * a * arcX + a * a * guidedX;
+    ty = b * b * startY + 2 * b * a * arcY + a * a * guidedY;
+    bendX = startX + (arcX - startX) * a;
+    bendY = startY + (arcY - startY) * a;
+  }
   const radius = gastric ? 7 : nasal ? 14 : 17;
   // Taper the foreground prop toward the lens center. Its distal end is
   // narrower than the section nearest the viewer, even at oblique angles.
@@ -270,6 +448,16 @@ function tube(c, p, route, variant, progress, time, secured) {
   band(-0.64, 0.53, gastric ? "#ffedb5" : "#d5f1ed");
   band(-0.78, -0.6, gastric ? "#fff6cca6" : "#ffffffb8");
   band(0.43, 0.6, gastric ? "#956022" : "#1d6384");
+  if (stylet || bougie) {
+    // The gold core and white glint change with the bend and fade once
+    // the round is done. They are intentionally distinct from quiz cues.
+    c.save();
+    c.globalAlpha = clamp((1 - progress) * 6, 0, 1);
+    band(-0.21, 0.21, stylet ? "#6a4650" : "#9c702e");
+    band(-0.14, 0.14, stylet ? "#ffae42" : "#ffe06b");
+    band(-0.13, -0.06, stylet ? "#ffecc9" : "#fff6be");
+    c.restore();
+  }
   // Small bands and a soft bevel help separate the moving game prop from the scope.
   for (let i = 1; i <= 4; i++) {
     const t = i * 0.185,
@@ -285,12 +473,13 @@ function tube(c, p, route, variant, progress, time, secured) {
     line(mark, "#154258b3", gastric ? 1.3 : 2.5);
     c.restore();
   }
-  if (progress < 0.91 || miss) {
+  if (travel < 0.91 || miss) {
     c.save();
     c.translate(tx, ty);
     c.rotate(Math.atan2(ty - bendY, tx - bendX));
     paint(oval(0, 0, radius * 0.58, radius * 0.96), "#c2e8e6");
     paint(oval(1, 0, radius * 0.42, radius * 0.75), gastric ? "#b78637" : "#33556b");
+    if (stylet || bougie) paint(oval(0, 0, radius * 0.22, radius * 0.32), stylet ? "#ffac42" : "#ffe06b");
     c.restore();
   } else {
     // Fade into the selected opening at the end of the animated placement.
@@ -368,7 +557,100 @@ function glove(c, p, x, y, angle, flip) {
   line("M-39 -174 Q-4 -179 31 -173", "#cee7f485", 3);
   c.restore();
 }
-function manikin(c, p, progress, secured, miss) {
+// Separate equipment tray. The silhouettes show which kit the game assigned.
+// The instruments stay on the tray, away from the intact training shell.
+function gearTray(c, p, kit, x, y, r) {
+  if (!["hook", "finger", "bougie", "trainer"].includes(kit)) return;
+  const { paint, line, oval, box, grad, radial } = p;
+  const k = r / 223;
+  c.save();
+  c.translate(Math.max(5, x - r - 111 * k), Math.max(5, y - r * 0.91));
+  c.scale(k, k);
+  paint(box(0, 0, 116, 155, 16), grad(10, 0, 96, 154, "#75959e", "#385161", "#87a5ae"));
+  paint(box(3, 3, 110, 149, 14), grad(0, 0, 0, 150, "#1a394b", "#0a1c2c"));
+  line(box(8, 8, 100, 139, 11), "#80a4b847", 1.9);
+  const chrome = grad(28, 65, 70, 73, "#7794ac", "#dbeff0", "#759cb3");
+  const cable = (d, width = 6) => {
+    line(d, "#603b22", width + 3);
+    line(d, "#ec9225", width + 1);
+    line(d, "#ffd552", width - 1.5);
+    c.save();
+    c.translate(-1, -1);
+    line(d, "#fff9bec9", 1.2);
+    c.restore();
+  };
+  if (kit === "hook") {
+    c.save();
+    c.translate(6, -7);
+    c.rotate(0.21);
+    line("M66 82 V41 C66 16 38 22 41 39", "#0e2435", 10);
+    line("M66 82 V41 C66 16 38 22 41 39", chrome, 6.8);
+    line("M64 79 V42 C64 24 46 22 42 32", "#e0f3ed", 2);
+    paint(box(54, 74, 24, 55, 7), grad(54, 78, 78, 80, "#1e577b", "#649cbd", "#124468"));
+    for (let n = 0; n < 7; n++) line(box(54, 80 + n * 6, 24, 2, 1), "#b4d4da9a", 1);
+    paint(box(52, 70, 28, 8, 4), "#d7e5df");
+    c.restore();
+  } else if (kit === "finger") {
+    c.save();
+    c.translate(63, 12);
+    c.rotate(0.16);
+    // Separate plastic safety guard covers the scalpel silhouette.
+    paint(box(0, 22, 16, 80, 5), grad(0, 35, 16, 36, "#5985a3", "#b5d7db", "#7190ae"));
+    paint(box(-2, 2, 20, 42, 7), "#c4f5f3");
+    line("M4 8 L13 8 M4 13 L13 13", "#488e9b", 2.6);
+    for (let n = 0; n < 6; n++) line(box(2, 63 + n * 5, 12, 1, 1), "#476982", 1.3);
+    c.restore();
+    cable("M77 131 Q106 78 89 38 L94 29", 5);
+    c.save();
+    c.translate(63, 145);
+    c.rotate(-0.35);
+    c.scale(0.36, 0.36);
+    glove(c, p, 0, 0, 0, -1);
+    c.restore();
+  } else if (kit === "bougie") {
+    cable(
+      "M22 120 C-2 28 95 23 96 74 C98 132 26 135 32 81 C36 50 72 55 75 72 Q85 104 49 90 Q38 79 62 30 L72 22",
+      7,
+    );
+    for (const [a, b] of [
+      [20, 105],
+      [23, 72],
+      [49, 87],
+      [54, 44],
+      [81, 112],
+      [88, 55],
+    ]) {
+      paint(oval(a, b, 4, 3), "#246b80");
+    }
+  } else {
+    paint(box(26, 24, 65, 108, 18), grad(36, 29, 98, 120, "#ffdeaf", "#d38d6d"));
+    for (let i = 0; i < 6; i++) line(oval(58, 45 + i * 14, 21, 6), "#995b4e9c", 1.9);
+    paint(box(18, 65, 80, 27, 9), "#e8f5ee");
+    paint(oval(58, 79, 24, 24), radial(54, 66, 40, "#f2ffff", "#4187a9", "#22445e"));
+    paint(oval(58, 79, 16, 16), "#153f5b");
+    line(oval(58, 79, 19, 19), "#76d1e8", 3);
+  }
+  c.restore();
+}
+function modelTint(hex, shape) {
+  if (!shape.active || shape.tint === 0) return hex;
+  const factor = shape.tint > 0 ? 0.64 * shape.tint : -0.37 * shape.tint;
+  const target = shape.tint > 0 ? [73, 39, 34] : [255, 236, 209];
+  return (
+    "#" +
+    target
+      .map((v, i) => {
+        const component = parseInt(hex.slice(1 + 2 * i, 3 + 2 * i), 16);
+        return Math.round(component * (1 - factor) + v * factor)
+          .toString(16)
+          .padStart(2, "0");
+      })
+      .join("") +
+    hex.slice(7)
+  );
+}
+function manikin(c, p, progress, secured, miss, shape) {
+  const profileTone = (hex) => modelTint(hex, shape);
   const { paint, line, oval, grad, radial, box } = p;
   // A reusable external trainer, based on descriptions of supplied mannequin
   // footage. No footage or identifiable face is present. The socket remains
@@ -386,47 +668,86 @@ function manikin(c, p, progress, secured, miss) {
   line("M-215 78 Q-168 62 -85 102 M-129 31 Q-103 12 -86 46", "#829eaa90", 5);
   paint(
     "M-137 -33 Q-91 -42 -85 -97 Q-60 -120 -11 -92 Q-9 -51 98 -67 L109 75 Q18 53 -5 88 Q-56 114 -84 78 Q-78 21 -137 34Z",
-    grad(0, -97, 1, 95, "#915953", "#c87d65", "#f6af85", "#ffd0a2", "#edac85", "#b06d5b"),
+    grad(
+      0,
+      -97,
+      1,
+      95,
+      profileTone("#915953"),
+      profileTone("#c87d65"),
+      profileTone("#f6af85"),
+      profileTone("#ffd0a2"),
+      profileTone("#edac85"),
+      profileTone("#b06d5b"),
+    ),
   );
   for (const s of [-1, 1]) {
     c.save();
     c.scale(1, s);
-    paint("M-108 19 Q-12 67 74 53 L70 61 Q-19 68 -52 55Z", "#b06f5a55");
-    line("M-58 23 Q-24 41 25 41", "#ffe6b878", 5);
-    paint(oval(151, 86, 38, 17, -0.1), radial(145, 87, 34, "#b4665c", "#e8987a", "#f7b68f"));
-    line("M126 87 Q143 99 167 85", "#ffd2a1", 4);
+    paint("M-108 19 Q-12 67 74 53 L70 61 Q-19 68 -52 55Z", profileTone("#b06f5a55"));
+    line("M-58 23 Q-24 41 25 41", profileTone("#ffe6b878"), 5);
+    paint(
+      oval(151, 86, 38, 17, -0.1),
+      radial(145, 87, 34, profileTone("#b4665c"), profileTone("#e8987a"), profileTone("#f7b68f")),
+    );
+    line("M126 87 Q143 99 167 85", profileTone("#ffd2a1"), 4);
     c.restore();
   }
   // Simplified face of the training model, looking up.
   paint(
     "M48 -7 Q51 -42 100 -71 C160 -109 247 -95 266 -47 L273 60 C214 102 138 103 89 64 Q43 36 48 -7Z",
-    radial(125, -16, 146, "#ffdbb3", "#f6b68f", "#d1896e", "#965552"),
+    radial(
+      125,
+      -16,
+      146,
+      profileTone("#ffdbb3"),
+      profileTone("#f6b68f"),
+      profileTone("#d1896e"),
+      profileTone("#965552"),
+    ),
   );
   paint(
     "M52 0 C54 -43 91 -67 114 -64 Q100 -41 103 0 Q103 39 118 62 Q71 64 52 0Z",
-    radial(80, -13, 85, "#ffdab0", "#f4b087", "#c57b65"),
+    radial(80, -13, 85, profileTone("#ffdab0"), profileTone("#f4b087"), profileTone("#c57b65")),
   );
-  line("M58 -25 Q49 -10 57 18", "#ffd5a576", 4);
-  paint(oval(111, 0, 13, 30), grad(96, 0, 125, 0, "#dd8e6f", "#bd6f5b", "#edac88"));
-  line("M111 -26 Q105 0 111 26", "#7f4f4a", 3.2);
-  line("M116 -18 Q113 3 116 15", "#efb38c", 2.2);
+  line("M58 -25 Q49 -10 57 18", profileTone("#ffd5a576"), 4);
+  paint(
+    oval(111, 0, 13, 30),
+    grad(96, 0, 125, 0, profileTone("#dd8e6f"), profileTone("#bd6f5b"), profileTone("#edac88")),
+  );
+  line("M111 -26 Q105 0 111 26", profileTone("#7f4f4a"), 3.2);
+  line("M116 -18 Q113 3 116 15", profileTone("#efb38c"), 2.2);
   paint(
     "M143 -18 Q136 0 146 17 Q158 27 168 12 L199 12 V-14 L164 -13 Q151 -25 143 -18Z",
-    radial(153, -3, 36, "#ffdfb6", "#efaa84", "#d48268", "#f2b389"),
+    radial(
+      153,
+      -3,
+      36,
+      profileTone("#ffdfb6"),
+      profileTone("#efaa84"),
+      profileTone("#d48268"),
+      profileTone("#f2b389"),
+    ),
   );
   for (const s of [-1, 1]) {
     c.save();
     c.scale(1, s);
-    paint(oval(149, 12, 4, 3), "#875046a8");
-    paint(oval(185, 40, 17, 26), radial(181, 44, 30, "#c17a5c", "#eba57f", "#ffcf9c00"));
-    line("M184 24 Q176 40 187 55", "#93554c", 3);
-    line("M195 22 Q202 40 198 57", "#f9c59b", 4);
+    paint(oval(149, 12, 4, 3), profileTone("#875046a8"));
+    paint(
+      oval(185, 40, 17, 26),
+      radial(181, 44, 30, profileTone("#c17a5c"), profileTone("#eba57f"), profileTone("#ffcf9c00")),
+    );
+    line("M184 24 Q176 40 187 55", profileTone("#93554c"), 3);
+    line("M195 22 Q202 40 198 57", profileTone("#f9c59b"), 4);
     c.restore();
   }
   // Peach service panel, closed training port and restrained blue trim.
-  paint(box(-55, -40, 98, 80, 17), grad(0, -42, 0, 48, "#c27761", "#ffcf9f", "#d98969"));
-  line(box(-55, -40, 98, 80, 17), "#985251a6", 1.6);
-  for (let j = -2; j <= 2; j++) line(oval(-5 + 14 * j, 0, 5, 17), "#b9765d42", 2.6);
+  paint(
+    box(-55, -40, 98, 80, 17),
+    grad(0, -42, 0, 48, profileTone("#c27761"), profileTone("#ffcf9f"), profileTone("#d98969")),
+  );
+  line(box(-55, -40, 98, 80, 17), profileTone("#985251a6"), 1.6);
+  for (let j = -2; j <= 2; j++) line(oval(-5 + 14 * j, 0, 5, 17), profileTone("#b9765d42"), 2.6);
   const glide = ease(clamp(progress * 1.55, 0, 1));
   if (secured) {
     paint(
@@ -459,9 +780,17 @@ function manikin(c, p, progress, secured, miss) {
     line(oval(-69, 40, 12, 15, -0.52), "#d6ebf2", 2.5);
     c.restore();
   }
+  const fingers = shape.active ? Math.sin(shape.seed * 1.273) : 0;
   const reach = secured ? 0 : Math.sin(Math.PI * Math.pow(progress, 0.9)) * 0.92 + 0.04;
-  glove(c, p, -25, -80 + reach * 71, -0.26, 1);
-  glove(c, p, 2, 90 - reach * 71, Math.PI - 0.11, 1);
+  glove(c, p, -25 + fingers * 12, -80 + reach * 71 + shape.pressure * 8, -0.26 + fingers * 0.1, 1);
+  glove(
+    c,
+    p,
+    2 + shape.shiftX * 0.6,
+    90 - reach * 71 - shape.pressure * 8,
+    Math.PI - 0.11 + shape.roll * 0.35,
+    1,
+  );
 }
 function mark(c, p, pos, chosen, labels, w, h, r, time) {
   const { paint, line, oval, box } = p;
@@ -515,6 +844,10 @@ function mark(c, p, pos, chosen, labels, w, h, r, time) {
  * route: oral | nasal | ng | cric. phase: view | insert | placed | verify |
  * secure | complete. progress: 0..1 during insert. time: milliseconds.
  * variant: clear | partial | difficult | esophageal | airway (NG error).
+ * Optional profile: {seed:1..20, angle:-1..1, narrow, swelling, tone}
+ * with other fields normalized 0..1. Optional technique: "stylet" or
+ * "bougie". wobble: 0..1 controls hesitation and camera drift.
+ * Optional cricKit: "hook", "finger", "bougie", or "trainer".
  * quiz: true shows 4 numbered markers, a landmark id shows one unlabeled
  * target. labels: true shows a compact review key. Either freezes the anatomy
  * and hides the moving tube. Either also selects anatomy in place of the
@@ -537,12 +870,26 @@ export function renderAirway(ctx, options = {}) {
   const x = w / 2,
     y = h / 2,
     r = Math.min(w, h) * 0.448;
-  const partial = freeze ? 0 : variant === "partial" ? 1.35 : variant === "difficult" ? 0.67 : 0;
-  const sway = freeze ? 0 : Math.sin(t * 0.0021) * 3.65;
-  const offset = -10 + sway;
-  const tilt = freeze
+  const strength = freeze ? 0 : factor(options.wobble);
+  const clean = !["difficult", "miss", "airway", "esophageal"].includes(variant);
+  const easing = clean ? ease(clamp((progress - 0.58) / 0.42, 0, 1)) : 0;
+  const wobble = strength * (1 - easing);
+  const shape = shapeFor(options.profile, wobble, t, freeze);
+  const partial =
+    (freeze ? 0 : variant === "partial" ? 1.35 : variant === "difficult" ? 0.67 : 0) +
+    shape.pressure * 0.35;
+  const sway = freeze
     ? 0
-    : (variant === "partial" ? 0.215 : route === "nasal" ? -0.063 : 0) + Math.sin(t * 0.00083) * 0.009;
+    : Math.sin(t * 0.0021) * 3.65 + wobble * (Math.sin(t * 0.008) * 7 + 3 * Math.sin(t * 0.019));
+  const offset = -10 + sway + shape.shiftX,
+    offsetY = sway * 0.45 + shape.shiftY + wobble * Math.cos(t * 0.012) * 5;
+  const tilt =
+    shape.roll +
+    (freeze
+      ? 0
+      : (variant === "partial" ? 0.215 : route === "nasal" ? -0.063 : 0) +
+        Math.sin(t * 0.00083) * 0.009 +
+        wobble * Math.sin(t * 0.013) * 0.041);
   const size = r / 223;
   const p = painter(ctx);
   ctx.save();
@@ -558,11 +905,16 @@ export function renderAirway(ctx, options = {}) {
     ctx.clip(p.oval(x, y, r, r));
     ctx.translate(x, y);
     ctx.scale(size, size);
-    if (isManikin) manikin(ctx, p, progress, secured, variant === "difficult" || variant === "miss");
-    else {
-      ctx.translate(offset, sway * 0.45);
+    if (isManikin) {
+      ctx.translate(shape.shiftX * 0.75 + shape.pressure * 4, shape.shiftY * 0.9);
+      ctx.rotate(shape.roll * 0.51);
+      ctx.scale(shape.scaleX, shape.scaleY * (1 + shape.swelling * 0.105 - 0.05 * shape.narrow));
+      manikin(ctx, p, progress, secured, variant === "difficult" || variant === "miss", shape);
+    } else {
+      ctx.translate(offset, offsetY);
       ctx.rotate(tilt);
-      anatomy(ctx, p, partial, Math.sin(t * 0.0026));
+      ctx.scale(shape.scaleX, shape.scaleY);
+      anatomy(ctx, p, partial, shape);
       const sheen = 0.024 * (1 + Math.sin(t * 0.0014));
       if (!freeze && sheen > 0) {
         ctx.save();
@@ -570,7 +922,7 @@ export function renderAirway(ctx, options = {}) {
         p.paint(p.oval(-19, -31, 270, 270), p.radial(-19, -55, 260, "#fff3e4", "#fcdbbe75", "#fffcef00"));
         ctx.restore();
       }
-      tube(ctx, p, route, variant, progress, time, secured);
+      tube(ctx, p, route, variant, progress, time, secured, options.technique, wobble, shape);
     }
     ctx.restore();
     p.paint(
@@ -578,22 +930,26 @@ export function renderAirway(ctx, options = {}) {
       p.radial(x, y, r, "#210e1a00", "#1f1b3300", "#37192900", "#2b192808", "#140d1f3f", "#080e1eb5"),
     );
     p.line(p.oval(x, y, r, r), "#93b4c475", Math.max(1, r * 0.005));
+    if (isManikin) gearTray(ctx, p, options.cricKit, x, y, r);
+    if (!isManikin && strength) heatRing(ctx, p, x, y, r, shape.pressure, strength * easing);
+    const full = shape.swelling * 0.81 + shape.narrow * 0.19;
     const points = [
-      [-14, -143 + partial * 48],
-      [-76, 77],
-      [91, -20],
-      [-56, 10],
+      [-14 * shape.leafWidth, -143 + partial * 48 + shape.leafDrop],
+      [-76 + shape.inset, 77 - shape.rise],
+      [full > 0.46 ? 87 - 22 * full : 91 * shape.folds * (1 + shape.shiftSide), -20],
+      [-56 * shape.core * (1 + shape.breath * 0.024), 11],
     ];
     const hotspots = isManikin
       ? []
       : AIRWAY_LANDMARKS.map((landmark, i) => {
-          const [a, b] = points[i],
+          const a = points[i][0] * shape.scaleX,
+            b = points[i][1] * shape.scaleY,
             cs = Math.cos(tilt),
             sn = Math.sin(tilt);
           return {
             ...landmark,
             x: x + size * (a * cs - b * sn + offset),
-            y: y + size * (a * sn + b * cs + sway * 0.45),
+            y: y + size * (a * sn + b * cs + offsetY),
             radius: Math.max(5, r * 0.089),
           };
         });

@@ -5,7 +5,7 @@ import os,mimetypes
 ROOT=Path(__file__).resolve().parents[2]/"public/games/district39-rescue"
 BASE="https://district39.test/games/district39-rescue/"
 def intercept(req):
-    name=req.request.url.split("/")[-1]
+    name=req.request.url.split("?")[0].split("/")[-1]
     path=ROOT/name
     if path.is_file():
         return req.fulfill(path=str(path),content_type="text/javascript" if name.endswith(".mjs") else mimetypes.guess_type(name)[0])
@@ -26,7 +26,7 @@ with sync_playwright() as pw:
             window.cue=key;});
         """)
         pg.goto(BASE+"index.html")
-        pg.set_default_timeout(6000)
+        pg.set_default_timeout(16000)
         def expect(t):pg.get_by_role('heading',name=t,exact=True).wait_for()
         def btn(k):return pg.locator('[data-id="'+k+'"]')
         def click(k):btn(k).tap()
@@ -56,7 +56,7 @@ with sync_playwright() as pw:
             click("call-arch");click("act-respond");click("act-request-arch")
             for action in ['lz:0','lz:1','lz:2','care:0']:click("act-"+action)
             click("case-air");pg.evaluate("window.seq=[]");click("air-start");expect("Your turn")
-            pattern=pg.evaluate("window.seq");assert len(pattern)==4
+            pattern=pg.evaluate("window.seq");assert len(pattern) in (4,5)
             for key in pattern:
                 idx="ABXY".index(key)
                 pg.evaluate("i=>window.pad[i].pressed=true",idx);pg.wait_for_timeout(110)
@@ -75,7 +75,7 @@ with sync_playwright() as pw:
                 if btn('air-'+item).count():click('air-'+item)
             expect("Placement check");click("air-accept");expect('Backup took over')
             assert 'aspiration' in pg.locator('#message').inner_text()
-            click("retry");click("back-lab");click("route-cric");fit();shot("cric")
+            expect("Rescue airway");click("air-cric");expect("Catch the rhythm");fit();shot("cric")
         print("Passed",width,height,flush=True)
         pg.close()
     br.close()

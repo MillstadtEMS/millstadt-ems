@@ -254,7 +254,24 @@ export async function discoverSkills(frame) {
         );
     }
   for (const { key, title, section } of quick) {
-    if (["medical", "respond", "training", "respond-drill", "places"].includes(key)) continue;
+    if (
+      [
+        "medical",
+        "respond",
+        "training",
+        "respond-drill",
+        "places",
+        "board",
+        "cancel",
+        "confirm",
+        "continue",
+        "return-drive",
+        "retry",
+        "end-training",
+        "bedside",
+      ].includes(key)
+    )
+      continue;
     if (PRACTICE.has(key)) {
       const category =
         section === "Police"
@@ -270,6 +287,20 @@ export async function discoverSkills(frame) {
         "dispatch-" + key,
         key === "random" ? "Random quick practice" : "Take the next dispatch",
         "Dispatch",
+        "calls",
+        quickAction(key),
+      );
+    } else if (cases.length) {
+      // A later signed release can add a new native Dispatch button. Do not
+      // invent an unsupported practice hash; use that rendered button instead.
+      play(
+        "native-" + key,
+        title,
+        section === "Police"
+          ? "Police scenes"
+          : section === "Fire & rescue"
+            ? "Fire & rescue"
+            : "Game scenes",
         "calls",
         quickAction(key),
       );
