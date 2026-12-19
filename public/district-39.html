@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#071428">
+  <title>District 39 · Game support and privacy | Millstadt EMS</title>
+  <meta name="description" content="Get started with District 39, a free offline game from Millstadt EMS. Learn how to find arcade games, clear saved progress and contact support.">
+  <link rel="canonical" href="https://www.millstadtems.org/district-39.html">
+  <link rel="icon" href="/images/millstadt-ems/logo.png">
+  <style>
+    :root { color-scheme:dark; --night:#040d1a; --navy:#071428; --paper:#f5f8ff; --soft:#bed0e1; --gold:#f0b429; --line:#9cc6ed35 }
+    * { box-sizing:border-box }
+    body { margin:0; background:var(--night); color:var(--paper); font:1.0625rem/1.65 system-ui,-apple-system,sans-serif }
+    a { color:#ffcf5d; text-underline-offset:.22em; overflow-wrap:anywhere }
+    a:hover { color:white }
+    :focus-visible { outline:3px solid #ffcf5d; outline-offset:4px }
+    .skip { position:absolute; z-index:1; top:.8rem; left:.8rem; padding:.6rem 1rem; color:var(--night); background:white; transform:translateY(-180%) }
+    .skip:focus { transform:none; color:var(--night) }
+    .wrap { width:min(70rem,90%); margin-inline:auto }
+    header,.intro { background:var(--navy); border-bottom:1px solid var(--line) }
+    header .wrap,nav,.brand,footer .wrap { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:.25rem 1.5rem }
+    header .wrap { padding-block:.85rem }
+    .brand { gap:.7rem; font-weight:800; letter-spacing:-.025em; font-size:1.25rem; text-decoration:none }
+    .brand img { width:3.25rem; height:3.25rem; object-fit:contain }
+    header a { display:inline-flex; align-items:center; min-height:2.8rem; color:var(--paper) }
+    nav { font-size:1rem; font-weight:650 }
+    nav a { text-decoration-color:var(--gold) }
+    .intro .wrap { display:grid; grid-template-columns:1fr 1.08fr; gap:clamp(1.6rem,5vw,4rem); align-items:center; padding-block:clamp(2.25rem,6vw,5rem) }
+    .scene { display:block; width:100%; height:auto; border-radius:.625rem; border:1px solid var(--line) }
+    h1,h2,h3,p { margin:0 }
+    h1,h2,h3 { line-height:1.12; letter-spacing:-.035em; text-wrap:balance }
+    h1 { margin:.65rem 0 1.15rem; font-size:clamp(3.25rem,7.1vw,5.9rem); letter-spacing:-.065em }
+    h1 span,.tag { color:var(--gold) }
+    .tag { text-transform:uppercase; font-weight:800; font-size:.79rem; letter-spacing:.12em }
+    .lede { max-width:35em; color:var(--paper); font-size:clamp(1.125rem,1.7vw,1.32rem); line-height:1.5 }
+    .notice { margin-top:1.25rem; color:var(--soft); font-size:1rem }
+    section { display:grid; grid-template-columns:minmax(12rem,1fr) minmax(0,2fr); gap:1.4rem 2rem; padding-block:clamp(2.2rem,5vw,4rem); border-bottom:1px solid var(--line) }
+    h2 { font-size:clamp(1.85rem,3.4vw,2.6rem) }
+    h2::before { content:""; display:block; width:2.5rem; height:.22rem; margin-bottom:1rem; background:var(--gold) }
+    h3 { font-size:1.25rem; letter-spacing:-.015em; margin-bottom:.45rem }
+    section p,li { color:var(--soft); max-width:66ch }
+    section p+p { margin-top:1rem }
+    section p+h3 { margin-top:1.65rem }
+    strong { color:var(--paper) }
+    ol { margin:0; padding-left:1.45rem }
+    li { padding-left:.45rem }
+    li::marker { color:var(--gold); font-weight:800 }
+    li+li { margin-top:1.15rem }
+    .email { display:inline-block; padding-block:.55rem; font-size:clamp(1rem,3vw,1.25rem); font-weight:700 }
+    footer { color:var(--soft); font-size:1rem }
+    footer .wrap { padding-block:1.35rem 2.4rem }
+    footer a { padding-block:.6rem }
+    @media (max-width:48rem) {
+      .intro .wrap,section { grid-template-columns:minmax(0,1fr) }
+      .scene { max-width:36rem }
+      .intro .wrap { padding-block:2rem }
+    }
+    @media (max-width:36rem) {
+      nav { width:100%; gap:.25rem .85rem }
+      header .wrap { padding-bottom:.35rem }
+      .brand img { width:2.75rem; height:2.75rem }
+    }
+  </style>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header>
+    <div class="wrap">
+      <a class="brand" href="/"><img src="/images/millstadt-ems/logo.png" width="52" height="52" alt="">Millstadt EMS</a>
+      <nav aria-label="On this page">
+        <a href="#play">How to play</a>
+        <a href="#support">Support</a>
+        <a href="#privacy">Privacy</a>
+      </nav>
+    </div>
+  </header>
+  <main id="main">
+    <div class="intro">
+      <div class="wrap">
+        <div>
+          <p class="tag">Free offline game · Millstadt EMS</p>
+          <h1>District <span>39</span></h1>
+          <p class="lede">Ride along with an emergency medical services (EMS) crew. Explore a fictional version of Millstadt, Illinois, and learn how crews plan a route, find an entrance and work together on a call.</p>
+          <p class="notice">Some landmarks are inspired by real places. Calls and patients are fictional. The game cannot summon help, show live calls, give medical advice or guide an emergency response.</p>
+        </div>
+        <img class="scene" src="/games/street-shift/cover.webp" width="1920" height="1080" alt="A yellow Millstadt EMS ambulance in the District 39 game.">
+      </div>
+    </div>
+    <div class="wrap">
+      <section id="play" aria-labelledby="play-title">
+        <h2 id="play-title">How to play</h2>
+        <ol>
+          <li><strong>Try an EMS mission.</strong> On the home screen, choose <strong>Plan a route</strong>, <strong>Find the entrance</strong> or <strong>Meet the crew</strong>. Pick an answer and read why it matters.</li>
+          <li><strong>Explore the town.</strong> Choose <strong>Play District 39</strong> to drive. On a phone or tablet, use the on-screen controls. Try <strong>Turn Practice</strong> from the home screen to work on turns.</li>
+          <li><strong>Find the arcade.</strong> Pause, choose <strong>Arcade machines</strong> and pick a shop. Walk up to a glowing cabinet and select <strong>Play arcade</strong>. All ten games are free. Choose <strong>Exit game</strong>, then <strong>Back to town</strong> to return to the same spot.</li>
+        </ol>
+      </section>
+      <section id="support" aria-labelledby="support-title">
+        <h2 id="support-title">Game support</h2>
+        <div>
+          <p>To return to the start, open <strong>Controls</strong> or pause, then select <strong>Home</strong>. Leaving a drive ends that session. If the game runs slowly, try a lower graphics setting.</p>
+          <p>For help, email Millstadt EMS with your device model, what you were doing and what happened. Please leave out medical information, real incident details and personal details.</p>
+          <a class="email" href="mailto:millstadtems@gmail.com?subject=District%2039%20game%20support">millstadtems@gmail.com</a>
+          <p>Email is optional and separate from the game. If you send a message, Millstadt EMS receives your email address and the contents of your message. This inbox is for non-emergency questions.</p>
+        </div>
+      </section>
+      <section id="privacy" aria-labelledby="privacy-title">
+        <h2 id="privacy-title">App privacy</h2>
+        <div>
+          <h3>What stays on your device</h3>
+          <p>The installed District 39 game works offline without an account. It does not collect or send personal data, use your location, show ads or use analytics. Mission results, arcade scores, settings, bookmarks, training progress and simulated damage can be saved on your device.</p>
+          <h3>Touch and tilt</h3>
+          <p>You can use touch controls without enabling tilt. If you choose tilt steering on a supported device, the game uses motion to steer during play. It does not record or send motion data.</p>
+          <h3>Clear your saved data</h3>
+          <p>From the game’s home screen, open <strong>Privacy &amp; credits</strong>. Select <strong>Clear local game data</strong>, then <strong>Clear data</strong> to confirm. This permanently erases the game’s saved progress and settings on that device.</p>
+          <p>This policy covers the installed app. For information about visiting this website, read the <a href="/privacy">Millstadt EMS website privacy policy</a>.</p>
+        </div>
+      </section>
+    </div>
+  </main>
+  <footer><div class="wrap"><span>Millstadt EMS · Millstadt, Illinois</span><a href="/">Millstadt EMS home</a></div></footer>
+</body>
+</html>
