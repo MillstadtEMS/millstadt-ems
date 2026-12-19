@@ -4,6 +4,16 @@
       "source": "/financial-transparency/audits/annual-audit-fy-2025-2026-draft.pdf",
       "destination": "/financial-transparency/audits/annual-audit-fy-2025-2026.pdf",
       "permanent": true
+    },
+    {
+      "source": "/games/street-shift",
+      "destination": "/games/emergency-response-39",
+      "permanent": true
+    },
+    {
+      "source": "/games/emergency-response-39/index.html",
+      "destination": "/games/emergency-response-39",
+      "permanent": true
     }
   ],
   "crons": [
