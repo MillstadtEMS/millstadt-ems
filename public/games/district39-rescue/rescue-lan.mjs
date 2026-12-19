@@ -305,14 +305,13 @@ export function setupNearby({ root, readHost, onCommand, onGuest, onChange }) {
     generation = 0,
     room = freshRoom(),
     view = "home",
-    changedAt = Date.now(),
+    snapshotVersion = 0,
     modeStatus = "";
   let epoch = 0,
     previousId = Symbol(),
     hostState = null,
     hostJSON = "",
-    handling = false,
-    lastAcceptedAt = -Infinity;
+    handling = false;
   let resumeFocus = null,
     guestState = null,
     lastGuestSeq = -1,
@@ -715,17 +714,17 @@ export function setupNearby({ root, readHost, onCommand, onGuest, onChange }) {
     if (serialized !== hostJSON) {
       hostJSON = serialized;
       hostState = state;
-      changedAt = now();
+      snapshotVersion++;
     }
     return hostState;
   }
   function transmitSnapshot(peer, force = false) {
     const data = hostSnapshot();
     if (!data) return;
-    if (!force && peer.sentChange === changedAt && now() - peer.sentAt < 1000) return;
+    if (!force && peer.sentChange === snapshotVersion && now() - peer.sentAt < 1000) return;
     if (send(peer.channel, { v: V, room, kind: "state", epoch, seq: ++peer.tx, data })) {
       peer.sentAt = now();
-      peer.sentChange = changedAt;
+      peer.sentChange = snapshotVersion;
     }
   }
   function dropHost(slot) {
@@ -783,13 +782,12 @@ export function setupNearby({ root, readHost, onCommand, onGuest, onChange }) {
         m.epoch !== epoch ||
         m.sceneId !== state.scene.id ||
         m.revision > state.scene.revision ||
-        !state.actions.some((a) => a.id === m.id) ||
-        now() - lastAcceptedAt < 100
+        !state.actions.some((a) => a.id === m.id)
       )
         return;
       // No remote dispatch/stand-down, actor identity, position, result, or
       // arbitrary game commands. Re-check the host's current action list now.
-      peer.lastAction = lastAcceptedAt = now();
+      peer.lastAction = now();
       handling = true;
       try {
         const result = onCommand(m.id, "Player " + slot.slice(1));
@@ -939,8 +937,8 @@ export function setupNearby({ root, readHost, onCommand, onGuest, onChange }) {
     hostJSON = "";
     previousId = Symbol();
     epoch = 0;
+    snapshotVersion = 0;
     handling = false;
-    lastAcceptedAt = -Infinity;
     refreshLabel();
     report("Nearby play disconnected");
   }

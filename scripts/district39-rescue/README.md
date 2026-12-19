@@ -31,3 +31,10 @@ The scope, tube and manikin views use original Canvas illustrations. No photogra
 - [Western University, laryngeal anatomy review](https://www.schulich.uwo.ca/otolaryngology/education/undergraduate/Clerkship%20Cases/Clerkship%20Skills%20Modules/Hoarseness%20Module.pdf)
 - [American Heart Association, adult advanced life support](https://cpr.heart.org/en/resuscitation-science/cpr-and-ecc-guidelines/adult-advanced-life-support)
 - [NHS England, initial NG placement checks](https://www.england.nhs.uk/wp-content/uploads/2016/07/Resource_set_-_Initial_placement_checks_for_NG_tubes_1.pdf)
+
+For a repeatable software replay across browser pages, run the two commands below. The fixture is scoped to the tests and is absent from the playable files. To test direct WebRTC in a browser that exposes local candidates, omit D39_MOCK_LAN in the first command.
+
+```sh
+D39_MOCK_LAN=1 python scripts/district39-rescue/test-rescue-lan.py
+python scripts/district39-rescue/test-rescue-lan-integration.py
+```
