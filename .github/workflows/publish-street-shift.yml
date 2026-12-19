@@ -1,0 +1,139 @@
+name: Publish verified Street Shift releases
+
+on:
+  workflow_run:
+    workflows: ['Street Shift DEV verification']
+    branches: [street-shift-dev]
+    types: [completed]
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/publish-street-shift.yml
+      - scripts/promote-street-shift.mjs
+      - scripts/test-promote-street-shift.mjs
+
+permissions: {}
+concurrency:
+  group: publish-street-shift-production
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: >-
+      github.ref == 'refs/heads/main' &&
+      (github.event_name != 'workflow_run' ||
+        (github.event.workflow_run.conclusion == 'success' &&
+         github.event.workflow_run.event == 'push' &&
+         github.event.workflow_run.head_repository.full_name == github.repository))
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write
+      actions: read
+    outputs:
+      index: ${{ steps.release.outputs.index }}
+      worker: ${{ steps.release.outputs.worker }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          sparse-checkout: scripts
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          package-manager-cache: false
+      - name: Test release promotion
+        run: node --test scripts/test-promote-street-shift.mjs
+      - name: Publish the latest verified release to main
+        id: release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          # Read scripts and the trusted public key from main. Never run candidate code.
+          refs=(+refs/heads/main:refs/remotes/origin/main
+                +refs/heads/street-shift-dev:refs/remotes/origin/street-shift-dev
+                'refs/tags/dev-data-*:refs/tags/dev-data-*')
+          git fetch --unshallow --filter=blob:none --no-tags origin "${refs[@]}"
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+
+          # Retry a concurrent site push using its new main tree, without forcing the ref.
+          for attempt in 1 2 3; do
+            git fetch --filter=blob:none --no-tags origin "${refs[@]}"
+            git reset --hard origin/main
+            candidate=$(git rev-parse refs/remotes/origin/street-shift-dev)
+            check=$(gh api --method GET "repos/$GITHUB_REPOSITORY/actions/workflows/street-shift-dev.yml/runs" \
+              -f event=push -f branch=street-shift-dev -f head_sha="$candidate" -f per_page=1 \
+              --jq '.workflow_runs[0].conclusion // "pending"')
+            case "$check" in
+              success) ;;
+              pending)
+                echo "Waiting for verification of the latest Street Shift push."
+                exit 0 ;;
+              *)
+                echo "::error::The release check on the latest Street Shift push ended with $check."
+                exit 1 ;;
+            esac
+            id=$(git show "$candidate:app/dev/current.json" | node -e '
+              const envelope = JSON.parse(require("node:fs").readFileSync(0, "utf8"));
+              const {id} = JSON.parse(envelope.message);
+              if (typeof id !== "string" || !/^[a-f0-9]{8}$/.test(id)) process.exit(1);
+              console.log(id);')
+            # Include supporting assets from the same immutable publisher release.
+            tag=$(git rev-parse --verify "refs/tags/dev-data-$id^{commit}")
+            git diff --quiet --no-ext-diff --no-textconv "$tag" "$candidate" -- \
+              app/dev/current.json public/games/street-shift public/street-shift-dev || {
+                echo "::error::The release package differs from its published tag."
+                exit 1
+              }
+            node scripts/promote-street-shift.mjs "$candidate"
+            if ! git diff --cached --quiet; then
+              # Attribute the signed game assets to their release author.
+              git commit --author="$(git show -s --format='%an <%ae>' "$candidate")" \
+                -m "Publish verified Street Shift game" -m "Street-Shift-Source: $candidate"
+              latest=$(git ls-remote --exit-code origin refs/heads/street-shift-dev | cut -f1)
+              if [[ "$latest" != "$candidate" ]]; then continue; fi
+              if ! git push origin HEAD:refs/heads/main; then continue; fi
+            fi
+            for asset in index.html street-shift-sw.js; do
+              hash=$(git show "HEAD:public/games/street-shift/$asset" | sha256sum | cut -d' ' -f1)
+              if [[ "$asset" == index.html ]]; then name=index; else name=worker; fi
+              echo "$name=$hash" >> "$GITHUB_OUTPUT"
+            done
+            exit 0
+          done
+          echo "::error::Publication did not reach main after three attempts."
+          exit 1
+
+  verify-public:
+    needs: publish
+    if: needs.publish.outputs.index != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions: {}
+    steps:
+      - name: Verify the game and offline worker on the public domain
+        shell: bash
+        env:
+          INDEX_HASH: ${{ needs.publish.outputs.index }}
+          WORKER_HASH: ${{ needs.publish.outputs.worker }}
+        run: |
+          set -euo pipefail
+          base='https://www.millstadtems.org/games/street-shift'
+          matches() {
+            local actual
+            actual=$(curl --fail --silent --show-error --max-time 30 "$base/$1?release=$2" | sha256sum | cut -d' ' -f1) || return 1
+            [[ "$actual" == "$2" ]]
+          }
+          for attempt in {1..30}; do
+            if matches index.html "$INDEX_HASH" && matches street-shift-sw.js "$WORKER_HASH"; then
+              echo 'Verified the public game and offline worker.'
+              exit 0
+            fi
+            sleep 15
+          done
+          echo "::error::The public domain did not serve this release within the deployment window."
+          exit 1
