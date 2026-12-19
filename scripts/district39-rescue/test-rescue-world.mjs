@@ -30,8 +30,8 @@ function clearHouse(g) {
 const actionIds = (g, role) => g.actions(role).map((a) => a.id);
 test("full classified game catalog addresses every home once per seeded cycle", () => {
   const homes = getPracticeHomes();
-  assert.equal(HOME_BUILD, "f5f7d874");
-  assert.equal(homes.length, 5814);
+  assert.equal(HOME_BUILD, "593e617c");
+  assert.equal(homes.length, 5812);
   assert.equal(new Set(homes.map((h) => h.id)).size, homes.length);
   const g = createRescueWorld();
   assert.equal(g.homeCount, homes.length);

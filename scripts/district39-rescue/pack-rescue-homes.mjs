@@ -1,5 +1,5 @@
 // Build the compact practice catalog from the complete game map classification.
-// Usage: node pack-rescue-homes.mjs path/to/places-map.json f5f7d874 > rescue-homes.mjs
+// Usage: node pack-rescue-homes.mjs path/to/places-map.json 593e617c > rescue-homes.mjs
 import { readFileSync } from "node:fs";
 import { getRescueAnchors } from "../../public/games/district39-rescue/rescue-map.mjs";
 const [src, build] = process.argv.slice(2);

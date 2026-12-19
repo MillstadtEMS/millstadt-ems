@@ -44,7 +44,7 @@ export const flightGate = String.raw`<!doctype html>
 <main>
 <div class="rail">Millstadt · DEV __BUILD__</div>
 <h1>Free flight</h1>
-<p>Fly anywhere in Millstadt. Use Jump to for featured views or Play to drive, run calls and open protocols.</p>
+<p>Fly anywhere in Millstadt. Choose Scene list after unlocking to watch replays and explore the public game. Jump to and Play still open the flight tools.</p>
 <form method="post" action="/dev" autocomplete="off">
  <label for="access">Flight passcode</label>
  <input type="password" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" id="access" autocomplete="off" placeholder="Enter 6 digits" required aria-describedby="feedback">
@@ -129,6 +129,10 @@ export const flightGate = String.raw`<!doctype html>
     const script=document.createElement('script');
     script.textContent=source;document.body.append(script);script.remove();
     if(!document.getElementById('sky'))throw Error();
+    // Keep the scene list independent of the flight loop and the signed viewer.
+    import('/games/district39-rescue/watch-directory.mjs')
+      .then(({installDirectory})=>installDirectory({build:auth.id}))
+      .catch(()=>console.warn('Scene list unavailable. Reload DEV to retry.'));
     async function check(){
       if(document.hidden||document.getElementById('dev-update'))return;
       try{
