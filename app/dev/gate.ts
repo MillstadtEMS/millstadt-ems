@@ -114,7 +114,15 @@ export const flightGate = String.raw`<!doctype html>
           frame.style.cssText='border:0;width:100%;flex:1;min-height:0;background:#0F223D';
           // Preserve the launch choice without a blob: frame or a policy exception.
           frame.srcdoc=hash&&!exercise?content.replace('<head>',()=>'<head><script>location.hash="'+hash+'";<\/script>'):content;
-          frame.onload=()=>frame.focus();
+          frame.onload=()=>{
+            if(!exercise && frame.contentDocument?.getElementById('sheet')){
+              const actors=frame.contentDocument.createElement('script');
+              actors.type='module';
+              actors.src='/games/district39-responders/entry.mjs';
+              frame.contentDocument.head.append(actors);
+            }
+            frame.focus();
+          };
           const cleanup=()=>stage.remove();
           lock.onclick=()=>location.replace('/dev');
           back.onclick=()=>{

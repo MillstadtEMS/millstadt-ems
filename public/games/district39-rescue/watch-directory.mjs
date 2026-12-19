@@ -1,3 +1,4 @@
+import { connectResponders } from "../district39-responders/selector.mjs";
 import { connectProtocols } from "./protocol-install.mjs";
 import { PROTOCOLS } from "./protocol-index.mjs";
 import { CASE_REPLAYS } from "./watch-cases.mjs";
@@ -315,8 +316,10 @@ export function installDirectory({ build }) {
   }
   input.oninput = reset;
   category.onchange = reset;
-  let disposeMeds, disposeBooks;
+  let disposeMeds, disposeBooks, disposeResponders;
   function stop() {
+    disposeResponders?.();
+    disposeResponders = null;
     disposeBooks?.();
     disposeBooks = null;
     disposeMeds?.();
@@ -476,6 +479,7 @@ export function installDirectory({ build }) {
       if (ticket !== serial) return;
       try {
         if (!s.url && !s.replay) {
+          disposeResponders = connectResponders(frame.contentDocument);
           disposeMeds = connectMedications(frame.contentDocument);
           disposeBooks = connectProtocols(frame.contentDocument);
         }
