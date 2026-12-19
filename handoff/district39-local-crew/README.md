@@ -46,3 +46,34 @@ Host chooses same Wi-Fi (or an accessible private hotspot/router). All clients r
 **Cross-platform delivery priority**: first same-LAN connection with iPhone ↔ iPad, iPhone ↔ Android tablet/phone, iPad ↔ Android, Apple/Android ↔ desktop browser, then compatible TV/console wrappers. For native no-router discovery, evaluate Google Nearby Connections Android+iOS, with explicit permissions and in-person authentication; it abstracts Bluetooth/BLE/Wi-Fi and can operate offline. Keep an interoperable IP LAN/WebRTC path for desktop and supported TVs; Google SDK alone is not a universal TV/desktop solution and its analytics/privacy requirements must be reviewed. Use an on-device transport adapter for native discovery; do not advertise cross-platform direct Bluetooth until physically verified.
 
 **Release gates**: actual pair/drive/play a complete shared call on each listed device pair; 10–30 minute sessions on home Wi-Fi without internet, same-room through multiple rooms and private hotspot with mobile data disabled where supported; reconnect after sleep/network changes, no latched controls; load 2/4/8 and larger counts only where host telemetry permits; test mixed clients, frame pacing, weak host, packet loss and app isolation. Display nearby capacity and understandable connection failure messages. Preserve classic couch mode, all EMS/Fire/Police crew combinations, and the canonical signed publication workflow.
+
+## Local Area Network main-menu panel
+The new `lan-menu.mjs`, `lan-menu.css`, and `lan-guide.mjs` are a real, self-contained title-menu component. It appends a **Local Area Network (LAN)** button to the existing game's menu container (do not replace the coin toss, start screen, or other menu actions). It contains host/join screens, an offline setup guide, compatibility boundaries, search-filtered troubleshooting, and FAQs. Native modal focus management, desktop/mobile responsive styles, keyboard accessibility, and explicit edge-triggered gamepad navigation are included. The guide does not claim a device combination is certified when it is only a target.
+
+Wire from the canonical menu after it mounts:
+
+```js
+import {installLanMenu} from "./multiplayer/lan-menu.mjs";
+import lanStyles from "./multiplayer/lan-menu.css?inline"; // bundler example
+const lanMenu = installLanMenu({
+  menuRoot: mainMenuButtonContainer,
+  build: actualSignedGameBuildId,
+  styleText: lanStyles,
+  getHostOptions: () => availableGuestSeats().map(seat => ({
+    label: seat.unitLabel + " · " + seat.roleLabel,
+    crewId: seat.crewId, slot: seat.slot, lobby: districtLobby
+  })),
+  guestCallbacks: () => ({onState: applyAuthoritativeDistrictState,
+    onDisconnect: returnToNearbyLobby}),
+  onHostConnected: detach => rememberHostPeerDetach(detach),
+  onGuestConnected: client => startGuestRuntimeAndMobileInputLifecycle(client),
+  onOpen: () => pauseDrivingInput(),
+  onClose: () => restoreMenuInput()
+});
+```
+
+These identifiers are adapters supplied by the actual game engine, not included fake functions. Route confirmed gamepad D-pad, A/confirm and B/back button edges to `lanMenu.gamepad("up"|"down"|"left"|"right"|"confirm"|"back")` when `lanMenu.isOpen`, suppress all driving/underlying menu actions until closed. Update callback behavior if the title screen is dynamically rebuilt, and destroy the old menu component before unmount. Use the signed game build ID, not the web deploy date. Host menu uses the district lobby's available seats; the lobby still enforces admission and reservation on actual invite. When joining succeeds, transfer the connection to the canonical guest runtime and start its state/input loop immediately. The UI cancels only pending pairing on Back; a successfully transferred connection remains owned by the game. Include the guide and stylesheet locally in each platform package; default CSS URL is for unpacked module hosting, inline CSS for self-contained web builds. Supply an optional offline `qrAdapter.show(frames)` and `qrAdapter.scan(collectFrame)` (returns complete raw string); hide QR actions until the renderer/scanner exists and is tested. Share/copy/paste works without a QR dependency.
+
+The menu preview (`lan-menu-preview.html`) explicitly does not connect to the game runtime. It displays help even if hosting/joining adapters are missing. `CHROMIUM=/path/to/chromium python test-lan-menu.py` covers five desktop/tablet/phone sizes (including landscape), horizontal-overflow checks, every navigation page, searching help, keyboard/gamepad focus and closing, mocked host and guest pairing, confirmation handoff and cancellation. These tests do not prove a real LAN connection. For standalone preview, serve the folder from localhost or use a secure local app preview rather than opening the HTML as file:// (module loading may be blocked). Actual signed build integration remains required.
+
+Platform help references for maintaining the offline guide: Apple local-network permission (https://support.apple.com/en-us/102229); Android hotspot (https://support.google.com/android/answer/9059108); native Nearby Connections (https://developers.google.com/nearby/connections/overview). Avoid forcing external links during offline play.

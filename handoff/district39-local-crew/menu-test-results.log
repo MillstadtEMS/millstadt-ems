@@ -1,0 +1,6 @@
+PASS responsive layout and navigation 1440 900
+PASS responsive layout and navigation 1024 768
+PASS responsive layout and navigation 768 1024
+PASS responsive layout and navigation 390 844
+PASS responsive layout and navigation 844 390
+PASS mocked host+guest handshake UI, ownership handoff, cancellation, copy and validation

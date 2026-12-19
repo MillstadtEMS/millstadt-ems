@@ -1,19 +1,19 @@
-✔ counts and exact EMS combinations (16.538235ms)
-✔ police one/two and fire one to four share one call (3.247889ms)
-✔ shared driver controls, swapped driver, and disconnect cannot latch pedal (0.547037ms)
-✔ cannot teleport, board occupied seats, finish other tasks or finish twice (0.288717ms)
-✔ all 1–4 layouts tile odd-size screen with no overlaps; one shared scene render (0.818447ms)
-✔ one independent reader per controller; disconnected device does not control another slot (0.732216ms)
-✔ nearby host authority: independent slot, no spoofing, stale input neutralized, timeout (2.536614ms)
-✔ world bridge steps a single shared unit exactly once, camera per local player, host-only task validation (1.363862ms)
-✔ server-free pairing signaling: invitation matches build, slot, room and nonce (1.1445ms)
-✔ LAN seats expand with measured capacity, pause when overloaded, keep existing players (0.495569ms)
-✔ multi-apparatus LAN grows beyond four without shared player IDs or duplicate units (3.225805ms)
-✔ mobile offline pairing frames survive reverse order, duplicate scans, and reject mixed invites (5.027809ms)
-✔ mobile share has clipboard and manual fallbacks, cancellation does not send (0.345291ms)
-✔ channel open waits safely, times out, and cancels (5.545942ms)
-✔ mobile screen sleep releases input, closes peer, and requires neutral before motion (0.507968ms)
-✔ real packet latency probe uses host clock, missing peer measurements block admission (0.581669ms)
+✔ counts and exact EMS combinations (19.668021ms)
+✔ police one/two and fire one to four share one call (3.364477ms)
+✔ shared driver controls, swapped driver, and disconnect cannot latch pedal (0.783414ms)
+✔ cannot teleport, board occupied seats, finish other tasks or finish twice (0.372864ms)
+✔ all 1–4 layouts tile odd-size screen with no overlaps; one shared scene render (0.626507ms)
+✔ one independent reader per controller; disconnected device does not control another slot (0.775433ms)
+✔ nearby host authority: independent slot, no spoofing, stale input neutralized, timeout (2.776958ms)
+✔ world bridge steps a single shared unit exactly once, camera per local player, host-only task validation (1.245463ms)
+✔ server-free pairing signaling: invitation matches build, slot, room and nonce (1.302088ms)
+✔ LAN seats expand with measured capacity, pause when overloaded, keep existing players (0.574238ms)
+✔ multi-apparatus LAN grows beyond four without shared player IDs or duplicate units (3.679502ms)
+✔ mobile offline pairing frames survive reverse order, duplicate scans, and reject mixed invites (4.92133ms)
+✔ mobile share has clipboard and manual fallbacks, cancellation does not send (0.362418ms)
+✔ channel open waits safely, times out, and cancels (5.485914ms)
+✔ mobile screen sleep releases input, closes peer, and requires neutral before motion (0.521598ms)
+✔ real packet latency probe uses host clock, missing peer measurements block admission (0.603893ms)
 ℹ tests 16
 ℹ suites 0
 ℹ pass 16
@@ -21,4 +21,4 @@
 ℹ cancelled 0
 ℹ skipped 0
 ℹ todo 0
-ℹ duration_ms 157.33783
+ℹ duration_ms 169.511484

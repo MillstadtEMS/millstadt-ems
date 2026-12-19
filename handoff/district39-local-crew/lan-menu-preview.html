@@ -1,0 +1,12 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>District 39 — LAN menu preview</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:linear-gradient(135deg,#122a38,#0a141d 65%);color:#f1f7f8;min-height:100dvh;display:grid;place-items:center;font:16px/1.5 system-ui,sans-serif}main#preview{width:min(460px,92%);border:1px solid #3d5563;background:#0e202b;padding:30px;border-radius:20px;display:grid;gap:18px}h1{font-size:34px;line-height:1.1;margin:0;letter-spacing:-.045em}p{color:#b4c7cf;margin:0}#preview button{width:100%}
+</style>
+<body><main id="preview"><h1>District 39<br>Emergency Response</h1><p>LAN menu integration preview. The game runtime is not connected to this standalone preview.</p><div id="menu"></div></main>
+<script type="module">
+import {installLanMenu} from "./lan-menu.mjs";
+window.lanMenu=installLanMenu({menuRoot:document.querySelector("#menu"),build:"menu preview"});
+window.lanMenu.open();
+</script></body></html>
