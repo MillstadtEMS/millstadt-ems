@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head><meta http-equiv="Content-Security-Policy" content="default-src 'none'; frame-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src blob: data:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#081727">
+  
+  <title>District 39: Emergency Response</title>
+  <link rel="stylesheet" href="learn.css">
+  <script src="browser-storage.js"></script><script src="learn.js" defer></script>
+<link rel="stylesheet" href="tv.css"><script src="tv-compat.js"></script><script src="tv.js"></script></head>
+<body>
+  <main>
+    <section class="hero" aria-labelledby="name">
+      <img class="cover" src="cover.webp" alt="A yellow ambulance outside the Millstadt EMS station in the game">
+      <div class="title">
+        <p class="where"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>Millstadt, Illinois</p>
+        <h1 id="name"><span>District <em>39</em></span><small>Emergency Response</small></h1>
+        <div class="launch"><a class="primary" id="play" href="game.html"><svg aria-hidden="true" viewBox="0 0 18 18"><path d="M4 2v14l12-7Z"/></svg>Play District 39</a><a id="turns" href="turns.html">Turn Practice <span>8 stops</span></a><button id="tv-arcade">Arcade<span>10 games</span></button><button id="tv-help" aria-label="TV controls">Controls<span>TV remote</span></button></div>
+      </div>
+    </section>
+    <section class="missions" aria-label="Optional missions">
+      <header>
+        <h2>EMS missions</h2>
+        <div class="record">
+          <span id="progress" aria-live="polite">0 of 3 solved</span>
+          <button type="button" id="reset" aria-label="Reset mission progress" hidden>Reset</button>
+        </div>
+      </header>
+      <div class="tiles">
+        <button type="button" data-key="station" aria-haspopup="dialog">
+          <img src="ems-alley.jpg" alt="">
+          <span><small>01 &nbsp; EMS station</small><strong>Plan a route</strong></span>
+        </button>
+        <button type="button" data-key="pool" aria-haspopup="dialog">
+          <img src="pool-gate.jpg" alt="">
+          <span><small>02 &nbsp; Village pool</small><strong>Find the entrance</strong></span>
+        </button>
+        <button type="button" data-key="ambulance" aria-haspopup="dialog">
+          <img src="practice-load.jpg" alt="">
+          <span><small>03 &nbsp; Inside M3935</small><strong>Meet the crew</strong></span>
+        </button>
+      </div>
+      <p class="storage" hidden>Progress is available for this session only.</p>
+    </section>
+    <footer>
+      <p>Fictional calls inspired by real places. Never use this game for medical advice, navigation or a real emergency.</p>
+      <a href="info.html">Privacy &amp; credits</a>
+    </footer>
+  </main>
+  <dialog id="lesson" aria-labelledby="question" aria-describedby="scenario">
+    <div class="sheet">
+      <header>
+        <small id="place"></small>
+        <button type="button" class="close" aria-label="Close mission" autofocus>
+          <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 6l12 12m0-12L6 18"/></svg>
+        </button>
+      </header>
+      <p id="scenario"></p>
+      <h2 id="question"></h2>
+      <div id="choices"></div>
+      <p class="feedback" role="status"></p>
+      <div class="actions">
+        <a id="explore" class="primary"></a>
+        <button type="button" class="secondary" id="next" hidden>Next mission</button>
+      </div>
+    </div>
+  </dialog>
+  <dialog id="confirm" aria-labelledby="confirm-title">
+    <div class="sheet">
+      <h2 id="confirm-title">Reset mission progress?</h2>
+      <p>Clear your solved missions on this device. Game settings stay the same.</p>
+      <div class="actions">
+        <button class="secondary close" type="button" autofocus>Cancel</button>
+        <button id="clear" class="primary" type="button">Reset progress</button>
+      </div>
+    </div>
+  </dialog>
+<dialog id="tv-list" aria-labelledby="list-title">
+ <header><div><small>District 39 &nbsp; / &nbsp; Free play</small><h2 id="list-title">Arcade</h2></div><button class="secondary" data-dismiss>Back</button></header>
+ <div id="tv-cards"><button data-slug="siren-run"><small>01 &nbsp; DRIVE</small><strong>Siren Run</strong><span>Jump the hills in M3935</span></button><button data-slug="medic-munch"><small>02 &nbsp; CHASE</small><strong>Medic Munch</strong><span>Clear the maze</span></button><button data-slug="escape-the-ambulance"><small>03 &nbsp; PUZZLE</small><strong>Escape the Ambulance</strong><span>Solve the locks with Patch</span></button><button data-slug="redline"><small>04 &nbsp; RACE</small><strong>Redline EMS</strong><span>Time your shifts</span></button><button data-slug="stand-clear"><small>05 &nbsp; RHYTHM</small><strong>Stand Clear</strong><span>Catch the beat</span></button><button data-slug="medics-vs-nurses"><small>06 &nbsp; STRATEGY</small><strong>Medics vs Nurses</strong><span>Defend the ambulance bay</span></button><button data-slug="scene-safe"><small>07 &nbsp; SKILL</small><strong>Scene Safe</strong><span>Aim your launch</span></button><button data-slug="in-the-clear"><small>08 &nbsp; STORY</small><strong>The Q Word</strong><span>Survive the shift</span></button><button data-slug="kart-rush"><small>09 &nbsp; KART</small><strong>Millstadt Kart Rush</strong><span>Race the town circuit</span></button><button data-slug="epi-route"><small>10 &nbsp; SCOUT</small><strong>Epi Route</strong><span>Spot a neighbor in need</span></button></div>
+ <p>Use the arrows and OK to play. Press Back or both controller bumpers to return to this list.</p>
+</dialog>
+<dialog id="tv-player" aria-label="Arcade game">
+ <header><strong id="tv-playing"></strong><button class="secondary" id="tv-leave">Exit game</button></header>
+</dialog>
+<dialog id="tv-guide" aria-labelledby="tv-how">
+ <small>District 39 &nbsp; / &nbsp; TV</small>
+ <h2 id="tv-how">Remote controls</h2>
+ <dl>
+ <dt>Menus</dt><dd>Move with the arrows or left stick. Select with OK or A. Return with Back or B.</dd>
+ <dt>Start a drive</dt><dd>Choose Play District 39. Press OK to skip the coin, then choose Start. Press Down from Start shift to reach Drive.</dd>
+ <dt>Split screen</dt><dd>Press a button on each paired gamepad. On Start, use Left or Right to pick the player count. Each driver needs a gamepad.</dd>
+ <dt>On the road</dt><dd>Hold Up for gas and Down to brake or reverse. Use Left and Right to steer. Press OK for actions or Back to pause.</dd>
+ <dt>Arcade</dt><dd>Press Back or both controller bumpers to leave a game. Pair a gamepad to steer and accelerate together.</dd>
+ </dl>
+ <button class="primary" data-dismiss>Got it</button>
+</dialog>
+<dialog id="tv-exit" aria-labelledby="tv-quit">
+ <h2 id="tv-quit">Exit District 39?</h2>
+ <div class="actions"><button data-dismiss class="primary">Keep playing</button><button id="tv-yes" class="secondary">Exit</button></div>
+</dialog>
+</body>
+</html>

@@ -1,0 +1,51 @@
+html.tv-home main{max-width:100%;height:100vh;min-height:0}
+.tv-home .hero{min-height:0;padding-block:3.8vh;flex:1}
+.tv-home .cover{width:77%;object-position:50% 54%}
+.tv-home .launch{gap:1.25vw}
+.tv-home .launch #play,.tv-home .launch #turns,.tv-home .launch button{min-height:4.55vw;font-size:1.38vw;line-height:1.08}
+.tv-home .launch button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;border:1px solid #8399ae;border-radius:10px;padding:.5vw 1.4vw;background:#0b1d30ec;font-weight:700}
+.tv-home .launch button span{color:#c6d7e8;font-weight:500;font-size:1.05vw}
+.tv-home .tiles button{height:21vh;min-height:0}
+.tv-home .missions header{min-height:5.2vh}
+.tv-home .missions h2{font-size:1.95vw}
+.tv-home .tiles{margin-top:1.2vh}
+.tv-home footer{padding:1.6vh 0 3.8vh}
+.tv-home .record,.tv-home footer{font-size:1.1vw}
+.tv-home h1{font-size:7.2vw}
+.tv-home #reset,.tv-home footer a{min-height:3vh}
+.tv-home .tiles strong{font-size:1.75vw}
+.tv-home :focus,.tv-info :focus,.tv-turns :focus,#menu .return-home:focus,#tv-actions :focus,dialog.arcade-select button:focus{
+  outline:clamp(3px,.3vw,6px) solid #83e8ff!important;outline-offset:.28vw!important;box-shadow:0 0 0 .35vw #051629!important
+}
+.tv-home dialog[id^=tv-],#tv-actions{font:500 1.3vw/1.4 system-ui,sans-serif;box-sizing:border-box;background:#10263b;color:#f5f9ff;border-radius:1.2vw;border:1px solid #385977;padding:2.7vw;width:59vw;max-height:90vh;max-width:95vw;margin:auto}
+.tv-home dialog::backdrop,#tv-actions::backdrop{background:#021021df}
+.tv-home dialog[id^=tv-] h2,#tv-actions h2{font-size:2.3vw;margin:.4vw 0 1.2vw}
+.tv-home #tv-list{width:86vw;padding:2vw 2.7vw}
+#tv-list header small,#tv-guide small,#tv-cards small{color:#ffdb49;font-size:1.08vw;font-weight:800}
+#tv-list p{color:#c5d5e4;font-size:1.15vw}
+#tv-cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1vw;margin:.3vw 0 1.5vw}
+#tv-cards button{display:grid;grid-template-columns:10vw 1fr;align-items:center;background:#1b3a55;color:#fff;border:1px solid #466782;border-radius:.65vw;text-align:left;padding:.8vw 1vw}
+#tv-cards button:focus{background:#215071}
+#tv-cards small{grid-row:span 2;font-size:.98vw}
+#tv-cards strong{font-size:1.4vw}
+#tv-cards span{font-weight:450;color:#c5d6ea;font-size:1.1vw}
+#tv-guide dl{display:grid;grid-template-columns:11vw 1fr;gap:1vw;margin:1.8vw 0}
+#tv-guide dt{font-weight:750;color:#ffdb49}
+#tv-guide dd{margin:0}
+.tv-home #tv-player{width:100vw;max-width:none;max-height:none;height:100vh;padding:0;border:0;border-radius:0;background:#041323;overflow:hidden}
+#tv-player header{box-sizing:border-box;height:6.5vh;min-height:0;padding:0 3.8vw}
+#tv-player header button{font-size:1.17vw;min-height:0;padding:.22vw 1vw}
+#tv-player iframe{display:block;width:100%;height:93.5vh;border:0}
+.tv-home #tv-exit{width:35vw}
+#tv-actions{width:53vw}
+#tv-actions div{display:grid;grid-template-columns:repeat(3,1fr);gap:1.2vw}
+#tv-actions button{display:block;position:static;height:auto;width:auto;border-radius:.55vw;padding:1vw .6vw;font:650 1.28vw/1.3 system-ui;color:white;background:#234866;border:1px solid #5e85a3}
+#tv-actions button:focus{background:#ffdb49;color:#081727}
+#tv-actions p{margin:.4vw 0 1.5vw;color:#d8e7f8}
+.tv-turns button:focus,#menu .return-home:focus{outline-color:#0977cb!important;outline-offset:-4px!important}
+.tv-info main,.tv-info nav{max-width:70vw;font-size:max(17px,1.45vw)}
+.tv-info summary{cursor:pointer}
+.tv-home #lesson{max-width:82vw;width:54vw;font-size:1.35vw}
+.tv-home #lesson .sheet{font-size:1.3vw}
+.tv-home #lesson h2{font-size:1.8vw}
+@media(max-height:600px){.tv-home .launch #play{padding:6px 18px}.tv-home .tiles button{padding:14px}.tv-home .missions header{min-height:30px}.tv-home .hero{min-height:0}.tv-home #lesson{width:80vw}}
