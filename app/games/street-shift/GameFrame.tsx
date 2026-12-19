@@ -3,6 +3,8 @@
 import { useEffect, useRef } from "react";
 
 const game = "/games/street-shift/index.html";
+const rescue = "/games/district39-rescue/index.html";
+const rescueHash = "#rescue-shift";
 const startingPoints = new Set([
   "#weather-clear", "#weather-cloudy", "#weather-rain", "#weather-thunderstorm", "#weather-snow",
   "#weather-ice", "#weather-flood",
@@ -36,6 +38,56 @@ export default function GameFrame() {
     const element = frame.current;
     if (!element) return;
 
+    // The two modes share one iframe. Leaving a mode releases its controller,
+    // audio and rendering loops before the next mode starts.
+    let observing: Document | null = null;
+    let observer: MutationObserver | null = null;
+    let fromMenu = false;
+    function detachMenu() {
+      observer?.disconnect();
+      observer = null;
+      observing?.getElementById("district39-rescue-launch")?.remove();
+      observing = null;
+    }
+
+    function attachMenu(doc: Document) {
+      if (doc === observing) return;
+      detachMenu();
+      const sheet = doc.getElementById("sheet");
+      if (!sheet) return;
+      observing = doc;
+      function refresh() {
+        if (!sheet || sheet.querySelector("#district39-rescue-launch")) return;
+        // The signed game rebuilds the Dispatch and Pause sheets on demand.
+        const dispatch = sheet.querySelector('[data-rescue="random"]');
+        const anchor = dispatch ?? sheet.querySelector('[data-action="calls"]');
+        if (!anchor) return;
+        const launch = doc.createElement("button");
+        launch.type = "button";
+        launch.id = "district39-rescue-launch";
+        launch.className = dispatch ? "accept-call" : "shift-run";
+        const label = doc.createElement("span");
+        label.textContent = "Rescue shift";
+        const note = doc.createElement("small");
+        note.textContent = "House fires · Water tower · ARCH · Airway challenge · Opens a new shift";
+        label.append(note);
+        const arrow = doc.createElement("b");
+        arrow.textContent = "→";
+        arrow.setAttribute("aria-hidden", "true");
+        launch.append(label, arrow);
+        launch.addEventListener("click", (event) => {
+          event.preventDefault();
+          event.stopPropagation();
+          fromMenu = true;
+          window.location.hash = rescueHash;
+        });
+        anchor.after(launch);
+      }
+      observer = new MutationObserver(refresh);
+      observer.observe(sheet, { childList: true, subtree: true });
+      refresh();
+    }
+
     // Safari reports zero safe-area insets inside an iframe. Measure them
     // on its host, while the game canvas itself fills the entire viewport.
     function syncInsets() {
@@ -54,9 +106,26 @@ export default function GameFrame() {
       // An early effect may run on about:blank. The load handler covers that
       // case, and the initial call covers a game cached before hydration.
       const location = element?.contentWindow?.location;
-      if (location?.pathname !== game) return;
-      syncInsets();
+      if (!location) return;
       const hash = window.location.hash;
+      if (hash === rescueHash) {
+        detachMenu();
+        if (location.pathname !== rescue) {
+          location.replace(rescue);
+        } else {
+          syncInsets();
+          element?.focus({ preventScroll: true });
+        }
+        return;
+      }
+      fromMenu = false;
+      if (location.pathname === rescue) {
+        location.replace(game + (supportedStart(hash) ? hash : ""));
+        return;
+      }
+      if (location.pathname !== game) return;
+      if (element?.contentDocument) attachMenu(element.contentDocument);
+      syncInsets();
       // The game removes a destructive simulation's fragment after launch.
       // Consume it on the outer page too, so Refresh cannot repeat the event.
       // A second effect or load can run before the game reads its own hash.
@@ -72,11 +141,29 @@ export default function GameFrame() {
       element?.focus({ preventScroll: true });
     }
 
+    function exitRescue(event: MessageEvent) {
+      const source = element?.contentWindow;
+      if (!source || event.source !== source || event.origin !== window.location.origin ||
+          event.data?.type !== "district39-rescue-exit" || window.location.hash !== rescueHash ||
+          source.location.pathname !== rescue) return;
+      if (fromMenu) {
+        fromMenu = false;
+        window.history.back();
+      } else {
+        // A direct rescue link may have no previous game history entry.
+        window.history.replaceState(window.history.state, "", window.location.href.split("#")[0] + "#calls");
+        syncStart();
+      }
+    }
+
+    window.addEventListener("message", exitRescue);
     element.addEventListener("load", syncStart);
     window.addEventListener("hashchange", syncStart);
     window.addEventListener("resize", syncInsets);
     syncStart();
     return () => {
+      detachMenu();
+      window.removeEventListener("message", exitRescue);
       element.removeEventListener("load", syncStart);
       window.removeEventListener("hashchange", syncStart);
       window.removeEventListener("resize", syncInsets);

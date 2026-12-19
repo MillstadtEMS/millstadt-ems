@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <meta name="theme-color" content="#091523" />
+    <title>Rescue Shift · District 39</title>
+    <link rel="stylesheet" href="./shift.css" />
+    <script type="module" src="./shift.mjs"></script>
+  </head>
+  <body>
+    <div id="shell">
+      <header class="rail">
+        <div class="brand">
+          <svg viewBox="0 0 52 58" aria-hidden="true">
+            <path d="M3 8 26 2 49 8V33Q49 45 26 56Q3 45 3 33Z" fill="#ffba44" />
+            <path d="M6 11 26 6 46 11V32Q46 43 26 52Q6 43 6 32Z" fill="#122437" />
+            <path d="m25 8 2 3 4 1-3 3v3l-3-2-3 2v-3l-3-3 4-1Z" fill="#ffbc50" />
+            <text
+              x="26"
+              y="39"
+              font-size="26"
+              letter-spacing="-1"
+              font-family="Arial,sans-serif"
+              font-weight="1000"
+              text-anchor="middle"
+              fill="#fff"
+            >
+              39
+            </text>
+          </svg>
+          <div>District 39<small>Millstadt · Illinois</small></div>
+        </div>
+        <div class="tools">
+          <button id="audio" aria-label="Toggle sound" title="Toggle sound" aria-pressed="true">
+            Sound on</button
+          ><button id="pause" hidden>Pause</button><button id="exit">Exit shift ↗</button>
+        </div>
+      </header>
+      <main id="play">
+        <section id="viewport">
+          <div class="screen">
+            <canvas id="scene" width="1280" height="720" role="img" aria-label="Rescue shift"></canvas>
+            <div class="tag"><i></i><span id="feed">District 39</span></div>
+            <span id="clock"></span> <canvas id="trace" width="320" height="80" hidden></canvas>
+          </div>
+          <div class="radio">
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 36 28"
+              fill="none"
+              stroke="currentColor"
+              stroke-linecap="round"
+              stroke-width="3"
+            >
+              <path d="M2 12v4m6-8v12m6-18v24m6-20v16m6-13v10m6-7v4" />
+            </svg>
+            <div>
+              <strong id="speaker">Dispatch</strong>
+              <div id="message" aria-live="polite">Stand by for a call…</div>
+            </div>
+          </div>
+          <div id="stats"></div>
+        </section>
+        <aside id="desk" aria-label="Shift controls">
+          <div id="controls"></div>
+          <div id="nearby"></div>
+          <div id="network" role="status"></div>
+        </aside>
+      </main>
+      <footer>
+        <span id="input">Touch · Keyboard · Gamepad</span
+        ><span
+          >Fictional simulation only ·
+          <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer"
+            >© OpenStreetMap contributors</a
+          ></span
+        >
+      </footer>
+    </div>
+    <noscript>Rescue Shift needs JavaScript enabled.</noscript>
+  </body>
+</html>
