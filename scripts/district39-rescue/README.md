@@ -24,7 +24,7 @@ The browser game replay uses emulated touch, keyboard, a scripted gamepad and an
 
 ## Data and references
 
-The residence catalog is a snapshot of classified District 39 game coordinates from the f5f7d874 release. Map data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), ODbL 1.0. It has broad street labels, no house numbers or real occupants. Regenerate the catalog with pack-rescue-homes.mjs against a new classified map export, then update the count and source assertions in test-rescue-world.mjs. Scene art and timings are fictional.
+The residence catalog is a snapshot of classified District 39 game coordinates from the 593e617c release. Map data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), ODbL 1.0. It has broad street labels, no house numbers or real occupants. Regenerate the catalog with pack-rescue-homes.mjs against a new classified map export, then update the count and source assertions in test-rescue-world.mjs. Scene art and timings are fictional.
 
 The scope, tube and manikin views use original Canvas illustrations. No photographs, video, audio recordings, patient details or third-party game assets are bundled.
 
