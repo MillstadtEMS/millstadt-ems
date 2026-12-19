@@ -1,0 +1,19 @@
+✔ counts and exact EMS combinations (18.519104ms)
+✔ police one/two and fire one to four share one call (3.621905ms)
+✔ shared driver controls, swapped driver, and disconnect cannot latch pedal (0.578224ms)
+✔ cannot teleport, board occupied seats, finish other tasks or finish twice (0.674469ms)
+✔ all 1–4 layouts tile odd-size screen with no overlaps; one shared scene render (0.609281ms)
+✔ one independent reader per controller; disconnected device does not control another slot (0.788702ms)
+✔ nearby host authority: independent slot, no spoofing, stale input neutralized, timeout (2.48092ms)
+✔ world bridge steps a single shared unit exactly once, camera per local player, host-only task validation (1.271652ms)
+✔ server-free pairing signaling: invitation matches build, slot, room and nonce (1.563082ms)
+✔ LAN seats expand with measured capacity, pause when overloaded, keep existing players (0.52885ms)
+✔ multi-apparatus LAN grows beyond four without shared player IDs or duplicate units (3.754986ms)
+ℹ tests 11
+ℹ suites 0
+ℹ pass 11
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 174.855718
