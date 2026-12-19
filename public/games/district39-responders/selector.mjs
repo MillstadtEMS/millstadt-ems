@@ -6,12 +6,14 @@ const installed = new WeakMap();
 
 // Only the duty player has this hierarchy. Keep its attachment points, pose,
 // uniform, body animation and first-person visibility under game control.
-function fitResponder(scene, rig, atlas) {
+function fitResponder(scene, rig, atlas, selected) {
   if (rig?.name !== "Class B EMS responder") return;
   const head = rig.getObjectByName("Crew head");
   const shirt = rig.getObjectByName("EMS duty shirt");
   if (head?.parent !== rig || !shirt?.geometry?.attributes.color || head.userData.likenessMapped) return;
-  const spec = head.scale.x === 0.957 ? RESPONDERS.emma : head.scale.x === 1.025 ? RESPONDERS.ethan : null;
+  const spec =
+    selected ??
+    (head.scale.x === 0.957 ? RESPONDERS.emma : head.scale.x === 1.025 ? RESPONDERS.ethan : null);
   if (!spec || !(head.scale.y > 0)) return;
   const old = head.geometry;
   const geometry = makeHeadGeometry(head, spec.identity);
@@ -30,7 +32,7 @@ function fitResponder(scene, rig, atlas) {
     colors.needsUpdate = true;
   }
   atlas.then((image) => {
-    if (image && head.geometry === geometry && rig.parent === scene)
+    if (image && head.geometry === geometry && scene.getObjectById(rig.id) === rig)
       paintLikeness(head, spec.identity, image);
   });
 }
@@ -142,10 +144,23 @@ export function connectResponders(doc) {
     panel.observe(root, { childList: true });
     renderChoices(root);
   }
+  // Keep the selector independent if a station asset fails to download.
+  let movies,
+    closed = false;
+  import("./movies.mjs")
+    .then(({ installMovies }) => {
+      if (!closed)
+        movies = installMovies(doc, bus, (scene, rig, partner) =>
+          fitResponder(scene, rig, atlas, partner === "ethan" ? RESPONDERS.ethan : RESPONDERS.emma),
+        );
+    })
+    .catch(() => console.warn("Extended station scenes unavailable"));
   const host = new view.MutationObserver(mount);
   host.observe(doc.body, { childList: true });
   mount();
   function dispose() {
+    closed = true;
+    movies?.();
     host.disconnect();
     panel.disconnect();
     style.remove();
