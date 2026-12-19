@@ -25,7 +25,7 @@ export default function GamesPage() {
       <h1 className="mb-5 flex items-center gap-3 text-3xl font-black sm:text-4xl">
         <span className={styles.brand}><Brand /></span> EMS Arcade
       </h1>
-      <Link href="/games/street-shift" data-snow-own-click="" prefetch={false} aria-label="Play District 39: Emergency Response"
+      <Link href="/games/emergency-response-39" data-snow-own-click="" prefetch={false} aria-label="Play District 39: Emergency Response"
         className={styles.scene}>
         <Image src="/games/street-shift/cover.webp" width={1920} height={1080}
           alt="Millstadt ambulance M3935 in District 39: Emergency Response"
