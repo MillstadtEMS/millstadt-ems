@@ -63,6 +63,13 @@ export default function GameFrame() {
         moduleScript.src = "/games/district39-rescue/medication-install.mjs";
         doc.head.append(moduleScript);
       }
+      if (!doc.getElementById("district39-responder-bridge")) {
+        const moduleScript = doc.createElement("script");
+        moduleScript.id = "district39-responder-bridge";
+        moduleScript.type = "module";
+        moduleScript.src = "/games/district39-responders/entry.mjs";
+        doc.head.append(moduleScript);
+      }
       function refresh() {
         if (!sheet || sheet.querySelector("#district39-rescue-launch")) return;
         // The signed game rebuilds the Dispatch and Pause sheets on demand.
