@@ -103,7 +103,6 @@
     if(d?.id.startsWith('tv-')){dismiss(d);return true}
     if(hub){
       if(nativeBack?.())return true;
-      if(location.protocol==='https:'&&/Android/i.test(navigator.userAgent))return false;
       show(q('#tv-exit'));return true;
     }
     if(game){
