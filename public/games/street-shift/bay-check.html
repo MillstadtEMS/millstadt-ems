@@ -4,9 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
-<title>Street Shift · Bay Check | Millstadt</title>
+<meta name="theme-color" content="#0F223D">
+<title>District 39 · Bay Check | Millstadt</title>
 <style>
-*{box-sizing:border-box}body{margin:0;background:#09171e;color:#ecf2f1;font:16px system-ui,sans-serif}
+*{box-sizing:border-box}body{margin:0;background:#0F223D;color:#ecf2f1;font:16px system-ui,sans-serif}
 main{position:relative;margin:auto;max-width:100%;overflow:hidden;isolation:isolate}
 canvas{display:block;width:100%;height:100%}
 button{position:absolute;padding:0;border:0;cursor:pointer;background:transparent;color:transparent;touch-action:manipulation;-webkit-tap-highlight-color:transparent;border-radius:8px}
@@ -16,8 +17,8 @@ button:focus{outline:none}button:focus-visible{outline:3px solid #fff;outline-of
 </style>
 </head>
 <body>
-<main aria-label="Street Shift, Bay Check">
-<h1>Street Shift · Bay Check at the Millstadt firehouse</h1>
+<main aria-label="District 39, Bay Check">
+<h1>District 39 · Bay Check at the Millstadt firehouse</h1>
 <canvas aria-hidden="true"></canvas>
 <div id="controls"></div>
 <div id="speech" role="status" aria-live="polite" aria-atomic="true"></div>
@@ -164,7 +165,7 @@ function motor(found){
   o.connect(lp).connect(g).connect(ac.destination);o.start();o.stop(t+.64);
   chime(110,.09,.57);if(found){chime(554,.19,.63);chime(830,.26,.735)}
 }
-const lime='#def64a',ink='#09171e',paper='#f6f8f3',muted='#aac0c7',line='#2e454e',dark='#112831',warm='#ffce87';
+const amber='#F59E0B',ink='#0F223D',paper='#f6f8f3',muted='#aac0c7',line='#2e454e',dark='#173456',warm='#ffce87';
 const ui='"Helvetica Neue",Arial,sans-serif',display='"Avenir Next Condensed","Arial Narrow","Helvetica Neue",Arial,sans-serif',mono='Menlo,Consolas,monospace';
 function path(x,y,w,h,r){
   ctx.beginPath();if(r&&ctx.roundRect)ctx.roundRect(x,y,w,h,r);else ctx.rect(x,y,w,h);
@@ -192,11 +193,15 @@ function arrow(x,y,col){
   stroke([[x-8,y],[x+8,y]],col,2.3);stroke([[x+2,y-6],[x+8,y],[x+2,y+6]],col,2.3);
 }
 function badge(x,y,w){
-  ctx.save();ctx.translate(x,y);ctx.scale(w/43,w/43);
-  rect(0,0,43,43,lime,10);
-  poly([[6,32],[6,12],[14,8],[21,12],[29,8],[37,12],[37,32],[29,28],[21,32],[14,28]],ink);
-  for(const k of [14,29])stroke([[k,9],[k,28]],lime,1.3);
-  stroke([[21.5,16],[21.5,26]],lime,3);stroke([[17,21],[26,21]],lime,3);ctx.restore();
+  ctx.save();ctx.translate(x,y+w*3/46);ctx.scale(w/46,w/46);
+  const star=[[17.5,2],[28.5,2],[28.5,10.47],[35.84,6.23],[41.34,15.76],[34,20],[41.34,24.24],[35.84,33.77],[28.5,29.53],
+    [28.5,38],[17.5,38],[17.5,29.53],[10.16,33.77],[4.66,24.24],[12,20],[4.66,15.76],[10.16,6.23],[17.5,10.47]];
+  poly(star,'#155787');stroke(star,'#fff',1.6,true);
+  stroke([[23,6],[23,34]],'#fff',1.7);
+  ctx.beginPath();ctx.moveTo(25.9,9.5);
+  ctx.bezierCurveTo(19.9,6.7,17.1,13,23.2,14.8);ctx.bezierCurveTo(29.3,16.6,27.8,19.4,22.7,21.1);
+  ctx.bezierCurveTo(17.6,22.8,18.9,25.4,23.3,26.9);ctx.quadraticCurveTo(27.8,28.6,23.6,31.3);ctx.stroke();
+  poly([[23.4,8.8],[26,8],[27.6,10.5],[24.5,10.5]],'#fff');ctx.restore();
 }
 let actions=new Map(),busy=false;
 function action(id,label,x,y,w,h,fn,pressed){
@@ -205,7 +210,7 @@ function action(id,label,x,y,w,h,fn,pressed){
 function button(id,label,x,y,w,h,fn,primary=false,more=false,fs=16){
   const hot=id===hovered;
   const col=primary?ink:paper;
-  rect(x,y,w,h,primary?(hot?'#ecff86':lime):(hot?'#304951':'#1c343e'),9,primary?null:'#36515c');
+  rect(x,y,w,h,primary?(hot?'#FFD18A':amber):(hot?'#304951':'#1c343e'),9,primary?null:'#36515c');
   text(label,x+(w-(more?21:0))/2,y+h/2+1,fs,col,750,w-(more?41:14),'center');
   if(more)arrow(x+w-23,y+h/2,col);
   action(id,label,x,y,w,h,fn);
@@ -261,7 +266,7 @@ function header(){
   const sz=low||stacked?34:41;
   badge(p,cy-sz/2,sz);
   ctx.save();ctx.translate(p+sz+10,cy+1);ctx.transform(1,0,-.145,1,0,0);
-  text('STREET SHIFT',0,0,stacked||low?22:28,paper,950,stacked?Math.min(W-172,146):low?154:203,'left','"Arial Black",Arial,sans-serif');
+  text('DISTRICT 39',0,0,stacked||low?22:28,paper,950,stacked?Math.min(W-172,146):low?154:203,'left','"Arial Black",Arial,sans-serif');
   ctx.restore();
   const end=W-p;
   const x=end-(stacked?44:120);
@@ -270,7 +275,7 @@ function header(){
     rect(sx,cy-21,42,42,hovered==='sound'?'#283f46':'#142831',9,line);
     poly([[sx+10,cy-3],[sx+15,cy-3],[sx+21,cy-8],[sx+21,cy+8],[sx+15,cy+3],[sx+10,cy+3]],paper);
     if(sound){
-      for(const r of [6,10]){ctx.beginPath();ctx.arc(sx+21,cy,r,-.83,.83);ctx.strokeStyle=lime;ctx.lineWidth=2;ctx.stroke()}
+      for(const r of [6,10]){ctx.beginPath();ctx.arc(sx+21,cy,r,-.83,.83);ctx.strokeStyle=amber;ctx.lineWidth=2;ctx.stroke()}
     }else{
       stroke([[sx+26,cy-3],[sx+32,cy+3]],paper,1.8);stroke([[sx+26,cy+3],[sx+32,cy-3]],paper,1.8);
     }
@@ -279,7 +284,7 @@ function header(){
   button('help',stacked?(help?'×':'?'):help?'Back':'How to play',x,cy-21,end-x,42,showHelp,false,false,stacked?21:15);
   actions.get('help').label=help?'Return to game':'How to play';
   if(low){
-    text('Bay Check',p+214,cy,21,lime,800,108);
+    text('Bay Check',p+214,cy,21,amber,800,108);
     if(W>735)small('MILLSTADT  /  IL',p+337,cy,muted,W-565);
     return;
   }
@@ -293,14 +298,14 @@ function header(){
   }
   if(!help&&S.mode==='play'){
     const val=(S.practice&&W>=385?'RETRY ':'')+(S.results.length+1)+' / '+S.order.length;
-    small(val,end,yy,lime,110,'right',14);
+    small(val,end,yy,amber,110,'right',14);
     if(W>350){
       const multi=S.practice?108:62;
       const cell=stacked?9:18;
-      S.order.forEach((_,i)=>rect(end-multi-(S.order.length-i)*(cell+4),yy-3,cell,6,i<S.results.length?S.results[i].first?lime:warm:i===S.results.length?paper:line,3));
+      S.order.forEach((_,i)=>rect(end-multi-(S.order.length-i)*(cell+4),yy-3,cell,6,i<S.results.length?S.results[i].first?amber:warm:i===S.results.length?paper:line,3));
     }
   }else if(!help){
-    small(S.mode==='report'?'ROUND REVIEW':stacked?'MILLSTADT  /  IL':'MILLSTADT, ILLINOIS',end,yy,lime,stacked?140:240,'right',stacked?12:13);
+    small(S.mode==='report'?'ROUND REVIEW':stacked?'MILLSTADT  /  IL':'MILLSTADT, ILLINOIS',end,yy,amber,stacked?140:240,'right',stacked?12:13);
   }
 }
 function navBar(){
@@ -338,25 +343,25 @@ function paintStation(now){
         ctx.save();ctx.beginPath();ctx.rect(dx,dy,dw,dh);ctx.clip();
         ctx.drawImage(backing,a,b,w,h,dx,dy-progress*dh,dw,dh);
         const roof=dy+dh*(1-progress);
-        const shade=ctx.createLinearGradient(0,roof,0,roof+dh*.13);shade.addColorStop(0,'#09171eaa');shade.addColorStop(1,'#09171e00');
+        const shade=ctx.createLinearGradient(0,roof,0,roof+dh*.13);shade.addColorStop(0,'#0F223Daa');shade.addColorStop(1,'#0F223D00');
         rect(dx,roof,dw,dh*.13,shade);ctx.restore();
       }
     }
     const id='door'+i;
     const can=tour||!S.solved&&!S.attempts.includes(rig);
     if(hot&&can||selected&&open){
-      ctx.strokeStyle=selected?lime:paper;ctx.lineWidth=stacked?2:3;ctx.strokeRect(dx+1,dy+1,dw-2,dh-2);
+      ctx.strokeStyle=selected?amber:paper;ctx.lineWidth=stacked?2:3;ctx.strokeRect(dx+1,dy+1,dw-2,dh-2);
     }
     const title=open?rig==='engine32'?'Engine 32':rig:positions(i);
     const ph=Math.min(33,Math.max(21,pic*.12)),pw=Math.min(dw+4,Math.max(65,Math.min(110,title.length*9+36)));
     const cx=dx+dw/2,cy=pic-ph*.60;
-    rect(cx-pw/2,cy-ph/2,pw,ph,selected&&open?lime:hot&&can?paper:'#0a1f29ee',6);
+    rect(cx-pw/2,cy-ph/2,pw,ph,selected&&open?amber:hot&&can?paper:'#0a1f29ee',6);
     const col=selected&&open||hot&&can?ink:paper;
     text(title,cx,cy+1,Math.min(16,ph*.6),col,750,pw-10,'center',open?mono:ui);
     if(!open&&can){
       const mx=dx+dw/2,my=dy+dh*.48,r=Math.min(24,Math.max(13,dw*.143));
-      ctx.beginPath();ctx.arc(mx,my,r,0,Math.PI*2);ctx.fillStyle=hot?lime:'#07191fc9';ctx.fill();
-      ctx.strokeStyle=hot?lime:'#ffffffb3';ctx.lineWidth=1.4;ctx.stroke();
+      ctx.beginPath();ctx.arc(mx,my,r,0,Math.PI*2);ctx.fillStyle=hot?amber:'#07191fc9';ctx.fill();
+      ctx.strokeStyle=hot?amber:'#ffffffb3';ctx.lineWidth=1.4;ctx.stroke();
       const chevron=hot?ink:paper;
       stroke([[mx-r*.39,my+r*.12],[mx,my-r*.26],[mx+r*.39,my+r*.12]],chevron,2.2);
     }
@@ -376,7 +381,7 @@ function strip(){
     line1=unit.place;
     line2=unit.facing;
   }else if(S.solved){
-    line1='Found '+unit.name+'  ·  '+unit.place;line2=unit.facing;col=lime;
+    line1='Found '+unit.name+'  ·  '+unit.place;line2=unit.facing;col=amber;
   }else if(S.hint&&(!attempt||S.side!==unit.side||S.clueAfter===S.attempts.length)){
     line1='Clue  ·  '+locations[unit.side].title;
     line2=unit.tip;col=warm;
@@ -422,14 +427,14 @@ function card(){
   if(stacked){
     const tw=Math.min(w*.54,300),copy=w-tw-9;
     const h=by-y-57;
-    small(title,x+pad,y+pad+11,lime,copy,'left',11.5);
+    small(title,x+pad,y+pad+11,amber,copy,'left',11.5);
     text(unit.kind.toUpperCase(),x+pad,y+pad+h*.43,Math.min(28,h*.22),paper,800,copy,'left',display);
     text(unit.num,x+pad-1,y+pad+h*.78,Math.min(68,h*.5),paper,900,copy,'left',display);
     truck(unit.rig,x+pad+w-tw,y+pad,tw,by-y-pad-51);
     text(desc,x+pad,by-24,15,'#d3e0e2',550,w);
   }else{
     const cy=y+pad+8;
-    small(title,x+pad,cy,lime,w, 'left',short?10:12);
+    small(title,x+pad,cy,amber,w, 'left',short?10:12);
     const lineH=short?34:Math.min(65,panel*.14);
     const start=cy+(short?10:19);
     text(unit.kind.toUpperCase()+' '+unit.num,x+pad-1,start+lineH*.5,lineH*.97,paper,870,w,'left',display);
@@ -468,7 +473,7 @@ function report(){
     rect(p,rows,inner,h*n,dark,12);
     small(W>=500?'Scroll for results ↓':'Scroll ↓',W-p-pad,scoreY+topH*.4,muted,cue-10,'right');
   }
-  text(hits()+' / '+n+' on the first try',p+pad,scoreY+topH*.4,stacked?22:28,lime,760,inner-2*pad-cue);
+  text(hits()+' / '+n+' on the first try',p+pad,scoreY+topH*.4,stacked?22:28,amber,760,inner-2*pad-cue);
   text('A clue counts as practice. No time bonus.',p+pad,scoreY+topH*.77,stacked?13:15,muted,500,inner-2*pad);
   S.results.forEach(({rig,first,tries,hint},i)=>{
     const y=rows+i*h,unit=fleet[rig],x=p+pad;
@@ -476,7 +481,7 @@ function report(){
     const thumb=stacked?50:82;
     truck(rig,x,y+5,thumb,h-10);
     const status=first?'First try':hint?'Clue used':tries+' tries';
-    text(status,W-p-pad,y+h/2,stacked?13:16,first?lime:warm,700,stacked?64:130,'right');
+    text(status,W-p-pad,y+h/2,stacked?13:16,first?amber:warm,700,stacked?64:130,'right');
     const cx=x+thumb+10;
     if(stacked){
       text(unit.name,cx,y+19,15,paper,730,inner-2*pad-thumb-83);
@@ -523,7 +528,7 @@ function instructions(){
   const a=stacked?91:80;
   rows.forEach(([t,u,v],i)=>{
     const yy=y+27+a*i;
-    small('0'+(i+1),x,yy,lime,32,'left',15);
+    small('0'+(i+1),x,yy,amber,32,'left',15);
     text(t,x+36,yy,stacked?18:20,paper,760,w-36);
     if(stacked||w<660){
       text(u,x+36,yy+25,15,muted,500,w-36);
@@ -535,13 +540,13 @@ function instructions(){
 function footer(){
   const {p,footer:y,low,stacked,inner}=layout;
   if(stacked){
-    text('Street Shift  /  Millstadt, Illinois  /  Game preview',p,y+10,12,muted,650,inner);
+    text('District 39  /  Millstadt, Illinois  /  Game preview',p,y+10,12,muted,650,inner);
     text('Never use it to plan an actual response.',p,y+31,12,muted,520,inner);
   }else if(low){
     text('Millstadt game preview  ·  Never use it to plan an actual response.',W/2,y+10,12,muted,500,inner,'center');
   }else{
     rect(p,y,inner,1,line);
-    small(help?'ESC   BACK TO GAME':S.mode==='report'?'STREET SHIFT   /   MILLSTADT, IL':S.mode==='play'&&S.solved?'ENTER   CONTINUE':'← →   SWITCH SIDES     1  2  3   OPEN BAY',p,y+24,muted,inner*.44,'left',12);
+    small(help?'ESC   BACK TO GAME':S.mode==='report'?'DISTRICT 39   /   MILLSTADT, IL':S.mode==='play'&&S.solved?'ENTER   CONTINUE':'← →   SWITCH SIDES     1  2  3   OPEN BAY',p,y+24,muted,inner*.44,'left',12);
     text('Game preview. Never use it to plan an actual response.',W-p,y+24,13,muted,500,inner*.53,'right');
   }
 }

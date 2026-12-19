@@ -1,8 +1,8 @@
 // The shell pins a matching district pack. Companion tools cache only on
 // first use. Never handle site pages, APIs, queries or aerial imagery.
 const prefix='street-shift-app-';
-const version=prefix+'LH6ifP6TsYiAE1SReWZKgcVrIcM0KeEUEq+tozrFGmg=';
-const integrity={"index.html":"sha256-haQ0DmEf8EZdkO2I6ZCaMpaR0aBZZKeFl6UxeNDvwDs=","manifest.webmanifest":"sha256-+FwVrA6QKGcaabtwHf69kMwGd3Q226LinFJnVWcYs40=","street-shift-180.png":"sha256-Ojx4rZQfKiu2IIDTJQlqzvqaE3DkzzG1jETULYp6QOQ=","street-shift-192.png":"sha256-j+VXFYwJMuXZaygh+PccFFuFN1JV+fGRn1HncBto2+8=","street-shift-512.png":"sha256-+/EPMmT1XBpvIqdE3ZjwSsaWS8mgeFizTu4GgFPJ1qU=","street-shift-maskable.png":"sha256-mUnM+dAjxew68SRy0G6zm7ugdSD4BhEa2J+DGXEOcG4=","bay-check.html":"sha256-ttk3zM7N3jqdxRIeR54EMRu+NBiK56minKeGbN9tE5Y=","Millstadt-Turn-Practice.html":"sha256-ybFe8/ivwFcXR0aYeglpl1rbmQAhieik9nYYrDknE2c=","protocols/reader.js":"sha256-VjxaZEN+zYgLkZWSVxppXbYp8IR0ioUJRKk+V/qdLqk="};
+const version=prefix+'rBtP4PVKDnkVu6hrRqL35DpExPdgDmpn0tNMZvbEev0=';
+const integrity={"index.html":"sha256-bzSo8BXx8bGkdPHW//0+bWiQktMv7kbzb0RAI7uSgWk=","manifest.webmanifest":"sha256-14hgEA9yYbCdigYpATWb1wNCNgAvgkupCkPURbCVJUM=","street-shift-180.png":"sha256-BlnIeuvpdZGYR/4q2DxRkO283+L617sKAreZYNrk3kg=","street-shift-192.png":"sha256-inyrKRS/S/L9eHZUIPp4t4PtM9gMA3WQt3/HzevJGvs=","street-shift-512.png":"sha256-3iO7LQTnirSdI4jrAxlk+A1p3gBU4oYME5hS2zRsurc=","street-shift-maskable.png":"sha256-/0use/6PKQjGtPUGkXRCk6r2a+rn6xt1zhM/UbQ+00E=","district-7893568c4241a8d1.bin":"sha256-eJNWjEJBqNGuWn3B6gnRlaMlmCthIhGvgqkwVUUKoq8=","protocols/reader.js":"sha256-FU+55PcTmSQ1B2siKo7FiObSYnXjwn2SzFP2uueeY7g=","bay-check.html":"sha256-BHZwPgLzE0Eu/fuC4l79O/1yjA6EFBrEj7T8kpoPY3A=","Millstadt-Turn-Practice.html":"sha256-OBGWMxdPPGmfPaD/kZiTmZ960MuNO1SCoh21X/Vj8Nk="};
 const optional=new Set(["bay-check.html","Millstadt-Turn-Practice.html","protocols/reader.js"]);
 const scope=self.registration.scope;
 const index=new URL('index.html',scope).href;
