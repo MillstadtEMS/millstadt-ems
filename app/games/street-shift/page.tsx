@@ -1,7 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import GameFrame from "./GameFrame";
 
-const title = "Street Shift";
+const title = "District 39: Emergency Response";
 const description =
   "Explore Millstadt, Illinois in your choice of EMS, fire and police vehicles. Visit the firehouse, find local landmarks or try a three-stop shift.";
 const url = "https://www.millstadtems.org/games/street-shift";
@@ -10,19 +10,20 @@ const cover = {
   width: 1920,
   height: 1080,
   type: "image/webp",
-  alt: "Millstadt ambulance M3935 in Street Shift",
+  alt: "Millstadt ambulance M3935 in District 39: Emergency Response",
 };
 
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
-  themeColor: "#0b2630",
+  themeColor: "#0F223D",
 };
 
 export const metadata: Metadata = {
   title,
   description,
+  icons: { icon: url + "/street-shift-192.png", apple: url + "/street-shift-180.png" },
   alternates: { canonical: url },
   openGraph: {
     title,
