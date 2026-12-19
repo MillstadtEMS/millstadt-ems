@@ -4,11 +4,11 @@ export const flightGate = String.raw`<!doctype html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#092532">
-<title>Free flight · Street Shift</title>
+<meta name="theme-color" content="#0F223D">
+<title>Free flight · District 39: Emergency Response</title>
 <style>
  *{box-sizing:border-box}
- :root{color-scheme:dark;--lime:#ddfa49;--deep:#092632;--faint:#bad1d8}
+ :root{color-scheme:dark;--lime:#F59E0B;--deep:#0F223D;--faint:#bad1d8}
  body{margin:0;min-height:100dvh;display:flex;flex-direction:column;justify-content:space-between;font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;background:#082332;color:white;isolation:isolate}
  body::before{content:"";position:fixed;z-index:-2;inset:0;background:linear-gradient(90deg,#061d29fc 0%,rgba(7,32,44,.96) 25%,rgba(7,32,44,.78) 45%,rgba(7,32,44,.04) 86%),linear-gradient(0deg,#051c2999,transparent 45%),url(/games/street-shift/cover.webp) 55% center/cover no-repeat}
  header,footer,main{width:100%;padding-inline:clamp(26px,7vw,148px)}
@@ -40,7 +40,7 @@ export const flightGate = String.raw`<!doctype html>
 </style>
 </head>
 <body>
-<header><span class="brand"><svg viewBox="0 0 32 32" aria-hidden="true"><path fill="#092632" d="M16 1 30 30 16 23 2 30Z"/><path fill="#ddfa49" d="M16 10v11l-8 4Z"/></svg>Street Shift</span></header>
+<header><span class="brand"><svg viewBox="0 0 32 32" aria-hidden="true"><path fill="#0F223D" d="M16 1 30 30 16 23 2 30Z"/><path fill="#F59E0B" d="M16 10v11l-8 4Z"/></svg>District 39</span></header>
 <main>
 <div class="rail">Millstadt · DEV __BUILD__</div>
 <h1>Free flight</h1>
@@ -53,7 +53,7 @@ export const flightGate = String.raw`<!doctype html>
  <noscript>Enable JavaScript to use free flight.</noscript>
 </form>
 </main>
-<footer><a href="/games/street-shift">← Back to the game</a><small>Flight &nbsp; / &nbsp; Street Shift</small></footer>
+<footer><a href="/games/street-shift">← Back to the game</a><small>Flight &nbsp; / &nbsp; District 39</small></footer>
 <script>
 (()=>{
  const form=document.querySelector('form'),field=document.querySelector('input'),button=document.querySelector('button'),feedback=document.querySelector('#feedback');
@@ -101,17 +101,17 @@ export const flightGate = String.raw`<!doctype html>
           if(hash&&!/^[a-z0-9-]+$/i.test(hash))throw Error();
           const stage=document.createElement('div');
           stage.id='dev-stage';
-          stage.style.cssText='position:fixed;inset:0;z-index:10000;background:#092632;display:flex;flex-direction:column;padding-top:env(safe-area-inset-top)';
+          stage.style.cssText='position:fixed;inset:0;z-index:10000;background:#0F223D;display:flex;flex-direction:column;padding-top:env(safe-area-inset-top)';
           const bar=document.createElement('div');
           bar.style.cssText='display:flex;justify-content:space-between;align-items:center;padding:0 max(8px,env(safe-area-inset-right)) 0 max(8px,env(safe-area-inset-left));min-height:38px;gap:4px';
           const back=document.createElement('button'),lock=document.createElement('button'),label=document.createElement('small');
-          back.textContent='← Back to flight';back.style.color='#ddfa49';
+          back.textContent='← Back to flight';back.style.color='#F59E0B';
           lock.textContent='Lock';lock.setAttribute('aria-label','Lock DEV');
           label.textContent='DEV '+auth.id;
           bar.append(back,label,lock);
           const frame=document.createElement('iframe');
-          frame.title='Street Shift · DEV';frame.allow='fullscreen; gamepad';
-          frame.style.cssText='border:0;width:100%;flex:1;min-height:0;background:#092632';
+          frame.title='District 39: Emergency Response · DEV';frame.allow='fullscreen; gamepad';
+          frame.style.cssText='border:0;width:100%;flex:1;min-height:0;background:#0F223D';
           // Preserve the launch choice without a blob: frame or a policy exception.
           frame.srcdoc=hash&&!exercise?content.replace('<head>',()=>'<head><script>location.hash="'+hash+'";<\/script>'):content;
           frame.onload=()=>frame.focus();
@@ -137,7 +137,7 @@ export const flightGate = String.raw`<!doctype html>
         if(next.backup||next.flight===auth.flight)return;
         const button=document.createElement('button');
         button.id='dev-update';button.textContent='New DEV build · Reload';
-        button.className='glass';button.style.cssText='left:50%;top:30%;transform:translateX(-50%);color:#ddfa49;padding:8px 16px';
+        button.className='glass';button.style.cssText='left:50%;top:30%;transform:translateX(-50%);color:#F59E0B;padding:8px 16px';
         button.onclick=()=>location.replace('/dev');document.body.append(button);
       }catch{}
     }

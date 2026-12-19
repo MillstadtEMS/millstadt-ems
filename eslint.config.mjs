@@ -1,6 +1,29 @@
+import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
+import { Script } from "node:vm";
 import { defineConfig, globalIgnores } from "eslint/config";
 import nextVitals from "eslint-config-next/core-web-vitals";
 import nextTs from "eslint-config-next/typescript";
+
+// These precompiled third-party bundles contain generated decoder code
+// and shader strings. Check their exact bytes and JavaScript syntax here.
+// Both PDF.js revisions are pinned during the site and game transition.
+// First-party source, the service worker and new files still go through ESLint.
+const packagedGameLibraries = [
+  ["models/draco-3b19a36f38adfcdf/draco_decoder.js", ["8625489da79a805f4f2a7d511c3e52d8b4085608a9d2a4d5f4f9de5db0aea04f"]],
+  ["models/draco-3b19a36f38adfcdf/draco_wasm_wrapper.js", ["8bb2952d2ba7d67e1414f8df819410cb0434a666be53f671fff75f68843d76f6"]],
+  ["models/loader-684823bc57fdd876.js", ["684823bc57fdd87603561bb2a4c7457c59818627b6e86f9c1cece143c0f6a91b"]],
+  ["protocols/reader.js", ["563c5a64437ecd880b919592571a695db629f084748a850944a93e57fa9d2ea9", "154fb9e4f713992435076b222a8ec588e6d26275e3c27d92cc53f6bae79e63b8"]],
+  ["surfaces/basis_transcoder.js", ["8478b5b6d6b74e7d3082b89f6417321d8d1dc0307f2b30d4484bb11b441696a1"]],
+].map(([name, digests]) => {
+  const path = "public/games/street-shift/" + name;
+  const bytes = readFileSync(new URL(path, import.meta.url));
+  if (!digests.includes(createHash("sha256").update(bytes).digest("hex"))) {
+    throw new Error("Unreviewed game library change in " + path);
+  }
+  new Script(bytes.toString("utf8"), { filename: path });
+  return path;
+});
 
 const eslintConfig = defineConfig([
   ...nextVitals,
@@ -32,6 +55,7 @@ const eslintConfig = defineConfig([
   },
   // Override default ignores of eslint-config-next.
   globalIgnores([
+    ...packagedGameLibraries,
     // Default ignores of eslint-config-next:
     ".next/**",
     ".next-*/**",

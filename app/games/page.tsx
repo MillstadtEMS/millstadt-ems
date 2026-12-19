@@ -14,7 +14,7 @@ import { fullTitle, title } from "@/lib/games/medic-munch/copy";
 
 export const metadata = {
   title: "Games",
-  description: "Play Street Shift, Medics vs Nurses, " + clearTitle + ", Millstadt Kart Rush, Redline EMS, Escape the Ambulance, Siren Run, " + GAME_NAME + ", " + titles["stand-clear"] + ", " + titles["scene-safe"] + " and " + fullTitle + ", try the Lead II cardiac monitor simulator or visit Kids Club for 68 family games.",
+  description: "Play District 39: Emergency Response, Medics vs Nurses, " + clearTitle + ", Millstadt Kart Rush, Redline EMS, Escape the Ambulance, Siren Run, " + GAME_NAME + ", " + titles["stand-clear"] + ", " + titles["scene-safe"] + " and " + fullTitle + ", try the Lead II cardiac monitor simulator or visit Kids Club for 68 family games.",
 };
 
 export default function GamesPage() {
@@ -25,15 +25,15 @@ export default function GamesPage() {
       <h1 className="mb-5 flex items-center gap-3 text-3xl font-black sm:text-4xl">
         <span className={styles.brand}><Brand /></span> EMS Arcade
       </h1>
-      <Link href="/games/street-shift" data-snow-own-click="" prefetch={false} aria-label="Play Street Shift"
+      <Link href="/games/street-shift" data-snow-own-click="" prefetch={false} aria-label="Play District 39: Emergency Response"
         className={styles.scene}>
         <Image src="/games/street-shift/cover.webp" width={1920} height={1080}
-          alt="Millstadt ambulance M3935 in Street Shift"
+          alt="Millstadt ambulance M3935 in District 39: Emergency Response"
           sizes="(max-width: 719px) 100vw, 426px" loading="eager" className="h-full w-full object-contain" />
         <div>
-          <h2>Street Shift</h2>
+          <h2>District 39: Emergency Response</h2>
           <p>Take M3935 out of the station and explore Millstadt. Can you find the firehouse, Circle K and Casey’s with the route guide off?</p>
-          <span><Play size={19} aria-hidden /> Play Street Shift</span>
+          <span><Play size={19} aria-hidden /> Play District 39</span>
           <small>Drive with touch, a keyboard or a controller. The game map is for practice only.</small>
         </div>
       </Link>
