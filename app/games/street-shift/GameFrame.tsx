@@ -21,7 +21,7 @@ const startingPoints = new Set([
 function supportedStart(hash: string) {
   return startingPoints.has(hash)
     || /^#backroads-(?:0|[1-9][0-9]{0,3})$/.test(hash)
-    || /^#drive-(?:M39(?:25|26|35)|391[012789]|3999|utv|engine32|vintage|cybertruck|models|modelx|modely|roadster|cyberquad|golfcart|f550|ram|police|mpd(?:-silver|-blue)?)$/.test(hash)
+    || /^#drive-(?:M39(?:25|26|35)|391[012789]|3999|utv|engine32|vintage|cybertruck|models|modelx|modely|roadster|cyberquad|golfcart|lifted|buggy|mower|f550|ram|police|mpd(?:-silver|-blue)?)$/.test(hash)
     || /^#visit-[a-z0-9-]{1,70}$/.test(hash);
 }
 
