@@ -1,9 +1,12 @@
 // The shell pins a matching district pack. Companion tools cache only on
 // first use. Never handle site pages, APIs, queries or aerial imagery.
 const prefix='street-shift-app-';
-const version=prefix+'v1D+YTreYoo19RDPwDAelaUyfvu66aJPwPuBLoroJgI=';
-const integrity={"index.html":"sha256-3ivZAOVAg2KFwqk87xxytKe7cFOCWs6837nXIi8ukJE=","manifest.webmanifest":"sha256-14hgEA9yYbCdigYpATWb1wNCNgAvgkupCkPURbCVJUM=","street-shift-180.png":"sha256-BlnIeuvpdZGYR/4q2DxRkO283+L617sKAreZYNrk3kg=","street-shift-192.png":"sha256-inyrKRS/S/L9eHZUIPp4t4PtM9gMA3WQt3/HzevJGvs=","street-shift-512.png":"sha256-3iO7LQTnirSdI4jrAxlk+A1p3gBU4oYME5hS2zRsurc=","street-shift-maskable.png":"sha256-/0use/6PKQjGtPUGkXRCk6r2a+rn6xt1zhM/UbQ+00E=","district-568f843651411048.bin":"sha256-Vo+ENlFBEEhbmQ2c9OFqOKLbShJDOW9DVL32kKc3qsg=","protocols/reader.js":"sha256-FU+55PcTmSQ1B2siKo7FiObSYnXjwn2SzFP2uueeY7g=","bay-check.html":"sha256-BHZwPgLzE0Eu/fuC4l79O/1yjA6EFBrEj7T8kpoPY3A=","Millstadt-Turn-Practice.html":"sha256-aZgenLaEDzF6mFyAFDHmL/6QpHOp93s5bsgSPQ2Nc8A="};
-const optional=new Set(["bay-check.html","Millstadt-Turn-Practice.html","protocols/reader.js"]);
+const version=prefix+'TH+lmXMAlRyKOH8K6Zqg0ZE1994V+nNF/jnTQmtkEGM=';
+const integrity={"index.html":"sha256-3ivZAOVAg2KFwqk87xxytKe7cFOCWs6837nXIi8ukJE=","manifest.webmanifest":"sha256-14hgEA9yYbCdigYpATWb1wNCNgAvgkupCkPURbCVJUM=","street-shift-180.png":"sha256-BlnIeuvpdZGYR/4q2DxRkO283+L617sKAreZYNrk3kg=","street-shift-192.png":"sha256-inyrKRS/S/L9eHZUIPp4t4PtM9gMA3WQt3/HzevJGvs=","street-shift-512.png":"sha256-3iO7LQTnirSdI4jrAxlk+A1p3gBU4oYME5hS2zRsurc=","street-shift-maskable.png":"sha256-/0use/6PKQjGtPUGkXRCk6r2a+rn6xt1zhM/UbQ+00E=","district-568f843651411048.bin":"sha256-Vo+ENlFBEEhbmQ2c9OFqOKLbShJDOW9DVL32kKc3qsg=","protocols/reader.js":"sha256-FU+55PcTmSQ1B2siKo7FiObSYnXjwn2SzFP2uueeY7g=","bay-check.html":"sha256-BHZwPgLzE0Eu/fuC4l79O/1yjA6EFBrEj7T8kpoPY3A=","Millstadt-Turn-Practice.html":"sha256-aZgenLaEDzF6mFyAFDHmL/6QpHOp93s5bsgSPQ2Nc8A=","rescue-shift.html":"sha256-z9XTQu5XSXSpWfSzbazJUJUyVbeL/M/YQ8LSplZacqY=","medication-movies.html":"sha256-WzsvBHahob4Cj9rI+a9P52+w0PtzZ5cc1SAflqlLAvY=","medication-bridge.js":"sha256-SPXJzD4VYMR5dfSDSXFmKQE/SfR/h4NqwyBDEkYG+ys=","responder-selector.js":"sha256-QUYZMZnZdWOcD3B1Ff3mQ4+7ypq29JiWN5TpX8TPF0M=","surfaces/128-color.ktx2":"sha256-jTxqxN1zi725ckw83bW1uwOkQOWpNmtwFm52jKlIjLA=","surfaces/128-normal.ktx2":"sha256-jSWccKGe7JIJkatJPf8sw385s2r/J7f0tllh1sDa580=","surfaces/128-orm.ktx2":"sha256-S129yonHLqCqWAXxkYx1J/u/X+GXCAwDQT3BTeWfAzY=","surfaces/256-color.ktx2":"sha256-5aMHPqtoz7eAJhUOHCu2MiGcoCjO9aPMVrTTxw4xYRc=","surfaces/256-normal.ktx2":"sha256-wx3eghA0/v9Er/kfBDMe/jYwYxDwwGmd28YkBAD8ShM=","surfaces/256-orm.ktx2":"sha256-htdVKOssI51jEb2wM7ToTtBcS9CWyVKlzEI8XQxRfN8=","surfaces/512-color.ktx2":"sha256-8OQng1BzNYegdfPweedCUy6AHzPYpZ9XDKHB3G2q8ac=","surfaces/512-normal.ktx2":"sha256-fCzdfweGJpSGGPq+H5vH9Ss7MXG0OXstmiNBFYxJIOM=","surfaces/512-orm.ktx2":"sha256-xQzOtd+/0Fp7IXjBJEMwWcSsB6BsUqy7Bih7cnL+Ft4=","surfaces/basis_transcoder.js":"sha256-hHi1tta3Tn0wgrifZBcyHY0dwDB/KzDUSEuxG0QWlqE=","surfaces/basis_transcoder.wasm":"sha256-bPF9yIk1LELprPiJcQeXjRJwBf4zhsNqDjhF4nlnYwo=","surfaces/surface-worker.js":"sha256-U+JzH+OF1NBINY5APjbYfv02b4lP5RaTHc9YUy4WNLg=","models/loader-0e342aea69dd0b10.js":"sha256-DjQq6mndCxDzXclGQO2nkv9zi9akYUa6Qe89ZlM5BWM=","models/town-46bdd9ba11eebcd0.glb":"sha256-Rr3ZuhHuvNCeDfKfEhLZIpI9aQXbgqnWQc4KFhgRFdQ=","models/draco-3b19a36f38adfcdf/draco_decoder.js":"sha256-hiVInaeagF9PKn1RHD5S2LQIVgip0qTV9PneXbCuoE8=","models/draco-3b19a36f38adfcdf/draco_decoder.wasm":"sha256-poDZJ77Zy4ZN29Y1IYaIka8r++dVCSdhtIN0h2GN+Kw=","models/draco-3b19a36f38adfcdf/draco_wasm_wrapper.js":"sha256-i7KVLSun1n4UFPjfgZQQywQ0pma+U/Zx//dfaIQ9dvY=","osm-drives.json":"sha256-vQP6N+NV0fxqQfdO7mKKKozRrBNGGyLByRw5wYMYiQM=","season/0a8aa9404d8a07e0/holiday-christmas.bin":"sha256-CoqpQE2KB+Bwd6tbzEinuiON5ER7JJC+BKpJiyBKR6M="};
+// Only the seven launch files install eagerly. Keep changing filenames
+// inside the integrity manifest so pack updates do not alter worker code.
+const core=/^(?:index\.html|manifest\.webmanifest|street-shift-(?:180|192|512|maskable)\.png|district-[0-9a-f]{16}\.bin)$/;
+const optional=new Set(Object.keys(integrity).filter(name=>!core.test(name)));
 const scope=self.registration.scope;
 const index=new URL('index.html',scope).href;
 const assets=new Map(Object.keys(integrity).map(file=>[new URL(file,scope).href,file]));
@@ -34,11 +37,9 @@ async function install(){
   // Let the browser wait for all clients using the previous build to close.
   // Otherwise a running shift could suddenly lose its matching terrain.
 }
-// A reader already used offline can survive an update, but only if its
-// bytes match the new release. Never prefetch it or touch private PDFs.
-async function retainReader(older){
-  const file='protocols/reader.js';
-  if(!optional.has(file))return;
+// Carry over previously used data only when its bytes match this release.
+// One verification at a time keeps the seasonal buffer off the startup path.
+async function retain(older,file){
   const url=new URL(file,scope).href;
   for(const cacheName of older){
     try{
@@ -54,7 +55,20 @@ async function retainReader(older){
 self.addEventListener('install',event=>event.waitUntil(install()));
 self.addEventListener('activate',event=>event.waitUntil((async()=>{
   const older=(await caches.keys()).filter(name=>name.startsWith(prefix)&&name!==version);
-  await retainReader(older);
+  if(older.length){
+    for(const file of optional)await retain(older,file);
+  }else{
+    // The browser can load scripts, the worker and the holiday display
+    // before the first service worker controls the client. Copy only
+    // pinned entries already in the HTTP cache, serially, with no network.
+    const cache=await caches.open(version);
+    for(const file of optional){
+      try{
+        const res=await checked(file,'only-if-cached');
+        await cache.put(new URL(file,scope).href,res);
+      }catch{} // Unused, evicted, unavailable or belonging to another build.
+    }
+  }
   await Promise.all(older.map(name=>caches.delete(name)));
   // Control the first installation so a new reader can be saved on first
   // use. Never take over an unrelated, already-open page on an update.
@@ -68,8 +82,10 @@ self.addEventListener('fetch',event=>{
   if(!assets.has(url)||(url.endsWith('.html')&&req.mode!=='navigate'))return;
   event.respondWith((async()=>{
     const cached=await caches.match(url,{cacheName:version}).catch(()=>null);
-    if(cached&&req.cache!=='reload')return cached;
     const name=assets.get(url);
+    // A hard refresh can request a new shell. Identical, digest-named
+    // terrain and decoration bytes don't need a second transfer.
+    if(cached&&(req.cache!=='reload'||/^district-[0-9a-f]{16}\.bin$|^season\/[0-9a-f]{16}\/holiday-christmas\.bin$/.test(name)))return cached;
     try{
       const response=await checked(name,req.cache==='reload'?'reload':'default');
       // Storage quota must not prevent online play. A copy only goes into
