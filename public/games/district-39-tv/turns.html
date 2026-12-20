@@ -22,9 +22,77 @@ body{padding-top:env(safe-area-inset-top)}
 #sheet [data-local-shop] small,#sheet [data-action="shops"] small,#sheet [data-action="cabinets"] small{display:block;margin-top:3px;line-height:1.35}
 #sheet [data-local-shop] b{color:#08776d}
 #sheet .shop-note{margin:16px 0 0}
+/* The protocol panel is dark. Give its transparent quick action the same
+   contrast as the adjacent controls and preserve the existing hover fill. */
+#sheet .training-start button.quick-call:not(:hover){color:#f6f9fb}
+/* Native Turn Practice adds Home. Stack the tally under the name so all
+   three navigation controls fit without clipping the scene on small phones. */
+@media(max-width:460px){
+  .turns-header{display:grid;grid-template-columns:auto minmax(0,1fr) auto;grid-template-rows:1fr 1fr;gap:0 6px;padding-inline:max(8px,env(safe-area-inset-left)) max(8px,env(safe-area-inset-right))}
+  .turns-header .brand{display:contents}
+  .turns-header .brand img{grid-area:1 / 1 / 3 / 2;height:auto}
+  .turns-header .brand>div{grid-area:1 / 2;align-self:end}
+  .turns-header .brand strong{white-space:nowrap;font-size:15px}
+  .turns-header .brand span,.turns-header #stops svg,.turns-header #progress{display:none}
+  .turns-header .shift{grid-area:2 / 2;align-self:start;justify-content:flex-start;font-size:12px}
+  .turns-header .nav{grid-area:1 / 3 / 3 / 4;gap:5px}
+  .turns-header #stops,.turns-header .return-home{padding-inline:7px}
+}
+
+/* The menu, loading screen, practice headers and app icon share one lineup. */
+#street-intro>div:not(:has(button))::before{content:none}
+#street-intro img.lineup{display:block;width:min(54vw,50vh,360px);max-width:none;margin:0 auto 24px;border-radius:10%;box-shadow:0 14px 36px #0005}
+
+/* Keep the two-player flow inside the existing accessible pause dialog. */
+#full-tools #crew-link{color:#eefbff;min-width:46px;height:46px;justify-content:center;touch-action:manipulation}
+#full-tools #crew-link svg{color:#5df1da}
+#full-tools #crew-link.online{border-color:#5df1da;background:#09393ef2}
+#full-tools #crew-link.online span{font-variant-numeric:tabular-nums}
+#sheet .world-pause .crew-menu{grid-column:1/-1;color:#78fbe3;border-color:#488e91}
+.open-world #menu.world-menu:has(#nearby){width:min(480px,94vw);height:fit-content;max-height:90dvh;background:#10263b;color:white}
+#menu #nearby small,#menu #nearby .address{font-family:system-ui,sans-serif;text-transform:none;letter-spacing:0;font-weight:480}
+#menu #nearby .address{font:13px/1.3 ui-monospace,monospace;color:#b9edff;user-select:text;-webkit-user-select:text}
+#menu:has(#nearby) .ph-open,#menu:has(#nearby) .return-home{display:none!important}
+.crew-linked #menu .return-home{display:none!important}
+/* The world menu has a transparent, sticky title. Cover the scrolling
+   crew choices and leave room for keyboard and remote focus below it. */
+#menu:has(#nearby) .title{margin-bottom:6px;background-color:inherit}
+#menu:has(#nearby){scroll-padding-block:calc(65px * var(--tv-scale,1)) 6px}
+@media(max-height:340px){#menu:has(#nearby){scroll-padding-top:51px}}
+#menu:has(#nearby) #sheet{padding:4px 18px 17px}
+#menu #nearby{display:flex;flex-direction:column;gap:10px;text-align:center}
+#menu #nearby h3{margin:6px 0 0;font-size:clamp(18px,3vw,23px);line-height:1.2;text-transform:none;letter-spacing:normal;color:#f3fbff}
+#menu #nearby strong{color:#66f4df}
+#menu #nearby small.crew-version{color:#ffe8c1;background:#443421;border-left:4px solid #ffc367;border-radius:8px;padding:9px 12px;text-align:left;font-size:15px}
+#menu #nearby .room-code{font:800 clamp(32px,7vw,48px)/1.18 ui-monospace,monospace;letter-spacing:.15em}
+#menu #nearby p,#menu #nearby small{display:block;line-height:1.42;margin:0;font-size:16px;color:#d0e6f4;overflow-wrap:anywhere}
+#menu #nearby small{font-size:14px;color:#adc9de}
+#menu #nearby img{display:block;margin:auto;max-width:80%;width:min(220px,34vh);height:auto;image-rendering:pixelated;border:7px solid white;border-radius:10px}
+#menu #nearby button{display:block;width:100%;min-height:48px;border-radius:10px;font:700 16px/1.2 system-ui;color:#fff;border:1px solid #527493;background:#173951;text-align:center;touch-action:manipulation}
+#menu #nearby button.primary{color:#10293d;border-color:#ffda88;background:#ffbf45}
+#menu #nearby button.exit{background:transparent;border-color:#4e6277;color:#bfd3e2}
+#menu #nearby button:is(:hover,:focus-visible){outline:3px solid #59e6d6;outline-offset:1px}
+body.fair-playing #full-tools #crew-link{display:none}
+@media(max-width:900px),(max-height:510px){#full-tools #crew-link:not(.online) span{display:none}#full-tools #crew-link{padding-inline:7px;font-size:12px}}
+@media(max-height:490px){#menu #nearby{gap:6px}#menu #nearby button{min-height:44px}#menu #nearby p{font-size:14px}}
+#menu #nearby input{border:1px solid #74a1b8;background:#0b2031;color:white;padding:12px 10px;border-radius:9px;min-height:48px;font:16px system-ui;width:100%;touch-action:manipulation;user-select:text;-webkit-user-select:text}
+#menu #nearby input::placeholder{color:#a2c1d4}
+#menu #nearby #link-warning{color:#ffcf7b}
+#nearby .partner-pick{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+/* Keep the camera and link reachable after a single swipe in landscape. */
+@media(min-width:460px){
+  #nearby .partner-pick{grid-template-columns:repeat(4,minmax(0,1fr))}
+  #menu #nearby .partner-pick button{padding:6px 3px;font-size:15px}
+}
+#menu #nearby .partner-pick button[aria-pressed=true]{color:#8efae6;border-color:#63e6ce;background:#0d424a}
+#menu #nearby .partner-pick button[aria-pressed=true]::before{content:"✓ ";font-size:1.08em}
+#nearby .crew-roster{display:grid;grid-template-columns:repeat(auto-fit,minmax(128px,1fr));gap:6px}
+#menu #nearby .crew-roster button{min-height:44px;padding:6px;font-size:13px}
+#menu #nearby .crew-roster button[aria-pressed=true]{color:#8efae6;border-color:#63e6ce;background:#0d424a}
+#menu #nearby .crew-roster button:disabled{opacity:.65}
 </style><link rel="stylesheet" href="tv.css"><script src="browser-storage.js"></script><script src="tv-compat.js"></script><script src="tv.js"></script></head>
 <body>
-<header><div class="brand">
+<header class="turns-header"><div class="brand">
 <img width="38" height="38" src="badge.png" alt="">
 <div><strong>District 39</strong><span>Millstadt EMS</span></div></div>
 <div class="shift"><span id="tally">0 / 8 stops</span><div id="progress"></div></div>

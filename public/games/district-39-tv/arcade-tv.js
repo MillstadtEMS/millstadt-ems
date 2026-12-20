@@ -5,13 +5,18 @@
   const slug=location.pathname.split('/').pop().split('.')[0];
   const jump=slug==='scene-safe'||slug==='stand-clear';
   const epi=slug==='epi-route',escape=slug==='escape-the-ambulance';
-  const keys={13:'Enter',37:'ArrowLeft',38:'ArrowUp',39:'ArrowRight',40:'ArrowDown',461:'Back',10009:'Back',27:'Back'};
+  const keys={13:'Enter',23:'Enter',37:'ArrowLeft',38:'ArrowUp',39:'ArrowRight',40:'ArrowDown',41:'Enter',166:'Back',461:'Back',10009:'Back',27:'Back'};
   const injected=new WeakSet(),held=new Map();
   let visible=true,padFrame=0,previous='wait';
   function relay(e,key,code){
     const next=new KeyboardEvent(e.type,{key,code,repeat:e.repeat,cancelable:true,bubbles:true});
     injected.add(next);
-    (document.activeElement||document.body).dispatchEvent(next);
+    const target=document.activeElement||document.body;
+    const unhandled=target.dispatchEvent(next);
+    // A remapped numeric OK has no default browser click. Some cabinets
+    // deliberately leave Enter to a focused button (e.g. The Q Word).
+    if(unhandled&&key==='Enter'&&e.type==='keydown'&&!e.repeat&&target===document.activeElement&&
+       target.matches('button:not(:disabled),a[href]'))target.click();
   }
   function reset(){
     for(const [key,code] of held.values())relay({type:'keyup'},key,code);
@@ -45,6 +50,23 @@
       eat();held.set(key,[value,code]);relay(e,value,code);
     }
     const active=document.activeElement;
+    if(slug==='siren-run'){
+      const screen=document.querySelector('[data-game=siren-run]')?.dataset.screen;
+      // Siren Run uses Right for gas, Left for brake and Space for jump.
+      // Up duplicates gas on keyboards. Give remotes a way to jump instead.
+      if(screen==='drive'&&key==='ArrowUp')return remap(' ','Space');
+      if(screen&&screen!=='drive'&&!(screen==='home'&&(key==='ArrowLeft'||key==='ArrowRight'))){
+        const items=controls(document.querySelector('[role=dialog]')||document);
+        const preferred=items.find(b=>b.hasAttribute('data-nav')&&/^(drive|resume|retry)$/i.test(b.textContent.trim()));
+        const start=items.includes(active)?active:preferred||items[0];
+        if(start){
+          eat();
+          if(key==='Enter')start.click();
+          else items[(items.indexOf(start)+(/Left|Up/.test(key)?-1:1)+items.length)%items.length].focus();
+          return;
+        }
+      }
+    }
     if(epi||escape||jump){
       const modal=document.querySelector('dialog[open],[role=dialog]');
       const items=controls(modal||document);

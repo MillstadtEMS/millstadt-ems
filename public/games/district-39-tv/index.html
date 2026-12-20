@@ -7,23 +7,40 @@
   
   <title>District 39: Emergency Response</title>
   <link rel="stylesheet" href="learn.css">
-  <script src="browser-storage.js"></script><script src="learn.js" defer></script>
-<link rel="stylesheet" href="tv.css"><script src="tv-compat.js"></script><script src="tv.js"></script></head>
+  <script src="browser-storage.js"></script><script src="mission-store.js" defer></script><script src="learn.js" defer></script>
+<script src="missions.js" defer></script><link rel="stylesheet" href="tv.css"><script src="tv-compat.js"></script><script src="tv.js"></script></head>
 <body>
+  <div id="arrival" role="status">
+    <img src="badge.png" alt="Emergency Response District 39" fetchpriority="high">
+    <progress aria-label="Loading District 39"></progress>
+    Loading District 39
+  </div>
   <main>
     <section class="hero" aria-labelledby="name">
       <img class="cover" src="cover.webp" alt="A yellow ambulance outside the Millstadt EMS station in the game">
       <div class="title">
         <p class="where"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>Millstadt, Illinois</p>
-        <h1 id="name"><span>District <em>39</em></span><small>Emergency Response</small></h1>
+        <h1 id="name"><img src="badge.png" alt="Emergency Response District 39"></h1>
         <div class="launch"><a class="primary" id="play" href="game.html"><svg aria-hidden="true" viewBox="0 0 18 18"><path d="M4 2v14l12-7Z"/></svg>Play District 39</a><a id="turns" href="turns.html">Turn Practice <span>8 stops</span></a><button id="tv-arcade">Arcade<span>10 games</span></button><button id="tv-help" aria-label="TV controls">Controls<span>TV remote</span></button></div>
+        <div id="responder-choice" role="group" aria-label="Choose your responder" hidden>
+          <span>Play as</span>
+          <button type="button" data-actor="male" aria-pressed="false">Kenny</button>
+          <button type="button" data-actor="female" aria-pressed="false">Jen</button>
+        </div>
       </div>
     </section>
-    <section class="missions" aria-label="Optional missions">
+    <section class="missions" aria-label="Dispatch">
+      <nav id="watch" aria-label="Shift">
+        <a id="dispatch" aria-label="Open Dispatch, 21 shifts and 105 calls" href="game.html#calls"><span><small>EMS · Fire · Police</small>Open Dispatch</span></a>
+        <button id="classroom" type="button" aria-controls="lessons" aria-expanded="false">Training room</button>
+        <a href="game.html" id="go-back">Back to game</a>
+      </nav>
+      <div id="lessons" hidden>
       <header>
-        <h2>EMS missions</h2>
+        <h2>Practice questions</h2>
+        <button id="lessons-back" type="button">‹ Back</button>
         <div class="record">
-          <span id="progress" aria-live="polite">0 of 3 solved</span>
+          <span id="progress" aria-live="polite">0 of 18 solved</span>
           <button type="button" id="reset" aria-label="Reset mission progress" hidden>Reset</button>
         </div>
       </header>
@@ -40,8 +57,69 @@
           <img src="practice-load.jpg" alt="">
           <span><small>03 &nbsp; Inside M3935</small><strong>Meet the crew</strong></span>
         </button>
+        <button type="button" data-key="crew" aria-haspopup="dialog">
+          <img src="practice-crewCheck.jpg" alt="">
+          <span><small>04 &nbsp; Rig collision</small><strong>Account for both crews</strong></span>
+        </button>
+        <button type="button" data-key="porch" aria-haspopup="dialog">
+          <img src="practice-houseFire.jpg" alt="">
+          <span><small>05 &nbsp; Night fire</small><strong>Read the roofline</strong></span>
+        </button>
+        <button type="button" data-key="rider" aria-haspopup="dialog">
+          <img src="practice-minibike.jpg" alt="">
+          <span><small>06 &nbsp; Minibike crash</small><strong>Find the second witness</strong></span>
+        </button>
+        <button type="button" data-key="plant" aria-haspopup="dialog">
+          <img src="practice-plantFire.jpg" alt="">
+          <span><small>07 &nbsp; Water plant</small><strong>Check the last hotspot</strong></span>
+        </button>
+        <button type="button" data-key="garage" aria-haspopup="dialog">
+          <img src="practice-garageImpact.jpg" alt="">
+          <span><small>08 &nbsp; Garage crash</small><strong>Locate the passenger</strong></span>
+        </button>
+        <button type="button" data-key="shoulder" aria-haspopup="dialog">
+          <img src="practice-rollover.jpg" alt="">
+          <span><small>09 &nbsp; Night rollover</small><strong>Mark the right lane</strong></span>
+        </button>
+        <button type="button" data-key="storefront" aria-haspopup="dialog">
+          <img src="practice-blockFire.jpg" alt="">
+          <span><small>10 &nbsp; Block fire</small><strong>Identify the storefront</strong></span>
+        </button>
+        <button type="button" data-key="ankle" aria-haspopup="dialog">
+          <img src="practice-ankle.jpg" alt="">
+          <span><small>11 &nbsp; Front steps</small><strong>Bring the cot back</strong></span>
+        </button>
+        <button type="button" data-key="sleeve" aria-haspopup="dialog">
+          <img src="practice-laceration.jpg" alt="">
+          <span><small>12 &nbsp; Workshop call</small><strong>Match the caller</strong></span>
+        </button>
+        <button type="button" data-key="patrol" aria-haspopup="dialog">
+          <img src="patrol.jpg" alt="">
+          <span><small>13 &nbsp; Patrol</small><strong>Spot the stopped car</strong></span>
+        </button>
+        <button type="button" data-key="flight" aria-haspopup="dialog">
+          <img src="arch.jpg" alt="">
+          <span><small>14 &nbsp; Air transport</small><strong>Check the destination</strong></span>
+        </button>
+        <button type="button" data-key="whiteout" aria-haspopup="dialog">
+          <img src="weather-blizzard.jpg" alt="">
+          <span><small>15 &nbsp; Winter storm</small><strong>Report the whiteout</strong></span>
+        </button>
+        <button type="button" data-key="bends" aria-haspopup="dialog">
+          <img src="backroads-218.jpg" alt="">
+          <span><small>16 &nbsp; Saxtown Road</small><strong>Choose the approach</strong></span>
+        </button>
+        <button type="button" data-key="bays" aria-haspopup="dialog">
+          <img src="firehouse-white.jpg" alt="">
+          <span><small>17 &nbsp; Firehouse</small><strong>Cross the apparatus bay</strong></span>
+        </button>
+        <button type="button" data-key="parkway" aria-haspopup="dialog">
+          <img src="drive-f550.jpg" alt="">
+          <span><small>18 &nbsp; Ground transport</small><strong>Finish the hospital run</strong></span>
+        </button>
       </div>
       <p class="storage" hidden>Progress is available for this session only.</p>
+      </div>
     </section>
     <footer>
       <p>Fictional calls inspired by real places. Never use this game for medical advice, navigation or a real emergency.</p>
@@ -52,7 +130,7 @@
     <div class="sheet">
       <header>
         <small id="place"></small>
-        <button type="button" class="close" aria-label="Close mission" autofocus>
+        <button type="button" class="close" aria-label="Back to practice" autofocus>Back
           <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 6l12 12m0-12L6 18"/></svg>
         </button>
       </header>
@@ -88,11 +166,12 @@
  <small>District 39 &nbsp; / &nbsp; TV</small>
  <h2 id="tv-how">Remote controls</h2>
  <dl>
- <dt>Menus</dt><dd>Move with the arrows or left stick. Select with OK or A. Return with Back or B.</dd>
- <dt>Start a drive</dt><dd>Choose Play District 39. Press OK to skip the coin, then choose Start. Press Down from Start shift to reach Drive.</dd>
- <dt>Split screen</dt><dd>Press a button on each paired gamepad. On Start, use Left or Right to pick the player count. Each driver needs a gamepad.</dd>
- <dt>On the road</dt><dd>Hold Up for gas and Down to brake or reverse. Use Left and Right to steer. Press OK for actions or Back to pause.</dd>
- <dt>Arcade</dt><dd>Press Back or both controller bumpers to leave a game. Pair a gamepad to steer and accelerate together.</dd>
+ <dt>Menus</dt><dd>Use arrows or the left stick, OK or A to select, Back or B to return. From Play, press Down for Dispatch. Move right to Training room and press OK, then Down to browse the 18 practice questions.</dd>
+ <dt>Dispatch</dt><dd>Choose Practice room for all 21 shifts and 105 calls.</dd>
+ <dt>Free drive</dt><dd>Choose Play. Hold Up for gas, Down to brake and Left or Right to steer. At the station, OK opens actions. On the map, OK selects a road and Up returns to panning.</dd>
+ <dt>On a call</dt><dd>Press OK for quick controls, then OK to act. Back pauses the drive. On an air transfer, hold Right to lift, Up to fly and Left to land.</dd>
+ <dt>Split screen</dt><dd>Press a button on each paired gamepad. On Start, use Left or Right to choose the player count. Each driver needs a gamepad.</dd>
+ <dt>Arcade</dt><dd>Back or both bumpers exits a game. In Siren Run, use Right for gas, Left to brake, Up to jump and OK to pause.</dd>
  </dl>
  <button class="primary" data-dismiss>Got it</button>
 </dialog>
