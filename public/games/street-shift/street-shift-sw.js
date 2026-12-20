@@ -1,9 +1,9 @@
 // The shell pins a matching district pack. Companion tools cache only on
 // first use. Never handle site pages, APIs, queries or aerial imagery.
 const prefix='street-shift-app-';
-const version=prefix+'v1D+YTreYoo19RDPwDAelaUyfvu66aJPwPuBLoroJgI=';
+const version=prefix+'sul5REHGwPdzFjT4t7arvuXbB+eMF2MFNV5P3JTfeGI=';
 const integrity={"index.html":"sha256-3ivZAOVAg2KFwqk87xxytKe7cFOCWs6837nXIi8ukJE=","manifest.webmanifest":"sha256-14hgEA9yYbCdigYpATWb1wNCNgAvgkupCkPURbCVJUM=","street-shift-180.png":"sha256-BlnIeuvpdZGYR/4q2DxRkO283+L617sKAreZYNrk3kg=","street-shift-192.png":"sha256-inyrKRS/S/L9eHZUIPp4t4PtM9gMA3WQt3/HzevJGvs=","street-shift-512.png":"sha256-3iO7LQTnirSdI4jrAxlk+A1p3gBU4oYME5hS2zRsurc=","street-shift-maskable.png":"sha256-/0use/6PKQjGtPUGkXRCk6r2a+rn6xt1zhM/UbQ+00E=","district-568f843651411048.bin":"sha256-Vo+ENlFBEEhbmQ2c9OFqOKLbShJDOW9DVL32kKc3qsg=","protocols/reader.js":"sha256-FU+55PcTmSQ1B2siKo7FiObSYnXjwn2SzFP2uueeY7g=","bay-check.html":"sha256-BHZwPgLzE0Eu/fuC4l79O/1yjA6EFBrEj7T8kpoPY3A=","Millstadt-Turn-Practice.html":"sha256-aZgenLaEDzF6mFyAFDHmL/6QpHOp93s5bsgSPQ2Nc8A="};
-const optional=new Set(["bay-check.html","Millstadt-Turn-Practice.html","protocols/reader.js"]);
+const optional=new Set(["bay-check.html","Millstadt-Turn-Practice.html","protocols/reader.js","dispatch-radio.js"]);
 const scope=self.registration.scope;
 const index=new URL('index.html',scope).href;
 const assets=new Map(Object.keys(integrity).map(file=>[new URL(file,scope).href,file]));
