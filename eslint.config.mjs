@@ -30,7 +30,7 @@ const packagedGameLibraries = [
 // These two esbuild outputs include Three.js closures that capture `this`
 // and WebGL's useProgram(). Pin them independently of the release manifest.
 const tvBundles = [
-  ["game.js", "32af6894bbaf8403d97859b55589d67fd449beb33a60af4bb5670a2c2f9ad5e1"],
+  ["game.js", "af192cb6e9ac4144076f99e883af1f4f68a9381ab49bbf4df2be4310e92581e3"],
   ["turns.js", "ff4009b53c83cd934e8dcdcfec027543e7b1659ea04a0004788f037c40ac715b"],
 ].map(([name, digest]) => verifyGameScript("public/games/district-39-tv/" + name, [digest]));
 

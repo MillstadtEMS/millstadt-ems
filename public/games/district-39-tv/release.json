@@ -1,5 +1,5 @@
 {
-  "version": "3d6d7ad4",
+  "version": "dce4c9bf",
   "files": {
     "browser-storage.js": "25b3048b8daf47b056c8df4260180c1c848fe8fe9344b578a223768fa83bee81",
     "arcade-tv.js": "948fe57d4fdc0c07ae9e393c54bc293ecd59ab27c4d426b153139329340b2dad",
@@ -49,12 +49,12 @@
     "backroads-218.jpg": "256bc56bcc595e1095936f33ef35224c8b507a37959e9c138583e2bc62ef8927",
     "badge.png": "68151227c66f57fb40216b4bdf369bb2eca2270ddb66cb80a63545f52fe99d23",
     "cover.webp": "44b99b54d2bb3d47b3350260249cbb533ed52bdf3d20b7c86414b0c66f1f0870",
-    "dispatch-radio.js": "71620682203f39ba21af5dbabe9a1efa483d357a88f2d6da9449eada5ce52e09",
+    "dispatch-radio.js": "aa14f8fa3b55b80dbb1c49bc5df862a8520ce9e564b1c2e41450704884967274",
     "drive-f550.jpg": "4cd7381fa85b373c8d7c2d6d3a6e2442c9af118b8a40068fffe53f22fa72c4be",
     "ems-alley.jpg": "b1696222f6257d5dc097eaa63e5b8b53ffc176c5cc5a5e6e7bdfdbd169209fc7",
     "firehouse-white.jpg": "712d9fac2da1b560ce136dc8de56350b5e7db3ab16b10fe5e40fc5e0a1c4f9c2",
-    "game.html": "cb3aab1283f1838c0c734ec5e29a3fc58e9aaa00637ed9664fff18db73f47e48",
-    "game.js": "32af6894bbaf8403d97859b55589d67fd449beb33a60af4bb5670a2c2f9ad5e1",
+    "game.html": "94b97d348005012a4810fd97165e527b05e7fff0dfa0cac7a395b6305a1cbdb4",
+    "game.js": "af192cb6e9ac4144076f99e883af1f4f68a9381ab49bbf4df2be4310e92581e3",
     "games/escape-ambulance/battery.webp": "eb08a84327cd7949abaab300a1c1317165fbb442bef01cd6bfd695f944471dcd",
     "games/escape-ambulance/bay.webp": "7ccf677acd86f9ed773500ef85d4a03bc0ec7dd5a67318de021f019768911b31",
     "games/escape-ambulance/cab.webp": "2e67f8597f544c5d879c89ceb34152ea06a08e0728fc92621cf582348457c2cb",
