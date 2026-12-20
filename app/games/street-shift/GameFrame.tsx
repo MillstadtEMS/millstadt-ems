@@ -26,7 +26,7 @@ function supportedStart(hash: string) {
   return startingPoints.has(hash)
     || /^#backroads-(?:0|[1-9][0-9]{0,3})$/.test(hash)
     || /^#drive-(?:M39(?:25|26|35)|391[012789]|3999|utv|engine32|vintage|cybertruck|models|modelx|modely|roadster|cyberquad|golfcart|lifted|buggy|mower|f550|ram|police|mpd(?:-silver|-blue)?)$/.test(hash)
-    || /^#practice-(?:garageImpact|plantFire|blockFire|houseFire|minibike|crewCheck|crash|cat|fire|trapped|roof|mayday|extrication|barrier|rollover|plane|water|speed|bank|ground|air|bag|load|ankle|laceration)$/.test(hash)
+    || /^#practice-(?:welfare|witness|doorCheck|alarmCheck|waterLeak|garageImpact|plantFire|blockFire|houseFire|minibike|crewCheck|crash|cat|fire|trapped|roof|mayday|extrication|barrier|rollover|plane|water|speed|bank|ground|air|bag|load|ankle|laceration)$/.test(hash)
     || /^#patrol-(?:police|mpd(?:-silver|-blue)?)$/.test(hash)
     || /^#visit-[a-z0-9-]{1,70}$/.test(hash);
 }

@@ -91,7 +91,7 @@ function mount(hash) {
 test("deep links accept the live destinations and reject dead, malformed or unrelated entries", () => {
   const ui = mount("#lakes");
   assert.equal(ui.location.hash, "#lakes");
-  const exercises = "garageImpact plantFire blockFire houseFire minibike crewCheck crash cat fire trapped roof mayday extrication barrier rollover plane water speed bank ground air bag load ankle laceration".split(" ");
+  const exercises = "welfare witness doorCheck alarmCheck waterLeak garageImpact plantFire blockFire houseFire minibike crewCheck crash cat fire trapped roof mayday extrication barrier rollover plane water speed bank ground air bag load ankle laceration".split(" ");
   const starts = ["lake-audrey-boat", "polk-lawns", "trash-day", "village-crew", "township-crew",
     "weather-clear-summer", "patrol-police", "patrol-mpd", "patrol-mpd-blue", "patrol-mpd-silver",
     ...exercises.map(id => "practice-" + id)];
@@ -222,7 +222,7 @@ test("the published game and every offline pin match disk, with large packs off 
   assert.equal(createHash("sha256").update(index).digest("hex"), receipt.webHash);
   assert(index.length <= 12401902);
   for (const [file, pin] of Object.entries(sw.integrity)) assert.equal(pin, digest(asset(file)), file);
-  for (const name of ["osm-drives.json", "surfaces/surface-worker.js", "rescue-shift.html",
+  for (const name of ["dispatch-radio.js", "osm-drives.json", "surfaces/surface-worker.js", "rescue-shift.html",
     "medication-movies.html", "medication-bridge.js", "responder-selector.js"]) assert(sw.optional.has(name), name);
   const pack = [...sw.optional].filter(file => file.endsWith("holiday-christmas.bin"));
   assert.equal(pack.length, 1);
