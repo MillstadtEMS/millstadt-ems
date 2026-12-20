@@ -250,6 +250,8 @@
     const tools=moves?[...moves.querySelectorAll('button:not([hidden])')]
       .map(button=>[button.querySelector('span').textContent,'',button]).concat([['Find rig','c']]):
       [['Lights','q'],['Siren','y'],['Tone','x']];
+    const equipment=!moves&&q('#field-action:not([hidden])');
+    if(equipment&&equipment.getClientRects().length)tools.push([equipment.textContent,'',equipment]);
     q('div',dlg).replaceChildren();
     for(const [name,key,target] of [['Resume',''],['Interact','e'],['Walk / ride','t'],...tools,['Camera','1'],['Vehicles','o'],['Pause','p'],['Dispatch','5'],['Phone','8'],['Apparatus','m'],['Map','g'],['Recover','r'],['Home','home']]){
       const b=document.createElement('button');b.textContent=name;
@@ -257,7 +259,7 @@
       if(target)b.disabled=target.disabled;
       b.onclick=()=>{
         dismiss(dlg);
-        if(target){if(!moves.hidden&&!target.hidden&&!target.disabled)target.click()}
+        if(target){if((!moves||!moves.hidden)&&!target.hidden&&!target.disabled)target.click()}
         else if(key==='home')location.replace('index.html');
         else if(key)tap(key);
       };
@@ -309,7 +311,7 @@
           consume();
           if(press){
             tap('Enter');
-            focus(q('[data-at=pin]:not(:disabled)',d)||q('[data-at=in]',d));
+            focus(q('[data-at=pin]:not(:disabled),[data-at=start]:not(:disabled)',d)||q('[data-at=in]',d));
           }
           return;
         }
