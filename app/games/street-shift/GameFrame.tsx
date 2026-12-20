@@ -78,12 +78,13 @@ export default function GameFrame() {
         if (!sheet || sheet.querySelector("#district39-rescue-launch")) return;
         // The signed game rebuilds the Dispatch and Pause sheets on demand.
         const dispatch = sheet.querySelector('[data-rescue="random"]');
-        const anchor = dispatch ?? sheet.querySelector('[data-action="calls"]');
+        const desk = sheet.querySelector('[data-rescue="practice-room"]');
+        const anchor = desk ?? dispatch ?? sheet.querySelector('[data-action="calls"]');
         if (!anchor) return;
         const launch = doc.createElement("button");
         launch.type = "button";
         launch.id = "district39-rescue-launch";
-        launch.className = dispatch ? "accept-call" : "shift-run";
+        launch.className = desk ? "quick-call" : dispatch ? "accept-call" : "shift-run";
         const label = doc.createElement("span");
         label.textContent = "Rescue shift";
         const note = doc.createElement("small");
@@ -92,7 +93,8 @@ export default function GameFrame() {
         const arrow = doc.createElement("b");
         arrow.textContent = "→";
         arrow.setAttribute("aria-hidden", "true");
-        launch.append(label, arrow);
+        if (desk) launch.textContent = "Start a Rescue shift";
+        else launch.append(label, arrow);
         launch.addEventListener("click", (event) => {
           event.preventDefault();
           event.stopPropagation();

@@ -13,7 +13,7 @@ const rescue = "/games/district39-rescue/index.html";
 const read = path => readFileSync(new URL("../" + path, import.meta.url));
 const asset = name => read("public" + route + name);
 
-function mount(hash) {
+function mount(hash, anchor = '[data-action="calls"]') {
   const frame = new EventTarget();
   const window = new EventTarget();
   const container = origin + "/games/street-shift?from=arcade";
@@ -35,7 +35,7 @@ function mount(hash) {
     editors.set(child.id, child);
   };
   const sheet = { querySelector: selector => {
-    if (selector === '[data-action="calls"]') return { after: add };
+    if (selector === anchor) return { after: add };
     return editors.get(selector.slice(1)) ?? null;
   } };
   frame.contentDocument = {
@@ -117,6 +117,25 @@ test("deep links accept the live destinations and reject dead, malformed or unre
   ui.cleanup();
   ui.navigate("#calls");
   assert.equal(ui.location.hash, "");
+});
+
+test("both dispatch layouts and pause expose a single Rescue shift launch", () => {
+  for (const [anchor, style] of [
+    ['[data-rescue="practice-room"]', 'quick-call'],
+    ['[data-rescue="random"]', 'accept-call'],
+    ['[data-action="calls"]', 'shift-run']
+  ]) {
+    const ui = mount("#calls", anchor);
+    ui.load();
+    ui.refresh();
+    const button = ui.editors.get("district39-rescue-launch");
+    assert.equal(button.className, style);
+    if (style === 'quick-call') assert.match(button.textContent, /Rescue shift/i);
+    button.dispatchEvent(new Event("click"));
+    ui.navigate(ui.window.location.hash);
+    assert.equal(ui.location.pathname, rescue);
+    ui.cleanup();
+  }
 });
 
 test("rebuilt menus mount one copy of each bridge, and Rescue exits preserve game history", () => {
