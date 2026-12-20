@@ -22,7 +22,7 @@ function start(o) {
     onFinished: o.auto && id ? onExit : undefined,
   });
 }
-if (params.has("embedded") && window.parent !== window) {
+if ((globalThis.STREET_SHIFT_LOCAL_ACTIVITIES || params.has("embedded")) && window.parent !== window) {
   const receive = (e) => {
     if (
       e.source !== parent ||
