@@ -183,6 +183,51 @@
     }
   };
   const get = id => document.getElementById(id);
+  // Android's message port is deliberately installed only on the driving
+  // document. Home is a local navigation link, never a network participant.
+  const apple = !!window.webkit?.messageHandlers?.d39LAN;
+  const android = window.location.origin === 'https://appassets.androidplatform.net';
+  const relay = window.location.protocol === 'http:' &&
+    /^(127\.0\.0\.1$|10\.|172\.(1[6-9]|2\d|3[01])\.|192\.168\.)/.test(window.location.hostname) &&
+    /^\/[\w-]{32}\/index\.html$/.test(window.location.pathname);
+  const tv = document.documentElement.classList.contains('tv-home');
+  if (!tv) {
+    const picker = get('responder-choice'), actorKey = 'district39.actor.v1';
+    const options = [...picker.querySelectorAll('[data-actor]')];
+    function choose(sex) {
+      let saved;
+      try { saved = JSON.parse(localStorage.getItem(actorKey)); } catch {}
+      const actor = {
+        sex: sex || (saved?.sex === 'male' ? 'male' : 'female'),
+        height: saved?.height === 'short' ? 'short' : 'tall',
+        skin: Number.isInteger(saved?.skin) && saved.skin >= 0 && saved.skin <= 5 ? saved.skin : 2
+      };
+      for (const b of options) b.setAttribute('aria-pressed', String(b.dataset.actor === actor.sex));
+      if (sex) {
+        try { localStorage.setItem(actorKey, JSON.stringify(actor)); } catch {
+          picker.querySelector('span').textContent = 'Choose again in Settings';
+        }
+      }
+    }
+    for (const b of options) b.addEventListener('click', () => choose(b.dataset.actor));
+    window.addEventListener('pageshow', () => choose());
+    choose();
+    picker.hidden = false;
+  }
+  const backToGame = get('go-back');
+  // Apple and Android already cover the WebView until its first frame.
+  get('arrival').hidden = apple || android || /\/(game|info|turns)\.html([?#]|$)/.test(document.referrer);
+  if (apple || android || relay) {
+    // Preserve the fixed four-column TV remote order and Arcade shortcut.
+    const link = tv ? backToGame : document.createElement('a');
+    link.href = '/games/street-shift/index.html#together';
+    link.textContent = 'Play Together';
+    if (!tv) {
+      link.id = 'together';
+      get('turns').before(link);
+    }
+  }
+  if (!tv) backToGame.hidden = true;
   const lesson = get('lesson'), confirm = get('confirm');
   const tiles = Array.from(document.querySelectorAll('[data-key]'));
   const storageKey = 'district39.missions.v1';
@@ -217,7 +262,7 @@
   const checkpoint = window.district39Missions;
   // Installed Android has a transactional checkpoint. In a shared
   // browser origin, serialize each read, change and write across tabs.
-  const locks = !checkpoint && navigator.locks;
+
   let revision = 0, saving = false;
   function mirror() {
     try {
@@ -250,25 +295,20 @@
       renderProgress();
       done();
     }
-    if (locks) {
-      saving = true;
-      const commit = () => {
+    saving = true;
+    if (!checkpoint) {
+      return withSaveLock(window,storageKey,()=>{
         if (key) {
           restore();
           solved.add(key);
         } else solved.clear();
         finish();
-      };
-      return locks.request(storageKey, commit).catch(() => {
-        if (saving) commit();
       });
     }
-    if (!checkpoint) return finish();
-    saving = true;
     const persisted = key ? checkpoint.solve(key, [...solved]) : checkpoint.clear();
     persisted.then(finish);
   }
-  if (checkpoint || locks) {
+  {
     document.addEventListener('click', event => {
       if (saving) { event.preventDefault(); event.stopImmediatePropagation(); }
     }, true);
@@ -306,13 +346,13 @@
           for (const item of choices.children) item.setAttribute('aria-disabled', 'true');
           // The browser may queue behind another tab just like the native
           // checkpoint. Remove any previous wrong-answer hint immediately.
-          if (checkpoint || locks) feedback.textContent = 'Saving…';
+          feedback.textContent = 'Saving…';
           save(key, () => {
             feedback.classList.add('correct');
             feedback.textContent = 'Correct. ' + mission.why;
             get('next').textContent = solved.size === tiles.length ? 'Finish' : 'Next mission';
             get('next').hidden = false;
-            if (checkpoint && document.documentElement.classList.contains('tv-home')) get('next').focus();
+            if (document.documentElement.classList.contains('tv-home')) get('next').focus();
             lesson.querySelector('.actions').scrollIntoView({block:'nearest'});
           });
           return;
@@ -341,10 +381,22 @@
     });
   });
   for (const button of document.querySelectorAll('.close')) button.addEventListener('click', () => button.closest('dialog').close());
+  function classroom(show) {
+    get('lessons').hidden = !show;
+    get('watch').hidden = show;
+    get('classroom').setAttribute('aria-expanded', String(show));
+    (show ? get('lessons-back') : get('classroom')).focus();
+  }
+  get('classroom').onclick = () => classroom(true);
+  get('lessons-back').onclick = () => classroom(false);
   window.district39Back = () => {
     if (saving) return true;
     const modal = document.querySelector('dialog[open]');
-    if (!modal) return false;
+    if (!modal) {
+      if (get('lessons').hidden) return false;
+      classroom(false);
+      return true;
+    }
     modal.close();
     return true;
   };
@@ -423,3 +475,54 @@
   }
   poll();
 })();
+
+function withSaveLock(host, key, change) {
+  let ran = false;
+  const once = () => {
+    if (ran) return;
+    ran = true;
+    return change();
+  };
+  // On an older WebView or an HTTP preview without Web Locks, a readwrite
+  // transaction on one shared object store also serializes tabs. The store
+  // is just a mutex. An erased answer is never copied back from it.
+  function fallback() {
+    let open;
+    try {
+      if (!host?.indexedDB) return once();
+      open = host.indexedDB.open('district39.save-queue', 1);
+    } catch (error) {
+      if (ran) throw error;
+      return once();
+    }
+    return new Promise((resolve, reject) => {
+      const apply = () => {
+        try { resolve(once()); } catch (error) { reject(error); }
+      };
+      open.onupgradeneeded = () => open.result.createObjectStore('locks');
+      open.onerror = open.onblocked = apply;
+      open.onsuccess = () => {
+        const db = open.result;
+        try {
+          if (ran) return;
+          const tx = db.transaction('locks','readwrite');
+          tx.onabort = apply;
+          tx.objectStore('locks').get(key).onsuccess = apply;
+        } catch { apply(); }
+        finally { db.close(); }
+      };
+    });
+  }
+  try {
+    const locks = host?.navigator?.locks;
+    if (typeof locks?.request === 'function') {
+      return locks.request(key, once).catch(error => {
+        if (ran) throw error;
+        return fallback();
+      });
+    }
+  } catch (error) {
+    if (ran) throw error;
+  }
+  return fallback();
+}
