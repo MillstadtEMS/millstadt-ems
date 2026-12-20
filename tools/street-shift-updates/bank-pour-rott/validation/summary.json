@@ -1,0 +1,72 @@
+{
+  "status": "PASS for recorded code, geometry and clearance checks; browser/GPU and signed publication pending",
+  "candidate": {
+    "path": "candidate/Street-Shift-Combined-Candidate.html",
+    "bytes": 6674582,
+    "sha256": "500ae4e1288b455cc736c515af93501fd138a2cd6421c562c46484cbd72a83e6"
+  },
+  "baseline": {
+    "commit": "6aeace1449ce229b5bf71e5c30afa23f37271d24",
+    "indexSha256": "1df991805351415e49b8bcee86b84cb84716e2fe69eae6b1568ba4d47e0ff8d9",
+    "districtSha256": "22755f43edfeb2e44c129d8594755b0766f11f580f5781390a8b282526e1b455"
+  },
+  "portableReplay": {
+    "status": "pass",
+    "exactHashMatch": true,
+    "inlineScriptsParsed": 2,
+    "originalInputPreserved": true
+  },
+  "combinedHost": {
+    "passed": 12,
+    "failed": 0,
+    "hostTailUnchangedOutsideIntendedHooks": true
+  },
+  "currentHostPatch": {
+    "passed": 14,
+    "failed": 0
+  },
+  "interiorApp": {
+    "passed": 22,
+    "failed": 0,
+    "reusedFromUnchangedSource": true,
+    "environment": "Node, HappyDOM and native Canvas; renderer stub"
+  },
+  "currentTownGeometry": {
+    "status": "pass",
+    "sites": 267,
+    "buildings": 7337,
+    "meshes": 271,
+    "vertices": 759791,
+    "triangles": 360783,
+    "nonfinite": 0,
+    "badIndices": 0,
+    "badUVs": 0
+  },
+  "clearanceSamples": {
+    "total": 16667,
+    "bank": 11209,
+    "pour": 4908,
+    "rott": 532,
+    "entranceRegions": 18,
+    "failed": 0
+  },
+  "fixtures": {
+    "bankSolid": 34,
+    "pourSolid": 18,
+    "canopy1487Open": true,
+    "rott1358Unique": true
+  },
+  "limitations": [
+    "No live browser/GPU rendering or device test was performed for this combined candidate.",
+    "The prior 22 interior/app checks are reused with matching included source hashes, not claimed as newly repeated.",
+    "This package is an unsigned review candidate. The production index and signed release were not changed."
+  ],
+  "reports": [
+    "combined-host.json",
+    "current-host-patch.json",
+    "interior-app.json",
+    "bank-rott-patch.json",
+    "current-town-geometry-report.json",
+    "current-map-collision-report.json"
+  ]
+}
