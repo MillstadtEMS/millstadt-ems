@@ -92,8 +92,11 @@ body.controller-view #bay #ss-vehicles{display:none}
 body:is(.immersive,.controller-view):not(.studio,.on-foot,.lifting,.uas-active,.special-drive)
 #viewport:has(#road:not([hidden])):has(#rescue-action[hidden]) #field-strip:not([hidden]):has(#field-action[data-nearby]:not([hidden])){
   display:flex!important;
-  & #field-action{display:inline-flex!important;position:fixed;bottom:26%;left:50%;top:auto;right:auto;
-    transform:translateX(-50%);width:max-content;max-width:75vw;white-space:normal;pointer-events:auto}
+}
+body:is(.immersive,.controller-view):not(.studio,.on-foot,.lifting,.uas-active,.special-drive)
+#viewport #field-strip:not([hidden]) #field-action[data-nearby]:not([hidden]){
+  display:inline-flex!important;position:fixed;bottom:26%;left:50%;top:auto;right:auto;
+  transform:translateX(-50%);width:max-content;max-width:75vw;white-space:normal;pointer-events:auto
 }
 body.controller-view #field-strip > :not(#field-action){display:none!important}
 #call-scene #cs-do[data-input]::before,
@@ -285,12 +288,12 @@ body:not(.immersive) #viewport:has(#field-strip.guiding:not([hidden])) #status:n
 #calls small{color:var(--amber);letter-spacing:.7px}
 #calls:hover strong{text-decoration:underline;text-underline-offset:3px}
 @media(min-width:1200px) and (min-height:600px){
-  body:not(:has(.apron-caption)) #calls::after{content:"Dispatch";font-size:13px;font-weight:750;background:var(--crimson);letter-spacing:.02em;color:white;line-height:32px;padding-inline:12px;border-radius:8px}
+  body:not(:has(.apron-caption)) #calls::after{content:"Duty";font-size:13px;font-weight:750;background:var(--crimson);letter-spacing:.02em;color:white;line-height:32px;padding-inline:12px;border-radius:8px}
 }
 /* The short landscape header hides both the logo and the full wordmark. */
 @media (orientation:landscape) and (min-width:551px) and (max-width:600px){
   .mast #calls{min-width:44px;min-height:32px;justify-content:center}
-  .mast #calls::after{content:"Calls";color:var(--amber);font-size:13px;font-weight:700}
+  .mast #calls::after{content:"Duty";color:var(--amber);font-size:13px;font-weight:700}
 }
 /* District rescue. The normal road gets a single contextual control.
    The isolated 3D scenes share one reusable canvas and touch layout. */
@@ -1019,8 +1022,8 @@ body:has(#cctl6.cc-open) #te-bulletin{bottom:auto;top:max(var(--safe-top),min(25
   background:none;box-shadow:none;border:0;display:flex;justify-content:space-between;
   font-size:3cqw;letter-spacing:.08em;color:#e1e6e9;
 }
-#cctl6 #cc-size .cc-wordmark{display:block;width:21cqw;height:auto;color:#f2fafb;pointer-events:none}
-#cctl6 #cc-size span{font-weight:900;letter-spacing:.02em}
+#cctl6 #cc-size .cc-wordmark{display:block;width:18.8cqw;height:auto;color:white;background:#b72028;border-radius:.45cqw;pointer-events:none}
+#cctl6 #cc-size span{font-size:2.55cqw;font-weight:900;letter-spacing:.02em}
 #cc-size span::after{content:" +";color:#f7b453}
 .cc-open #cc-size span::after{content:" −"}
 #cctl6 #cc-stage{
@@ -1357,7 +1360,7 @@ body.d39-driving #road{display:block!important;position:absolute!important;inset
 #cw-book button:focus-visible{outline:3px solid #2476ae}
 @media(max-width:660px){#cw-book{display:flex;flex-direction:column}#cw-book .cw-map{display:none}#cw-book .cw-list{padding:9px}#cw-book .cw-tabs button{font-size:12px}body.on-foot #explore:has(#cw-guide:not([hidden])){max-width:96%;width:max-content;flex-wrap:wrap;justify-content:center}}
 @media(max-height:450px){#cw-book .cw-list{padding:5px 8px}#cw-book .cw-list p{font-size:12px;margin:5px}#cw-book .cw-tabs button{min-height:33px}#cw-book .cw-map div{padding:3px}}
-/* Kelari 39 keeps the usual drive controls visible until the face is opened. */
+/* Whelen CCTL6 keeps the usual drive controls visible until the face is opened. */
 #cctl6 .cc-more{display:none}
 #cctl6.cc-open .cc-more{display:grid;gap:1cqw;padding:1cqw 0 .65cqw}
 #cctl6 .cc-more div{display:grid;gap:1cqw;grid-template-columns:repeat(4,1fr)}
@@ -1381,6 +1384,8 @@ body[data-control-input=keyboard] #cctl6 #cc-q::after{content:'Hold 2'}
 #cctl6 .cc-pa button{grid-column:span 2}
 #cctl6 .cc-pa :is(#cc-mic,#cc-monitor){grid-column:span 3}
 #cctl6 .cc-more [aria-pressed=true],#cctl6 #cc-q[aria-pressed=true]{background:linear-gradient(#d8fcff,#6ee5e8);color:#062023;text-shadow:none}
+#cctl6 #cc-howler[aria-pressed=false]{color:#ffdf97;border-color:#cb9141;background:#282319}
+#cctl6 .cc-dial span i{color:#f5fbff;text-shadow:0 0 4px #9edbff80}
 #cctl6 #cc-howler[aria-pressed=true]{background:linear-gradient(#ffd47a,#efa429);color:#301b07}
 @media(prefers-reduced-motion:no-preference){
   #cctl6 #cc-auto-q[aria-pressed=true]::before{animation:cc-cycle 1.3s ease-in-out infinite alternate}
@@ -1933,6 +1938,16 @@ body.landmark.immersive #status{display:none}
 #rig #fleet span{color:var(--amber);font-size:23px;font-weight:450}
 #rig #fleet svg{color:var(--amber)}
 #rig #fleet:hover{background:#075257}
+#sheet .my-garage i{display:inline-block;width:20px;height:20px;margin-right:8px;vertical-align:middle;border-radius:50%;box-shadow:inset 0 0 0 1px #0f223d35}
+#sheet .my-garage small{display:block;font:500 12px/1.35 system-ui}
+#sheet .my-garage p{margin:10px 0;font-size:13px}
+#sheet .my-garage #fleetNotice{margin:0;padding:12px 15px;background:#0f223d;color:#e2f4ff;border-radius:12px;font-variant-numeric:tabular-nums}
+#sheet .my-garage strong{font-size:17px;color:#92f1d6}
+#sheet .my-garage button{scroll-margin-block:72px 12px}
+#sheet .paint-rack{display:grid;grid-template-columns:repeat(auto-fit,minmax(101px,1fr));gap:6px}
+#sheet .paint-rack button{font-size:13px;justify-content:flex-start;padding:7px;gap:0;margin:0}
+#sheet .my-garage button[aria-pressed=true]{border-color:#007560;background:#d6f6e9;box-shadow:inset 0 0 0 1px #007560}
+#sheet .my-garage button:disabled{background:#e4e9eb;color:#59636b}
 #sheet .fleet-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 #sheet .fleet-options button{width:100%;text-align:left;display:grid;gap:3px;min-height:96px;background:#f5f9f9;color:#172F50;border:1px solid #cadbdd;border-radius:13px;padding:12px 13px;white-space:normal;align-content:start;margin:0}
 #sheet .fleet-options strong{font-size:21px;line-height:1.2;font-weight:800}
@@ -2110,7 +2125,7 @@ body.landmark.immersive #status{display:none}
 #field-hint{font-size:12px;pointer-events:none}
 #field-strip.guiding{top:auto;bottom:calc(var(--g) + 120px)}
 #field-strip.guiding #field-hint{display:none}
-#field-strip[hidden],#field-strip [hidden],#ladder-panel[hidden],#ladder-panel [hidden],.studio #field-strip,.immersive #field-strip > :not(#drive-camera){display:none!important}
+#field-strip[hidden],#field-strip [hidden],#ladder-panel[hidden],#ladder-panel [hidden],.studio #field-strip,.immersive #field-strip > :not(#drive-camera):not(#field-action[data-nearby]){display:none!important}
 #sheet .field-list{padding:1px 0 10px}
 .field-time{display:flex;gap:12px;align-items:center;color:#f5fafa;background:#102e3b;padding:13px 14px;border-radius:13px}
 .field-time time{font:700 27px/1 ui-monospace,monospace;color:var(--amber);letter-spacing:-1px}
@@ -2767,7 +2782,6 @@ body.open-world.immersive.controller-view:not(.on-foot,.studio,.special-drive,.u
 
 .open-world #full-return{max-width:calc(100% - var(--in-l) - var(--in-r));flex-wrap:wrap}
 .open-world #full-return button{font-size:13px;padding-inline:9px}
-.open-world #full-return #world-park{color:#ffce74}
 .open-world #full-return button[hidden]{display:none}
 .open-world #menu #stop-gps[hidden]{display:none}
 @media(max-width:390px){
@@ -3056,6 +3070,243 @@ body.incident-film #incident-go:not([hidden]){top:auto;bottom:calc(32px + var(--
 #incident-go[data-key]::before{content:attr(data-key);display:inline-block;padding:2px 5px;margin-right:7px;border:1px solid #e3bc7e;border-radius:5px}
 @media (max-height:500px){#incident-go:not([hidden]){top:calc(6px + var(--safe-top,0px));font-size:13px}}
 @media (min-width:510px){#sheet .mci-tags{grid-template-columns:repeat(3,minmax(0,1fr))}}
+/* CENCOM shares the top tool row with the camera. Keep a tap target for
+   phrases even on phones where only the microphone fits. */
+#cencom-dock,#cencom-caption{
+ position:absolute;z-index:6;display:flex;align-items:center;
+ background:#0b2036f2;border:1px solid #bdd9ef4d;color:#f3f9ff;
+ border-radius:13px;box-shadow:0 3px 13px #00112442;user-select:none
+}
+#cencom-dock{top:var(--g,12px);right:var(--g,12px);pointer-events:auto}
+.immersive #cencom-dock{top:var(--in-t,10px);right:auto;left:calc(var(--in-l,10px) + 185px)}
+.immersive:is(.on-foot,.controller-view) #cencom-dock{left:calc(var(--in-l,10px) + 53px)}
+#cencom-dock[hidden],#cencom-caption[hidden],#cencom-drawer:not([open]){display:none!important}
+#cencom-dock button{
+ display:flex;gap:5px;align-items:center;justify-content:center;margin:0;
+ border:0;background:transparent;color:#edfffc;min-width:44px;height:44px;min-height:44px;
+ padding:0 9px;border-radius:11px;box-shadow:none;touch-action:none;
+ font:750 13px/1 system-ui;letter-spacing:.035em;transform:none;cursor:pointer;
+ -webkit-touch-callout:none;-webkit-user-select:none
+}
+#cencom-dock svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.95;stroke-linejoin:round;stroke-linecap:round}
+#cencom-ptt svg{color:#61efcf}
+#cencom-dock #cencom-phrases{color:#d2e2f2;border-left:1px solid #d2e2f22b;border-radius:0 12px 12px 0}
+#cencom-dock button:hover{background:#245064}
+#cencom-dock #cencom-ptt[aria-pressed=true]{background:#a32835;color:white}
+#cencom-dock #cencom-ptt[aria-pressed=true] svg{color:white}
+#cencom-caption{
+ pointer-events:none;top:calc(var(--in-t,9px) + 109px);left:50%;transform:translateX(-50%);
+ max-width:min(480px,75%);width:max-content;gap:11px;padding:11px 15px;
+ font:600 14px/1.34 system-ui;overflow-wrap:anywhere;text-align:left
+}
+#cencom-caption strong{color:#70ead1;white-space:nowrap;font-size:12px;letter-spacing:.06em}
+#cencom-caption.transmit strong{color:#ffbea9}
+#cencom-caption span{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
+#cencom-drawer{
+ margin:auto;width:min(430px,calc(100vw - 22px - var(--safe-left,0px) - var(--safe-right,0px)));
+ max-width:none;max-height:calc(100dvh - 22px - var(--safe-top,0px) - var(--safe-bottom,0px));
+ overflow:auto;overscroll-behavior:contain;touch-action:pan-y;
+ padding:19px;border:1px solid #597182;border-radius:21px;
+ background:linear-gradient(155deg,#152f44,#0a1b2e 78%);color:white;
+ font:550 14px/1.42 system-ui;box-shadow:0 16px 70px #01101da1;color-scheme:dark
+}
+#cencom-drawer::backdrop{background:#06142585}
+#cencom-drawer h2{font:800 23px/1.25 system-ui;letter-spacing:.04em;color:white;margin:2px 0 0}
+#cencom-drawer p{margin:12px 0;color:#c6d8e7}
+#cencom-drawer #cencom-unit,#cencom-drawer #cencom-units{color:#7cf0d3;font-weight:750;letter-spacing:.02em;white-space:pre-wrap}
+#cencom-drawer .cc-top{display:flex;align-items:center;gap:6px;justify-content:space-between}
+#cencom-drawer .cc-grid,#cencom-drawer .cc-pair{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#cencom-drawer .cc-pair{margin-top:8px}
+#cencom-drawer :is(button,select,input){
+ color:inherit;font:700 15px/1.2 system-ui;min-height:48px;min-width:0;margin:0;padding:9px;
+ background:#24415b;border:1px solid #53708a;border-radius:11px;box-shadow:none;cursor:pointer;
+ white-space:normal;overflow-wrap:anywhere;touch-action:manipulation;transform:none
+}
+#cencom-drawer [data-phrase]{display:flex;justify-content:center;align-items:center;gap:4px;flex-wrap:wrap}
+#cencom-drawer :is([data-phrase="2"],[data-phrase="3"]){flex-direction:column;color:#ffe4b6;background:#463840;border-color:#9e7160}
+#cencom-drawer button small{color:#ffd099;text-transform:uppercase;font-size:10px;letter-spacing:.08em}
+#cencom-drawer :is(input,select){background:#091c2f;font-size:16px}
+#cencom-drawer input{cursor:text;font-weight:500}
+#cencom-drawer input::placeholder{color:#b9cbdc}
+#cencom-drawer form.cc-pair{grid-template-columns:minmax(0,1fr) auto;margin:14px 0 7px}
+#cencom-drawer button[type=submit]{background:#69e6ca;color:#072739;padding-inline:17px}
+#cencom-drawer .cc-top button{background:transparent;color:#abf0e1;font-size:13px;border:0;font-weight:700;min-height:44px;padding:5px}
+#cencom-drawer #cencom-close{min-width:44px;background:#28445b;color:white;font-size:23px}
+#cencom-drawer button:disabled{opacity:.6;cursor:default}
+#cencom-drawer button:enabled:is(:hover,:active){filter:brightness(1.2);border-color:#82e5d3}
+:is(#cencom-dock,#cencom-drawer) :focus-visible{outline:3px solid #ffd381;outline-offset:-2px}
+@media(max-width:920px){
+ .immersive #cencom-dock{left:calc(var(--in-l,8px) + 145px)}
+ #cencom-dock #cencom-ptt span{display:none}
+}
+@media(max-width:680px){
+ .immersive #cencom-dock{left:calc(var(--in-l,8px) + 105px)}
+ #cencom-caption{flex-direction:column;align-items:flex-start;gap:2px;font-size:13px;padding:9px 11px;max-width:84%}
+}
+@media(max-width:460px){#cencom-dock #cencom-phrases{display:none}}
+@media(max-width:365px),(max-height:440px){
+ #cencom-drawer{padding:11px}
+ #cencom-drawer :is(button,select){font-size:13px;min-height:44px}
+ #cencom-drawer p{margin:6px 0;font-size:12px}
+}
+@media(max-height:490px) and (orientation:landscape){
+ #cencom-drawer{width:min(650px,calc(100vw - 24px - var(--safe-left,0px) - var(--safe-right,0px)))}
+ #cencom-drawer .cc-grid{grid-template-columns:repeat(3,1fr)}
+ #cencom-drawer .cc-pair{margin-top:6px}
+ #cencom-caption{top:calc(var(--in-t,6px) + 53px);max-width:56%;font-size:12px}
+}
+/* A short phone can keep the log, send and voice controls in view at
+   once. Retain the scrollable dialog for text zoom and responder ETAs. */
+@media(max-height:440px) and (min-width:500px) and (orientation:landscape){
+ #cencom-drawer{padding:7px 12px;border-radius:16px}
+ #cencom-drawer .cc-top:first-child>div{display:flex;flex-direction:row-reverse;gap:12px;align-items:center}
+ #cencom-drawer h2{font-size:19px;margin:0}
+ #cencom-drawer p{margin:0 0 5px}
+ #cencom-drawer .cc-grid{gap:5px}
+ #cencom-drawer .cc-grid [data-phrase]{flex-direction:row;padding:5px;gap:6px}
+ #cencom-drawer .cc-pair{margin:5px 0 0}
+ #cencom-drawer :is(input,select,button){min-height:44px;padding-block:5px}
+ #cencom-drawer form.cc-pair{margin:5px 0 0}
+}
+
+/* The GPS controls sit outside the route, credit and speedometer areas. */
+#chart {touch-action:none}
+#viewport.gps-map{
+  --chart-bg:#0a1e2ef2;--chart-fg:#ecf6ff;--chart-rule:#afdaef35;
+  --chart-x:max(var(--safe-right),12px);--chart-button:44px;
+}
+#viewport.gps-map.day-map{--chart-bg:#fffffff5;--chart-fg:#15334c;--chart-rule:#496f932b}
+#viewport.gps-map :is(#zooms,#map-tools):not([hidden]){
+  position:absolute;z-index:10;display:flex;flex-direction:column;bottom:auto;left:auto;right:var(--chart-x);
+  background:var(--chart-bg);border:1px solid var(--chart-rule);border-radius:14px;
+  box-shadow:0 3px 10px #0512233b;overflow:hidden;gap:0;padding:0;
+}
+#viewport.gps-map #zooms:not([hidden]){top:calc(50% + 29px)}
+#viewport.gps-map #map-tools:not([hidden]){top:calc(50% - 116px)}
+#viewport.gps-map :is(#zooms,#map-tools) button{
+  display:grid;place-items:center;border:none;padding:0;border-radius:0;background:transparent;
+  color:var(--chart-fg);width:var(--chart-button);min-width:0;height:var(--chart-button);
+  min-height:0;touch-action:manipulation;box-shadow:none;font:500 25px system-ui
+}
+#viewport.gps-map :is(#zooms,#map-tools) button+button{border-top:1px solid var(--chart-rule)}
+#viewport.gps-map :is(#zooms,#map-tools) button:disabled{opacity:.5}
+#viewport.gps-map :is(#zooms,#map-tools) button:is(:active,[aria-pressed=true]){background:#0089b842}
+#viewport.gps-map :is(#zooms,#map-tools) button:focus-visible{outline:3px solid #ffca6b;outline-offset:-4px}
+#map-tools svg{width:24px;height:24px;pointer-events:none}
+#map-tools #orient-map svg{width:32px;height:32px;transform:rotate(var(--north,0rad))}
+body.immersive #viewport.gps-map #full-return{
+  border-radius:15px;background:var(--chart-bg);border:1px solid var(--chart-rule);gap:0;padding:3px;
+  box-shadow:0 4px 14px #03141d40;top:max(var(--safe-top),12px);left:max(var(--safe-left),12px)
+}
+body.immersive #viewport.gps-map #full-return button{
+  color:var(--chart-fg);padding:0 15px;letter-spacing:.01em;font:650 14px system-ui;
+  box-shadow:none;background:none;border:none;border-radius:11px;min-height:43px
+}
+body.immersive #viewport.gps-map #full-return #retry-view{background:#79e1d3;color:#063945}
+body.immersive #viewport.gps-map #full-return button:active{background:#3b899464}
+body.immersive #viewport.gps-map #speed{background:#0b2135f2;color:#fff;border:1px solid #cadbe536;bottom:max(24px,var(--in-b))}
+body.immersive #viewport.gps-map #credits{
+  background:#0b1e30ce;color:#edf6ff;width:fit-content;max-width:95%;
+  padding:1px 6px;border-radius:4px;font-size:9px;text-shadow:none;
+}
+body.immersive #viewport.gps-map #status:not(.apron-caption){
+  top:auto;bottom:max(88px,calc(var(--safe-bottom) + 72px));width:max-content;max-width:min(65%,420px);
+  font-size:13px;pointer-events:none
+}
+@media(max-height:430px),(max-width:500px){
+  #viewport.gps-map{--chart-button:40px;--chart-x:max(var(--safe-right),8px)}
+  #viewport.gps-map #map-tools:not([hidden]){top:calc(50% - 106px)}
+  #viewport.gps-map #zooms:not([hidden]){top:calc(50% + 26px)}
+  body.immersive #viewport.gps-map #full-return button{padding:0 11px;font-size:13px;min-height:40px}
+  body.immersive #viewport.gps-map #credits{font-size:7.5px}
+}
+@media(max-height:325px){
+  #viewport.gps-map #zooms:not([hidden]),#viewport.gps-map #map-tools:not([hidden]){top:50%;transform:translateY(-50%)}
+  #viewport.gps-map #zooms:not([hidden]){right:calc(var(--chart-x) + 49px)}
+}
+
+/* The year selector must remain touchable from the driving seat. Both
+   steering pads are fixed above the visual viewport's safe area. */
+body.open-world.immersive #viewport #years:not([hidden]){
+  left:var(--in-l);bottom:var(--in-b);z-index:10;display:grid;grid-template-columns:1fr 1fr;
+  background:#0b2135f2;border-color:#cadbe536;box-shadow:0 3px 10px #0512233b;
+  gap:2px;padding:3px;border-radius:14px
+}
+body.open-world.immersive #viewport #years button{
+  color:#effaff;background:transparent;min-height:44px;min-width:54px;box-shadow:none;
+  font:650 13px system-ui;padding:0 8px;touch-action:manipulation;border:none;border-radius:11px
+}
+body.open-world.immersive #viewport #years button[aria-pressed=true]{background:#79e1d3;color:#063945}
+body.open-world.immersive #viewport #years small{grid-column:1/-1;color:#fff;padding:1px 4px 4px;text-align:center;max-width:138px}
+@media(any-pointer:coarse),(max-width:900px){
+  body.open-world.immersive #viewport #years:not([hidden]){bottom:calc(var(--pad-h) + var(--in-b) + 9px)}
+}
+@media(max-width:670px){
+  body.open-world.immersive:not(.on-foot,.studio,.controller-view) #viewport:has(#rescue-action:not([hidden])) #goal:not([hidden]){
+    left:var(--in-l);transform:none;width:calc(55% - var(--in-l) - 3px);padding:5px 7px
+  }
+  body.open-world.immersive #viewport:has(#goal:not([hidden])) #rescue-action{
+    top:calc(var(--in-t) + 54px);right:var(--in-r);max-width:calc(45% - var(--in-r) - 3px);
+    padding:8px;gap:4px;overflow-wrap:anywhere
+  }
+  body.open-world.immersive #viewport:has(#rescue-action:not([hidden])) #goal :is(#next,#remaining){gap:4px;font-size:12px}
+  body.open-world.immersive #viewport:has(#rescue-action:not([hidden])) #goal #turn{min-width:0;white-space:normal}
+  body.open-world.immersive:not(:has(dialog[open])) #te-bulletin{
+    width:min(207px,calc(100vw - var(--in-l) - var(--in-r) - 86px));
+    margin-left:0;bottom:calc(var(--pad-h) + var(--in-b) + 70px)
+  }
+  body.open-world.immersive:not(:has(dialog[open])):has(#years:not([hidden])) #te-bulletin{
+    bottom:calc(var(--pad-h) + var(--in-b) + 97px)
+  }
+}
+@media(orientation:portrait) and (max-width:730px){
+  body.open-world.immersive #viewport.gps-map #speed{bottom:calc(var(--in-b) + var(--pad-h) + 10px)}
+}
+
+/* Keep the live dispatch notification accessible clear of the destination,
+   speed, steering and route line. The icon retains its full accessible name. */
+body.open-world.immersive:not(:has(dialog[open])):has(#viewport.gps-map) #te-bulletin[data-map]{
+  width:204px;left:auto;right:max(var(--safe-right),12px);
+  top:max(var(--safe-top),12px);bottom:auto;margin:0
+}
+@media(max-width:835px),(max-height:430px){
+ body.open-world.immersive:not(:has(dialog[open])):has(#viewport.gps-map) #te-bulletin[data-map]{
+   width:46px;right:max(var(--safe-right),8px)
+ }
+}
+
+/* The district badge is a radio switch. The full exercise catalog stays in Options. */
+.open-world .mast :is(#driving,#info)[hidden]{display:none!important}
+#sheet .duty-choice{display:grid;gap:9px;margin-top:8px}
+#sheet .duty-choice button{
+  display:grid;grid-template-columns:70px minmax(0,1fr) 23px;gap:12px;align-items:center;
+  background:#16314b;color:#f6fbff;border:1px solid #44627a;border-radius:10px;
+  padding:14px 13px;text-align:left;font:650 17px/1.28 system-ui;min-height:72px
+}
+#sheet .duty-choice button[aria-pressed=true]{background:#143e40;border-color:#66dcc1}
+#sheet .duty-choice b{color:#bcd5e5;font:750 19px/1 ui-monospace,monospace;letter-spacing:-.04em}
+#sheet .duty-choice button[aria-pressed=true] :is(b,i){color:#7af6da}
+#sheet .duty-choice small{display:block;color:#c3d6df;margin-top:3px;font:450 14px/1.3 system-ui}
+#sheet .duty-choice button:is(:hover,:focus-visible){outline:2px solid #ffd176;outline-offset:1px}
+#menu:has(.unit-picker){width:min(840px,96vw);background:#102537;color:#fff}
+#menu:has(.unit-picker) .title{background:#102537;color:white;border:0;padding-bottom:10px}
+#menu:has(.unit-picker) #menuTitle{color:white}
+#menu:has(.unit-picker) #sheet{padding:4px 15px 18px}
+.unit-picker #fleetNotice:empty{display:none}
+.unit-picker #fleetNotice{color:#ffd578;padding:8px}
+#sheet .unit-picker .unit-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(138px,43%),1fr));gap:10px}
+#sheet .unit-grid button{
+ display:flex;flex-direction:column;justify-content:flex-start;align-items:stretch;gap:0;padding:0 0 9px;
+ min-width:0;background:#1d394e;color:#fff;text-align:left;border:1px solid #38546a;border-radius:10px;overflow:hidden
+}
+#sheet .unit-grid button[aria-pressed=true]{border-color:#7cf4d0;box-shadow:0 0 0 1px #7cf4d0}
+#sheet .unit-grid button:is(:focus-visible,:hover){outline:3px solid #ffc35b;outline-offset:1px}
+#sheet .unit-grid .unit-photo{display:block;width:100%;flex-shrink:0;background:#e4ebef var(--fleet-photo) no-repeat;background-size:500% 700%;aspect-ratio:158/94;overflow:hidden;margin:0 0 8px}
+#sheet .unit-grid .fleet-pace{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.unit-photo svg{width:100%;background:#e4ebef}
+#sheet .unit-grid strong,#sheet .unit-grid small{display:block;margin:0 9px;overflow-wrap:anywhere;text-transform:none;letter-spacing:0}
+#sheet .unit-grid strong{font:700 16px/1.3 system-ui}
+#sheet .unit-grid small{font:450 12px/1.24 system-ui;color:#c9deec;margin-top:2px}
 
 /* The walk-in renderer moves into .bs-view for the duration of contact. */
 #bedside-contact {
@@ -3473,6 +3724,11 @@ body.at-arcade #viewport #rescue-action{display:none}
   #d39-arcade .ac-list button{padding-block:5px}
   #d39-arcade .ac-list button strong{margin-block:1px;line-height:1.12}
 }
+body.at-arcade #viewport #playground kbd{color:inherit;border-color:currentColor}
+body.at-arcade :is(#playground,#playPad)[style*="--coin"]{
+  background-image:linear-gradient(to right,#ffca4b 0 var(--coin),transparent var(--coin))!important;
+  color:#06172a!important;background-color:#baf8ea!important
+}
 </style><link rel="stylesheet" href="tv.css"><script src="browser-storage.js"></script><script src="tv-compat.js"></script><script src="tv.js"></script></head>
 <body>
 <div id="street-intro" role="status" aria-live="polite">
@@ -3482,7 +3738,7 @@ body.at-arcade #viewport #rescue-action{display:none}
   </div>
 </div>
 <header class="mast">
-<button class="brand" id="calls" aria-label="District 39: Emergency Response · Millstadt EMS · Calls and rescue" title="Dispatch and missions (5)" aria-haspopup="dialog" aria-keyshortcuts="5">
+<button class="brand" id="calls" aria-label="District 39: Emergency Response · Millstadt EMS · Duty status" title="Duty status (5)" aria-haspopup="dialog" aria-keyshortcuts="5">
 <img width="38" height="38" src="badge.png" alt="">
 <div><strong>District 39</strong><small>Millstadt EMS</small></div></button>
 <nav id="views" aria-label="Camera">
@@ -3524,7 +3780,7 @@ body.at-arcade #viewport #rescue-action{display:none}
   </div>
   <div id="rig-tip">Drag to rotate · Double-click to reset</div>
 </section>
-<canvas id="chart" aria-label="Heading-up practice map" hidden></canvas>
+<canvas id="chart" aria-label="District GPS map" hidden></canvas>
 <div class="here panel" hidden><b id="heading">W</b><div><small id="territory">Millstadt, IL</small><strong id="location">EMS apron</strong></div></div>
 <section id="goal" class="panel" hidden><div class="labels"><small id="type">Practice stop</small><small id="tally"></small></div>
 <button id="destination" title="Choose a practice stop"><strong id="address"></strong><span id="site"></span></button>
@@ -3532,6 +3788,11 @@ body.at-arcade #viewport #rescue-action{display:none}
 <button id="continue" hidden>Choose next stop →</button></section>
 <div id="bay"></div>
 <div id="years" class="panel" hidden><button data-year="2023">2023</button><button data-year="2025" aria-pressed="true">2025</button><small id="photoDate"></small></div>
+<div id="map-tools" role="group" aria-label="Map options" hidden>
+<button type="button" id="orient-map" aria-label="Keep north up"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="14.7" fill="none" stroke="currentColor" opacity=".4"/><path fill="#ff765d" d="M16 3 22 17 16 15 10 17Z"/><path fill="currentColor" d="m16 29-6-12 6 2 6-2Z"/></svg></button>
+<button type="button" id="color-map" aria-label="Use light map"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 3.5v17A8.5 8.5 0 0 0 12 3.5" fill="currentColor"/></svg></button>
+<button type="button" id="reset-map" title="Reset zoom and follow heading" aria-label="Reset zoom and follow heading"><svg viewBox="0 0 24 24" aria-hidden="true"><g stroke="currentColor" stroke-width="1.9" stroke-linecap="round" fill="none"><circle cx="12" cy="12" r="7"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3"/></g><circle cx="12" cy="12" r="3" fill="currentColor"/></svg></button>
+</div>
 <div id="zooms" hidden><button id="zoomin" aria-label="Zoom in">+</button><button id="zoomout" aria-label="Zoom out">−</button></div>
 <button id="mini" hidden title="Ten-Eight GPS · N" aria-label="Open Ten-Eight GPS" aria-keyshortcuts="N G"><span class="gps-top">Ten-Eight</span><canvas id="radar"></canvas><span id="gps-next">GPS</span></button>
 <div id="speed" class="panel" role="group" aria-label="Speedometer"><div><b id="gear">P</b><strong id="mph">0</strong><small>MPH</small></div>
@@ -3550,7 +3811,7 @@ body.at-arcade #viewport #rescue-action{display:none}
   <button id="walk" aria-labelledby="walkLabel" title="Get out when stopped or return to M3935 (T)"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="13" cy="4" r="2"/><path d="m6 13 1-4 5-1 4 5h3M12 8l-2 6 5 3 1 5M10 14l-2 5-4 2"/></svg><span id="walkLabel">Get out</span><kbd>T</kbd></button>
   <button id="expand" title="Full screen (U)" aria-label="Full screen" aria-pressed="false" aria-keyshortcuts="u"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/><path d="M9 3v6H3m18 0h-6V3m0 18v-6h6M3 15h6v6"/></svg><span id="expandLabel">Full</span></button>
 </div>
-<section id="cctl6" aria-label="Kelari 39 lights and siren">
+<section id="cctl6" aria-label="Whelen CCTL6 lights and siren">
   <div class="cc-face">
     <div class="cc-primary">
     <div class="cc-keys">
@@ -3564,17 +3825,12 @@ body.at-arcade #viewport #rescue-action{display:none}
       <button id="cc-off" title="Turn off all emergency outputs" aria-label="Turn off all lights, siren and traffic advisor">Stop<br>all</button>
     </div>
     <div class="cc-head">
-      <button id="cc-size" aria-label="Kelari 39 panel" title="Kelari 39 · Expand for scene lights, PA and dual sirens" aria-expanded="false">
-        <svg class="cc-wordmark" viewBox="0 0 191 40" fill="currentColor" fill-rule="evenodd" aria-hidden="true" focusable="false">
-          <title>Kelari</title>
-          <path d="M 2 2 L 9 2 L 9 17 L 25 2 L 34 2 L 17 18 L 35 38 L 26 38 L 12 23 L 9 26 L 9 38 L 2 38 Z" />
-          <path d="M 41 2 L 66 2 L 66 8 L 48 8 L 48 17 L 63 17 L 63 23 L 48 23 L 48 32 L 67 32 L 67 38 L 41 38 Z" />
-          <path d="M 74 2 L 81 2 L 81 31 C 81 32 82 32 83 32 L 98 32 L 98 38 L 80 38 C 76 38 74 36 74 32 Z" />
-          <path d="M 116 2 L 124 2 L 138 38 L 130 38 L 127 30 L 112 30 L 109 38 L 102 38 Z M 114 24 L 125 24 L 120 9 Z" />
-          <path d="M 143 2 L 159 2 C 167 2 172 6 172 13 L 172 14 C 172 19 169 22 165 24 L 175 38 L 166 38 L 157 25 L 150 25 L 150 38 L 143 38 Z M 150 8 L 150 19 L 158 19 C 163 19 165 17 165 14 L 165 13 C 165 10 163 8 158 8 Z" />
-          <path d="M 182 2 L 189 2 L 189 38 L 182 38 Z" />
+      <button id="cc-size" aria-label="Whelen CCTL6 panel" title="Whelen CCTL6 · Expand for scene lights, PA and dual sirens" aria-expanded="false">
+        <svg class="cc-wordmark" viewBox="0 0 129 36" fill="currentColor" aria-hidden="true" focusable="false">
+          <title>Whelen</title>
+          <text x="1" y="29" font-family="Arial,sans-serif" font-size="29" font-weight="900" font-style="italic" textLength="126" lengthAdjust="spacingAndGlyphs">Whelen</text>
         </svg>
-        <span>39</span><small aria-hidden="true"><i>LT</i><i>SR</i></small>
+        <span>CCTL6</span><small aria-hidden="true"><i>LT</i><i>SR</i></small>
       </button>
       <div class="cc-slide" role="group" aria-label="Response stage">
         <button title="Set stage 0 · Turn everything off">0</button>

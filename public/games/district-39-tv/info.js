@@ -7,6 +7,7 @@ function clearGameData(store,keepProgress=false) {
   if (typeof store.clearOwned === 'function') return store.clearOwned(keepProgress?['district39.missions.v1','district39.calls.v1']:[]);
   const keys = [
     ...(keepProgress?[]:['district39.missions.v1','district39.calls.v1']), 'district39.music', 'district39.landing', 'district39.alternate',
+    'district39.garage.v1',
     'district39.actor.v1', 'district39.chores.v1', 'district39.choreCamera.v1',
     'street-shift.ems-charger.v1', 'street-shift.drive.v1', 'street-shift.graphics.v1',
     'street-shift.district-damage.v1', 'street-shift-ten-training-v1', 'street-shift.3d-start.v1',
