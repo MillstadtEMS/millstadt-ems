@@ -1,4 +1,4 @@
-*{box-sizing:border-box}
+*,*::before,*::after{box-sizing:border-box}
 :root{
   color-scheme:dark;--ink:#081727;--panel:#10263b;--yellow:#ffdb49;--light:#e0e9f1;--muted:#b5c5d7;
   --edge:clamp(20px,5vw,86px);
@@ -125,3 +125,9 @@ dialog::backdrop{background:#000b17c9}
 @media(max-width:750px){#play{padding-inline:14px;font-size:16px;gap:7px}#turns{padding-inline:10px}}
 @media(max-width:360px){#play{padding-inline:8px;font-size:15px}#play svg{display:none}}
 @media(max-height:540px) and (orientation:landscape){#turns{min-height:44px;padding:6px 12px;font-size:13px}}
+
+.missions header{flex-wrap:wrap;row-gap:0}
+.missions .record{flex-wrap:wrap;row-gap:0}
+#dispatch{display:inline-flex;align-items:center;gap:.5em;min-height:44px;font-weight:700;color:var(--yellow);margin-right:auto}
+#dispatch:after{content:"→"}
+@media(max-width:600px){#dispatch{order:1;width:100%}}
