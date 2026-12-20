@@ -12,6 +12,7 @@
     "version:minor": "npm version minor --no-git-tag-version",
     "version:major": "npm version major --no-git-tag-version",
     "lounge:initialize-passwords": "node scripts/initialize-lounge-passwords.mjs",
+    "test:street-shift": "node --test scripts/test-street-shift-web.mjs",
     "test:elite-protected": "node scripts/verify-elite-protected-areas.mjs",
     "test:financials": "node scripts/test-financials-hub.mjs",
     "test:annual-audits": "node --import tsx --test scripts/test-annual-audits.mjs",
