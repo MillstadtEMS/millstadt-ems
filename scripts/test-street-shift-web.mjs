@@ -62,7 +62,7 @@ function mount(hash, anchor = '[data-action="calls"]') {
         useRef() { return { current: frame }; },
       };
       assert.equal(name, "react/jsx-runtime");
-      return { jsx() {} };
+      return { jsx(tag, props) { if (tag === "iframe") frame.allow = props.allow; } };
     },
     MutationObserver: class {
       constructor(callback) { refresh = callback; }
@@ -84,9 +84,15 @@ function mount(hash, anchor = '[data-action="calls"]') {
   function message(data, source = frame.contentWindow, sender = origin) {
     window.dispatchEvent(Object.assign(new Event("message"), { data, source, origin: sender }));
   }
-  return { window, location, load, navigate, message, cleanup, editors,
+  return { window, frame, location, load, navigate, message, cleanup, editors,
     refresh: () => refresh?.(), back: () => back };
 }
+
+test("the active game can request a microphone only within the site origin", () => {
+  const ui = mount("#calls");
+  assert.deepEqual(ui.frame.allow.split("; ").filter(a => a.startsWith("microphone")), ["microphone 'self'"]);
+  ui.cleanup();
+});
 
 test("deep links accept the live destinations and reject dead, malformed or unrelated entries", () => {
   const ui = mount("#lakes");

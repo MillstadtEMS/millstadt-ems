@@ -218,7 +218,7 @@ export default function GameFrame() {
         title="District 39: Emergency Response"
         src={game}
         className="block h-full w-full border-0"
-        allow="gamepad; fullscreen; accelerometer 'self'; gyroscope 'self'"
+        allow="gamepad; fullscreen; microphone 'self'; accelerometer 'self'; gyroscope 'self'"
       />
     </div>
   );
