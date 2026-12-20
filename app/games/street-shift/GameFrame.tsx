@@ -9,8 +9,10 @@ const startingPoints = new Set([
   "#weather-clear", "#weather-cloudy", "#weather-rain", "#weather-thunderstorm", "#weather-snow",
   "#weather-ice", "#weather-flood",
   "#weather-blizzard", "#weather-fog", "#weather-hail", "#weather-heatwave", "#weather-tornado", "#weather-earthquake",
+  "#weather-clear-summer", "#park-route", "#lakes", "#lake-audrey-boat", "#polk-lawns",
+  "#trash-day", "#village-crew", "#township-crew",
   "#west-laurel", "#laurel-mill", "#south-main", "#west-white",
-  "#calls", "#protocols", "#ten-eight", "#ten-eight-360", "#response", "#pool", "#zion-playground", "#pool-gate", "#pool-deck", "#backroads", "#weather", "#arch", "#drone", "#tiller", "#ems-laurel", "#ems-breese", "#ems-alley",
+  "#calls", "#protocols", "#ten-eight", "#ten-eight-360", "#response", "#pool", "#zion-playground", "#pool-gate", "#pool-deck", "#backroads", "#weather", "#drone", "#ems-laurel", "#ems-breese", "#ems-alley",
   "#imbs-station", "#roachtown", "#roenicke", "#nollmann", "#sunflower", "#north-163", "#floraville",
   "#ladder-evergreen", "#ladder-tower", "#ladder-station", "#holiday-lights", "#tow-cargo", "#tow-bbq", "#firehouse", "#firehouse-white",
   "#white-stop", "#josiah-stop", "#adderly-stop", "#josiah", "#rocket-park", "#ballfields", "#lake-audrey",
@@ -24,6 +26,8 @@ function supportedStart(hash: string) {
   return startingPoints.has(hash)
     || /^#backroads-(?:0|[1-9][0-9]{0,3})$/.test(hash)
     || /^#drive-(?:M39(?:25|26|35)|391[012789]|3999|utv|engine32|vintage|cybertruck|models|modelx|modely|roadster|cyberquad|golfcart|lifted|buggy|mower|f550|ram|police|mpd(?:-silver|-blue)?)$/.test(hash)
+    || /^#practice-(?:welfare|witness|doorCheck|alarmCheck|waterLeak|garageImpact|plantFire|blockFire|houseFire|minibike|crewCheck|crash|cat|fire|trapped|roof|mayday|extrication|barrier|rollover|plane|water|speed|bank|ground|air|bag|load|ankle|laceration)$/.test(hash)
+    || /^#patrol-(?:police|mpd(?:-silver|-blue)?)$/.test(hash)
     || /^#visit-[a-z0-9-]{1,70}$/.test(hash);
 }
 
@@ -74,12 +78,13 @@ export default function GameFrame() {
         if (!sheet || sheet.querySelector("#district39-rescue-launch")) return;
         // The signed game rebuilds the Dispatch and Pause sheets on demand.
         const dispatch = sheet.querySelector('[data-rescue="random"]');
-        const anchor = dispatch ?? sheet.querySelector('[data-action="calls"]');
+        const desk = sheet.querySelector('[data-rescue="practice-room"]');
+        const anchor = desk ?? dispatch ?? sheet.querySelector('[data-action="calls"]');
         if (!anchor) return;
         const launch = doc.createElement("button");
         launch.type = "button";
         launch.id = "district39-rescue-launch";
-        launch.className = dispatch ? "accept-call" : "shift-run";
+        launch.className = desk ? "quick-call" : dispatch ? "accept-call" : "shift-run";
         const label = doc.createElement("span");
         label.textContent = "Rescue shift";
         const note = doc.createElement("small");
@@ -88,7 +93,8 @@ export default function GameFrame() {
         const arrow = doc.createElement("b");
         arrow.textContent = "→";
         arrow.setAttribute("aria-hidden", "true");
-        launch.append(label, arrow);
+        if (desk) launch.textContent = "Start a Rescue shift";
+        else launch.append(label, arrow);
         launch.addEventListener("click", (event) => {
           event.preventDefault();
           event.stopPropagation();
@@ -155,6 +161,17 @@ export default function GameFrame() {
       element?.focus({ preventScroll: true });
     }
 
+    function syncUnit(event: MessageEvent) {
+      const source = element?.contentWindow;
+      if (!source || event.source !== source || event.origin !== window.location.origin ||
+          event.data?.type !== "district39-unit" || source.location.pathname !== game) return;
+      const { hash, previous } = event.data;
+      if (typeof hash !== "string" || previous !== window.location.hash || hash !== source.location.hash ||
+          !previous.startsWith("#drive-") || !hash.startsWith("#drive-") ||
+          !supportedStart(previous) || !supportedStart(hash)) return;
+      window.history.replaceState(window.history.state, "", hash);
+    }
+
     function exitRescue(event: MessageEvent) {
       const source = element?.contentWindow;
       if (!source || event.source !== source || event.origin !== window.location.origin ||
@@ -170,6 +187,7 @@ export default function GameFrame() {
       }
     }
 
+    window.addEventListener("message", syncUnit);
     window.addEventListener("message", exitRescue);
     element.addEventListener("load", syncStart);
     window.addEventListener("hashchange", syncStart);
@@ -177,6 +195,7 @@ export default function GameFrame() {
     syncStart();
     return () => {
       detachMenu();
+      window.removeEventListener("message", syncUnit);
       window.removeEventListener("message", exitRescue);
       element.removeEventListener("load", syncStart);
       window.removeEventListener("hashchange", syncStart);
@@ -199,7 +218,7 @@ export default function GameFrame() {
         title="District 39: Emergency Response"
         src={game}
         className="block h-full w-full border-0"
-        allow="gamepad; fullscreen; accelerometer 'self'; gyroscope 'self'"
+        allow="gamepad; fullscreen; microphone 'self'; accelerometer 'self'; gyroscope 'self'"
       />
     </div>
   );

@@ -14,7 +14,7 @@ export function openMedication(doc, options = {}) {
   frame.style.cssText = "border:0;width:100%;height:100%;display:block;flex:1";
   frame.title = "District 39 medication movie";
   // Keep simulated dose choices out of URLs, history and server logs.
-  frame.src = "/games/district39-rescue/medications.html?embedded=1";
+  frame.src = globalThis.STREET_SHIFT_LOCAL_ACTIVITIES ? "./medication-movies.html" : "/games/district39-rescue/medications.html?embedded=1";
   let closed = false;
   function finish() {
     if (closed) return;
@@ -44,6 +44,17 @@ export function openMedication(doc, options = {}) {
     e.preventDefault();
     finish();
   });
+  // Movie controls must never become drive, dispatch or camera input.
+  // The embedded document also has its own Exit message handler.
+  function isolate(event) {
+    event.stopPropagation();
+    if (event.type === "keydown" && event.key === "Escape") {
+      event.preventDefault();
+      finish();
+    }
+  }
+  dialog.addEventListener("keydown", isolate, true);
+  dialog.addEventListener("keyup", isolate, true);
   dialog.append(frame);
   doc.body.append(dialog);
   dialog.showModal();
