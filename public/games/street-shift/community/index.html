@@ -10,19 +10,35 @@
   <script src="learn.js" defer></script>
 </head>
 <body>
+  <div id="arrival" role="status">
+    <img src="../street-shift-512.png" alt="Emergency Response District 39" fetchpriority="high">
+    <progress aria-label="Loading District 39"></progress>
+    Loading District 39
+  </div>
   <main>
     <section class="hero" aria-labelledby="name">
       <img class="cover" src="../cover.webp" alt="A yellow ambulance outside the Millstadt EMS station in the game">
       <div class="title">
         <p class="where"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>Millstadt, Illinois</p>
-        <h1 id="name"><span>District <em>39</em></span><small>Emergency Response</small></h1>
-        <div class="launch"><a class="primary" id="play" href="/games/street-shift"><svg aria-hidden="true" viewBox="0 0 18 18"><path d="M4 2v14l12-7Z"/></svg>Play District 39</a><a id="turns" href="../Millstadt-Turn-Practice.html">Turn Practice <span>8 stops</span></a></div>
+        <h1 id="name"><img src="../street-shift-512.png" alt="Emergency Response District 39"></h1>
+        <div class="launch"><a class="primary" id="play" href="/games/street-shift/index.html#play"><svg aria-hidden="true" viewBox="0 0 18 18"><path d="M4 2v14l12-7Z"/></svg>Play District 39</a><a id="turns" href="../Millstadt-Turn-Practice.html">Turn Practice <span>8 stops</span></a></div>
+        <div id="responder-choice" role="group" aria-label="Choose your responder" hidden>
+          <span>Play as</span>
+          <button type="button" data-actor="male" aria-pressed="false">Kenny</button>
+          <button type="button" data-actor="female" aria-pressed="false">Jen</button>
+        </div>
       </div>
     </section>
-    <section class="missions" aria-label="Optional missions">
+    <section class="missions" aria-label="Dispatch">
+      <nav id="watch" aria-label="Shift">
+        <a id="dispatch" href="/games/street-shift#calls"><span><small>EMS · Fire · Police</small>Open Dispatch</span></a>
+        <button id="classroom" type="button" aria-controls="lessons" aria-expanded="false">Training room</button>
+        <a href="/games/street-shift/index.html#play" id="go-back">Back to game</a>
+      </nav>
+      <div id="lessons" hidden>
       <header>
-        <h2>EMS missions</h2>
-        <a id="dispatch" href="/games/street-shift#calls">Open Dispatch</a>
+        <h2>Practice questions</h2>
+        <button id="lessons-back" type="button">‹ Back</button>
         <div class="record">
           <span id="progress" aria-live="polite">0 of 18 solved</span>
           <button type="button" id="reset" aria-label="Reset mission progress" hidden>Reset</button>
@@ -103,6 +119,7 @@
         </button>
       </div>
       <p class="storage" hidden>Progress is available for this session only.</p>
+      </div>
     </section>
     <footer>
       <p>Fictional calls inspired by real places. Never use this game for medical advice, navigation or a real emergency.</p>
@@ -113,7 +130,7 @@
     <div class="sheet">
       <header>
         <small id="place"></small>
-        <button type="button" class="close" aria-label="Close mission" autofocus>
+        <button type="button" class="close" aria-label="Back to practice" autofocus>Back
           <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 6l12 12m0-12L6 18"/></svg>
         </button>
       </header>

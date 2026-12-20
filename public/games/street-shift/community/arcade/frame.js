@@ -4,6 +4,7 @@
   if(window.parent===window)return;
   const origin=window.location.origin;
   let readSystem,forwarded=null,active=true,armed=false,installed=false;
+  let parentActive=true,frozen=false,disposed=false;
   try{readSystem=navigator.getGamepads?.bind(navigator)}catch{}
   function systemPad(){
     try{
@@ -49,17 +50,46 @@
       buttons:values.slice(4).map(value=>({value,pressed:value>=.5,touched:value>0}))};
     if(!connected&&!systemPad())notify('gamepadconnected',forwarded);
   }
+  function activity(){
+    const next=parentActive&&!document.hidden&&!frozen&&!disposed;
+    if(next===active)return;
+    active=next;
+    reset();
+    window.dispatchEvent(new CustomEvent('district39lifecycle',{detail:{active}}));
+  }
+  // A rejected web lock or a delayed WebKit permission transition can finish
+  // after the host paused. Let the game check the current state at commit time.
+  window.district39ArcadeActive=()=>active&&!disposed;
+  window.district39ArcadeDispose=()=>{
+    if(disposed)return;
+    disposed=true;
+    activity();
+    window.dispatchEvent(new Event('district39arcadeexit'));
+  };
   // Custom-scheme documents can have opaque origins. Require this specific
   // parent window in every case and verify the HTTPS origin when available.
   window.addEventListener('message',e=>{
     if(e.source!==window.parent||(origin&&e.origin!==origin))return;
-    if(typeof e.data?.d39activity==='boolean'){
-      active=e.data.d39activity;
-      reset();
-      window.dispatchEvent(new CustomEvent('district39lifecycle',{detail:{active}}));
+    if(e.data?.d39dispose===true){
+      window.district39ArcadeDispose();
+      window.parent.postMessage({d39disposed:true},origin||'*');
+    }else if(disposed)return;
+    else if(typeof e.data?.d39activity==='boolean'){
+      parentActive=e.data.d39activity;
+      activity();
     }else if(e.data?.d39pad!==undefined)receive(e.data.d39pad);
   });
-  document.addEventListener('visibilitychange',reset);
+  function sleep(){frozen=true;activity()}
+  function wake(){frozen=false;activity()}
+  document.addEventListener('visibilitychange',activity);
+  document.addEventListener('freeze',sleep);
+  document.addEventListener('resume',wake);
+  window.addEventListener('pagehide',event=>{
+    if(event.persisted)sleep();
+    else window.district39ArcadeDispose();
+  });
+  window.addEventListener('pageshow',wake);
+  activity();
   window.addEventListener('gamepaddisconnected',()=>{forwarded=null;armed=false});
 })();
 window.addEventListener('keydown',e=>{
