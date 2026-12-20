@@ -1,16 +1,17 @@
+html.tv-home{--edge:5.3vw}
 html.tv-home main{max-width:100%;height:100vh;min-height:0}
 .tv-home .hero{min-height:0;padding-block:3.8vh;flex:1}
 .tv-home .cover{width:77%;object-position:50% 54%}
 .tv-home .launch{gap:1.25vw}
 .tv-home .launch #play,.tv-home .launch #turns,.tv-home .launch button{min-height:4.55vw;font-size:1.38vw;line-height:1.08}
 .tv-home .launch button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;border:1px solid #8399ae;border-radius:10px;padding:.5vw 1.4vw;background:#0b1d30ec;font-weight:700}
-.tv-home .launch button span{color:#c6d7e8;font-weight:500;font-size:1.05vw}
+.tv-home .launch button span,.tv-home .launch #turns span{color:#c6d7e8;font-weight:500;font-size:1.14vw}
 .tv-home .tiles button{height:21vh;min-height:0}
 .tv-home .missions header{min-height:5.2vh}
 .tv-home .missions h2{font-size:1.95vw}
 .tv-home .tiles{margin-top:1.2vh}
-.tv-home footer{padding:1.6vh 0 3.8vh}
-.tv-home .record,.tv-home footer{font-size:1.1vw}
+.tv-home footer{padding:1.6vh 0 5.3vh}
+.tv-home .record,.tv-home footer,.tv-home .where{font-size:1.18vw}
 .tv-home h1{font-size:7.2vw}
 .tv-home #reset,.tv-home footer a{min-height:3vh}
 .tv-home .tiles strong{font-size:1.75vw}
@@ -29,7 +30,9 @@ html.tv-home main{max-width:100%;height:100vh;min-height:0}
 #tv-cards small{grid-row:span 2;font-size:.98vw}
 #tv-cards strong{font-size:1.4vw}
 #tv-cards span{font-weight:450;color:#c5d6ea;font-size:1.1vw}
-#tv-guide dl{display:grid;grid-template-columns:11vw 1fr;gap:1vw;margin:1.8vw 0}
+.tv-home #tv-guide{width:77vw;padding:2vw 2.6vw;font-size:1.4vw}
+#tv-guide dl{display:grid;grid-template-columns:11vw 1fr;gap:1vw;margin:1.4vw 0}
+#tv-guide button{min-height:3.6vw;padding:.55vw 1.7vw}
 #tv-guide dt{font-weight:750;color:#ffdb49}
 #tv-guide dd{margin:0}
 .tv-home #tv-player{width:100vw;max-width:none;max-height:none;height:100vh;padding:0;border:0;border-radius:0;background:#041323;overflow:hidden}
@@ -45,7 +48,87 @@ html.tv-home main{max-width:100%;height:100vh;min-height:0}
 .tv-turns button:focus,#menu .return-home:focus{outline-color:#0977cb!important;outline-offset:-4px!important}
 .tv-info main,.tv-info nav{max-width:70vw;font-size:max(17px,1.45vw)}
 .tv-info summary{cursor:pointer}
-.tv-home #lesson{max-width:82vw;width:54vw;font-size:1.35vw}
-.tv-home #lesson .sheet{font-size:1.3vw}
-.tv-home #lesson h2{font-size:1.8vw}
+.tv-home #lesson{max-width:82vw;width:64vw;max-height:90vh}
+.tv-home #lesson .sheet{font-size:1.5vw;padding:2.15vw}
+.tv-home #lesson #place{font-size:1.15vw}
+.tv-home #lesson h2{font-size:1.95vw;margin:.8vw 0 1.15vw}
+.tv-home #choices{gap:.85vw}
+.tv-home #choices button{min-height:3.9vw;padding:.65vw 1vw;gap:.95vw}
+.tv-home #choices button:before{width:2.15vw;height:2.15vw;font-size:1.25vw}
+.tv-home #lesson .actions{margin-top:1.5vw;gap:1.1vw}
+.tv-home #lesson .actions>*{padding:.75vw 1.3vw;min-height:3.75vw}
 @media(max-height:600px){.tv-home .launch #play{padding:6px 18px}.tv-home .tiles button{padding:14px}.tv-home .missions header{min-height:30px}.tv-home .hero{min-height:0}.tv-home #lesson{width:80vw}}
+.tv-home .mission-pages{display:flex;align-items:center;gap:.85vw;margin-right:auto;margin-left:1vw;color:#d7e7f4;font-size:1.16vw;font-weight:650;font-variant-numeric:tabular-nums}
+.tv-home .mission-pages button{border:1px solid #688198;border-radius:.55vw;display:grid;place-items:center;width:2.85vw;height:2.3vw;font:600 1.85vw/1 Arial;color:#ffdb49;background:#10263b}
+.tv-home .mission-pages span{min-width:6.8vw;text-align:center}
+.tv-home .tiles button[hidden]{display:none!important}
+.tv-home .tiles small{font-size:1.06vw}
+.tv-home .tiles button:after{flex:none}
+.tv-home #watch{gap:1.2vw;margin:2.4vh auto}
+.tv-home #watch #dispatch,.tv-home #watch button,.tv-home #watch #go-back{
+  padding:1.3vw 1.6vw;min-height:6.7vw;font-size:1.6vw;display:flex;align-items:center
+}
+.tv-home #watch #dispatch{font-size:2vw;line-height:1.2}
+.tv-home #watch small{font-size:1vw}
+.tv-home #lessons-back{padding:.3vw 1.2vw;min-height:3vh;font-size:1.2vw}
+.tv-home #dispatch:focus{background:#204662}
+.tv-home .missions header{margin-bottom:1.8vh}
+/* Scale only the dialog's content. Keep the atlas and the separate iOS
+   handset on their own viewport metrics, including while they are open. */
+@media(min-width:1500px) and (min-height:840px){
+  .tv-game{--tv-scale:1.25}
+}
+@media(min-width:1800px) and (min-height:1000px){
+  .tv-game{--tv-scale:1.5}
+}
+@media(min-width:2450px) and (min-height:1350px){
+  .tv-game{--tv-scale:2}
+}
+@media(min-width:3450px) and (min-height:1900px){
+  .tv-game{--tv-scale:3}
+}
+.tv-game #menu:not(.atlas){width:calc(520px * var(--tv-scale,1))}
+.tv-game #menu:not(.atlas)>:is(.title,#sheet,.pad-options){zoom:var(--tv-scale,1)}
+.tv-game #call-scene{--pad:max(14px,5vw);--safe-top:5vh;--safe-bottom:5vh}
+.tv-game #cs-keys [data-keypress]{min-width:7.7vw;width:auto;font-size:max(14px,1.3vw);height:5vw;padding:.5vw 1.05vw;gap:.6vw}
+.tv-game #cs-keys [data-keypress=q]:before{content:"→"}
+.tv-game #cs-keys [data-keypress=a]:before{content:"←"}
+.tv-game #cs-keys [data-keypress=w]:before{content:"↑"}
+.tv-game #cs-keys [data-keypress=s]:before{content:"↓"}
+.tv-game #cs-do:before{content:"OK";font-size:.78em;border:1px solid currentColor;border-radius:.32em;padding:.12em .29em;margin-right:.6em}
+.tv-game [data-control-input=controller] #cs-do[data-input]:before{content:attr(data-input)}
+.tv-game #cs-do{font-size:max(16px,1.45vw)}
+.tv-game #cs-guide,.tv-game #rescue-action{font-size:max(16px,1.4vw)}
+.tv-game #cs-guide span,.tv-game #rescue-action small{font-size:max(13px,1.16vw)}
+.tv-game #cs-guide{max-width:max(355px,31vw)}
+
+
+/* webOS Magic Remote uses pointer and five-way navigation interchangeably. */
+:is(.tv-home,.tv-turns,.tv-game,.tv-info) :is(button:enabled,a[href],input:enabled,select:enabled,summary):hover{
+  cursor:pointer;outline:clamp(3px,.3vw,6px) solid #83e8ff;outline-offset:-3px
+}
+.tv-game #uas-plan :focus,.tv-game #uas .u-drawer :focus{outline:3px solid #83e8ff!important;outline-offset:-3px}
+.tv-game #uas:not(.planning) .u-hint{display:block}
+.tv-game #uas:not(.planning) .u-hint span:before{content:"Arrows to move   ·   ";font-size:max(14px,1.18vw)}
+.tv-game #uas[data-tv-mode=altitude] .u-hint span:before{content:"↑ ↓ Height · ← → Turn   ·   "}
+.tv-game #uas[data-tv-mode=camera] .u-hint span:before{content:"↑ ↓ Tilt · ← → Zoom   ·   "}
+.tv-game #ladder-panel .lift-keys{display:none}
+.tv-game #ladder-panel #lift-tip:before{content:"↑ ↓ Elevation · ← → Rotate · OK for ladder controls"}
+.tv-game #ladder-panel[data-tv-mode=reach] #lift-tip:before{content:"↑ ↓ Reach · ← → Rotate · OK for ladder controls"}
+/* Numeric remotes use the keyboard input path. Override the adaptive HUD
+   only for remote hints and keep remapped controller buttons visible. */
+.tv-game #board-key,
+.tv-game body:not([data-control-input=controller]) #foot-moves kbd,
+.tv-game body:not([data-control-input=controller]) #viewport #explore :is(#walk,#playground,#cw-guide) kbd{display:none}
+/* A five-way remote reopens the incident board from Pause. */
+.tv-game body[data-control-input=keyboard] #incident-go::before{content:"OK → Pause"}
+/* While on the street, keep the phone notice beside the boarding prompt,
+   above the driving controls. Dialogs lay out their own notices. */
+.tv-game body>#te-bulletin{
+  inset:auto auto 36vh 5vw;margin:0;width:clamp(275px,23vw,30vw);
+  font-size:max(16px,1.3vw)
+}
+
+.tv-game #ss-roster button:focus,.tv-game .atlas-bottom button:focus{
+  outline:3px solid #ffdc61;outline-offset:-4px
+}

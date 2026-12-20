@@ -6,6 +6,11 @@
       "permanent": true
     },
     {
+      "source": "/games/district-39-tv(/)?",
+      "destination": "/games/district-39-tv/index.html",
+      "permanent": false
+    },
+    {
       "source": "/games/street-shift",
       "destination": "/games/emergency-response-39",
       "permanent": true

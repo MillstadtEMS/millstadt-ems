@@ -19,7 +19,8 @@
       getItem(k){return storage().getItem(prefix+k)},
       setItem(k,v){storage().setItem(prefix+k,v)},
       removeItem(k){storage().removeItem(prefix+k)},
-      clear(){for(const k of keys())storage().removeItem(prefix+k)}
+      clearOwned(except=[]){for(const k of keys())if(!except.includes(k))storage().removeItem(prefix+k)},
+      clear(){this.clearOwned()}
     });
     Object.defineProperty(window,'district39_'+name,{value:scoped});
   }
