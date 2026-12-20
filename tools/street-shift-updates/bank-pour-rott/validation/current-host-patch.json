@@ -1,0 +1,72 @@
+{
+  "scope": "Pure Pour patch against exact current production source; no shared index written and no publication performed",
+  "baselineSha256": "1df991805351415e49b8bcee86b84cb84716e2fe69eae6b1568ba4d47e0ff8d9",
+  "outputSha256": "e1502c81a17e7477a55c6978ebed7deb3212669d7d2e9f527b255519236e8c9e",
+  "outputBytes": 6647044,
+  "packetFile": "district-22755f43edfeb2e4.bin",
+  "packetIntegrityUntouched": true,
+  "checks": [
+    {
+      "name": "Pure current-revision transform is deterministic",
+      "status": "pass"
+    },
+    {
+      "name": "Already-patched input is rejected",
+      "status": "pass"
+    },
+    {
+      "name": "Old host revision is rejected",
+      "status": "pass"
+    },
+    {
+      "name": "Current core preloader bytes unchanged",
+      "status": "pass"
+    },
+    {
+      "name": "Current core load validation unchanged",
+      "status": "pass"
+    },
+    {
+      "name": "Both old arcade interaction branches preserved verbatim",
+      "status": "pass"
+    },
+    {
+      "name": "Eligible pose is copied without exposing outdoor walker",
+      "status": "pass"
+    },
+    {
+      "name": "Missing/non-finite walker rejected",
+      "status": "pass"
+    },
+    {
+      "name": "New radio and medical modes reject entry",
+      "status": "pass"
+    },
+    {
+      "name": "Existing exclusive modes reject entry",
+      "status": "pass"
+    },
+    {
+      "name": "Transient movement states reject entry",
+      "status": "pass"
+    },
+    {
+      "name": "Pause leaves the same outdoor walker and pose",
+      "status": "pass"
+    },
+    {
+      "name": "Resume clears host input and frame clocks without moving walker",
+      "status": "pass"
+    },
+    {
+      "name": "Current normalized controller object is passed through",
+      "status": "pass"
+    }
+  ],
+  "passed": 14,
+  "failed": 0,
+  "limitations": [
+    "The unchanged interior previously passed its own 22-check NativeCanvas/HappyDOM gate; this run only verifies the new host bindings and integration anchors.",
+    "Parent owns combined bank/Rott/Pour atlas validation and the legitimate signed release process."
+  ]
+}

@@ -1,0 +1,93 @@
+{
+  "verifiedAt": "2026-12-20T20:46:29.870Z",
+  "candidate": {
+    "path": "candidate/Street-Shift-Combined-Candidate.html",
+    "bytes": 6674582,
+    "sha256": "500ae4e1288b455cc736c515af93501fd138a2cd6421c562c46484cbd72a83e6"
+  },
+  "scope": "Focused integration audit against the current production host",
+  "summary": {
+    "passed": 12,
+    "failed": 0,
+    "reusedCurrentHostChecks": 14,
+    "reusedAppChecks": 22
+  },
+  "checks": [
+    {
+      "name": "Known current baseline and unique main-script syntax",
+      "status": "pass"
+    },
+    {
+      "name": "Reviewed adapter and both compiled asset bundles appear exactly once",
+      "status": "pass",
+      "evidence": {
+        "adapterSha256": "385e584b8acd65c48323184ae668f3529fb6fc6dc768b6286e082da19b912a69",
+        "exteriorSha256": "ff727adb35d63bca2dbc43f865db94d5f33e5a663a4257d843c809237bbf56b9",
+        "interiorSha256": "994c66f1ba0193c29987834662cfaf3b51c70ece0d01ac55cd877f14c7b69785"
+      }
+    },
+    {
+      "name": "Current district preload and complete validation prelude remain byte-identical",
+      "status": "pass"
+    },
+    {
+      "name": "Host initialization is after new medical controller and before the frame loop",
+      "status": "pass"
+    },
+    {
+      "name": "All current host behavior outside the intended adapter/hooks is byte-identical",
+      "status": "pass",
+      "evidence": {
+        "bytesCompared": 106807,
+        "sha256": "5e3960059ec9284fbf4f9eddaaff9185d083cd27c3b7a26a88b9b566c690a82b",
+        "includes": "All current radio/media/responder guards, controller polling, simulation timing, input event paths, native multiplayer, and renderer updates"
+      }
+    },
+    {
+      "name": "Keyboard and controller entry chains, keyboard exclusion, and multiplayer busy hook are unique",
+      "status": "pass"
+    },
+    {
+      "name": "Current radio/media exclusions and responder-audio pause are present",
+      "status": "pass"
+    },
+    {
+      "name": "Active interior frame returns before outdoor controller polling or simulation",
+      "status": "pass"
+    },
+    {
+      "name": "Unfocused and hidden interior frames do not poll controls",
+      "status": "pass"
+    },
+    {
+      "name": "Exit during interior frame does not fall through into a second world poll",
+      "status": "pass"
+    },
+    {
+      "name": "Existing arcade keeps priority and inactive interior preserves world frame path",
+      "status": "pass"
+    },
+    {
+      "name": "Prior 14 host checks and 22 app checks match the included unchanged implementation",
+      "status": "pass",
+      "evidence": {
+        "hostChecks": 14,
+        "appChecks": 22,
+        "reused": true,
+        "appEnvironment": "Node + HappyDOM + native 2D Canvas; renderer stub, no GPU/browser claim",
+        "appChecksInclude": [
+          "Native modal focus/inert restoration and cancel/close",
+          "Pause/resume exactly once and preserved outdoor pose",
+          "One controller poll per focused frame",
+          "No input poll or movement when unfocused",
+          "Default normal look with explicit invert toggle unchanged",
+          "Renderer initialization and render-time error recovery"
+        ]
+      }
+    }
+  ],
+  "limitations": [
+    "No browser or GPU execution in this audit. It does not claim final WebGL visual verification.",
+    "Frame-prefix tests execute actual combined host control flow with a stub interior; the unchanged real app single-poll and lifecycle behavior is supported by the hash-matched prior 22-check HappyDOM/NativeCanvas gate."
+  ]
+}

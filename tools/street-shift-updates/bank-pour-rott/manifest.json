@@ -1,0 +1,127 @@
+{
+  "package": "street-shift-bank-pour-rott",
+  "status": "unsigned-review-candidate",
+  "baselineCommit": "6aeace1449ce229b5bf71e5c30afa23f37271d24",
+  "baselineIndexSha256": "1df991805351415e49b8bcee86b84cb84716e2fe69eae6b1568ba4d47e0ff8d9",
+  "candidateSha256": "500ae4e1288b455cc736c515af93501fd138a2cd6421c562c46484cbd72a83e6",
+  "changedPathPrefix": "tools/street-shift-updates/bank-pour-rott/",
+  "publicReleaseFilesChanged": false,
+  "referencePhotographsIncluded": false,
+  "files": [
+    {
+      "path": "README.md",
+      "bytes": 5386,
+      "sha256": "6b2d56b4b740e646eca6181d16f3045c76e4f48b65e02ec7fd52ee27b9c51967"
+    },
+    {
+      "path": "THIRD_PARTY_NOTICES.md",
+      "bytes": 512,
+      "sha256": "5820073751419325836370719371d12dbf323eb2a4ce04f38c62346e17650768"
+    },
+    {
+      "path": "bank/bank-photo.bundle.js",
+      "bytes": 19652,
+      "sha256": "78fb17c3da4716c5ff04ced6933bf28a56b91f2fcf962904ef8d2cc8e18f6d92"
+    },
+    {
+      "path": "bank/central-bank-photo.mjs",
+      "bytes": 24074,
+      "sha256": "31872c8cb3d507f78329678695b13b251a401921f1679a7eae48c380be6bdd99"
+    },
+    {
+      "path": "candidate/Street-Shift-Combined-Candidate.html",
+      "bytes": 6674582,
+      "sha256": "500ae4e1288b455cc736c515af93501fd138a2cd6421c562c46484cbd72a83e6"
+    },
+    {
+      "path": "licenses/three-LICENSE.txt",
+      "bytes": 1081,
+      "sha256": "4c40a1ef62450b857c3b2aaf294936304cd552d965fbcd9d32d4c5bcf4ba4454"
+    },
+    {
+      "path": "patches/bank-rott-current-patch.mjs",
+      "bytes": 8154,
+      "sha256": "8f4c97f163d917d3f95426fa5faf3d13b567e1d114f5468fd21b627bcc95735b"
+    },
+    {
+      "path": "patches/pour-current-host-adapter.js",
+      "bytes": 2107,
+      "sha256": "385e584b8acd65c48323184ae668f3529fb6fc6dc768b6286e082da19b912a69"
+    },
+    {
+      "path": "patches/pour-current-patch.mjs",
+      "bytes": 6358,
+      "sha256": "a4eb6a8bf2d95755e2a9817ca10d457e1113880e37599b975ee6a2268b4c3440"
+    },
+    {
+      "path": "pour/pour-app.mjs",
+      "bytes": 17145,
+      "sha256": "607547806401879383c36ea2add08a6db1562df377b0414513bb6ce370bb255d"
+    },
+    {
+      "path": "pour/pour-exterior.bundle.js",
+      "bytes": 16210,
+      "sha256": "ff727adb35d63bca2dbc43f865db94d5f33e5a663a4257d843c809237bbf56b9"
+    },
+    {
+      "path": "pour/pour-exterior.mjs",
+      "bytes": 18890,
+      "sha256": "4d022c83fffb20887a2478f47d56ba8ab80631323300c0545afddd1519c8e42b"
+    },
+    {
+      "path": "pour/pour-interior.bundle.js",
+      "bytes": 712308,
+      "sha256": "994c66f1ba0193c29987834662cfaf3b51c70ece0d01ac55cd877f14c7b69785"
+    },
+    {
+      "path": "pour/pour-interior.mjs",
+      "bytes": 17189,
+      "sha256": "ca5f859b8f9b67565bceb5c04310c78329695a740517540421f15a9de4c77a58"
+    },
+    {
+      "path": "replay.mjs",
+      "bytes": 4827,
+      "sha256": "57e65ac1793f4ab489439dce09450246baeb40ca6fbb343d2883c4931496a703"
+    },
+    {
+      "path": "rott/rott-k9-v6-insertion.js",
+      "bytes": 11059,
+      "sha256": "9a20e8ca0a15c3d6f718352282c8fb91e4acfa81fa818793d6a926a476de5b65"
+    },
+    {
+      "path": "validation/bank-rott-patch.json",
+      "bytes": 1862,
+      "sha256": "e1473b7682a076acb232bb8c1692c860008ed9f29c1afc0ba2572a9a3a341e68"
+    },
+    {
+      "path": "validation/combined-host.json",
+      "bytes": 3564,
+      "sha256": "c6bfe5dcb689e843c33d7fe11543c4c353b9377152732acaa6f94c61314b6607"
+    },
+    {
+      "path": "validation/current-host-patch.json",
+      "bytes": 2113,
+      "sha256": "1b7a1e2959ab6c4a1f7b7d73ca24dec1ba28669dcb57c58fdc107cb336833e95"
+    },
+    {
+      "path": "validation/current-map-collision-report.json",
+      "bytes": 13152,
+      "sha256": "43c711f43c3152f1b65e738bad38971b05d6473dd771fcb54854c4ad10264511"
+    },
+    {
+      "path": "validation/current-town-geometry-report.json",
+      "bytes": 4807,
+      "sha256": "35ab068c06a926ae90c6114b1ab158b0adcfa69744848cfd92c866c1f194fba6"
+    },
+    {
+      "path": "validation/interior-app.json",
+      "bytes": 6757,
+      "sha256": "4e43d65b17109122e107ba85281092f5718ffbe53a6a7fcef60a10697e8e572a"
+    },
+    {
+      "path": "validation/summary.json",
+      "bytes": 2084,
+      "sha256": "e6c9e4473ff7dae41ac3c2a4eeabdb7fdd173a30b42051f4543b068f205b13d1"
+    }
+  ]
+}
