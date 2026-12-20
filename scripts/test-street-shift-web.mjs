@@ -94,6 +94,25 @@ test("the active game can request a microphone only within the site origin", () 
   ui.cleanup();
 });
 
+test("photo survey links reach the requested homes and medical center on launch and in a running game", () => {
+  const places = ["wheat-ridge", "regency-place", "millstadt-medical-center"];
+  for (const place of places) {
+    const target = "#visit-" + place;
+    const ui = mount(target);
+    assert.equal(ui.location.hash, target);
+    ui.navigate("#lakes");
+    assert.equal(ui.location.hash, "#lakes");
+    ui.navigate(target);
+    assert.equal(ui.location.hash, target);
+    ui.load();
+    assert.equal(ui.location.hash, target);
+    for (const suffix of ["/extra", "?debug=1", "%2fother"]) {
+      ui.navigate(target + suffix);
+      assert.equal(ui.location.hash, "");
+    }
+  }
+});
+
 test("deep links accept the live destinations and reject dead, malformed or unrelated entries", () => {
   const ui = mount("#lakes");
   assert.equal(ui.location.hash, "#lakes");
@@ -258,7 +277,20 @@ test("after first play the optional files survive offline navigation and a seaso
   await sw.trigger("install");
   await sw.trigger("activate");
   const pack = [...sw.optional].find(name => name.endsWith("holiday-christmas.bin"));
-  const files = [pack, "osm-drives.json", "surfaces/surface-worker.js", "medication-movies.html",
+  const radio = Object.keys(sw.integrity).filter(name => name.startsWith("radio/"));
+  // The test covers the signed baseline as well as updates with local voice.
+  if (radio.length || asset("index.html").includes("radio/receiver-")) {
+    assert.equal(radio.length, 4);
+    for (const role of ["receiver", "capture", "language", "voices"]) {
+      const file = radio.find(name => name.startsWith("radio/" + role + "-"));
+      assert(file && sw.optional.has(file), role);
+      const ext = role === "receiver" || role === "capture" ? ".js" : ".bin";
+      const pin = createHash("sha256").update(asset(file)).digest("hex").slice(0, 16);
+      assert.equal(file, "radio/" + role + "-" + pin + ext);
+      assert(asset("index.html").includes(file));
+    }
+  }
+  const files = [...radio, pack, "osm-drives.json", "surfaces/surface-worker.js", "medication-movies.html",
     "rescue-shift.html", "medication-bridge.js", "responder-selector.js"];
   assert(!files.some(name => sw.requests.includes(name)));
   for (const name of files) assert.equal((await sw.get(name)).status, 200);
