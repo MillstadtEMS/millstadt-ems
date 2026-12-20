@@ -23,6 +23,10 @@
   ],
   "crons": [
     {
+      "path": "/dev/properties/refresh",
+      "schedule": "37 10 1 * *"
+    },
+    {
       "path": "/api/cron/mcs-schedule",
       "schedule": "30 16 * * *"
     },
