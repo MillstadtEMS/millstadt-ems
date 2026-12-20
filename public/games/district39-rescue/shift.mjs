@@ -689,6 +689,7 @@ function command(id, owner = "Your crew") {
 function exit() {
   if (window.parent !== window)
     window.parent.postMessage({ type: "district39-rescue-exit" }, location.origin);
+  else if (globalThis.STREET_SHIFT_LOCAL_ACTIVITIES) location.replace("./index.html#calls");
   else {
     const back = document.createElement("a");
     back.href = "/games/emergency-response-39#calls";
