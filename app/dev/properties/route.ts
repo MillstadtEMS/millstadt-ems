@@ -93,7 +93,10 @@ async function credentials(req:NextRequest,b:Body){
   return res;
 }
 
+const sceneStatuses = new Set(["Review","Preserved","Added exterior","Updated exterior","Other site"]);
 async function search(b:Body) {
+  const scene=b.mode==="parcels" ? "" : text(b.scene);
+  if(scene && !sceneStatuses.has(scene))return json({error:"Unknown scenery status."},400);
   const s=sql(),query=text(b.q).trim().slice(0,120).toLowerCase().replace(/[%_\\]/g,"");
   const term=query.match(/^[\d.-]{13,16}$/)?query.replace(/\D/g,""):query;
   const match="%"+term+"%";
@@ -107,9 +110,10 @@ async function search(b:Body) {
     and concat_ws(' ',r.pin,r.data->>'PARCELID',r.data->>'SITEADR1',r.data->>'SITEADR2',r.data->>'OWNER') ilike ${match}
     order by r.pin limit 25 offset ${offset}` :
     await s`select a.id,a.address,r.data->>'PARCELID' as pin,r.data->>'OWNER' as owner,f.tax,
-    jsonb_array_length(a.data->'photos')>0 as photo,count(*) over() as total
+    jsonb_array_length(a.data->'photos')>0 as photo, a.data #>> '{scene,fields,0,1}' as scene, count(*) over() as total
     from d39_private.points a left join d39_private.roll r on a.pin=r.pin and r.current_record
     left join d39_private.facts f on f.pin=r.pin where concat_ws(' ',a.id,a.address,a.alt,r.pin,r.data->>'PARCELID',r.data->>'OWNER') ilike ${match}
+    and (${scene}::text='' or a.data #>> '{scene,fields,0,1}'=${scene})
     order by a.id limit 25 offset ${offset}`;
   return json({items:rows,total:Number(rows[0]?.total||0),asOf:snapshot?.value.date,
     taxAsOf:"2025 billed · Oct 1, 2026"+(snapshot?.value.notice?" · "+snapshot.value.notice:"")});

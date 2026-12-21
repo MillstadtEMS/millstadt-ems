@@ -22,6 +22,7 @@ export const screen = String.raw`<!doctype html>
     const app = $('app'), menu = $('menu'), access = $('access'), list = $('list'), detail = $('detail');
     const form = $('auth'), username = $('username'), password = $('password');
     const replacement = $('replacement'), confirmNew = $('confirmNew'), search = $('search');
+    const scene = $('scene');
     const results = $('results'), photos = $('photos'), viewer = $('viewer');
     const fmt = n => n.toLocaleString('en-US');
     let signed = false, action, mode = 'addresses', searchId = 0, recordId = 0, page = 0;
@@ -82,7 +83,7 @@ export const screen = String.raw`<!doctype html>
       clearTimeout(timer);
       opened = ''; account = ''; page = 0; priorScroll = 0;
       mode = 'addresses';
-      search.value = '';
+      search.value = ''; scene.value = '';
       results.replaceChildren(); detail.replaceChildren();
       viewer.close(); photos.replaceChildren();
       $('amount').textContent = ''; $('asof').textContent = '';
@@ -455,9 +456,10 @@ export const screen = String.raw`<!doctype html>
         markRow();paintSoon();
       }
       function found(items,text) {
+        const searching = query || text;
         matches=items;query=text;
         if(!active)return;
-        if(text&&!pending&&!arriving&&!gameHash())clearPick();
+        if(searching&&!pending&&!arriving&&!gameHash())clearPick();
         emphasize(!pending&&!selected&&!arriving&&!gameHash());
       }
       async function load() {
@@ -470,7 +472,7 @@ export const screen = String.raw`<!doctype html>
           if(!signed||loading!==loadRequest)return;
           model=prepare(data);
           wait.hidden=true;$('mapControls').hidden=false;
-          $('mapCount').textContent=fmt(model.lots.size)+' parcels · '+fmt(model.dots.size)+' address points';
+          $('mapCount').textContent='Entire map · '+fmt(model.lots.size)+' parcels · '+fmt(model.dots.size)+' address points';
           if(!active)return;
           resize();
           if(arriving){handleGame();return;}
@@ -732,6 +734,7 @@ export const screen = String.raw`<!doctype html>
 
     function reloadMode() {
       for (const key of ['addresses','parcels']) $(key).setAttribute('aria-pressed',String(mode === key));
+      $('sceneFilter').hidden = scene.disabled = mode !== 'addresses';
       $('queryLabel').textContent = mode === 'addresses' ? 'Search district addresses' : 'Search parcels';
     }
     for (const key of ['addresses','parcels']) {
@@ -743,6 +746,9 @@ export const screen = String.raw`<!doctype html>
       const place = make(a,'div','place');
       make(place,'strong','',clean(item.address) || 'No street address');
       make(place,'small','pin',clean(item.pin) ? 'PIN '+item.pin : 'No parcel number');
+      if (mode === 'addresses' && item.scene) {
+        make(place,'small',item.scene === 'Review' ? 'scene review' : 'scene',item.scene);
+      }
       const person = make(a,'div','owner');
       make(person,'span','smallLabel','Owner');
       make(person,'span','',clean(item.owner) || 'Unavailable');
@@ -758,38 +764,42 @@ export const screen = String.raw`<!doctype html>
       if (!signed) return;
       clearTimeout(timer);
       const my = ++searchId, query = search.value.trim();
+      const status = mode === 'addresses' ? scene.value : '';
+      $('reviewNote').hidden = status !== 'Review';
       page = offset;
       $('amount').textContent = 'Searching…';
       $('asof').textContent = ''; $('pages').hidden = true;
       results.replaceChildren(); results.setAttribute('aria-busy','true');
       try {
-        const data = await request({action:'search',q:query,mode,offset});
+        const data = await request({action:'search',q:query,mode,offset,...(status ? {scene:status} : {})});
         if (my !== searchId) return;
         const total = Number(data.total), stop = Math.min(offset+data.items.length,total);
-        $('amount').textContent = total ? fmt(offset+1)+'–'+fmt(stop)+' of '+fmt(total)+' '+mode : 'No matching '+mode;
+        const count = total ? fmt(offset+1)+'–'+fmt(stop)+' of '+fmt(total)+' '+mode : 'No matching '+mode;
+        $('amount').textContent = status ? count+' · '+status : count;
         $('asof').textContent = [data.asOf && 'Records '+data.asOf,data.taxAsOf && 'Tax '+data.taxAsOf].filter(Boolean).join('  ·  ');
         if (!data.items.length) {
           const empty = make(results,'div','empty');
           make(empty,'h3','','No results found');
-          make(empty,'p','muted','Try a shorter street name or check the parcel number.');
-          button(empty,'Clear search',reset);
+          make(empty,'p','muted',status ? 'Try another scenery status or clear both filters.' : 'Try a shorter street name or check the parcel number.');
+          button(empty,status ? 'Clear filters' : 'Clear search',reset);
         }
         data.items.forEach(result);
         $('results').scrollTop = 0;
-        parcelMap.found(data.items,query);
+        parcelMap.found(data.items,query || status);
         $('pages').hidden = total <= 25;
         $('next').disabled = stop >= total; $('prev').disabled = offset <= 0;
         $('pageno').textContent = 'Page '+(Math.floor(offset/25)+1)+' of '+fmt(Math.ceil(total/25));
       } catch (e) {
         if (my !== searchId) return;
-        parcelMap.found([],query);
+        parcelMap.found([],query || status);
         $('amount').textContent = 'Unable to load results';
         const box = make(results,'div','empty');
         make(box,'p','muted',e.message);
         button(box,'Try again',()=>find(offset));
       } finally { if (my === searchId) results.removeAttribute('aria-busy'); }
     }
-    function reset() { search.value = ''; search.focus(); find(0); }
+    function reset() { search.value = ''; scene.value = ''; search.focus(); find(0); }
+    scene.onchange = () => find(0);
     $('reset').onclick = reset;
     $('lookup').onsubmit = e => { e.preventDefault(); find(0); };
     search.oninput = () => {
@@ -936,7 +946,7 @@ export const screen = String.raw`<!doctype html>
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;overflow-wrap:anywhere}
-button,input{font:inherit;border-radius:8px;border:1px solid var(--line);min-height:46px;max-width:100%;color:var(--ink);background:white}
+button,input,select{font:inherit;border-radius:8px;border:1px solid var(--line);min-height:46px;max-width:100%;color:var(--ink);background:white}
 input{padding:11px 12px;width:100%;min-width:0}
 input::placeholder{color:#667984}
 button{cursor:pointer;font-size:15px;font-weight:600;padding:8px 15px}
@@ -944,7 +954,7 @@ button:hover{background:#e5f0ef;border-color:#6f9999}
 button:disabled{opacity:.48;cursor:default}
 button.primary{background:var(--teal);color:#fff;border-color:var(--teal)}
 button.primary:hover{background:var(--deep)}
-button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid #cf7711;outline-offset:3px}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #cf7711;outline-offset:3px}
 h1,h2,h3,p,figure,dl,dd{margin:0}
 h1{font-size:clamp(26px,4vw,36px);line-height:1.16;letter-spacing:-.038em}
 h3{font-size:18px;letter-spacing:-.02em}
@@ -980,6 +990,11 @@ main{padding:22px 0}
 .modes{display:flex;padding:3px;border-radius:9px;background:#dce7e7}
 .modes button{font-size:14px;border:0;padding:6px 15px;min-height:40px;background:transparent;color:var(--dull)}
 .modes button[aria-pressed=true]{background:white;box-shadow:0 1px 4px #142d371c;color:var(--deep)}
+#sceneFilter{display:flex;align-items:center;flex-wrap:wrap;gap:7px 12px;margin-top:12px}
+#sceneFilter label{margin:0}
+#scene{min-width:0;min-height:44px;padding:7px 10px;color:var(--deep)}
+.scene{display:inline-block;font-size:12px;font-weight:600;color:var(--teal);margin-top:5px}
+.scene.review{background:#fff1d9;color:#804208;padding:1px 6px;border-radius:4px}
 .searchline{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
 #reset{padding:3px 10px;min-height:36px;font-size:14px;background:transparent;border-color:transparent;color:var(--teal)}
 .summary{padding:4px 0 13px}
@@ -1147,6 +1162,18 @@ footer{font-size:13px;color:var(--dull);border-top:1px solid var(--line);padding
     <form id="lookup" method="post" role="search" autocomplete="off">
       <div class="between"><label id="queryLabel" for="search">Search district addresses</label><button type="button" id="reset">Clear</button></div>
       <div class="searchline"><input id="search" type="search" placeholder="Address, owner or PIN" autocomplete="off" spellcheck="false" enterkeyhint="search"><button class="primary" type="submit">Search</button></div>
+      <div id="sceneFilter">
+        <label for="scene">Game scenery</label>
+        <select id="scene" aria-controls="results">
+          <option value="">All statuses</option>
+          <option>Review</option>
+          <option>Preserved</option>
+          <option>Added exterior</option>
+          <option>Updated exterior</option>
+          <option>Other site</option>
+        </select>
+        <small id="reviewNote" hidden>These addresses have no confirmed house match in the game.</small>
+      </div>
     </form>
     <div class="displaybar">
       <div class="modes viewModes" role="group" aria-label="Directory view">
@@ -1177,10 +1204,11 @@ footer{font-size:13px;color:var(--dull);border-top:1px solid var(--line);padding
         <div class="legend">
           <span><i class="lotKey"></i>Parcel</span>
           <label><input id="pointToggle" type="checkbox" checked>Address points</label>
-          <span id="matchKey" hidden><i class="matchKey"></i>Results</span>
+          <span id="matchKey" hidden><i class="matchKey"></i>This page of results</span>
           <span><i class="selectedKey"></i>Selected</span>
         </div>
-        <div id="gamePick" hidden></div>\n        <div id="mapPick" role="status" aria-live="polite"></div>
+        <div id="gamePick" hidden></div>
+        <div id="mapPick" role="status" aria-live="polite"></div>
         <details class="mapHelp"><summary>Using the map</summary>
           <p id="mapTip">Tap a lot for its parcel record, including lots without an address. Select a dot to check an address. Search results highlight one page at a time.</p>
           <p>Drag to move. Pinch or use + and − to zoom. For keyboard control, focus the map, move with arrow keys and press Enter to select the center. Home resets the view. F fits the selection. Escape clears it.</p>
