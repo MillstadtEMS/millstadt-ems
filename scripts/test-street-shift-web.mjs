@@ -147,13 +147,18 @@ test("the twelve ride and delivery shortcuts open only known stops", () => {
 });
 
 test("winter service, recycling and pickup selectors have bounded starts", () => {
-  for (const target of ["#plow-yard", "#recycling-day", "#custom-trucks"]) {
+  for (const target of ["#plow-yard", "#snowplow", "#plow-roads", "#plow-lots", "#recycling-day", "#custom-trucks"]) {
     const ui = mount(target);
     assert.equal(ui.location.hash, target);
-    ui.navigate(target + "/other");
-    assert.equal(ui.location.hash, "");
+    for (const suffix of ["/other", "?route=1", "-extra", "%2f"]) {
+      ui.navigate(target + suffix);
+      assert.equal(ui.location.hash, "");
+    }
     ui.navigate(target);
     assert.equal(ui.location.hash, target);
+  }
+  for (const bad of ["#snowplows", "#plow", "#plow-road", "#plow-lot", "#plow-__proto__"]) {
+    assert.equal(mount(bad).location.hash, "");
   }
 });
 
