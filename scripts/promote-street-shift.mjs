@@ -3,6 +3,7 @@
 // Only the index is updated. No code from the candidate is checked out or run.
 import { execFileSync, spawnSync } from 'node:child_process';
 import { createHash, createPublicKey, verify } from 'node:crypto';
+import { checkBundledRelease, isReleaseUpdate } from './street-shift-clearance.mjs';
 
 const site = 'public/games/street-shift/';
 const data = 'public/street-shift-dev/';
@@ -79,7 +80,7 @@ function signedRelease(files, key) {
       Object.values(release.exercises).every(v => typeof v === 'string' && digestPattern.test(v)),
     'Malformed signed practice asset list');
   }
-  return { release, message: envelope.message };
+  return { release, message: envelope.message, signature: envelope.signature };
 }
 
 const hashes = new Map();
@@ -115,6 +116,7 @@ function worker(files) {
 
 function verifyFiles(files, release) {
   checkHash(files, site + 'index.html', release.webHash);
+  if (release.workerHash !== undefined) checkHash(files, sw, release.workerHash);
   for (const [name, digest] of Object.entries({
     game: release.game, flight: release.flight, ...release.exercises,
   })) checkHash(files, data + name + '.bin', digest);
@@ -157,7 +159,10 @@ function baseline(head, source, currentFiles, current) {
 }
 
 function promote(source) {
-  requireState(idPattern.test(source ?? '') && process.argv.length === 3, 'Supply one full candidate commit SHA');
+  const rehearse = process.argv.length === 4 && process.argv[3] === '--rehearse';
+  requireState(idPattern.test(source ?? '') && (process.argv.length === 3 || rehearse),
+    'Supply one full candidate commit SHA and optionally --rehearse');
+  requireState(!rehearse || process.env.GITHUB_ACTIONS !== 'true', 'Rehearsal is local only');
   const head = line(['rev-parse', '--verify', 'HEAD^{commit}']);
   requireState(line(['rev-parse', '--verify', source + '^{commit}']) === source, 'Candidate must be a commit');
   requireState(!git(['status', '--porcelain=v1', '-z']).length, 'Start from a clean checkout and index');
@@ -167,15 +172,13 @@ function promote(source) {
   const sourceFiles = tree(source);
   const current = signedRelease(mainFiles, key);
   const next = signedRelease(sourceFiles, key);
+  checkBundledRelease(current.release);
+  const updated = isReleaseUpdate(current, next, rehearse);
   const mainWorker = verifyFiles(mainFiles, current.release);
   const sourceWorker = verifyFiles(sourceFiles, next.release);
   compareWorkers(mainWorker, sourceWorker);
-  const {id, created} = next.release;
-  requireState(created >= current.release.created, 'Refusing a stale signed release');
-  if (created === current.release.created || id === current.release.id) {
-    requireState(next.message === current.message, 'Conflicting release identity or timestamp');
-    return 'unchanged ' + id;
-  }
+  const {id} = next.release;
+  if (!updated) return 'unchanged ' + id;
   const base = baseline(head, source, mainFiles, current.release);
   const result = new Map(mainFiles);
   const updates = [];
