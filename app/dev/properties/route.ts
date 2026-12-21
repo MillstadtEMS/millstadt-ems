@@ -133,6 +133,14 @@ async function record(id:string){
   const groups=[],links=[],photos=[];
   for (const p of points) {
     for(const photo of p.data.photos)photos.push({...photo,caption:point?photo.caption:p.address+" · "+photo.caption});
+    const scene=p.data.scene;
+    if(scene){
+      groups.push({title:"District 39 game house"+(points.length>1?" · "+p.address:""),fields:scene.fields});
+      if(Number.isSafeInteger(scene.building) && scene.building>=0){
+        links.push(["View in DEV flight"+(points.length>1?" · "+p.address:""),"https://www.millstadtems.org/dev#house="+scene.building]);
+      }
+      if(scene.listing && /^https:\/\//.test(scene.listing))links.push(["Exterior reference",scene.listing]);
+    }
     links.push(...p.data.links);
   }
   if(point)groups.push({title:"Address and evidence",fields:point.data.fields});
@@ -145,7 +153,11 @@ async function record(id:string){
       ["Neighborhood",a.NEIGHBORHOOD_DESCRIPTION],["Class",a.CLASS],["Tax code",a.TCACODE],["Tax acres",a.TOTACRE],["Map acres",a.Acreage],
       ["Total assessed",cash(a.TOTAMT)],["Land",cash(a.LANDVAL)],["Building",cash(a.BLDGVAL)],["Farm home",cash(a.FARMHOME)],
       ["Farmland",cash(a.FARMLAND)],["Farm dwelling",cash(a.FARMDWEL)],["Farm building",cash(a.FARMBLDG)],
-      ["Document",a.DOCUMENT_NUMBER1],["Legal description",join(["LEGAL1","LEGAL2","LEGAL3","LEGAL4"])],
+      ["Land use",a.LANDUSE],["County status",a.STATUS],["Recorded site name",a.SITENAME],
+      ["College district",a.EC_NAME],["Elementary district",a.EE_NAME],["High school district",a.EH_NAME],
+      ["Fire district",a.FD_NAME],["Library district",a.LY_NAME],["County tax district",a.C_NAME],
+      ["Road district",a.TTR_NAME],["Township district",a.TT_NAME],["Subdivision code",a.SUBDIVNUM],
+      ["Neighborhood code",a.NEIGHBORHOOD_CODE],["Document",a.DOCUMENT_NUMBER1],["Legal description",join(["LEGAL1","LEGAL2","LEGAL3","LEGAL4"])],
       ["Boundary",a.edge?"Address in district. Check parcel boundary.":""]
     ];
     groups.push({title:"County parcel and assessment",fields:values.filter(x=>x[1]!=null&&x[1]!=="")},...row.sections||[]);
@@ -171,6 +183,12 @@ export async function POST(req:NextRequest){
       const res=json({ok:true,signedIn:false});res.cookies.set(cookie,"",{...options,maxAge:0});return res;
     }
     if(!await signed(req))return reject();
+    if(b.action==="map"){
+      const s=sql();
+      const [payload]=await s`select value from d39_private.settings where name='geometry-v1'`;
+      if(!payload)return unavailable();
+      return json(payload.value);
+    }
     if(b.action==="search")return await search(b);
     if(b.action==="record")return await record(text(b.id));
     return json({error:"Unknown operation."},400);
