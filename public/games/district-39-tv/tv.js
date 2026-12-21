@@ -2,6 +2,7 @@
   'use strict';
   const page=location.pathname.split('/').pop().split('.')[0]||'index';
   const game=page==='game',hub=page==='index', turns=page==='turns';
+  if(game)window.district39TV=true;
   document.documentElement.classList.add('tv-'+(hub?'home':page));
   const q=(s,root=document)=>root.querySelector(s);
   const open=()=>q('dialog[id^="tv-"][open]')||q('#ss-phone[open]')||q('#te-lab[open]')||[...document.querySelectorAll('dialog[open]')].pop();
@@ -13,8 +14,8 @@
   const targetOrigin=location.protocol==='https:'?location.origin:'*';
   let nativeBack,ready=false,selected='',host=null,foreground=true,quick=null;
   let padFrame=0,device=null,armed=false,previous='',nextRepeat=0,lastSample=null;
-  function dispatch(key,type='keydown',repeat=false,target=activeControl()){
-    const ev=new KeyboardEvent(type,{key,code:key.length===1?(/\d/.test(key)?'Digit'+key:'Key'+key.toUpperCase()):key,bubbles:true,cancelable:true,composed:true,repeat});
+  function dispatch(key,type='keydown',repeat=false,target=activeControl(),shiftKey=false){
+    const ev=new KeyboardEvent(type,{key,code:key.length===1?(/\d/.test(key)?'Digit'+key:'Key'+key.toUpperCase()):key,bubbles:true,cancelable:true,composed:true,repeat,shiftKey});
     simulated.add(ev);
     const unhandled=target.dispatchEvent(ev);
     // Synthetic Enter has no browser default. Only supply a click when
@@ -23,7 +24,10 @@
        target.matches('button:not(:disabled),a[href],summary'))target.click();
     return unhandled;
   }
-  function tap(key){dispatch(key);dispatch(key,'keyup')}
+  function tap(key,shiftKey=false){
+    dispatch(key,'keydown',false,activeControl(),shiftKey);
+    dispatch(key,'keyup',false,activeControl(),shiftKey);
+  }
   function focus(x){if(!x)return;x.focus({preventScroll:true});x.scrollIntoView({block:'nearest',inline:'nearest'})}
   function click(x){if(x)x.click()}
   function nav(root,key){
@@ -120,6 +124,7 @@
   function back(){
     release();
     const d=open();
+    if(d?.id==='district39-rescue-player'||d?.id==='d39-med-player')return nativeBack();
     if(d?.id==='tv-player'){cabinetList();return true}
     if(d?.id.startsWith('tv-')){dismiss(d);return true}
     if(hub){
@@ -243,39 +248,47 @@
   }
   function driveActions(dlg){
     q('h2',dlg).textContent='Quick controls';
-    const moves=q('body.on-foot #foot-moves:not([hidden])');
-    q('p',dlg).textContent=moves?'Up or Down to walk, Left or Right to turn.':'Up for gas, Down to brake or reverse, Left and Right to steer.';
-    // Lights, siren and tone are vehicle-only keys. Reuse those slots on
-    // foot and let the game's own buttons enforce restrictions and labels.
-    const tools=moves?[...moves.querySelectorAll('button:not([hidden])')]
+    const foot=document.body.classList.contains('on-foot');
+    const moves=foot&&q('#foot-moves:not([hidden])');
+    q('p',dlg).textContent=foot?'Up or Down to walk, Left or Right to turn.':'Up for gas, Down to brake or reverse, Left and Right to steer.';
+    // Use the same encounter target as the touch prompt. At a dock,
+    // boarding and fishing must remain two distinct remote actions.
+    const cue=q('#road-hint:not([hidden]) #road-near');
+    // At a parked bay F steps out. Keep the station action separate from
+    // Walk and let an incident or a contextual prompt take priority.
+    const station=!foot&&!cue&&!q('#rescue-action:not([hidden])')&&q('#ss-enter:not([hidden])');
+    const cast=q('#cast-line:not([hidden])');
+    const walk=q('#walk:not([hidden])');
+    const tools=foot?[...moves?.querySelectorAll('button:not([hidden])')||[]]
       .map(button=>[button.querySelector('span').textContent,'',button]).concat([['Find rig','c']]):
-      [['Lights','q'],['Siren','y'],['Tone','x']];
-    const equipment=!moves&&q('#field-action:not([hidden])');
+      [['Lights','2',q('#lights')],['Siren','r'],['Tone','t']];
+    const equipment=!foot&&q('#field-action:not([hidden])');
     if(equipment&&equipment.getClientRects().length)tools.push([equipment.textContent,'',equipment]);
+    const commands=[['Resume',''],['Interact','f',cue||station],cast?['Cast line','f',cast]:['Walk / ride','f',walk],
+      ...tools,['Camera','v'],['Vehicles','o'],['Pause','Escape'],['Dispatch','5'],['Phone','8'],
+      ['Apparatus','m',null,true],['Map','m'],['Recover','Backspace'],['Vehicle menu','u'],['Home','home']];
     q('div',dlg).replaceChildren();
-    for(const [name,key,target] of [['Resume',''],['Interact','e'],['Walk / ride','t'],...tools,['Camera','1'],['Vehicles','o'],['Pause','p'],['Dispatch','5'],['Phone','8'],['Apparatus','m'],['Map','g'],['Recover','r'],['Home','home']]){
+    for(const [name,key,target,shift] of commands){
       const b=document.createElement('button');b.textContent=name;
-      if(key==='e')b.id='tv-interact';
+      if(name==='Interact')b.id='tv-interact';
       if(target)b.disabled=target.disabled;
       b.onclick=()=>{
         dismiss(dlg);
-        if(target){if((!moves||!moves.hidden)&&!target.hidden&&!target.disabled)target.click()}
+        if(target){if(!target.hidden&&!target.disabled)target.click()}
         else if(key==='home')location.replace('index.html');
-        else if(key)tap(key);
+        else if(key)tap(key,shift);
       };
       q('div',dlg).appendChild(b);
     }
+    const label=cue||station||q('#rescue-action:not([hidden]) b')||q('#playground:not([hidden]) #playLabel');
+    const action=q('#tv-interact');
+    action.textContent=station?station.textContent.split('  ·')[0]:label?.textContent.replace(/^(?:OK|E|F) · | · (?:E|F|OK)$/g,'')||'Interact';
+    return label?action:null;
   }
   function showActions(){
     const panel=specialPanel();
     if(panel)return specialActions(panel);
-    driveActions(quick);
-    // Surface the same next step a player can tap on iPhone. Keep the full
-    // grid available even when an incident is active.
-    const action=q('#tv-interact');
-    const cue=q('#rescue-action:not([hidden]) b')||q('#playground:not([hidden]) #playLabel');
-    action.textContent=cue?.textContent.replace(/ · (?:E|OK)$/,'')||'Interact';
-    show(quick,cue? action:null);activity(false);
+    show(quick,driveActions(quick));activity(false);
   }
   function onKey(e){
     if(!ready||simulated.has(e)||(!e.isTrusted&&e.key==='Escape'&&!e.keyCode)||e.altKey||e.ctrlKey||e.metaKey)return;
@@ -291,6 +304,11 @@
     if(game&&e.type==='keydown'&&!e.repeat&&(e.isTrusted||e.keyCode&&e.key==='Unidentified'))
       window.dispatchEvent(new CustomEvent('district39remote'));
     if(e.type==='keydown'&&e.repeat&&(key==='Enter'||key==='Back')){consume();return}
+    // The embedded Rescue Shift owns regular arrows and gamepad input.
+    if(page==='rescue-shift'&&!open()){
+      if(e.key!==key||key==='Back'){consume();dispatch(key==='Back'?'Escape':key,e.type,e.repeat)}
+      return;
+    }
     if(key==='Back'){
       consume();if(e.type==='keydown'&&!e.repeat)back();return;
     }
@@ -398,7 +416,7 @@
   // One reader for the TV hub, credits, turn practice and quick controls.
   // During an ordinary drive the native game owns the pad and no TV frame runs.
   function poll(){
-    if(!padFrame&&foreground&&!document.hidden&&(!game||quick?.open)&&navigator.getGamepads)
+    if(page!=='rescue-shift'&&!padFrame&&foreground&&!document.hidden&&(!game||quick?.open)&&navigator.getGamepads)
       padFrame=requestAnimationFrame(readPad);
   }
   function resetPad(){

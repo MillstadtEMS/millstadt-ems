@@ -84,12 +84,12 @@
     shoulder: {
       scene: "practice-rollover",
       label: "Start the rollover",
-      setup: "An overturned sedan is on the shoulder. Pieces of its bumper extend into the right lane.",
-      question: "Which radio update matches the entire scene?",
-      answers: ["“Both lanes are clear.”", "“The car is in the left lane.”", "“Car on the shoulder, debris in the right lane.”"],
+      setup: "An overturned sedan is on the shoulder after dark. You have lights and a marker. The open door is hard to see.",
+      question: "What helps you inspect the wreck in the game?",
+      answers: ["Report everyone found", "Head back to the station", "Raise the lights and mark the damage"],
       correct: 2,
-      hint: "The car and the loose pieces are in different places.",
-      why: "That update locates both. Use the scene lights and mark the debris before searching the car."
+      hint: "Look at the equipment beside the wreck.",
+      why: "The lights reveal the open door. The marker identifies the damaged end of the car."
     },
     storefront: {
       scene: "practice-blockFire",
@@ -182,6 +182,157 @@
       why: "The hospital comes before the return trip. Drive the parkway and follow the arrival cues."
     }
   };
+  // Each new report changes what is known. Keep the opening scene and
+  // destination together, and award the original mission key only once.
+  function update(setup,question,answers,correct,hint,why) {
+    return {setup,question,answers,correct,hint,why};
+  }
+  const reports = {
+    station: [
+      update('The map shows two detours. The short one ends on the closed bridge. The other crosses at the mill.',
+        'Which crossing still connects both sides?', ['The closed bridge','The station lot','The mill crossing'], 2,
+        'Trace each line all the way across.', 'The longer line reaches the far bank.'),
+      update('The next crew wants your route. They have the same map but missed the closure notice.',
+        'What belongs on the route card?', ['Bridge closed, cross at the mill','Take the short route','Start at the station'], 0,
+        'Include the change and the way around it.', 'The next crew can trace the detour and see why it matters.')
+    ],
+    pool: [
+      update('The gate beside the bathhouse is locked. A worker opens the gate with the blue flag instead.',
+        'Which entrance should the marker show?', ['The bathhouse gate','The blue flag gate','The ticket window'], 1,
+        'Check which gate just opened.', 'The blue flag marks the usable entrance.'),
+      update('A second crew is still heading to the bathhouse. A lifeguard is waiting by the blue flag.',
+        'Which update corrects their route?', ['The pool has several gates','The lifeguard is outside','Use the blue flag gate by the lifeguard'], 2,
+        'Give them the new landmark.', 'The flag and the lifeguard identify the same gate.')
+    ],
+    ambulance: [
+      update('The observer in the back hears the patient ask for their blue backpack. The driver is following the route.',
+        'Who heard the request firsthand?', ['The observer beside the patient','The driver','The waiting team'], 0,
+        'Recall where each crew member is sitting.', 'The observer can add the request to the crew log.'),
+      update('At the bay, the hospital team has the log. A blue backpack is still under the bench.',
+        'What remains to be accounted for?', ['A second driver','The backpack under the bench','The route map'], 1,
+        'Match the request to the item in the cab.', 'The team can now match the bag with its owner.')
+    ],
+    crew: [
+      update('The driver joins your unit. The passenger crosses the safety line to meet a second unit.',
+        'Who should be on your passenger list?', ['Both crew members','The driver alone','The passenger alone'], 1,
+        'Follow the driver’s assignment.', 'The passenger has a separate ride.'),
+      update('Both units have departed. Dispatch asks if anyone is still waiting for a ride.',
+        'Which count agrees with both reports?', ['One still waiting','Two still waiting','Both accounted for'], 2,
+        'Count each crew member once.', 'One person in each unit accounts for both people.')
+    ],
+    porch: [
+      update('Both window markers have gone dark. The glow over the porch is still visible.',
+        'Which marker remains active?', ['Porch roof','Left window','Right window'], 0,
+        'Compare the original three spots.', 'Only the roof marker is still lit.'),
+      update('The roof marker goes dark. A teammate asks what started the fire.',
+        'What can the crew confirm?', ['It started at the porch','All three markers are out','It started at the window'], 1,
+        'Look at the markers, then separate guesses from observations.', 'The markers show what changed. The cause is still unknown.')
+    ],
+    rider: [
+      update('The truck driver describes a broken mirror. A piece of mirror lies beside the minibike.',
+        'Which detail supports that report?', ['The truck’s color','The number of cones','The mirror fragment'], 2,
+        'Look for something that matches the damaged part.', 'The fragment connects the driver’s account to the scene.'),
+      update('The rider described the turn. The driver described the mirror. The crew wants both accounts.',
+        'Which log entry keeps the sources straight?', ['Rider saw a turn, driver reported mirror damage','Driver saw both events','Only the rider spoke'], 0,
+        'Give each observation to its speaker.', 'The log now distinguishes the two accounts.')
+    ],
+    plant: [
+      update('The two completed markers are at the tanks and the pump house. The third is by the fence.',
+        'Where should the team look next?', ['The tanks','The pump house','The fence'], 2,
+        'Cross off the two completed locations.', 'The fence is the only unchecked location.'),
+      update('A second message repeats the tank report. The fence marker still glows.',
+        'How many different sites are complete?', ['Three','Two','One'], 1,
+        'A repeat report names the same place twice.', 'The repeated message leaves the fence task open.')
+    ],
+    garage: [
+      update('The driver is outside. A crew member spots someone sitting behind the passenger door.',
+        'Which part of the car matches the new report?', ['Passenger side','Driver’s side','Trunk'], 0,
+        'Follow the crew member’s sight line.', 'The passenger side gives the crew access to the second occupant.'),
+      update('The door opens and the crew moves the passenger onto a stretcher. The driver remains outside.',
+        'Which update accounts for both occupants?', ['Both are still in the car','Only the driver is located','Driver outside, passenger with crew'], 2,
+        'Keep the two occupants separate.', 'Each person now has a confirmed location.')
+    ],
+    shoulder: [
+      update('The open cabin is empty. A red cap lies near the rear of the car. Muddy prints lead away from it.',
+        'Where does the trail lead?', ['Back to the radio','Along the prints to the hedge','Inside the empty car'], 1,
+        'Follow the new clue beyond the cap.', 'The prints lead to a gap in the hedge.'),
+      update('A voice answers at the hedge. The driver steps into the light. A crew member waits by the road.',
+        'What completes the search?', ['Escort the driver to the crew','Report an empty car and leave','Move the marker again'], 0,
+        'The crew is waiting for the missing driver.', 'The crew meets the driver and takes over the next part of the call.')
+    ],
+    storefront: [
+      update('The brick store has two upper windows. A teammate calls out the one beside the clock.',
+        'Which marker matches the update?', ['Upper window by the clock','Lower doorway','Striped awning'], 0,
+        'Match the floor and the landmark.', 'The clock distinguishes the two upper windows.'),
+      update('The clock-side marker clears. A second glow appears on the shared roofline.',
+        'Which update describes the change?', ['The awning moved','Both windows are clear','Window clear, new glow at roofline'], 2,
+        'Include what ended and what began.', 'The crew can distinguish the new target from the completed one.')
+    ],
+    ankle: [
+      update('You collect the cot at M3935. Your partner is still with the resident inside.',
+        'Which marker completes the return trip?', ['Hospital entrance','Station garage','Resident and partner'], 2,
+        'Go back to the person waiting for the cot.', 'The resident and cot are now together.'),
+      update('The crew is back at M3935. The loading screen shows the cot inside and the rear doors open.',
+        'Which part of this scene still needs attention?', ['The rear doors','The front steps','The station gate'], 0,
+        'Look at the unfinished item on the loading screen.', 'The door indicator changes when this task is complete.')
+    ],
+    sleeve: [
+      update('The seated caller gives their account. The person in the doorway says they arrived afterward.',
+        'Which account describes the original event?', ['The visitor’s guess','The seated caller’s account','The arrival time alone'], 1,
+        'Who was there when it happened?', 'The caller was present before the visitor arrived.'),
+      update('At the workshop exit the crew asks who is coming with them. The person at the door stays behind.',
+        'Which person belongs on the transport card?', ['The visitor','The caller with the rolled sleeve','Both people'], 1,
+        'Use the feature you matched at the start.', 'The caller’s description remains the same throughout the trip.')
+    ],
+    patrol: [
+      update('The car stops by a green sign. A second car passes it and turns into a lot.',
+        'Which vehicle was the patrol following?', ['The passing car','The parked cruiser','The car by the green sign'], 2,
+        'Keep track of the vehicle that stopped first.', 'The passing car is a different vehicle.'),
+      update('The green sign reads “Village Park.” Dispatch wants the stop location.',
+        'What identifies the stop most clearly?', ['Beside the Village Park sign','Somewhere past a light','In the lot with the other car'], 0,
+        'Use the landmark beside the stopped car.', 'The park sign identifies the actual stop.')
+    ],
+    flight: [
+      update('The flight display lists the pickup as complete. The Valley landing marker is ahead.',
+        'Which part of the flight is still open?', ['Pickup','Arrival at Valley','Return to the station'], 1,
+        'Read the destination marker.', 'The crew still has to arrive at the marked destination.'),
+      update('The aircraft is on the pad. The receiving team is waiting and the handoff box is empty.',
+        'Which event completes the patient’s trip?', ['The aircraft leaves again','The crew checks the map','The receiving team accepts the handoff'], 2,
+        'Look at the last unchecked box.', 'The receiving team now has the patient.')
+    ],
+    whiteout: [
+      update('A minute later the intersection comes back into view. Snow is still blowing across the road.',
+        'Which part of the earlier report has changed?', ['The season','The road’s name','The intersection is visible again'], 2,
+        'Compare the same landmark across both reports.', 'The landmark is visible even though snow continues.'),
+      update('Another crew asks about a road on the far side of town. Your only view is from this intersection.',
+        'How far does your observation reach?', ['Every road in town','This intersection only','The far side of town only'], 1,
+        'Stay within what the crew can see.', 'A local observation describes a single part of the map.')
+    ],
+    bends: [
+      update('The west approach splits. Your card shows two bends before a clearing. One branch is straight.',
+        'Which branch matches the card?', ['The branch with two bends','The straight branch','The road back east'], 0,
+        'Compare the shape of the route.', 'The two bends are a second check on the chosen approach.'),
+      update('You pass the first bend and see a small pullout. The card shows the clearing after both bends.',
+        'Which landmark should come before the clearing?', ['The east gate','The pool','The second bend'], 2,
+        'Keep the landmarks in order.', 'The pullout comes too early to be the destination.')
+    ],
+    bays: [
+      update('You reach a doorway marked East White. Across the apparatus floor a sign reads Jefferson.',
+        'Which sign points to the relief crew?', ['East White','Jefferson','Day room'], 1,
+        'Recall which side the relief crew chose.', 'The Jefferson sign identifies the meeting side.'),
+      update('The relief crew is at the Jefferson bays. A teammate is still waiting at the original entrance.',
+        'Which message connects the two locations?', ['Cross from East White to the Jefferson bays','Stay at East White','Meet outside the EMS station'], 0,
+        'Name the starting side and the destination.', 'The teammate now has both ends of the route.')
+    ],
+    parkway: [
+      update('At Valley, the team is waiting beside the receiving entrance. The handoff is still open.',
+        'What does the crew finish before returning?', ['The hospital handoff','Another pickup','The station tour'], 0,
+        'Check the current stop on the card.', 'The patient’s trip ends with the receiving team.'),
+      update('The pickup and Valley are both marked complete. The last line on your route card is still blank.',
+        'Where does the card say to finish the shift?', ['The pickup point','The station','Valley again'], 1,
+        'Recall the last stop in the original sequence.', 'The return trip completes the three-stop route.')
+    ]
+  };
   const get = id => document.getElementById(id);
   // Android's message port is deliberately installed only on the driving
   // document. Home is a local navigation link, never a network participant.
@@ -234,7 +385,7 @@
   const warning = document.querySelector('.storage');
   const feedback = lesson.querySelector('.feedback');
   const solved = new Set();
-  let current, unsaved = false;
+  let current, stage = 0, unsaved = false;
   // A background hub may return from the page cache after another window
   // solved or reset a mission. Never overwrite progress from a stale copy.
   function restore() {
@@ -316,12 +467,23 @@
       if (saving) event.preventDefault();
     });
   }
-  function openMission(tile) {
+  function reveal(why, label) {
+    feedback.classList.add('correct');
+    feedback.textContent = 'Correct. ' + why;
+    const next = get('next');
+    next.textContent = label;
+    next.hidden = false;
+    if (tv) next.focus();
+    lesson.querySelector('.actions').scrollIntoView({block:'nearest'});
+  }
+  function openMission(tile, part = 0) {
+    stage = part;
     current = tile; lesson.dataset.key = tile.dataset.key;
     const key = tile.dataset.key, mission = missions[key];
-    get('place').textContent = tile.querySelector('small').dataset.initial;
-    get('scenario').textContent = mission.setup;
-    get('question').textContent = mission.question;
+    const task = stage ? reports[key][stage - 1] : mission;
+    get('place').textContent = tile.querySelector('small').dataset.initial + ' · ' + (stage + 1) + '/3';
+    get('scenario').textContent = task.setup;
+    get('question').textContent = task.question;
     get('explore').textContent = mission.label;
     get('explore').href = 'game.html#' + mission.scene;
     get('next').hidden = true;
@@ -329,32 +491,29 @@
     feedback.textContent = '';
     const choices = get('choices');
     choices.replaceChildren();
-    for (const [index, text] of mission.answers.entries()) {
+    for (const [index, text] of task.answers.entries()) {
       const button = document.createElement('button');
       button.type = 'button';
       button.dataset.letter = 'ABC'[index];
       button.textContent = text;
       button.addEventListener('click', () => {
         if (choices.querySelector('.correct')) return;
-        if (mission.correct !== index) {
+        if (task.correct !== index) {
           button.classList.add('incorrect');
-          feedback.textContent = 'Try again. ' + mission.hint;
+          feedback.textContent = 'Try again. ' + task.hint;
         } else {
           button.classList.add('correct');
+          for (const item of choices.children) item.setAttribute('aria-disabled', 'true');
+          if (stage < reports[key].length) {
+            reveal(task.why, 'Continue');
+            return;
+          }
           restore();
           solved.add(key);
-          for (const item of choices.children) item.setAttribute('aria-disabled', 'true');
           // The browser may queue behind another tab just like the native
           // checkpoint. Remove any previous wrong-answer hint immediately.
           feedback.textContent = 'Saving…';
-          save(key, () => {
-            feedback.classList.add('correct');
-            feedback.textContent = 'Correct. ' + mission.why;
-            get('next').textContent = solved.size === tiles.length ? 'Finish' : 'Next mission';
-            get('next').hidden = false;
-            if (document.documentElement.classList.contains('tv-home')) get('next').focus();
-            lesson.querySelector('.actions').scrollIntoView({block:'nearest'});
-          });
+          save(key, () => reveal(task.why, solved.size === tiles.length ? 'Finish' : 'Next mission'));
           return;
         }
         (get('next').hidden ? feedback : lesson.querySelector('.actions')).scrollIntoView({block:'nearest'});
@@ -367,6 +526,8 @@
   }
   for (const tile of tiles) tile.addEventListener('click', () => openMission(tile));
   get('next').addEventListener('click', () => {
+    if (get('next').hidden || saving) return;
+    if (stage < reports[current.dataset.key].length) return openMission(current, stage + 1);
     const start = tiles.indexOf(current) + 1;
     const next = [...tiles.slice(start), ...tiles.slice(0,start)].find(tile => !solved.has(tile.dataset.key));
     if (next) openMission(next);
@@ -456,7 +617,7 @@
     if (saving) return;
     restore();
     renderProgress();
-    if (lesson.open && !get('next').hidden) {
+    if (lesson.open && !get('next').hidden && stage === reports[current.dataset.key].length) {
       get('next').textContent = solved.size === tiles.length ? 'Finish' : 'Next mission';
     }
   }

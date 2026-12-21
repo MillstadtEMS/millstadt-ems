@@ -74,8 +74,8 @@
 #board-rig:hover{background:#214262}
 /* A paired pad can remain connected during a keyboard or touch handoff.
    Keep the current command visible in the otherwise compact driving HUD. */
-body[data-control-input=keyboard] #viewport #explore :is(#walk,#playground,#cw-guide) kbd,
-body[data-control-input=controller] #viewport #explore :is(#walk,#playground) kbd{display:inline-block}
+body[data-control-input=keyboard] #viewport #explore :is(#walk,#playground,#cw-guide,#cast-line) kbd,
+body[data-control-input=controller] #viewport #explore :is(#walk,#playground,#cast-line) kbd{display:inline-block}
 body[data-control-input=touch] #viewport #explore kbd,
 body[data-control-input=controller] #viewport #explore #cw-guide kbd{display:none}
 body:not([data-control-input=controller]) #menu .pad-hint{display:none}
@@ -89,11 +89,11 @@ body.controller-view #bay #ss-vehicles{display:none}
 }
 /* Only the contextual command is needed in the uncluttered driving HUD.
    Leave space for the station and incident instructions on arrival. */
-body:is(.immersive,.controller-view):not(.studio,.on-foot,.lifting,.uas-active,.special-drive)
+body:is(.immersive,.controller-view):not(.studio,.on-foot,.lifting,.uas-active,.special-drive,.road-focus)
 #viewport:has(#road:not([hidden])):has(#rescue-action[hidden]) #field-strip:not([hidden]):has(#field-action[data-nearby]:not([hidden])){
   display:flex!important;
 }
-body:is(.immersive,.controller-view):not(.studio,.on-foot,.lifting,.uas-active,.special-drive)
+body:is(.immersive,.controller-view):not(.studio,.on-foot,.lifting,.uas-active,.special-drive,.road-focus)
 #viewport #field-strip:not([hidden]) #field-action[data-nearby]:not([hidden]){
   display:inline-flex!important;position:fixed;bottom:26%;left:50%;top:auto;right:auto;
   transform:translateX(-50%);width:max-content;max-width:75vw;white-space:normal;pointer-events:auto
@@ -109,6 +109,9 @@ body.controller-view #board-rig{top:78%}
 #playPad{display:none}
 body.controller-view.on-foot #playPad:not([hidden]){display:block;right:max(12px,var(--safe-right));top:max(12px,var(--safe-top));padding:10px 15px;color:var(--green);font-size:15px;font-weight:700;pointer-events:none}
 .on-foot #explore #playground{background:var(--green);color:var(--navy)}
+.on-foot #explore #cast-line{background:var(--amber);color:var(--navy)}
+.on-foot #explore:has(#cast-line:not([hidden])){max-width:calc(100% - 16px);width:max-content}
+.on-foot #explore:has(#cast-line:not([hidden])) :is(#cast-line,#playground){min-height:44px;line-height:1.15;white-space:normal}
 #ken-caption:not([hidden]){
   position:absolute;left:50%;transform:translateX(-50%);z-index:3;pointer-events:none;
   bottom:calc(var(--in-b,24px) + clamp(98px,19vmin,136px));
@@ -127,7 +130,7 @@ body.on-foot:has(#ken-caption:not([hidden])) #te-bulletin:not([hidden]){
   inset:calc(var(--in-t,10px) + 58px) var(--in-r,12px) auto auto;margin:0;
   width:clamp(104px,calc(38vw - var(--in-r,12px)),230px);container:ken-alert / inline-size
 }
-@media(max-width:560px){
+@media(max-width:560px),(orientation:portrait) and (max-width:730px){
   #ken-caption:not([hidden]){bottom:calc(var(--in-b,16px) + 162px)}
 }
 @media(max-width:560px) and (max-height:490px){
@@ -468,6 +471,22 @@ body.tiller-drive #rescue output{bottom:59px;max-width:calc(100% - 2 * clamp(326
 @media(max-width:356px){
   body.special-drive.tiller-drive:not(.controller-view) #viewport>#cctl6:not(.cc-open){width:44vw}
 }
+#rescue.volunteer-turnout{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
+body.special-drive:has(#rescue.volunteer-turnout) #te-bulletin{display:none!important}
+#rescue.volunteer-turnout .crew-title{
+  display:block!important;padding:12px 16px;border:1px solid #feffff36;border-radius:13px;background:#051e2bec;
+  max-width:min(430px,66%);box-shadow:0 3px 12px #00172928;
+}
+#rescue.volunteer-turnout .crew-title small{color:#91e8e8;font:750 11px system-ui;letter-spacing:.075em}
+#rescue.volunteer-turnout .crew-title strong{display:block;font:750 clamp(15px,2vw,21px) system-ui;color:#fff;margin:3px 0 7px}
+#rescue.volunteer-turnout .crew-title div{display:flex;align-items:center;gap:11px}
+#rescue.volunteer-turnout span{font:600 12px system-ui;white-space:nowrap}
+#rescue.volunteer-turnout progress{accent-color:#ffcc58;width:78px;height:9px;min-width:0}
+#rescue.volunteer-turnout .crew-controls{display:flex!important;gap:6px}
+@media(max-width:490px){
+  #rescue.volunteer-turnout .crew-controls{flex-direction:column}
+  #rescue.volunteer-turnout .crew-title{padding:9px 11px;max-width:calc(100% - 97px)}
+}
 #tiller-pause{margin:auto;width:min(440px,92vw);max-height:90dvh;padding:20px;border:none;border-radius:16px;background:#0f223d;color:white}
 #tiller-pause::backdrop{background:#031e27ab}
 #tiller-pause h2{font-size:21px;margin:0}
@@ -532,6 +551,116 @@ body.tiller-drive #rescue output{bottom:59px;max-width:calc(100% - 2 * clamp(326
   .rescue-center{bottom:80px}
   #rescue output{top:78px;bottom:auto;max-width:100%;padding:3px 7px}
  }
+}
+
+/* The transfer flies a separate, guided approach to Memorial. */
+#call-scene .transfer-radar{
+  position:absolute;left:var(--pad);top:max(78px,calc(var(--safe-top) + 66px));
+  display:grid;gap:6px;width:clamp(96px,18vmin,177px);
+}
+#call-scene .transfer-radar button{
+  padding:4px 0;border:1px solid #a4dacf88;border-radius:12px;background:#071e25f7;
+  color:#9efbe1;font:700 12px/1.25 ui-monospace,monospace;
+}
+#call-scene .transfer-radar .seat{font:700 15px system-ui;color:white}
+#call-scene .transfer-radar canvas{display:block;position:static;width:100%;height:auto;cursor:pointer}
+#call-scene .transfer-radar span{color:#ffce63}
+#call-scene:has(.transfer-radar) #cs-guide{max-width:min(355px,calc(100vw - 122px - var(--pad)))}
+#call-scene:has(.transfer-radar) #cs-keys button{width:clamp(62px,21vw,99px);font-size:clamp(13px,3.6vw,16px)}
+@media(max-height:490px){
+  #call-scene .transfer-radar{top:max(62px,calc(var(--safe-top) + 50px));width:clamp(84px,25vmin,121px)}
+}
+@media(max-height:352px){
+  #call-scene .transfer-radar{width:78px}
+  .transfer-radar b{display:none}
+}
+
+/* Air medical flight. Keep the road mini-map out from under the cyclic. */
+body.arch-drive.special-drive #viewport>#mini{display:none!important}
+#flight-pause{margin:auto;width:min(420px,92vw);max-height:90dvh;border:none;border-radius:18px;padding:22px;background:#0c2732;color:white}
+#flight-pause::backdrop{background:#06181aca}
+#flight-pause h2{font-size:23px;margin:0}
+#flight-pause p{font-size:15px;line-height:1.48;color:#c8dcdf;margin:12px 0}
+#flight-pause button{width:100%;min-height:44px;border-radius:11px;background:#1b404b;color:#fff;margin-top:8px}
+#flight-pause button:first-of-type,#flight-pause button:is(:hover,:focus-visible,[data-pad-focus]){background:#ffbf44;color:#102732}
+#rescue[data-flight]{--scope:clamp(130px,20vmin,206px)}
+#rescue[data-flight] .rescue-head strong{background:#072028ed;border-color:#344d54;border-left:4px solid #61e1bf}
+#rescue[data-flight] .rescue-head strong,#rescue[data-flight] .rescue-dials,#rescue[data-flight] button{border-radius:10px}
+#rescue[data-flight] button{background:#081e28f2;color:#e7f5f3;box-shadow:0 2px 4px #041a2044}
+#rescue[data-flight] :is([data-hold=shift],[data-hold=space]){border-color:#5bd6bc;background:#103c42}
+#rescue[data-flight] .rescue-dials b{font-family:ui-monospace,monospace;color:#96f4d1}
+#rescue[data-flight] kbd{color:#ffcf68}
+#rescue[data-flight] button:is(.held,[aria-pressed=true],:active):not([data-tap=z]),#rescue[data-flight] button:is(.held,[aria-pressed=true],:active) kbd{background:#ffbf44;color:#0b2229}
+#rescue[data-flight] output{top:64px;bottom:auto;background:#051d27df;border-radius:8px;color:#fff;line-height:1.2}
+#rescue[data-flight] .arch-radar{
+  position:absolute;left:0;top:60px;width:var(--scope);border:1px solid #a4dacf88;border-radius:16px;
+  box-shadow:0 3px 13px #020f2254;background:#071e25f7;overflow:hidden;font:700 12px/1.2 system-ui;
+}
+.arch-radar canvas{position:static;display:block;width:100%;height:auto;aspect-ratio:1}
+.arch-radar>div:first-child,.arch-radar small{display:flex;align-items:center;justify-content:space-between;padding:8px 10px 2px;color:#82ebd0;gap:3px}
+.arch-radar b,.arch-radar strong{letter-spacing:.04em;font:700 12px ui-monospace,monospace}
+.arch-radar span{color:#ffce63}
+.arch-radar i{color:#92d3dc;font:18px/1 system-ui}
+.arch-radar small{padding:2px 10px 8px}
+#rescue .arch-radar button[data-tap=z]{position:absolute;inset:0;width:100%;height:100%;padding:0;min-height:0;box-shadow:none;border:0;background:transparent;cursor:pointer}
+#rescue .arch-radar button:focus-visible{outline:3px solid #ffce63;outline-offset:-3px}
+.arch-triggers{display:none}
+body.controller-view #rescue[data-flight]>.arch-radar{display:block!important}
+body.controller-view #rescue[data-flight] .arch-triggers{display:block;text-align:center;color:#80d8ff;padding:0 2px 7px}
+body.controller-view #rescue .arch-radar button{display:none}
+body.controller-view #rescue[data-flight] .arch-radar{top:0}
+@media(min-width:1191px){
+  #rescue[data-flight] .rescue-tools button{padding-inline:10px}
+}
+@media(max-width:1190px){
+  #rescue[data-flight] output{top:113px;max-width:calc(100% - 2 * var(--scope) - 12px)}
+}
+@media(max-width:660px){
+  #rescue[data-flight]{--scope:clamp(100px,27vw,142px)}
+  #rescue[data-flight] .rescue-head strong{font-size:13px;padding:8px}
+  #rescue[data-flight] .rescue-head button{font-size:12px;min-height:41px;padding-inline:7px}
+  #rescue[data-flight] .arch-radar{top:105px;border-radius:11px}
+  .arch-radar>div:first-child,.arch-radar small{padding:5px 6px;font-size:10px}
+  .arch-radar b,.arch-radar strong{font-size:10px}
+  #rescue[data-flight] output{top:105px;left:auto;right:0;transform:none;max-width:calc(100% - var(--scope) - 6px);font-size:12px;padding:7px}
+  #rescue[data-flight] .rescue-right button{font-size:13px}
+}
+/* In portrait the instrument panel runs behind the bottom controls.
+   Put the four toggles next to the scope and leave the glass readable. */
+@media(max-width:660px) and (orientation:portrait) and (min-height:530px){
+  #rescue[data-flight=pilot] .rescue-center{
+    display:grid;grid-template-columns:repeat(2,1fr);transform:none;
+    left:auto;right:0;bottom:auto;top:161px;width:min(205px,calc(100% - var(--scope) - 7px));gap:5px
+  }
+  #rescue[data-flight=pilot] .rescue-center button{min-height:44px;padding-inline:4px;font-size:13px}
+  #rescue[data-flight=pilot] :is(.rescue-left,.rescue-right) button{min-height:clamp(44px,7.3vh,61px)}
+}
+@media(max-width:360px){
+  #rescue[data-flight] .rescue-head strong{display:none}
+  #rescue[data-flight] .rescue-tools{width:100%}
+  #rescue[data-flight] .rescue-tools button{flex:1}
+}
+@media(max-height:515px){
+  #rescue[data-flight]{--scope:clamp(92px,30vh,130px)}
+  #rescue[data-flight] .arch-radar{top:48px;border-radius:11px}
+  .arch-radar>div:first-child,.arch-radar small{font-size:10px;padding:3px 5px}
+  .arch-radar b,.arch-radar strong{font-size:10px}
+  #rescue[data-flight] .rescue-head strong{font-size:14px;padding:6px 10px}
+  #rescue[data-flight] .rescue-right button{font-size:12px}
+  #rescue[data-flight] output{font-size:11px;top:90px;padding:3px 6px;max-width:calc(100% - 2 * var(--scope) - 16px)}
+  #rescue[data-flight] .rescue-tools button{min-height:38px}
+}
+@media(max-height:365px) and (max-width:665px){
+  #rescue[data-flight]{--scope:86px}
+  #rescue[data-flight] .arch-radar{top:46px}
+  .arch-radar>div:first-child{display:none}
+  #rescue[data-flight] .rescue-dials{top:43px}
+  #rescue[data-flight] output{left:50%;right:auto;transform:translateX(-50%);top:82px}
+}
+@media(max-height:300px){
+  #rescue[data-flight]{--scope:64px}
+  .arch-radar small{padding:2px 4px}
+  .arch-radar i{display:none}
 }
 
 /* Ground transport and the transition to walking in the emergency department. */
@@ -1348,7 +1477,7 @@ body.d39-driving #road{display:block!important;position:absolute!important;inset
 #cw-book .cw-map i{display:inline-block;border:2px solid white;border-radius:50%;background:#e8343e;height:12px;width:12px}
 #cw-book .cw-list{display:flex;flex-direction:column;overflow:hidden;padding:14px;min-height:0}
 #cw-book .cw-tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:5px}
-#cw-book .cw-tabs button{justify-content:center;padding:6px 3px;margin:0;font:750 14px/1.2 system-ui;text-align:center;min-height:42px}
+#cw-book .cw-tabs button{justify-content:center;min-width:0;padding:6px 3px;margin:0;font:750 14px/1.2 system-ui;text-align:center;min-height:42px}
 #cw-book .cw-tabs button[aria-pressed=true]{border-color:#ac253d;background:#ac253d;color:#fff}
 #cw-book .cw-list p{margin:10px 0 8px;font-size:13px;line-height:1.35;color:#34495c}
 #cw-book .cw-stops{min-height:0;overflow:auto;padding:3px;overscroll-behavior:contain;scrollbar-gutter:stable}
@@ -1359,7 +1488,7 @@ body.d39-driving #road{display:block!important;position:absolute!important;inset
 #cw-book .cw-stops small{display:block;color:#4d5e6b;text-transform:none;letter-spacing:normal;font:500 13px/1.3 system-ui;margin-top:2px}
 #cw-book button:focus-visible{outline:3px solid #2476ae}
 @media(max-width:660px){#cw-book{display:flex;flex-direction:column}#cw-book .cw-map{display:none}#cw-book .cw-list{padding:9px}#cw-book .cw-tabs button{font-size:12px}body.on-foot #explore:has(#cw-guide:not([hidden])){max-width:96%;width:max-content;flex-wrap:wrap;justify-content:center}}
-@media(max-height:450px){#cw-book .cw-list{padding:5px 8px}#cw-book .cw-list p{font-size:12px;margin:5px}#cw-book .cw-tabs button{min-height:33px}#cw-book .cw-map div{padding:3px}}
+@media(max-height:450px){#cw-book .cw-list{padding:5px 8px}#cw-book .cw-list p{font-size:12px;margin:5px}#cw-book .cw-tabs button{min-height:31px;padding:3px 1px;font-size:12px}#cw-book .cw-map div{padding:3px}}
 /* Whelen CCTL6 keeps the usual drive controls visible until the face is opened. */
 #cctl6 .cc-more{display:none}
 #cctl6.cc-open .cc-more{display:grid;gap:1cqw;padding:1cqw 0 .65cqw}
@@ -1418,9 +1547,8 @@ body[data-control-input=keyboard] #cctl6 #cc-q::after{content:'Hold 2'}
 #sheet .dispatch-slip .dispatch-loc{font-size:16px;color:#125d60;font-weight:720;line-height:1.2}
 #sheet .dispatch-slip .accept-call{margin:0;gap:4px}
 #sheet .dispatch-slip .te-route{margin:7px 0 0;min-height:44px;gap:6px}
-#sheet .dispatch-channels{display:flex;gap:5px;padding:3px;background:#dce9ea;border-radius:13px;margin:12px 0 8px}
-#sheet .dispatch-channels button{flex:1;justify-content:center;padding:4px;min-width:0;min-height:43px;font-size:14px;margin:0;box-shadow:none;border:1px solid transparent;background:transparent;color:#21535a}
-#sheet .dispatch-channels button[aria-pressed=true]{color:#0b3838;background:#fff;border-color:#acc6c8;box-shadow:0 1px 3px #18373f22}
+#sheet .dispatch-duty{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:4px 4px 4px 12px;background:#dce9ea;color:#134247;border-radius:13px;margin:12px 0 8px;font-size:14px;font-weight:750}
+#sheet .dispatch-duty button{justify-content:center;padding:5px 10px;min-width:0;min-height:43px;font-size:14px;margin:0;box-shadow:none;border:1px solid #acc6c8;color:#0b3838;background:#fff}
 #sheet .dispatch-actions{display:grid;gap:6px;grid-template-columns:minmax(0,1fr) minmax(0,1fr);margin:5px 0}
 #sheet .dispatch-actions button{margin:0;justify-content:center;min-height:44px;padding:7px;gap:4px;text-align:center;line-height:1.15;font-size:14px}
 #sheet .dispatch-actions button:disabled{opacity:.6}
@@ -1428,10 +1556,10 @@ body[data-control-input=keyboard] #cctl6 #cc-q::after{content:'Hold 2'}
 @media(max-height:530px) and (min-width:550px){
   #sheet .radio-desk{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:10px}
   #sheet .dispatch-slip{padding:11px;margin:0}
-  #sheet .dispatch-channels{margin:0}
+  #sheet .dispatch-duty{margin:0}
   #sheet .dispatch-slip h3{font-size:19px}
   #sheet .dispatch-slip p{font-size:14px;margin:7px 0}
-  #sheet .dispatch-actions button,#sheet .dispatch-channels button{font-size:13px}
+  #sheet .dispatch-actions button,#sheet .dispatch-duty button{font-size:13px}
 }
 
 #cctl6 .cc-primary{display:contents}
@@ -1486,6 +1614,7 @@ body.open-world.immersive #viewport #speed:has(#fuel-gauge:not([hidden])){paddin
   #d39-launch .dl-logo{position:absolute;top:var(--badge-top);bottom:var(--badge-bottom);right:max(5.1vw,var(--safe-right));margin:0;width:39vw;display:grid;place-items:center}
   #d39-launch .dl-logo .lineup{width:min(34vw,100vh - var(--badge-top) - var(--badge-bottom),350px)}
 }
+#menu #cw-book .cw-stops [data-pad-focus]{scroll-margin:4px}
 
 #sheet .atlas{color:#172F50;background:#f7faf4;--border:#b8cbc2}
 #sheet .atlas-tools,#sheet .atlas-bottom{display:flex;align-items:center;gap:7px;padding:11px 14px}
@@ -1888,7 +2017,7 @@ body:has(#status.apron-caption:not([hidden])) .mast #calls{
 }
 @media (max-width:610px) and (orientation:landscape){
   #explore button{min-width:42px;padding:4px}
-  #explore #look{display:none}
+  body:not(.immersive) #explore #look,body.open-world #explore #look{display:none}
 }
 @media (max-width:478px) and (orientation:landscape){
   #explore #expand span,#explore #siren span,#explore #lights span{display:none}
@@ -2255,9 +2384,34 @@ body.on-foot:not(.studio) footer #walk-stick{
 #foot-moves button{display:grid;align-content:center;place-items:center;gap:1px;padding:6px 10px;min-width:62px;min-height:46px;border-radius:13px;border:1px solid #ffffff64;color:white;font:650 13px/1.12 system-ui;background:#102738ed;touch-action:manipulation}
 #foot-moves button[aria-pressed=true],#foot-moves button:active{background:#ffc048;color:#092039}
 #foot-moves button:disabled{opacity:.5}
+#call-scene #cs-flashlight{flex:0 0 44px;padding:0;background:#102738ed;border:1px solid #ffffff64;color:white}
+#call-scene #cs-flashlight[aria-pressed=true]{background:#ffc048;color:#092039}
+#call-scene #cs-flashlight svg{vertical-align:middle}
+@media(max-width:400px){#call-scene .cs-head{gap:5px}#call-scene #cs-leave{padding-inline:8px}}
 #foot-moves kbd{font:600 11px/1.1 system-ui;color:#aee6ff}
 #foot-moves [aria-pressed=true] kbd{color:#12354b}
 @media(max-width:560px){#foot-moves{bottom:calc(106px + var(--in-b,0px))}}
+/* The portrait pedals occupy the right 56%. In compact landscape,
+   center the three walking actions between the stick and the pedals. */
+@media(orientation:portrait) and (max-width:730px){
+ body.open-world.immersive #foot-moves{bottom:calc(106px + var(--in-b,0px))}
+}
+@media(orientation:landscape) and (min-width:510px) and (max-width:930px){
+ body.open-world.immersive:not(.controller-view) #foot-moves{bottom:calc(12px + var(--in-b,0px));left:42.5%}
+}
+/* With the dashboard visible, Explore is at the bottom of the scene.
+   Keep Jump and Crawl clear of Find rig, Park guide and Return. */
+body.on-foot:not(.immersive) #foot-moves{
+  left:max(10px,var(--safe-left));bottom:17px;transform:none
+}
+@media(max-width:840px){
+  body.on-foot:not(.immersive) #foot-moves{bottom:77px}
+}
+@media(max-width:660px){
+  body.on-foot:not(.immersive) #explore{flex-wrap:wrap;justify-content:center;max-width:calc(100% - 12px)}
+  body.on-foot:not(.immersive) :is(#locate,#foot-moves){bottom:8px}
+  body.on-foot:not(.immersive) #explore{bottom:70px}
+}
 body.swimming #walk,body.swimming #locate{display:none!important}
 body.immersive.on-foot:not(.studio) footer{display:flex;align-items:end}
 @media(max-height:490px){
@@ -2805,6 +2959,15 @@ body.open-world.immersive.controller-view:not(.on-foot,.studio,.special-drive,.u
 #sheet .sky-done{background:#ffc048;color:#092039;border-color:#ffcb73}
 #sheet .sky-picks button:focus-visible{outline:3px solid white;outline-offset:1px}
 #sheet .sky-grid button:disabled{opacity:.72}
+#sheet .clock-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:end;gap:10px}
+#sheet .clock-options label{display:grid;min-width:0;gap:5px;font:650 14px/1.25 system-ui}
+#sheet .clock-options select{box-sizing:border-box;width:100%;min-width:0;min-height:44px;border:1px solid #587288;border-radius:10px;background:#213c53;color:#f2f9ff;font:600 16px system-ui;padding:6px}
+#sheet .clock-summary{display:flex;align-items:center;justify-content:space-between;gap:7px}
+#sheet .clock-summary #clock-reset{width:auto;flex:none;margin:0;min-height:44px;font-size:14px;background:transparent;border:1px solid #587288;color:inherit;padding:6px 9px}
+#sheet .sky-picks .clock-options select:focus-visible{outline:3px solid white;outline-offset:1px}
+#sheet #wx-panel .sky-grid button{color:#f2f9ff;justify-content:center;margin:0}
+#sheet #wx-panel .clock-options{margin:10px 0}
+#sheet #wx-panel .clock-summary p{margin:0}
 #sheet .sky-watch{color:#c6f7eb;background:#04463e;border-color:#52ead6}
 body #sky-return:not([hidden]){position:fixed;display:block;top:max(11px,var(--safe-top));left:50%;transform:translateX(-50%);z-index:179;min-height:46px;width:max-content;max-width:86vw;background:#11283b;color:white;border:2px solid #68e9d6;box-shadow:0 3px 8px #08192966;border-radius:16px;padding:8px 17px;font:700 15px/1.2 system-ui;touch-action:manipulation}
 body #sky-return:focus-visible{outline:3px solid #ffc048;outline-offset:2px}
@@ -2924,13 +3087,22 @@ body.crew-passenger #viewport #road{inset:0;height:100%}
 body.crew-passenger #viewport #crew-seat{
   display:flex;position:absolute;z-index:8;flex-direction:column;align-items:center;gap:7px;
   left:max(8px,env(safe-area-inset-left));right:max(8px,env(safe-area-inset-right));
-  bottom:calc(env(safe-area-inset-bottom) + 11px);pointer-events:none;
+  bottom:calc(var(--safe-bottom) + 20px);pointer-events:none;
   color:#fff;font:690 clamp(12px,1.7vmin,16px)/1.25 system-ui;font-variant-numeric:tabular-nums
 }
 #crew-seat strong{padding:6px 13px;border-radius:7px;background:#061d2ce6;color:#77f6df;text-align:center;text-wrap:balance}
 #crew-seat div{display:flex;justify-content:center;gap:5px;pointer-events:auto;max-width:100%}
 #crew-seat button{color:inherit;background:#09253bf7;border:1px solid #7298ac;border-radius:11px;min-height:44px;min-width:0;
-  font:inherit;padding:6px clamp(5px,1.8vw,19px);touch-action:manipulation;cursor:pointer}
+  font:inherit;padding:6px clamp(5px,1.8vw,19px);touch-action:manipulation;cursor:pointer;
+  white-space:normal;text-wrap:balance}
+@media(max-width:520px){
+  body.crew-passenger #viewport #crew-seat{bottom:calc(var(--safe-bottom) + 34px)}
+  #crew-seat div{width:min(100%,392px)}
+  #crew-seat button{flex:1;min-width:44px}
+}
+@media(max-width:440px) and (orientation:portrait){
+  #crew-seat div{display:grid;grid-template-columns:1fr 1fr}
+}
 #crew-seat button:focus-visible,#crew-seat button:hover{border-color:#65e4cd;background:#16415e}
 #crew-seat button:disabled{background:#102636cc;color:#b4c4cc}
 body.crew-passenger.open-world.immersive #viewport #mini:not([hidden]){
@@ -2971,6 +3143,34 @@ body.crew-passenger.open-world.immersive #viewport #mini:not([hidden]){
 :is(#viewport,#call-scene) .turn-panel[data-lit=true] button[aria-pressed=true],
 :is(#viewport,#call-scene) .turn-panel[data-lit=true][data-mode=hazard] button{
   color:#081e2d;background:var(--signal);box-shadow:0 0 10px color-mix(in srgb,var(--signal) 34%,transparent)
+}
+/* In the framed training view the Look, Get out and Full buttons
+   already occupy the bottom centre. Keep the indicators in their own
+   row above them. Full screen and open-world play use separate docks. */
+body:not(.open-world,.immersive,.controller-view) #viewport:has(>#explore:not([hidden]))>.turn-panel{
+  bottom:calc(var(--g) + 69px)
+}
+@media(orientation:portrait) and (max-width:730px){
+  body:not(.open-world,.immersive,.controller-view) #viewport:has(>#explore:not([hidden]))>.turn-panel{
+    bottom:calc(min(30vw,127px) + 88px)
+  }
+}
+@media(min-width:741px) and (max-width:1059px){
+  /* Fit the compact siren between the minimap and the Explore row. */
+  body:not(.open-world,.immersive,.controller-view) #viewport:has(>#explore:not([hidden])){
+    --training-map:clamp(108px,calc(50vw - 275px),152px)
+  }
+  body:not(.open-world,.immersive,.controller-view) #viewport:has(>#explore:not([hidden])) #mini{
+    width:var(--training-map)
+  }
+  body:not(.open-world,.immersive,.controller-view) #viewport:has(>#explore:not([hidden])) #mini:not([hidden])~#cctl6:not(.cc-open){
+    left:calc(max(var(--safe-left),var(--g)) + var(--training-map) + 6px);width:96px
+  }
+}
+@media(orientation:landscape) and (max-width:740px){
+  body:not(.open-world,.immersive,.controller-view) #viewport:has(>#explore:not([hidden])) #mini:not([hidden])~#cctl6:not(.cc-open){
+    left:calc(max(var(--safe-left),var(--g)) + min(28dvh,114px) + 6px)
+  }
 }
 body.open-world #viewport>.turn-panel{bottom:var(--in-b)}
 @media(min-width:901px) and (pointer:fine),(min-width:920px){
@@ -3145,6 +3345,29 @@ body.incident-film #incident-go:not([hidden]){top:auto;bottom:calc(32px + var(--
  #cencom-caption{flex-direction:column;align-items:flex-start;gap:2px;font-size:13px;padding:9px 11px;max-width:84%}
 }
 @media(max-width:460px){#cencom-dock #cencom-phrases{display:none}}
+/* In the windowed training game the call card occupies the right corner.
+   Keep the mic on the equipment side, below the camera and weather row. */
+body:not(.immersive,.road-focus) #viewport #cencom-dock{
+ top:calc(max(var(--g,10px),var(--safe-top,0px)) + 56px);right:auto;left:max(var(--g,10px),var(--safe-left,0px));z-index:8
+}
+body:not(.immersive,.road-focus) #viewport:has(#goal:not([hidden])):has(#cencom-dock:not([hidden])) #rescue-action{
+ left:calc(max(var(--g),var(--safe-left)) + 130px);max-width:min(300px,36%)
+}
+@media(max-width:920px){
+ body:not(.immersive,.road-focus) #viewport:has(#goal:not([hidden])):has(#cencom-dock:not([hidden])) #rescue-action{
+  left:calc(max(var(--g),var(--safe-left)) + 98px);max-width:min(300px,34%)
+ }
+}
+/* In expanded training Weather and Menu still occupy the top row.
+   Keep the radio beside them. The public game has its own Pause row. */
+body.immersive:not(.open-world) #viewport:has(#full-menu) #cencom-dock{
+ top:max(9px,var(--safe-top));left:calc(max(9px,var(--safe-left)) + 346px)
+}
+@media(max-width:680px){
+ body.immersive:not(.open-world) #viewport:has(#full-menu) #cencom-dock{
+  top:calc(max(9px,var(--safe-top)) + 54px);left:auto;right:max(9px,var(--safe-right))
+ }
+}
 @media(max-width:365px),(max-height:440px){
  #cencom-drawer{padding:11px}
  #cencom-drawer :is(button,select){font-size:13px;min-height:44px}
@@ -3308,6 +3531,294 @@ body.open-world.immersive:not(:has(dialog[open])):has(#viewport.gps-map) #te-bul
 #sheet .unit-grid strong,#sheet .unit-grid small{display:block;margin:0 9px;overflow-wrap:anywhere;text-transform:none;letter-spacing:0}
 #sheet .unit-grid strong{font:700 16px/1.3 system-ui}
 #sheet .unit-grid small{font:450 12px/1.24 system-ui;color:#c9deec;margin-top:2px}
+#sheet .turntable{position:relative;background:radial-gradient(ellipse at 50% 76%,#627585 0%,#c4d1da 29%,#e8eff3 70%);border-radius:14px;margin:10px 0;overflow:hidden}
+#sheet .turntable canvas{position:static;touch-action:pan-y;display:block;width:100%;height:auto}
+#sheet .turntable button{position:absolute;bottom:5px;left:5px;background:#102844;color:white;width:42px;min-height:42px;font-size:22px;justify-content:center;padding:0;margin:0}
+#sheet .turntable button:last-child{left:auto;right:5px}
+#sheet .car-filters{display:grid;grid-template-columns:1fr 1.4fr 1fr;gap:5px;margin:9px 0}
+#sheet .car-filters input,#sheet .car-filters select{min-width:0;min-height:42px;border:1px solid #a4b4c3;background:white;color:#173450;border-radius:9px;font:600 15px system-ui;padding:6px}
+#sheet .car-filters input{grid-column:1/-1;font-size:16px}
+#sheet #carView small{color:#435c6c;letter-spacing:0;text-transform:none}
+#sheet .legends{display:flex;gap:5px}
+#sheet .legends button{flex:1;justify-content:center;text-align:center;min-height:46px;padding:5px;background:#173450;color:white;font-size:14px}
+#sheet .car-links{display:flex;gap:8px}
+#sheet .car-links button{justify-content:center;margin:0;font-size:14px;padding:8px;text-align:center}
+#sheet .car-links:has([data-trucks]){display:grid;grid-template-columns:1fr 1fr}
+#sheet .trucks .car-filters{grid-template-columns:minmax(0,1fr)}
+#sheet .trucks .car-filters [role=group]{display:grid;grid-template-columns:1fr 1.2fr 1.4fr 2fr;gap:5px}
+#sheet .trucks .car-filters button{margin:0;justify-content:center;padding:6px 2px;font-size:14px;min-height:44px}
+#sheet .trucks .car-filters select{min-height:44px;font-size:16px}
+#sheet .trucks #carView{scroll-margin-top:68px}
+#sheet .trucks #carView h3{margin:10px 0 0}
+#sheet .trucks #carView p{margin:4px 0;font-weight:600}
+#sheet .trucks .car-actions{display:flex;gap:6px}
+#sheet .trucks .car-actions button{padding:8px;font-size:14px;text-align:center;justify-content:center}
+#sheet .trucks .car-actions [data-cycle]{flex:0 0 38%;gap:5px}
+#sheet .trucks .car-actions i{width:16px;height:16px;margin:0;flex-shrink:0}
+#sheet .trucks .turntable{margin:7px 0}
+#sheet .trucks .turntable button{top:5px;bottom:auto}
+#sheet .trucks #carList button{padding:9px 12px}
+#sheet .trucks #carList button::after{content:'›'}
+#sheet .trucks #carList button[aria-pressed=true]::after{content:'✓'}
+#sheet .muscle{display:flex;flex-direction:column}
+#sheet .muscle #carView{order:1}
+#sheet .muscle #carList button{padding:12px}
+#sheet .everyday #carList small{color:inherit;letter-spacing:0;text-transform:none}
+#sheet .everyday #carView h3{font-size:20px}
+#sheet .everyday #carView:empty{display:none}
+@media(min-width:800px) and (min-height:580px){
+ #menu:has(.everyday){width:min(920px,95vw)}
+ #sheet .everyday{display:grid;grid-template-columns:1.2fr 1fr;grid-template-rows:auto auto 1fr;gap:12px 24px}
+ #sheet .everyday .car-links{grid-column:1;grid-row:1}
+ #sheet .everyday #carView{grid-column:1;grid-row:2/4}
+ #sheet .everyday #carView h3{margin-top:0}
+ #sheet .everyday #fleetNotice{grid-column:2;grid-row:1;align-self:center}
+ #sheet .everyday .car-filters{grid-column:2;grid-row:2;margin:0}
+ #sheet .everyday #carList{grid-column:2;grid-row:3;overflow:auto;height:clamp(225px,45dvh,375px);padding:2px 4px}
+ #sheet .muscle #carList{grid-row:2/4;height:auto}
+ #sheet .everyday #carList button:first-child{margin-top:0}
+ #sheet .trucks #carList{height:clamp(185px,32dvh,254px)}
+}
+@media(max-width:380px),(min-width:560px) and (max-height:579px){
+ #menu:has(.trucks){width:96vw;max-height:96dvh}
+ #menu:has(.trucks) .title{padding:4px 10px}
+ #menu #sheet:has(.trucks){padding:7px 10px}
+ #sheet .trucks .car-links{gap:4px}
+ #sheet .trucks .car-links button,#sheet .trucks .car-actions button{font-size:13px;padding:4px 3px;min-height:44px}
+ #sheet .trucks .car-actions button{margin-top:4px}
+ #sheet .trucks .car-filters{margin:5px 0}
+ #sheet .trucks #carView h3{font-size:16px;margin-top:6px}
+ #sheet .trucks #carView p{font-size:12px;line-height:1.25}
+ #sheet .trucks #fleetNotice{padding:7px 9px;font-size:14px}
+ #sheet .trucks .turntable{margin:4px 0}
+}
+@media(min-width:560px) and (max-height:579px){
+ #menu:has(.trucks){width:min(96vw,920px)}
+ #sheet .trucks{display:grid;grid-template-columns:minmax(0,1.08fr) minmax(0,1fr);grid-template-rows:auto auto 1fr;gap:5px 12px}
+ #sheet .trucks .car-links{grid-area:1/1}
+ #sheet .trucks #carView{grid-area:2/1/4/2}
+ #sheet .trucks #carView h3{margin-top:0}
+ #sheet .trucks #fleetNotice{grid-area:1/2;align-content:center}
+ #sheet .trucks .car-filters{grid-area:2/2;margin:0}
+ #sheet .trucks #carList{grid-area:3/2;overflow:auto;height:clamp(96px,calc(96dvh - 211px),245px)}
+ #sheet .trucks #carList button:first-child{margin-top:0}
+ #sheet .trucks .turntable canvas{max-height:max(62px,calc(96dvh - 244px));object-fit:contain}
+}
+
+/* Keep the road edge to edge. Dialogs, the station, flight, equipment
+   operation and stand-alone activities retain their own layouts. */
+#road-menu,#road-hint{display:none}
+body.road-focus{
+  --road-l:max(12px,var(--safe-left));--road-r:max(12px,var(--safe-right));
+  --road-b:max(12px,var(--safe-bottom));--road-t:max(10px,var(--safe-top));
+  --road-map:clamp(104px,min(19dvh,20vw),174px);--road-shelf:var(--road-b);
+}
+body.road-focus.road-touch:not(.controller-view){--road-shelf:calc(var(--road-b) + clamp(78px,12dvh,114px))}
+body.road-focus:not(.special-drive,.uas-active,.studio,.lifting,.fair-playing,.damage-survey) #viewport#viewport{
+  position:fixed!important;inset:0!important;width:100vw!important;height:100vh!important;height:100dvh!important;
+  margin:0!important;border:0!important;max-height:none!important;max-width:none!important;border-radius:0!important;padding:0!important;
+}
+body.road-focus #viewport #road{inset:0!important;width:100%!important;height:100%!important;border-radius:0}
+body.road-focus:not(.special-drive,.uas-active,.studio,.lifting,.fair-playing,.damage-survey) :is(header.mast,#quick,#full-tools,#explore,#gear-strip,#field-strip,#foot-moves,#help,#crew-link,#board-rig,#playPad,#rescue-action:not([data-incident]),#goal,#wheelBar,#locate,#bay,#credits,#start,#arrive,.turn-panel,.here,#status:not(.road-feedback),#te-phone,#te-open,#ss-phone-open,#world-route,#world-pause){display:none!important}
+body.road-focus:not(.road-touch,.special-drive,.uas-active,.lifting,.fair-playing,.damage-survey) footer,
+body.road-focus.controller-view:not(.special-drive,.uas-active,.lifting,.fair-playing) footer{display:none!important}
+body.road-focus.road-touch:not(.controller-view,.special-drive,.uas-active,.lifting,.fair-playing,.damage-survey) footer{
+  display:flex!important;position:fixed!important;inset:auto var(--road-r) var(--road-b) var(--road-l)!important;
+  z-index:6;justify-content:space-between;align-items:end;pointer-events:none;
+  padding:0!important;gap:6px!important;background:none!important;box-shadow:none!important;border:none!important;
+  width:auto!important;height:clamp(66px,11dvh,101px)!important;min-height:0!important;opacity:.78;
+}
+body.road-focus.road-touch footer :is(#pedals,#steering,#walk-stick,[data-key]){pointer-events:auto}
+/* In road view the header and #full-tools are hidden on every device.
+   Keep Pause reachable by mouse and touch, and reserve the opposite corner
+   for a dispatched crew's microphone. The radio owns its hidden state. */
+body.road-focus:not(.special-drive,.uas-active,.studio,.lifting,.fair-playing,.damage-survey) #viewport #road-menu{
+ display:flex;align-items:center;justify-content:center;gap:7px;position:absolute;right:var(--road-r);top:var(--road-t);
+ min-width:44px;height:44px;padding:0 14px;z-index:8;background:#0b2036ed;border:1px solid #d2e8fc61;color:white;
+ border-radius:13px;font:650 14px system-ui;box-shadow:0 3px 13px #00112442;touch-action:manipulation}
+body.road-focus #viewport #road-menu:focus-visible{outline:3px solid #ffd381;outline-offset:2px}
+body.road-focus #viewport #cencom-dock:not([hidden]){
+ top:var(--road-t);left:var(--road-l);right:auto;z-index:8}
+@media(max-width:800px),(max-height:440px){
+ body.road-focus #viewport #road-menu#road-menu{width:44px;padding:0}
+ body.road-focus #road-menu span{display:none}
+}
+body.road-focus #viewport #mini#mini:not([hidden]){
+ display:block!important;position:absolute;inset:auto auto calc(var(--road-shelf) + 12px) var(--road-l)!important;
+ width:var(--road-map)!important;height:var(--road-map)!important;min-width:0!important;max-width:none!important;
+ margin:0!important;padding:0!important;overflow:hidden;transform:none!important;border-radius:50%!important;
+ border:2px solid #f2fbffba!important;box-shadow:0 2px 7px #00102170,0 0 0 2px #0b1b3199;background:#142437;
+ z-index:3;filter:none}
+body.road-focus #mini :is(.gps-top,#gps-next){display:none!important}
+body.road-focus #mini #radar{display:block!important;inset:0!important;width:100%!important;height:100%!important;border-radius:50%}
+body.road-focus:not(.on-foot) #viewport #speed#speed{
+ display:flex!important;position:absolute;inset:auto auto var(--road-shelf) calc(var(--road-l) + var(--road-map)/2)!important;
+ padding:4px 9px!important;width:auto!important;min-width:0!important;min-height:0!important;height:29px!important;align-items:center;justify-content:center;
+ line-height:1!important;transform:translateX(-50%);border-radius:12px;background:#091524f0;
+ border:1px solid #b9dfff60;box-shadow:0 1px 6px #0004;z-index:4}
+body.road-focus #speed>div:first-child{display:flex!important;gap:5px!important;align-items:baseline}
+body.road-focus #speed> :not(:first-child){display:none!important}
+body.road-focus #viewport #speed #gear{font:700 12px/1 system-ui;color:#75eecc;width:auto;height:auto;padding:0;background:none}
+body.road-focus #viewport #speed #mph{font:750 16px/1 system-ui;letter-spacing:0;color:white}
+body.road-focus #viewport #speed small{font:650 9px/1 system-ui;color:#c1d0da}
+body.road-focus:not(.on-foot,.special-drive,.uas-active,.lifting,.fair-playing) #viewport #cctl6#cctl6:not([hidden]){
+  display:block!important;inset:auto var(--road-r) var(--road-shelf) auto!important;
+  transform:none!important;margin:0!important;z-index:7}
+body.road-focus #viewport #cctl6#cctl6:not(.cc-open){
+ width:clamp(164px,23vw,240px)!important;min-width:0!important;max-width:calc(100% - var(--road-map) - var(--road-l) - var(--road-r) - 9px)!important}
+body.road-focus #viewport #cctl6:not(.cc-open) #cc-stage{display:block!important;font:700 9px/1.1 system-ui;color:#d9edf8}
+body.road-focus #viewport #cctl6[data-stage="1"] #cc-stage{color:#ffcb72}
+body.road-focus #viewport #cctl6[data-stage="2"] #cc-stage{color:#a6d9ff}
+body.road-focus #viewport #cctl6[data-stage="3"] #cc-stage{color:#ff8776}
+body.road-focus #viewport #cctl6.cc-open{max-height:calc(100dvh - var(--road-t) - var(--road-b));overflow:auto;bottom:var(--road-b)!important;z-index:14!important}
+body.road-focus #viewport #road-hint:not([hidden]),body.road-focus #viewport #status.road-feedback:not([hidden]){
+  display:flex!important;position:absolute;z-index:5;inset:var(--road-t) auto auto 50%!important;transform:translateX(-50%)!important;
+  padding:0;overflow:hidden;max-width:calc(100% - 130px);width:max-content;white-space:nowrap;
+  border-radius:22px;border:1px solid #e8f5ff47;background:#071724db;color:#fff;box-shadow:0 2px 12px #0003}
+#road-hint button{font:600 14px/1.1 system-ui;letter-spacing:.01em;color:inherit;background:none;border:0;
+ min-height:40px;min-width:0;padding:9px 16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#road-hint #road-cast{border-left:1px solid #ffffff50;color:#8fe6d9}
+body.road-focus #viewport #status.road-feedback:not([hidden]){padding:8px 13px;font:600 13px system-ui;max-width:78vw;text-overflow:ellipsis}
+/* Keep the one touch action usable throughout a short confirmation.
+   In particular, a swimmer can return immediately after jumping in. */
+body.road-focus #viewport:has(#road-hint:not([hidden])) #status.road-feedback:not([hidden]){
+ top:calc(var(--road-t) + 47px)!important;pointer-events:none;
+ max-width:min(68vw,480px);font-size:12px;padding:5px 10px
+}
+#menu #sheet .road-grid{grid-column:1/-1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:8px 0}
+#menu #sheet .road-grid button{min-height:46px;margin:0;padding:9px 12px;white-space:normal;line-height:1.17;font-size:14px}
+#menu.road-picker{width:min(445px,95vw);max-height:94dvh}
+#menu.road-picker #sheet .road-wheel{position:relative;width:min(350px,100%,max(245px,78dvh - 25px));aspect-ratio:1;margin:6px auto;
+ border-radius:50%;background:radial-gradient(circle,#86e1cc 0 3%,#1a3b48 3.5% 16%,#2f5a65 16.5% 17%,#112235f2 17.5% 68%,transparent 68.5%)}
+#menu.road-picker #sheet .road-wheel button{
+ position:absolute;top:50%;left:50%;width:32%;height:30%;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;
+ gap:5px;transform:translate(-50%,-50%) rotate(var(--angle)) translateY(-111%) rotate(calc(-1 * var(--angle)));
+ border:1px solid #93abc044;border-radius:28%;padding:3px;margin:0;color:#f2f9ff;background:#20394d;
+ font:650 clamp(10px,1.8dvh,13px)/1.12 system-ui;white-space:normal;text-align:center}
+#menu.road-picker #sheet .road-wheel button svg{stroke:currentColor;stroke-width:1.7;fill:none;stroke-linejoin:round;stroke-linecap:round}
+#menu.road-picker #sheet .road-wheel button:is(:focus,:hover,[aria-pressed=true]){background:#136d67;outline:2px solid #84f7d4}
+@media(max-width:500px),(max-height:470px){
+ body.road-focus{--road-map:clamp(76px,22dvh,104px);--road-l:max(7px,var(--safe-left));--road-r:max(7px,var(--safe-right))}
+ #road-hint button{font-size:12px;padding:7px 10px}
+ body.road-focus #viewport #road-hint:not([hidden]){max-width:calc(100% - 96px);left:45%!important}
+}
+body.road-focus.road-touch.on-foot:not(.controller-view):not(:has(dialog[open])) #viewport #foot-moves:not([hidden]){
+ display:flex!important;position:absolute;inset:auto var(--road-r) var(--road-shelf) auto!important;
+ transform:none!important;flex-direction:column-reverse;gap:5px
+}
+body.road-focus.road-touch #foot-moves button{min-width:72px;min-height:44px;font-size:12px;padding:5px 8px}
+body.road-focus.road-touch #foot-moves kbd{display:none}
+/* Keep the checkout dialogue between the map and movement controls.
+   Portrait has space above them for a full-width line instead. */
+body.road-focus #viewport #ken-caption:not([hidden]){
+  bottom:max(calc(var(--road-shelf) + 8px),13dvh);
+  max-width:calc(100% - 2 * (max(var(--road-l),var(--road-r)) + var(--road-map) + 10px))
+}
+@media(max-width:600px) and (min-height:500px){
+  body.road-focus #viewport #ken-caption:not([hidden]){
+    bottom:calc(var(--road-shelf) + 152px);
+    max-width:calc(100% - 2 * max(var(--road-l),var(--road-r)))
+  }
+}
+
+/* Directions, the Ten-Eight page, talk and Pause are separate tap targets.
+   The page lives in the top layer outside the viewport; reserve its space
+   even if the alert appears one frame before the driving HUD. */
+body.road-focus{--road-notice-gap:103px;--road-side:157px}
+body.road-focus:has(#rescue-action[data-incident]:not([hidden])) #te-bulletin{
+ inset:var(--road-t) calc(var(--road-r) + var(--road-notice-gap)) auto auto!important;
+ margin:0!important;width:46px!important;transform:none!important;
+ --notice-padding:0;--notice-detail:none;--notice-dot:block
+}
+@media(max-width:800px),(max-height:440px){
+ body.road-focus{--road-notice-gap:52px;--road-side:106px}
+}
+/* Keep the actual incident control, including its directional arrow and
+   secondary instructions, as the only action prompt during a response. */
+body.road-focus #viewport #rescue-action[data-incident]:not([hidden]){
+ display:flex!important;position:absolute;align-items:center;gap:6px;transform:translateX(-50%)!important;
+ inset:var(--road-t) auto auto 50%!important;min-height:44px;width:max-content;
+ max-width:min(570px,calc(100% - 2 * (var(--road-side) + max(var(--road-l),var(--road-r)))))!important;
+ padding:6px 13px;border-radius:23px;color:#fff;background:#061624df;border:1px solid #e6f1ff50;
+ font:600 13px/1.15 system-ui;z-index:6;text-align:center
+}
+body.road-focus #viewport #rescue-action[data-incident] i{font-size:21px}
+body.road-focus #viewport #rescue-action[data-incident] span{min-width:0;overflow-wrap:anywhere}
+@media(max-width:540px){
+ body.road-focus #viewport #rescue-action[data-incident]:not([hidden]){
+  top:calc(var(--road-t) + 53px)!important;max-width:calc(100% - 2 * max(var(--road-l),var(--road-r)))!important
+ }
+ body.road-focus #viewport #cencom-caption{top:calc(var(--road-t) + 127px)}
+}
+body.road-focus #viewport #rescue-action[data-incident] small{font-size:11px;line-height:1.15}
+/* An active response already names the address. Stack its actual next
+   turn and the radio transcript below that name. Both cards size to their
+   text instead of occupying the same absolute top edge. Keep GPS tappable. */
+body.road-focus #viewport:has(>#goal):has(>#rescue-action[data-incident]:not([hidden])){
+ --road-edge:calc(var(--road-side) + max(var(--road-l),var(--road-r)));
+ --road-head:var(--road-t);
+ display:grid!important;
+ grid-template-columns:var(--road-edge) minmax(0,1fr) var(--road-edge)!important;
+ grid-template-rows:var(--road-head) auto auto auto minmax(0,1fr)!important;
+ & > :is(#rescue-action,#goal,#cencom-caption:not([hidden])){
+   position:relative!important;inset:auto!important;transform:none!important;
+   place-self:start center;grid-column:2!important;width:max-content;
+   max-width:min(570px,100%)!important;margin:0
+ }
+ & > #rescue-action{grid-row:2!important}
+ & > #goal:not([hidden]){
+   grid-row:3!important;display:flex!important;align-items:center;gap:9px;padding:0 12px 0 0;
+   background:#0b2036f2;border-radius:0 0 14px 14px;border:1px solid #d2e8fc42;border-top:0;
+   width:max-content;box-shadow:0 3px 10px #00112428
+ }
+ & > #goal #destination{
+   /* Do not inherit the full-width practice destination in this inline
+      strip. It would squeeze turn text down to a single character. */
+   display:grid;place-items:center;flex:none;width:48px;min-width:48px;min-height:44px;margin:0;padding:0 6px;
+   border-right:1px solid #cbe5e936;cursor:pointer;border-radius:0 0 0 14px
+ }
+ & > #goal #destination::before{content:"GPS";font:700 12px system-ui;letter-spacing:.04em;color:#75f0dc}
+ & > #goal #address{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+ & > #goal #next{display:flex;flex:1 1 auto;border:none;padding:0;margin:0;gap:7px;min-width:0}
+ & > #goal #turn{display:block;flex:1 1 auto;min-width:0;max-height:none;font:650 14px/1.2 system-ui;text-align:left;white-space:normal;overflow-wrap:normal}
+ & > #goal #remaining{display:block;flex:none;font:600 12px system-ui;color:#c3d9ed;white-space:nowrap}
+ & > #goal #continue{max-width:65%;white-space:normal}
+ & > #cencom-caption:not([hidden]){grid-row:4!important;margin-top:6px;width:max-content;max-width:min(480px,100%)!important}
+ @media(max-width:540px){
+   --road-edge:max(var(--road-l),var(--road-r));--road-head:calc(var(--road-t) + 53px)
+ }
+ @media(max-height:440px){
+   & > #cencom-caption:not([hidden]){font-size:12px;line-height:1.18;gap:4px;padding:7px 10px}
+ }
+}
+body.road-focus #viewport:has(#rescue-action[data-incident]:not([hidden])) #status.road-feedback{display:none!important}
+body.road-focus #viewport #cctl6:not(.cc-open) #cc-size span{display:none!important}
+body.road-focus #viewport #cctl6:not(.cc-open) #cc-size::after{
+ content:"CCTL6  ⋅  " attr(data-level) "  +";font:800 8px/1.1 system-ui;white-space:nowrap;color:#d8e1eb}
+body.road-focus #viewport #cctl6:not(.cc-open) #cc-size small{display:none}
+body.road-focus #viewport #cctl6[data-stage="1"] #cc-size::after{color:#ffd659}
+body.road-focus #viewport #cctl6[data-stage="2"] #cc-size::after{color:#9accff}
+body.road-focus #viewport #cctl6[data-stage="3"] #cc-size::after{color:#ff8a80}
+
+/* Keep the directory within thumb reach only on a park walk. The ordinary
+   interaction still lives in the single road action at the top centre. */
+body.road-focus.on-foot:not(:has(dialog[open])) #viewport #explore#explore:not([hidden]):has(#cw-guide:not([hidden])){
+ display:flex!important;position:absolute!important;inset:var(--road-t) auto auto var(--road-l)!important;
+ margin:0!important;padding:0!important;width:max-content!important;transform:none!important;
+ background:none!important;border:none!important;box-shadow:none!important;flex-direction:column;gap:5px;z-index:9}
+body.road-focus.on-foot #viewport #explore#explore>:not(#cw-guide,#tomatoes){display:none!important}
+body.road-focus.on-foot #viewport #explore#explore :is(#cw-guide,#tomatoes):not([hidden]){
+ display:flex!important;align-items:center;justify-content:center;border:1px solid #ffdf9b99;
+ min-height:44px;border-radius:14px;padding:5px 11px;font:720 14px/1.14 system-ui;max-width:125px}
+body.road-focus.on-foot #viewport:has(#cw-guide:not([hidden])) #road-hint:not([hidden]){
+ max-width:calc(100% - 290px);min-height:44px}
+@media(max-width:610px){
+ body.road-focus.on-foot #viewport #explore#explore :is(#cw-guide,#tomatoes):not([hidden]){
+  padding:4px;white-space:normal;width:68px;font-size:12px}
+ body.road-focus.on-foot #viewport:has(#cw-guide:not([hidden])) #road-hint:not([hidden]){
+  left:calc(50% + 12px)!important;max-width:calc(100% - 160px)}
+ body.road-focus.on-foot #viewport:has(#cw-guide:not([hidden])) #road-hint #road-near{white-space:normal;font-size:13px;padding:5px 8px}
+}
 
 /* The walk-in renderer moves into .bs-view for the duration of contact. */
 #bedside-contact {
@@ -3745,8 +4256,10 @@ body.at-arcade :is(#playground,#playPad)[style*="--coin"]{
 <nav id="views" aria-label="Camera">
 <button data-view="street" aria-pressed="true">Drive</button><button data-view="helo">Helo</button><button data-view="map">Map</button>
 </nav>
-<div class="tools"><button id="driving" aria-label="Tilt steering and controller settings" title="Tilt steering and controller settings (B)"><svg width="23" height="19" viewBox="0 0 24 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M7 4h10c3.25 0 4.8 5.6 5.4 10.2.4 3.25-2.45 4.35-4.4 2.3l-2.75-3.1h-6.5L6 16.5c-1.95 2.05-4.8.95-4.4-2.3C2.2 9.6 3.75 4 7 4Z"/><path d="M7.2 7v4M5.2 9h4M15.3 9.8h.15M18 7.8h.15"/></svg><span class="tilt-hint">Tilt</span></button><button id="help" hidden title="Toggle GPS guidance (H)" aria-pressed="false">GPS <i></i></button><button id="stops" aria-haspopup="dialog" aria-keyshortcuts="H" title="District training">Training</button><button id="info" aria-label="Controls and options" aria-haspopup="dialog" title="Controls and options (?)">?<span>Controls</span></button></div></header>
+<div class="tools"><button id="driving" aria-label="Tilt steering and controller settings" title="Tilt steering and controller settings"><svg width="23" height="19" viewBox="0 0 24 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M7 4h10c3.25 0 4.8 5.6 5.4 10.2.4 3.25-2.45 4.35-4.4 2.3l-2.75-3.1h-6.5L6 16.5c-1.95 2.05-4.8.95-4.4-2.3C2.2 9.6 3.75 4 7 4Z"/><path d="M7.2 7v4M5.2 9h4M15.3 9.8h.15M18 7.8h.15"/></svg><span class="tilt-hint">Tilt</span></button><button id="help" hidden title="Toggle GPS guidance (H)" aria-pressed="false">GPS <i></i></button><button id="stops" aria-haspopup="dialog" aria-keyshortcuts="H" title="District training">Training</button><button id="info" aria-label="Controls and options" aria-haspopup="dialog" title="Controls and options (?)">?<span>Controls</span></button></div></header>
 <main id="viewport">
+<button id="road-menu" type="button" aria-label="Pause" title="Pause (Esc)" aria-keyshortcuts="Escape" aria-haspopup="dialog"><svg viewBox="0 0 24 24" width="21" height="21" aria-hidden="true"><path d="M8 5v14M16 5v14" stroke="currentColor" stroke-width="4" stroke-linecap="round"/></svg><span>Pause</span></button>
+<div id="road-hint" hidden><button type="button" id="road-near"></button><button type="button" id="road-cast" hidden></button></div>
 <div id="field-strip" hidden></div>
 <div id="full-return" role="group" aria-label="Return to 3D">
   <button id="retry-view">Drive</button>
@@ -3795,34 +4308,36 @@ body.at-arcade :is(#playground,#playPad)[style*="--coin"]{
 <button type="button" id="reset-map" title="Reset zoom and follow heading" aria-label="Reset zoom and follow heading"><svg viewBox="0 0 24 24" aria-hidden="true"><g stroke="currentColor" stroke-width="1.9" stroke-linecap="round" fill="none"><circle cx="12" cy="12" r="7"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3"/></g><circle cx="12" cy="12" r="3" fill="currentColor"/></svg></button>
 </div>
 <div id="zooms" hidden><button id="zoomin" aria-label="Zoom in">+</button><button id="zoomout" aria-label="Zoom out">−</button></div>
-<button id="mini" hidden title="Ten-Eight GPS · N" aria-label="Open Ten-Eight GPS" aria-keyshortcuts="N G"><span class="gps-top">Ten-Eight</span><canvas id="radar"></canvas><span id="gps-next">GPS</span></button>
+<button id="mini" hidden title="Ten-Eight GPS · M" aria-label="Open Ten-Eight GPS" aria-keyshortcuts="M"><span class="gps-top">Ten-Eight</span><canvas id="radar"></canvas><span id="gps-next">GPS</span></button>
 <div id="speed" class="panel" role="group" aria-label="Speedometer"><div><b id="gear">P</b><strong id="mph">0</strong><small>MPH</small></div>
 <div class="meter"><i id="needle"></i></div>
 <span id="fuel-gauge" hidden><svg aria-hidden="true" width="13" height="13" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M1 18h13M3 18V2h9v16M3 9h9M12 11h1q2 0 2 2v1q0 3 3 1V7l-3-3"/></svg><span id="fuel-value"></span></span>
 <small id="odo">M3935 · 0.00 mi</small><small id="pace">Response</small></div>
-<div id="foot-moves" role="group" aria-label="Move on foot" hidden>
+<div id="foot-moves" role="group" aria-label="On-foot controls" hidden>
   <button id="foot-jump" aria-keyshortcuts="Space" type="button"><span>Jump</span><kbd>Space</kbd></button>
+  <button id="foot-flashlight" aria-keyshortcuts="Q" aria-pressed="false" type="button" title="Flashlight · Aim by looking around"><span>Flashlight</span><kbd>Q</kbd></button>
   <button id="foot-crawl" aria-keyshortcuts="Control" aria-pressed="false" type="button"><span>Crawl</span><kbd>Ctrl</kbd></button>
 </div>
 <div id="explore" class="panel" aria-label="Explore Millstadt" hidden>
-  <button id="look" aria-labelledby="lookLabel" aria-pressed="false" title="Drag to look around · I J K L · Z to center"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12Q12 -3 22 12Q12 27 2 12Z"/><circle cx="12" cy="12" r="3.2"/></svg><span id="lookLabel">Look</span></button>
+  <button id="look" aria-labelledby="lookLabel" aria-pressed="false" title="Drag to look around · I J K &apos; · Z to center"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12Q12 -3 22 12Q12 27 2 12Z"/><circle cx="12" cy="12" r="3.2"/></svg><span id="lookLabel">Look</span></button>
   <button id="cw-guide" aria-keyshortcuts="9" type="button" hidden>Park guide <kbd>9</kbd></button>
   <button id="tomatoes" type="button" aria-keyshortcuts="0" hidden>Tomato Toss</button>
   <button id="playground" type="button" aria-keyshortcuts="e" hidden><span id="playLabel"></span><kbd>E</kbd></button>
-  <button id="walk" aria-labelledby="walkLabel" title="Get out when stopped or return to M3935 (T)"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="13" cy="4" r="2"/><path d="m6 13 1-4 5-1 4 5h3M12 8l-2 6 5 3 1 5M10 14l-2 5-4 2"/></svg><span id="walkLabel">Get out</span><kbd>T</kbd></button>
-  <button id="expand" title="Full screen (U)" aria-label="Full screen" aria-pressed="false" aria-keyshortcuts="u"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/><path d="M9 3v6H3m18 0h-6V3m0 18v-6h6M3 15h6v6"/></svg><span id="expandLabel">Full</span></button>
+  <button id="cast-line" type="button" aria-keyshortcuts="f" hidden>Cast line <kbd>F</kbd></button>
+  <button id="walk" aria-labelledby="walkLabel" title="Get out when stopped or return to M3935 (F)"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="13" cy="4" r="2"/><path d="m6 13 1-4 5-1 4 5h3M12 8l-2 6 5 3 1 5M10 14l-2 5-4 2"/></svg><span id="walkLabel">Get out</span><kbd>F</kbd></button>
+  <button id="expand" title="Full screen (Shift+F)" aria-label="Full screen" aria-pressed="false" aria-keyshortcuts="Shift+f"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/><path d="M9 3v6H3m18 0h-6V3m0 18v-6h6M3 15h6v6"/></svg><span id="expandLabel">Full</span></button>
 </div>
 <section id="cctl6" aria-label="Whelen CCTL6 lights and siren">
   <div class="cc-face">
     <div class="cc-primary">
     <div class="cc-keys">
-      <button id="lights" aria-label="Emergency lights" aria-pressed="false" aria-keyshortcuts="q">Lights</button>
-      <button id="siren" aria-label="Siren" aria-pressed="false" aria-keyshortcuts="y">Siren</button>
+      <button id="lights" aria-label="Emergency lights" aria-pressed="false" aria-keyshortcuts="2">Lights</button>
+      <button id="siren" aria-label="Siren" aria-pressed="false" aria-keyshortcuts="r">Siren</button>
       <button data-voice="wail" title="Wail">Wail</button>
       <button data-voice="yelp" title="Yelp">Yelp</button>
       <button data-voice="q" title="Select the mechanical Q preset">Mech<br>Q</button>
       <button data-voice="hilo" title="Hi-Lo">Hi-Lo</button>
-      <button id="tone" aria-keyshortcuts="x">Wail</button>
+      <button id="tone" aria-keyshortcuts="t">Wail</button>
       <button id="cc-off" title="Turn off all emergency outputs" aria-label="Turn off all lights, siren and traffic advisor">Stop<br>all</button>
     </div>
     <div class="cc-head">
@@ -3846,7 +4361,7 @@ body.at-arcade :is(#playground,#playPad)[style*="--coin"]{
       </div>
       <div class="cc-hold">
         <button id="cc-man" title="Hold 0 for manual siren" aria-keyshortcuts="0">Man</button>
-        <button id="cc-air" title="Hold 3 for air horn" aria-keyshortcuts="3">Air<br>horn</button>
+        <button id="cc-air" title="Hold H for air horn" aria-keyshortcuts="H">Air<br>horn</button>
       </div>
       <div class="cc-leds" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
       <div class="cc-advisor" role="group" aria-label="Traffic advisor">
@@ -3863,15 +4378,15 @@ body.at-arcade :is(#playground,#playPad)[style*="--coin"]{
     </div>
     <div class="cc-more">
       <div class="cc-rotor" role="group" aria-label="Mechanical Q and Howler">
-        <button id="cc-q" title="Hold 2 for manual Q" aria-keyshortcuts="2" aria-label="Manual Q · Hold to spin up, release to coast" aria-pressed="false">MAN Q</button>
+        <button id="cc-q" title="Hold Shift+2 for manual Q" aria-keyshortcuts="Shift+2" aria-label="Manual Q · Hold to spin up, release to coast" aria-pressed="false">MAN Q</button>
         <button id="cc-auto-q" title="Toggle automatic Q cycles (Shift+V)" aria-keyshortcuts="Shift+v" aria-pressed="false">AUTO Q</button>
-        <button id="cc-q-brake" title="Brake the mechanical Q (Left bracket)" aria-keyshortcuts="[" aria-label="Q brake" aria-pressed="false">Q-BRK</button>
+        <button id="cc-q-brake" title="Brake the mechanical Q (Shift + left bracket)" aria-keyshortcuts="Shift+[" aria-label="Q brake" aria-pressed="false">Q-BRK</button>
         <button id="cc-howler" title="Start or cancel a Howler burst (Shift+B)" aria-keyshortcuts="Shift+b" aria-pressed="false">HOWLER</button>
       </div>
       <div class="cc-response" role="group" aria-label="Sirens and lights">
         <button id="cc-dual" title="Start dual siren">Dual</button>
         <button id="cc-second" title="Change second tone">B · Yelp</button>
-        <button id="cc-pattern" title="Change light pattern" aria-keyshortcuts="4">Pulse</button>
+        <button id="cc-pattern" title="Change light pattern" aria-keyshortcuts="Shift+4">Pulse</button>
       </div>
       <div class="cc-scene" role="group" aria-label="Scene lights">
         <strong>Scene</strong>
@@ -3896,7 +4411,7 @@ body.at-arcade :is(#playground,#playPad)[style*="--coin"]{
   </div>
   <div id="fairHint"></div>
 </div>
-<button id="board-rig" type="button" class="panel" aria-keyshortcuts="T E F Enter" hidden><kbd id="board-key">T</kbd> Get in <strong id="board-unit"></strong></button>
+<button id="board-rig" type="button" class="panel" aria-keyshortcuts="F E Enter" hidden><kbd id="board-key">F</kbd> Get in <strong id="board-unit"></strong></button>
 <output id="playPad" class="panel" hidden></output>
 <button class="panel" id="locate" title="Face M3935 (C)" hidden><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 2 28 28 16 22 4 28Z"/></svg><span><small id="toUnit">To M3935</small><strong id="rigDistance"></strong></span></button>
 <div id="wheelBar" hidden aria-hidden="true"><i></i></div><div id="status" role="status" hidden></div>
@@ -3920,7 +4435,7 @@ body.at-arcade :is(#playground,#playPad)[style*="--coin"]{
   <button data-key="right" aria-label="Steer right">→</button>
   <span id="thumbMeter" aria-hidden="true"><i></i></span>
 </div>
-<div id="quick"><button id="reset" aria-label="Recover vehicle" title="Return to a recent clear position (R)">↶ <span>Recover</span></button><button id="lanes" title="Find a destination (N)">GPS</button><button id="atlas" title="Ten-Eight map (G)">Map</button><button id="pause" aria-label="Pause" title="Pause (P)">Ⅱ</button></div>
+<div id="quick"><button id="reset" aria-label="Recover vehicle" title="Return to a recent clear position (Backspace)">↶ <span>Recover</span></button><button id="lanes" title="Find a destination (M)">GPS</button><button id="atlas" title="Ten-Eight map (M)">Map</button><button id="pause" aria-label="Pause" title="Pause (Esc)">Ⅱ</button></div>
 <div class="pad" id="pedals" role="group" aria-label="Pedals">
   <button data-key="reverse" aria-label="Brake and reverse">↓<span class="pedal-name">Rev</span></button>
   <button data-key="brake" aria-label="Brake">Brake</button>
