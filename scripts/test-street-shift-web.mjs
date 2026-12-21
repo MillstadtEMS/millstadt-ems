@@ -141,6 +141,17 @@ test("winter service, recycling and pickup selectors have bounded starts", () =>
   }
 });
 
+test("Air Methods starts from the same exact link as the standalone game", () => {
+  const ui = mount("#air-methods");
+  assert.equal(ui.location.hash, "#air-methods");
+  for (const hash of ["#air", "#arch", "#tiller", "#air-methods/crew", "#air-methods%23calls", "#air-methods?skip=1"]) {
+    ui.navigate(hash);
+    assert.equal(ui.location.hash, "");
+    ui.navigate("#air-methods");
+    assert.equal(ui.location.hash, "#air-methods");
+  }
+});
+
 test("deep links accept the live destinations and reject dead, malformed or unrelated entries", () => {
   const ui = mount("#lakes");
   assert.equal(ui.location.hash, "#lakes");
