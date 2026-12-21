@@ -24,7 +24,13 @@ export const viewport: Viewport = {
 export const metadata: Metadata = {
   title,
   description,
-  icons: { icon: assets + "/street-shift-192.png", apple: assets + "/street-shift-180.png" },
+  manifest: "/district-39.webmanifest",
+  appleWebApp: { capable: true, statusBarStyle: "black-translucent", title: "District 39" },
+  other: { "apple-mobile-web-app-capable": "yes" },
+  icons: {
+    icon: assets + "/street-shift-192.png",
+    apple: { url: assets + "/street-shift-180.png", sizes: "180x180", type: "image/png" },
+  },
   alternates: { canonical: url },
   openGraph: {
     title,

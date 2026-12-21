@@ -5,6 +5,13 @@ export const flightGate = String.raw`<!doctype html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0F223D">
+<link rel="manifest" href="/district-39-dev.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="/district-39-icons/dev-192.png">
+<link rel="apple-touch-icon" sizes="180x180" href="/district-39-icons/dev-180.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="D39 DEV">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Free flight · District 39: Emergency Response</title>
 <style>
  *{box-sizing:border-box}
