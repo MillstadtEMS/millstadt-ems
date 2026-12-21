@@ -1,4 +1,5 @@
 import { noStoreJson } from "@/lib/analytics/http";
+import { getOutlines } from "./outlines";
 import { sql } from "@/lib/neon";
 
 export const runtime = "nodejs";
@@ -109,7 +110,15 @@ export async function GET(request: Request) {
 
   let stage = "county data";
   try {
-    const [rows, publications] = await Promise.all([getDistrictRoll(), checkPublications()]);
+    const [rows, publications, shapes] = await Promise.all([
+      getDistrictRoll(), checkPublications(), getOutlines(where).catch(() => null),
+    ]);
+    const matched = shapes && rows.length === shapes.size && rows.every(row=>shapes.has(String(row.PARCEL_NUMBER)));
+    const updatedMap = matched ? JSON.stringify(rows.map(row=>({
+      pin:row.PARCEL_NUMBER, geo:shapes.get(String(row.PARCEL_NUMBER)),
+    }))) : "";
+    const refreshMap = updatedMap && Buffer.byteLength(updatedMap) < 3000000;
+    if (!refreshMap) publications.notice = [publications.notice,"Parcel map retained from the previous refresh. Check county boundaries."].filter(Boolean).join(" ");
     const status = { date: new Date().toISOString().slice(0, 10), count: rows.length, ...publications };
     stage = "parcel transaction";
     const db = sql();
@@ -136,6 +145,19 @@ export async function GET(request: Request) {
         FROM jsonb_array_elements(${JSON.stringify(batch)}::jsonb) AS incoming(item)
         ON CONFLICT (pin) DO UPDATE SET data = excluded.data, current_record = true, refreshed = now()
         WHERE prior.data->>'edge' IS DISTINCT FROM 'Yes'
+      `);
+    }
+    if (refreshMap) {
+      // Keep separately reviewed edge polygons, apartment addresses and
+      // the game crosswalk. Never move a game house from a tax-roll change.
+      queries.push(db`
+        UPDATE d39_private.settings AS snapshot SET updated=now(),
+        value = jsonb_set(snapshot.value, '{parcels}', ${updatedMap}::jsonb || COALESCE((
+          SELECT jsonb_agg(edge.item) FROM jsonb_array_elements(snapshot.value->'parcels') AS edge(item)
+          JOIN d39_private.roll r ON r.pin=edge.item->>'pin'
+          WHERE r.data->>'edge'='Yes' AND r.current_record
+        ), '[]'::jsonb))
+        WHERE snapshot.name='geometry-v1'
       `);
     }
     queries.push(db`
