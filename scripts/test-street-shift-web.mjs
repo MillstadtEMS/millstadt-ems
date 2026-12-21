@@ -130,6 +130,17 @@ test("the two garage menus and three muscle cars work on first load and in-app n
   }
 });
 
+test("winter service, recycling and pickup selectors have bounded starts", () => {
+  for (const target of ["#plow-yard", "#recycling-day", "#custom-trucks"]) {
+    const ui = mount(target);
+    assert.equal(ui.location.hash, target);
+    ui.navigate(target + "/other");
+    assert.equal(ui.location.hash, "");
+    ui.navigate(target);
+    assert.equal(ui.location.hash, target);
+  }
+});
+
 test("deep links accept the live destinations and reject dead, malformed or unrelated entries", () => {
   const ui = mount("#lakes");
   assert.equal(ui.location.hash, "#lakes");
