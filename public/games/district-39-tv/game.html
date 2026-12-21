@@ -1616,6 +1616,110 @@ body.open-world.immersive #viewport #speed:has(#fuel-gauge:not([hidden])){paddin
 }
 #menu #cw-book .cw-stops [data-pad-focus]{scroll-margin:4px}
 
+/* Public Works fits between the corner controls. Leave the canvas live
+   for camera drags everywhere except the three actual buttons. */
+#plowHud[hidden],body:has(dialog[open]) #plowHud,body:has(#cctl6.cc-open) #plowHud{display:none!important}
+#plowHud{
+  --plow-accent:#ffc054;
+  position:fixed;z-index:5;top:var(--plow-top,calc(var(--safe-top) + 123px));
+  left:var(--plow-left,max(8px,var(--safe-left)));right:var(--plow-right,max(8px,var(--safe-right)));
+  margin:auto;max-width:640px;display:grid;align-items:center;gap:4px 14px;
+  grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"info tools" "rail tools";
+  padding:7px 8px 7px 11px;border-radius:14px;background:#091e33f5;color:#fff;
+  border:1px solid #afcde25c;box-shadow:0 3px 12px #03162548;
+  font:650 14px/1.2 system-ui;font-variant-numeric:tabular-nums;
+  pointer-events:none;user-select:none;-webkit-user-select:none;
+}
+#plowHud.plow-complete{--plow-accent:#76eed0}
+#plowHud .plow-info{grid-area:info;display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:8px}
+#plowHud .plow-arrow{width:26px;text-align:center;color:var(--plow-accent);font:800 24px/26px system-ui}
+#plowHud .plow-info b{font-size:16px;white-space:nowrap;color:var(--plow-accent)}
+#plowHud .plow-info strong,#plowHud .plow-info small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#plowHud .plow-info small{margin-top:2px;font:500 12px/1.25 system-ui;letter-spacing:0;text-transform:none;color:#d0e6f8}
+#plowHud .plow-rail{grid-area:rail;overflow:hidden;background:#38516b;border-radius:4px;height:4px}
+#plowHud .plow-rail i{display:block;height:100%;background:var(--plow-accent);border-radius:inherit}
+#plowHud .plow-tools{grid-area:tools;display:flex;gap:5px}
+#plowHud button{
+  pointer-events:auto;min-height:44px;min-width:44px;padding:5px 10px;
+  border:1px solid #55728d;border-radius:8px;background:#203c58;
+  color:white;font:700 13px/1.14 system-ui;white-space:normal;
+}
+#plowHud [data-plow=blade]{background:#ffc054;border-color:#ffd48b;color:#0a2034}
+#plowHud [data-plow=blade][aria-pressed=true]{background:#94efd6;border-color:#93ffdc}
+#plowHud button:focus-visible{outline:3px solid white;outline-offset:1px}
+@media(hover:hover){#plowHud button:hover{filter:brightness(1.18)}}
+@media(min-width:1040px){
+  body[data-control-input=keyboard] #plowHud button[aria-keyshortcuts]::before{
+    content:attr(aria-keyshortcuts);display:inline-block;margin-right:6px;padding:2px 4px;
+    border:1px solid;border-radius:4px;font:700 11px/1 ui-monospace,monospace;
+  }
+}
+body.immersive{--plow-top:calc(max(9px,var(--safe-top)) + 53px)}
+body.road-focus{
+  --plow-top:var(--road-t);--plow-left:calc(var(--road-l) + var(--road-side));
+  --plow-right:calc(var(--road-r) + var(--road-side));--plow-gap:67px;
+}
+/* Keep a nearby action and its feedback below the blade controls. */
+body.road-focus:has(>#plowHud:not([hidden])) #viewport :is(#road-hint,#status.road-feedback):not([hidden]){
+  top:calc(var(--plow-top) + var(--plow-gap))!important;
+}
+body.road-focus:has(>#plowHud:not([hidden])) #viewport:has(#road-hint:not([hidden])) #status.road-feedback:not([hidden]){
+  top:calc(var(--plow-top) + var(--plow-gap) + 47px)!important;
+}
+@media(max-width:960px),(max-height:480px){
+  body.road-focus{
+    --plow-left:calc(var(--road-l) + var(--road-notice-gap));
+    --plow-right:calc(var(--road-r) + var(--road-notice-gap));
+  }
+  #plowHud{gap:4px 8px;padding:5px 6px;font-size:13px}
+  #plowHud .plow-info{gap:5px}
+  #plowHud .plow-info b{font-size:14px}
+  #plowHud .plow-arrow{width:21px;font-size:20px}
+  #plowHud button{padding:4px 7px;font-size:12px}
+}
+@media(max-width:670px){
+  body.road-focus{--plow-gap:107px}
+  #plowHud{grid-template-columns:minmax(0,1fr);grid-template-areas:"info" "rail" "tools";max-width:340px}
+  #plowHud .plow-tools{display:grid;grid-template-columns:1fr 1.12fr auto}
+}
+@media(max-width:424px){
+  body.road-focus:not(:has(#cencom-dock:not([hidden]))){--plow-left:var(--road-l)}
+  #plowHud button{padding-inline:4px}
+  #plowHud .plow-info small{white-space:normal}
+  body.road-focus{--plow-gap:120px}
+}
+@media(orientation:landscape) and (max-height:480px) and (min-width:550px){
+  body.road-focus{--plow-gap:74px}
+  #plowHud{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"info tools" "rail tools";max-width:580px}
+  #plowHud .plow-tools{display:flex;gap:4px}
+  #plowHud button{padding-inline:5px;font-size:11.5px}
+  #plowHud .plow-info small{font-size:11px;white-space:normal}
+}
+
+#sheet .plow-board>p:first-child{
+  background:#102c44;color:#f1f8ff;border-left:4px solid #f8ab32;border-radius:5px 10px 10px 5px;
+  margin:0 0 10px;padding:10px 12px;font-weight:700;font-variant-numeric:tabular-nums;
+}
+#sheet .plow-board h3{color:#183951;font-size:16px;margin:16px 0 6px}
+#sheet .plow-board button{
+  min-height:46px;padding:9px 12px;font-size:15px;line-height:1.2;gap:8px;
+  scroll-margin-block:74px 12px;
+}
+#sheet .plow-board [data-job] small{
+  color:#496371;font:500 12px/1.3 system-ui;text-transform:none;letter-spacing:0;margin-top:3px;
+}
+#sheet .plow-board [data-job] b{font-variant-numeric:tabular-nums;color:#076355;flex:none}
+#sheet .plow-board .stop-row button{flex:1;min-width:0;text-align:center;justify-content:center}
+#sheet .plow-board :is([data-plow=resume],[data-job=free]){background:#134955;color:white;border-color:#134955}
+#sheet .plow-board :is([data-plow=resume],[data-job=free]):hover{background:#09645f}
+#sheet .plow-board [data-plow=end]{color:#922e20;border-color:#ddb6ac}
+#sheet .plow-board [data-plow=back]{justify-content:center;border-color:transparent;background:transparent;color:#175b62}
+@media(max-width:430px),(max-height:490px){
+  #menu:has(.plow-board) #sheet{padding:10px 12px 16px}
+  #sheet .plow-board button{font-size:14px;padding:8px 10px;min-height:44px}
+  #sheet .plow-board p{font-size:13px;margin:8px 0}
+}
+
 #sheet .atlas{color:#172F50;background:#f7faf4;--border:#b8cbc2}
 #sheet .atlas-tools,#sheet .atlas-bottom{display:flex;align-items:center;gap:7px;padding:11px 14px}
 #sheet .atlas-tools{border-bottom:1px solid var(--border)}
@@ -3820,6 +3924,38 @@ body.road-focus.on-foot #viewport:has(#cw-guide:not([hidden])) #road-hint:not([h
  body.road-focus.on-foot #viewport:has(#cw-guide:not([hidden])) #road-hint #road-near{white-space:normal;font-size:13px;padding:5px 8px}
 }
 
+/* Touch actions stay separate from nearby prompts, radio and the siren panel. */
+#touch-road{display:none}
+body.road-focus.road-touch:not(.controller-view,.special-drive,.uas-active,.studio,.lifting,.fair-playing,.damage-survey) #viewport #touch-road:not([hidden]){
+ display:flex;position:absolute;inset:calc(var(--road-t) + 52px) var(--road-r) auto auto;
+ flex-direction:column;gap:5px;z-index:7;pointer-events:none
+}
+#viewport #touch-road button{
+ pointer-events:auto;touch-action:manipulation;min-width:80px;min-height:44px;margin:0;padding:6px 10px;
+ border-radius:13px;border:1px solid #d2e8fc61;color:white;background:#0b2036ed;
+ font:650 14px/1.1 system-ui;box-shadow:0 2px 6px #00112442
+}
+#viewport #touch-road #touch-walk{background:#8bf2d6;color:#06292b;border-color:#bbffed}
+#viewport #touch-road button:active{transform:scale(.95)}
+#viewport #touch-road button:focus-visible{outline:3px solid #ffd381}
+@media(max-height:610px),(max-width:540px){
+ body.road-focus.road-touch #viewport #touch-road#touch-road:not([hidden]){flex-direction:row;gap:3px}
+ #viewport #touch-road button{min-width:44px;padding:4px 7px;font-size:12px}
+}
+@media(max-width:540px){
+ body.road-focus #viewport:has(#rescue-action[data-incident]:not([hidden])) #touch-road#touch-road:not([hidden]){
+   top:calc(var(--road-t) + 120px)
+ }
+}
+@media(max-width:670px){
+ body.road-focus.road-touch:has(>#plowHud:not([hidden])) #viewport #touch-road#touch-road:not([hidden]){
+   top:calc(var(--plow-top) + var(--plow-gap) + 4px)
+ }
+}
+@media(max-height:390px){
+ body.road-focus.road-touch.on-foot #viewport #foot-moves#foot-moves:not([hidden]){flex-direction:row}
+}
+
 /* The walk-in renderer moves into .bs-view for the duration of contact. */
 #bedside-contact {
   position: fixed; inset: 0; width: 100vw; height: 100vh; height: 100dvh;
@@ -4258,6 +4394,13 @@ body.at-arcade :is(#playground,#playPad)[style*="--coin"]{
 </nav>
 <div class="tools"><button id="driving" aria-label="Tilt steering and controller settings" title="Tilt steering and controller settings"><svg width="23" height="19" viewBox="0 0 24 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M7 4h10c3.25 0 4.8 5.6 5.4 10.2.4 3.25-2.45 4.35-4.4 2.3l-2.75-3.1h-6.5L6 16.5c-1.95 2.05-4.8.95-4.4-2.3C2.2 9.6 3.75 4 7 4Z"/><path d="M7.2 7v4M5.2 9h4M15.3 9.8h.15M18 7.8h.15"/></svg><span class="tilt-hint">Tilt</span></button><button id="help" hidden title="Toggle GPS guidance (H)" aria-pressed="false">GPS <i></i></button><button id="stops" aria-haspopup="dialog" aria-keyshortcuts="H" title="District training">Training</button><button id="info" aria-label="Controls and options" aria-haspopup="dialog" title="Controls and options (?)">?<span>Controls</span></button></div></header>
 <main id="viewport">
+<div id="touch-road" role="group" aria-label="Touch actions">
+  <button type="button" id="touch-walk">Get out</button>
+  <button type="button" data-touch="vehicle" aria-haspopup="dialog">Vehicle</button>
+  <button type="button" data-touch="wheel" aria-haspopup="dialog">Tools</button>
+  <button type="button" data-touch="camera" aria-haspopup="dialog">Camera</button>
+  <button type="button" data-touch="map">Map</button>
+</div>
 <button id="road-menu" type="button" aria-label="Pause" title="Pause (Esc)" aria-keyshortcuts="Escape" aria-haspopup="dialog"><svg viewBox="0 0 24 24" width="21" height="21" aria-hidden="true"><path d="M8 5v14M16 5v14" stroke="currentColor" stroke-width="4" stroke-linecap="round"/></svg><span>Pause</span></button>
 <div id="road-hint" hidden><button type="button" id="road-near"></button><button type="button" id="road-cast" hidden></button></div>
 <div id="field-strip" hidden></div>
