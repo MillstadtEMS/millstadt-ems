@@ -130,6 +130,22 @@ test("the two garage menus and three muscle cars work on first load and in-app n
   }
 });
 
+test("the twelve ride and delivery shortcuts open only known stops", () => {
+  const ui = mount("#lakes");
+  for (const id of ["ride", "xl", "cybercab", "cybertaxi", "eats", "dash", "furniture",
+    "tools", "parcel", "grocery", "flowers", "bakery"]) {
+    const hash = "#service-" + id;
+    assert.equal(mount(hash).location.hash, hash);
+    ui.navigate(hash);
+    assert.equal(ui.location.hash, hash);
+    ui.navigate(hash + "/other");
+    assert.equal(ui.location.hash, "");
+  }
+  for (const bad of ["#service-", "#service-ride?passenger=1", "#service-unknown", "#service-__proto__"]) {
+    assert.equal(mount(bad).location.hash, "");
+  }
+});
+
 test("winter service, recycling and pickup selectors have bounded starts", () => {
   for (const target of ["#plow-yard", "#recycling-day", "#custom-trucks"]) {
     const ui = mount(target);

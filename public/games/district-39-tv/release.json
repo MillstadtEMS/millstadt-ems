@@ -1,5 +1,5 @@
 {
-  "version": "4d550860",
+  "version": "af48d8a2",
   "files": {
     "browser-storage.js": "25b3048b8daf47b056c8df4260180c1c848fe8fe9344b578a223768fa83bee81",
     "arcade-tv.js": "948fe57d4fdc0c07ae9e393c54bc293ecd59ab27c4d426b153139329340b2dad",
@@ -56,7 +56,7 @@
     "ems-alley.jpg": "b1696222f6257d5dc097eaa63e5b8b53ffc176c5cc5a5e6e7bdfdbd169209fc7",
     "firehouse-white.jpg": "712d9fac2da1b560ce136dc8de56350b5e7db3ab16b10fe5e40fc5e0a1c4f9c2",
     "game.html": "b0eb6ba40986a6896aeff85facc1e173a07872ba099ab2d33673877be71832d4",
-    "game.js": "38f30a2a26defcc559bbcdac29942ff2f3e0f660b6ea5295179d5dff06c47cd7",
+    "game.js": "b26c837ac89603c5b98727169ea5a3ac626647d4c2890fc25ac56b1d28ee72c7",
     "games/escape-ambulance/battery.webp": "eb08a84327cd7949abaab300a1c1317165fbb442bef01cd6bfd695f944471dcd",
     "games/escape-ambulance/bay.webp": "7ccf677acd86f9ed773500ef85d4a03bc0ec7dd5a67318de021f019768911b31",
     "games/escape-ambulance/cab.webp": "2e67f8597f544c5d879c89ceb34152ea06a08e0728fc92621cf582348457c2cb",
@@ -187,7 +187,7 @@
     "surfaces/LICENSE.txt": "0e76e5242a98e26e17cec1e03bcd3598b0c74f38bf5f14cdbf362f80d991b508",
     "tizen-compat.js": "f36e946584f735787695b53bbbc21825489b66bca7db59a1318aa2404456af25",
     "turns.html": "bdf6c8fce509f609f8cba27dbffc602a5aaa6c2d4a3e24df46dc128aa3bfe66e",
-    "turns.js": "e0e315c7af8ea2134e42062341dfe27b54304bd08126e32cea684fc1fb1793f4",
+    "turns.js": "550c1f0bf643c38091d209818c9eab566ec65f814d8afcadb98e213e66341a61",
     "tv-compat.js": "4419469e176ac6da3acfa5ecaa73b606711727092e308d1c0a34e7941980d405",
     "tv.css": "f0746fc9a7b700b5e88480a587676a713668a81c83c7f67b4d6b2869424ad4c9",
     "tv.js": "acb8fbdf3c85979e2da455d5f82e9db2bd93c99f4b8e7f5bf351e4a357a579e9",
