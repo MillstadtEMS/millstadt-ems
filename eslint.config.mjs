@@ -27,23 +27,17 @@ const packagedGameLibraries = [
   ["surfaces/basis_transcoder.js", ["8478b5b6d6b74e7d3082b89f6417321d8d1dc0307f2b30d4484bb11b441696a1"]],
 ].map(([name, digests]) => verifyGameScript("public/games/street-shift/" + name, digests));
 
-// These two esbuild outputs include Three.js closures that capture `this`
-// and WebGL's useProgram(). Pin them independently of the release manifest.
+// These two generated TV bundles embed Three.js and the district data.
+// Check syntax and pin bytes independently of the TV inventory before
+// excluding only these generated paths from the ESLint source traversal.
 const tvBundles = [
-  ["game.js", "b26c837ac89603c5b98727169ea5a3ac626647d4c2890fc25ac56b1d28ee72c7"],
-  ["turns.js", "550c1f0bf643c38091d209818c9eab566ec65f814d8afcadb98e213e66341a61"],
+  ["game.js", "ba2d05e8114583f0ee7b5b5ec05a23629babc8f7a49c178ff0a1386991876e88"],
+  ["turns.js", "3a85203266586613435a8c49a6a0e40955deef068aa5a061a6109c894b795f26"],
 ].map(([name, digest]) => verifyGameScript("public/games/district-39-tv/" + name, [digest]));
 
 const eslintConfig = defineConfig([
   ...nextVitals,
   ...nextTs,
-  {
-    files: tvBundles,
-    rules: {
-      "@typescript-eslint/no-this-alias": "off",
-      "react-hooks/rules-of-hooks": "off",
-    },
-  },
   {
     rules: {
       // This application intentionally loads remote data from effects across
@@ -72,6 +66,7 @@ const eslintConfig = defineConfig([
   // Override default ignores of eslint-config-next.
   globalIgnores([
     ...packagedGameLibraries,
+    ...tvBundles,
     // Default ignores of eslint-config-next:
     ".next/**",
     ".next-*/**",
