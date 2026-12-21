@@ -11,6 +11,7 @@ const startingPoints = new Set([
   "#weather-blizzard", "#weather-fog", "#weather-hail", "#weather-heatwave", "#weather-tornado", "#weather-earthquake",
   "#weather-clear-summer", "#park-route", "#lakes", "#lake-audrey-boat", "#polk-lawns",
   "#trash-day", "#village-crew", "#township-crew",
+  "#everyday-cars", "#muscle-cars", "#eleanor", "#roadrunner-426", "#roadrunner-440",
   "#west-laurel", "#laurel-mill", "#south-main", "#west-white",
   "#calls", "#protocols", "#ten-eight", "#ten-eight-360", "#response", "#pool", "#zion-playground", "#pool-gate", "#pool-deck", "#backroads", "#weather", "#drone", "#ems-laurel", "#ems-breese", "#ems-alley",
   "#imbs-station", "#roachtown", "#roenicke", "#nollmann", "#sunflower", "#north-163", "#floraville",

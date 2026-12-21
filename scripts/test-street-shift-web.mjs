@@ -113,6 +113,23 @@ test("photo survey links reach the requested homes and medical center on launch 
   }
 });
 
+test("the two garage menus and three muscle cars work on first load and in-app navigation", () => {
+  for (const target of ["#everyday-cars", "#muscle-cars", "#eleanor", "#roadrunner-426", "#roadrunner-440"]) {
+    const ui = mount(target);
+    assert.equal(ui.location.hash, target);
+    ui.navigate("#calls");
+    ui.navigate(target);
+    assert.equal(ui.location.hash, target);
+    for (const suffix of ["/other", "?car=2", "-extra", "%2f"]) {
+      ui.navigate(target + suffix);
+      assert.equal(ui.location.hash, "");
+    }
+  }
+  for (const bad of ["#roadrunner-427", "#roadrunner", "#drive-110001"]) {
+    assert.equal(mount(bad).location.hash, "");
+  }
+});
+
 test("deep links accept the live destinations and reject dead, malformed or unrelated entries", () => {
   const ui = mount("#lakes");
   assert.equal(ui.location.hash, "#lakes");
