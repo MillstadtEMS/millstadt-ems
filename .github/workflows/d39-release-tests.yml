@@ -1,0 +1,29 @@
+name: District 39 publication safeguards
+on:
+  pull_request:
+    paths:
+      - .github/workflows/d39-release-tests.yml
+      - .github/workflows/publish-street-shift.yml
+      - .github/workflows/street-shift-dev.yml
+      - app/dev/channel.ts
+      - scripts/promote-street-shift.mjs
+      - scripts/street-shift-clearance.mjs
+      - scripts/test-promote-street-shift.mjs
+      - scripts/test-street-shift-channel.mjs
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: node --test scripts/test-promote-street-shift.mjs
+      - run: node --import tsx --test scripts/test-street-shift-channel.mjs
