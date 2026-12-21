@@ -67,14 +67,17 @@ function advance(c,s,e){
  if(!e||typeof e.id!=='string'||!e.id.trim()||typeof e.type!=='string'||!['player','scenario','partner'].includes(e.source)||
   e.encounterId!==s.encounterId||e.patientId!==s.patientId||!Number.isFinite(e.at)||e.at<0||e.at<s.lastTime||
   s.events.includes(e.id)||s.stage==='debrief')return s;
- const k=e.type,st=s.stage,nn=c.group==='NN',n={...s,findings:{...s.findings},events:[...s.events,e.id],lastTime:e.at};
+ const k=e.type,st=s.stage,n={...s,findings:{...s.findings},events:[...s.events,e.id],lastTime:e.at};
+ const secondBirth=c.id==='OB07'&&s.patients.some(p=>p.role==='infant2'&&p.id===s.patientId);
+ const nn=c.group==='NN'||secondBirth;
  function go(stage,cue,tag='done'){
   n.stage=stage;n.cue=cue;
-  n.log=[...s.log,{id:e.id,patientId:e.patientId,at:e.at,source:e.source,from:st,input:k,to:stage,tag,cue}];return n
+  const patientId=k==='assign'&&tag==='parallel'?n.patients.find(p=>p.role===e.role).id:n.patientId;
+  n.log=[...s.log,{id:e.id,patientId,at:e.at,source:e.source,from:st,input:k,to:stage,tag,cue}];return n
  }
  const hold=t=>go(st,t,'held'),stay=(t,tag)=>go(st,t,tag);
  function record(kind,value,quality='observed'){
-  n.chart=[...n.chart,{patientId:s.patientId,at:e.at,cycle:n.cycle,kind,value,quality}];
+  n.chart=[...n.chart,{patientId:n.patientId,at:e.at,cycle:n.cycle,kind,value,quality}];
   n.findings[kind]=value;
  }
  function invalidate(){
@@ -120,10 +123,18 @@ function advance(c,s,e){
   record('signal','Disconnected','unavailable');return stay('Signal lost. Check the patient and reconnect.','interrupted signal')
  }
  if(st==='urgent'&&k==='checkChange'){
+  if(secondBirth){
+   n.primary=true;
+   return go('response',s.change+' Activate the neonatal resuscitation team. Recheck baby two. Confirm separate teams for baby one and the parent.')
+  }
   n.primary=true;return go('response',s.change+' '+(s.interrupt==='arrest'?(nn?'Activate the neonatal resuscitation team.':'Activate the appropriate arrest pathway immediately.'):'Assess breathing and perfusion. Support threats before transport decisions.'))
  }
  if(st==='response'&&k==='respond'){
   n.supported=true;n.plan=s.interrupt==='arrest'?(nn?'Neonatal resuscitation response':'Arrest response'):'Immediate support and team reassessment';
+  if(secondBirth){
+   n.plan='Neonatal resuscitation response';
+   n.patients=s.patients.map(p=>p.id===s.patientId?{...p,notes:[...p.notes,{at:e.at,task:'Neonatal response requested. Recheck baby two.'}]}:p);
+  }
   return go('watch','Resources requested. Recheck response while support continues.','plan')
  }
  if(st==='watch'&&k==='recheckChange'){
@@ -139,6 +150,9 @@ function advance(c,s,e){
   n.supported=true;n.team=[...new Set([...s.team,'help','planTransport'])];
   return go('focus',s.findings.primary+' Partner coordinating help.','support plan')
  }
+ // The second baby's initial observations must lead to a fresh primary check,
+ // without copying the parent's assessment or implying support was provided.
+ if(secondBirth&&st==='trend'&&!s.interrupt&&['reviewAgain','escalate'].includes(k))return disrupt('worseObserved');
  if(!s.primary||!s.supported)return hold('Address immediate threats first. Keep the partner on support.');
  if(k==='refuse'&&['focus','choose'].includes(st)&&c.priority==='S')return go('refusal','Check capacity, risks, alternatives, local control and documentation. No automatic departure.');
  if(st==='refusal'&&k==='consult')return disrupt('reviewAgain');
@@ -191,6 +205,10 @@ function advance(c,s,e){
    const role=c.id==='OB07'?'infant2':'infant1';
    if(!s.patients.some(p=>p.role===role))
     n.patients=[...s.patients,{id:s.encounterId+'/'+role,role,start:e.at,birthTime:e.at,assigned:false,notes:[{at:e.at,task:'Birth observed. Assign a newborn team now.'}]}];
+   if(c.id==='OB07'){
+    n.patientId=n.patients.find(p=>p.role==='infant2').id;
+    n.power=false;n.serial=0;n.primary=false;n.supported=false;n.plan=null;n.briefed=false;n.spoken=[];
+   }
   }
   const note=s.backup?'No new findings supplied for this alternative. Continue support and seek team review.':c.trend;
   n.findings={};n.leads=false;record('serial',note,'scripted');return go('trend',note,'recheck')
@@ -461,13 +479,20 @@ function fire(type,data={}){
  if(s.stage!==last)lastPanel='';
  render()
 }
+let showMap=false;
+function setScene(){
+ const button=$('sceneToggle');
+ $('sceneArt').hidden=showMap;$('scenePlan').hidden=!showMap;
+ button.setAttribute('aria-label',showMap?'Show fleet':'Show scene map');
+ button.querySelector('span').textContent=showMap?'Fleet':'Map'
+}
 function diagram(){
  const x=160+(seed*89+cases.indexOf(c)*61)%126;
  const y=100+(seed*51+cases.indexOf(c)*37)%90;
  const water=c.requires.includes('submersion_site');
- return '<svg viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><pattern width="115" height="97" id="block" patternUnits="userSpaceOnUse" patternTransform="rotate(-18)"><rect x="3" y="3" width="109" height="91" rx="7" fill="#142f3a" stroke="#36545e" stroke-width="5"/><path d="M7 54H110 M58 4V54" stroke="#263f4b" stroke-width="3"/><path fill="#1d3a44" d="M12 13h28v30H12zM70 13h26v21H70zM14 61h31v24H14zM70 60h35v22H70z"/></pattern></defs><rect width="400" height="300" fill="url(#block)"/><path d="M-12 92 Q114 137 402 4" fill="none" stroke="#18313e" stroke-width="19"/><path d="M-12 92 Q114 137 402 4" stroke="#4a6870" stroke-width="10" fill="none"/>'+
- (water?'<path d="M'+x+' '+y+' Q'+(x+65)+' 146 427 79V320H235Z" fill="#1a5873"/>':'')+
- '<path d="M54 219 L128 195 L111 142 L'+(x-10)+' '+(y+4)+'" fill="none" stroke="#80ebcd" stroke-dasharray="5 6" stroke-linecap="round" stroke-width="3"/><rect x="40" y="207" width="27" height="23" rx="5" fill="#80ebcd"/><path d="M53.5 211v15m-7.5-7.5h15" stroke="#142938" stroke-width="4"/><g transform="translate('+x+' '+y+')"><circle r="58" fill="#ffa95619" stroke="#ffb47560"/><circle r="32" fill="#ffa95630" stroke="#ffbb7c"/><circle r="11" stroke="#102535" stroke-width="4" fill="#ffbe71"/></g></svg><p>Fictional scene</p>'
+ return '<svg viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><pattern width="115" height="97" id="block" patternUnits="userSpaceOnUse" patternTransform="rotate(-18)"><rect x="3" y="3" width="109" height="91" rx="7" fill="#172e4b" stroke="#466485" stroke-width="5"/><path d="M7 54H110 M58 4V54" stroke="#2a456a" stroke-width="3"/><path fill="#213b5c" d="M12 13h28v30H12zM70 13h26v21H70zM14 61h31v24H14zM70 60h35v22H70z"/></pattern></defs><rect width="400" height="300" fill="url(#block)"/><path d="M-12 92 Q114 137 402 4" fill="none" stroke="#152f4a" stroke-width="19"/><path d="M-12 92 Q114 137 402 4" stroke="#6487ae" stroke-width="10" fill="none"/>'+
+ (water?'<path d="M'+x+' '+y+' Q'+(x+65)+' 146 427 79V320H235Z" fill="#1764a1"/>':'')+
+ '<path d="M54 219 L128 195 L111 142 L'+(x-10)+' '+(y+4)+'" fill="none" stroke="#ffdb49" stroke-dasharray="5 6" stroke-linecap="round" stroke-width="3"/><rect x="40" y="207" width="27" height="23" rx="5" fill="#ffdb49"/><path d="M53.5 211v15m-7.5-7.5h15" stroke="#081727" stroke-width="4"/><g transform="translate('+x+' '+y+')"><circle r="58" fill="#ef33352b" stroke="#ff737780"/><circle r="32" fill="#ef353941" stroke="#ff888a"/><circle r="11" stroke="#fff" stroke-width="4" fill="#e72f31"/></g></svg><p>Fictional scene</p>'
 }
 const run=(label,k,cls='')=>btn(label,'run|'+k,cls);
 const disclosure=(id,title,html)=>'<details id="d-'+id+'" '+(lastPanel===id?'open':'')+'><summary>'+esc(title)+'</summary>'+html+'</details>';
@@ -493,7 +518,7 @@ function stripView(animated){
   let amp=peak(-.13,.025,4)-peak(-.023,.009,4)+peak(0,.011,33)-peak(.026,.011,9)+peak(.22,.057,8);
   path.push((i?'L':'M')+(i*.4).toFixed(1)+','+(53-amp).toFixed(1))
  }
- return '<small>Rhythm sketch · 6 s · '+bpm+'/min · illustrative only</small><svg viewBox="0 0 600 96" role="img" aria-label="Illustrative rhythm strip"><defs><pattern id="paper" width="20" height="20" patternUnits="userSpaceOnUse"><path d="M0 0H20V20" stroke="#638477" fill="none"/></pattern></defs><rect width="600" height="96" fill="url(#paper)"/><path stroke="'+(animated?'#88efd1':'#0b332c')+'" fill="none" stroke-width="1.7" d="'+path.join('')+'"/>'+(animated&&!matchMedia('(prefers-reduced-motion: reduce)').matches?'<path d="M0 2V94" stroke="#ffbc74" stroke-width="2"><animateTransform attributeName="transform" type="translate" from="0 0" to="600 0" dur="6s" repeatCount="indefinite"/></path>':'')+'</svg>'
+ return '<small>Rhythm sketch · 6 s · '+bpm+'/min · illustrative only</small><svg viewBox="0 0 600 96" role="img" aria-label="Illustrative rhythm strip"><defs><pattern id="paper" width="20" height="20" patternUnits="userSpaceOnUse"><path d="M0 0H20V20" stroke="#466588" fill="none"/></pattern></defs><rect width="600" height="96" fill="url(#paper)"/><path stroke="'+(animated?'#ffdb49':'#081727')+'" fill="none" stroke-width="1.7" d="'+path.join('')+'"/>'+(animated&&!matchMedia('(prefers-reduced-motion: reduce)').matches?'<path d="M0 2V94" stroke="#ffbc74" stroke-width="2"><animateTransform attributeName="transform" type="translate" from="0 0" to="600 0" dur="6s" repeatCount="indefinite"/></path>':'')+'</svg>'
 }
 function historyMenu(){
  const who=historySource(c);
@@ -505,9 +530,29 @@ function render(){
  $('na').hidden=$('ng').hidden=dev||!atDesk();
  $('nm').textContent=dev?'DEV · Missions only':'Calls';
  if(start){
-  $('live').innerHTML='<article class="panel split dispatch"><div class="intro"><div class="kicker gold">'+(dev?'DEV • '+c.id:'Incoming call')+'</div><h1>'+esc(c.dispatch)+'</h1><p>'+esc(s.site)+'</p><div class="row actions">'+run(dev?'Jump to scene →':'Respond →','arrive','primary')+btn('Change location','site','sub')+'</div></div><div class="scene">'+diagram()+'</div></article><p class="note">'+(dev?'Jump directly to a call. Choose a case below to replay it.':'Start at the scene. Check for danger before approaching the patient. This practice game cannot guide real care.')+'</p>';
+  $('live').innerHTML=`
+    <article class="panel dispatch">
+     <div class="intro">
+      <div class="radio"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="2" fill="currentColor"/><path d="M8 7a6.4 6.4 0 0 0 0 10M16 7a6.4 6.4 0 0 1 0 10M5 4a10.5 10.5 0 0 0 0 16M19 4a10.5 10.5 0 0 1 0 16"/></svg>${dev?'DEV · '+c.id:'Incoming call'}</div>
+      <h1 aria-live="polite">${esc(c.dispatch)}</h1>
+      <p class="place"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="2.7"/></svg><span aria-live="polite">${esc(s.site)}</span></p>
+      <div class="row actions">${run(dev?'Jump to scene →':'Respond →','arrive','primary')}${btn('Change location','site','sub')}</div>
+     </div>
+     <div class="scene">
+      <div id="scenePlan" class="plan" hidden>${diagram()}</div>
+      <button id="sceneToggle" class="switch" data-do="sceneMap" aria-label="Show scene map" aria-controls="scenePlan"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6 9 3l6 3 6-3v15l-6 3-6-3-6 3ZM9 3v15m6-12v15"/></svg><span>Map</span></button>
+     </div>
+    </article>
+    <p class="note">${dev?'Pick any mission below to start on scene.':'Check for danger before approaching. This simulation cannot guide real care.'}</p>`;
+  const art=$('fleet').content.firstElementChild.cloneNode();
+  art.id='sceneArt';$('scenePlan').before(art);setScene();
   return
  }
+ const multiple=s.patients.length>1;
+ const roleName=role=>({parent:'Parent',infant1:'Baby 1',infant2:'Baby 2'})[role]||'Patient';
+ const subject=id=>roleName(s.patients.find(p=>p.id===id)?.role);
+ const who=subject(s.patientId);
+ const age=c.id==='OB07'&&s.patientId.endsWith('/infant2')?'Newborn':c.age;
  let title=nodes[st][0],controls='',info='',side='',cue=s.cue;
  const step=(label,cls='primary')=>run(label,nodes[st][1],cls);
  if(s.interrupt&&['urgent','response','watch'].includes(st)&&s.change!==cue)info=s.change;
@@ -546,7 +591,7 @@ function render(){
   side='<dl class="mt"><dt>Proposed approach</dt><dd>'+esc(c.decision.action)+'</dd><dt>Contingency</dt><dd>'+esc(c.alternative)+'</dd><dt>Risk to consider</dt><dd>'+esc(c.error.outcome)+'</dd></dl>'
  }else controls=step(({urgent:'Repeat primary checks now',response:'Call for help and support threats',watch:'Recheck while supporting',refusal:'Consult and reassess'})[st]);
  if(!end&&s.patients.length>1&&st!=='scene'){
-  side+='<div class="row mt">'+s.patients.map(p=>p.assigned?'<span class="note">✓ '+esc(p.role)+' team</span>':btn('Assign team • '+p.role,'assign|'+p.role)).join('')+'</div>';
+  side+='<div class="row mt">'+s.patients.map(p=>p.assigned?'<span class="note">✓ '+esc(p.role)+' team</span>':btn('Assign team • '+roleName(p.role),'assign|'+p.role)).join('')+'</div>';
  }
  let tools='';
  if(toolsOpen){
@@ -554,11 +599,11 @@ function render(){
   tools+=disclosure('history','Focused questions',historyMenu())
  }
  if(!end&&st!=='scene'){
-  tools+=disclosure('team','Partner and safety events','<div class="row">'+run('Request help','help')+run('Plan disposition','planTransport')+run('Unsafe scene','unsafe')+run('Condition worsens','worse')+run('Arrest confirmed','arrest')+run('Patient moved','move')+(st==='focus'&&c.priority==='S'?run('Patient declines','refuse'):'')+'</div>');
+  tools+=disclosure('team','Partner and safety events'+(multiple?' · '+who:''),'<div class="row">'+run('Request help','help')+run('Plan disposition','planTransport')+run('Unsafe scene','unsafe')+run('Condition worsens','worse')+run('Arrest confirmed','arrest')+run('Patient moved','move')+(st==='focus'&&c.priority==='S'?run('Patient declines','refuse'):'')+'</div>');
  }
- if(s.log.length)tools+=disclosure('log',end?'Call record':'Chart and readbacks','<div class="log">'+s.log.slice().reverse().map(l=>'<p><small>Turn '+l.at+' · '+esc(l.tag)+'</small><br>'+esc(l.cue)+'</p>').join('')+'</div>');
+ if(s.log.length)tools+=disclosure('log',end?'Call record':'Chart and readbacks','<div class="log">'+s.log.slice().reverse().map(l=>'<p><small>Turn '+l.at+' · '+(multiple?esc(subject(l.patientId))+' · ':'')+esc(l.tag)+'</small><br>'+esc(l.cue)+'</p>').join('')+'</div>');
  let qa=dev?'<div class="row mt">'+btn('Next mission','nextCase')+btn('Export bug log','export')+btn('Fail ECG','badLead')+'</div><small>'+esc(c.id+' · '+st+' · fixture '+s.siteId+' · turn '+turn)+'</small>':'';
- $('live').innerHTML='<div class="row spread"><small>'+esc(s.site)+(st==='scene'?'':' · '+esc(c.age))+'</small>'+(!end?btn(dev?'Mission picker':'End practice','reset','sub'):'')+'</div><article class="panel"><h1>'+esc(title)+'</h1><p id="cue" role="status" class="'+(s.interrupt||s.log.at(-1)?.tag==='pitfall'?'safety':'')+'">'+esc(cue)+'</p>'+(info?'<p class="mt">'+esc(info)+'</p>':'')+'<div class="actions '+(['scene','choose','report'].includes(st)?'stack':'row')+'">'+controls+'</div>'+side+'<div class="tools">'+tools+'</div>'+qa+'</article>';
+ $('live').innerHTML='<div class="row spread"><small>'+esc(s.site)+(st==='scene'?'':' · '+(multiple?esc(who)+' · ':'')+esc(age))+'</small>'+(!end?btn(dev?'Mission picker':'End practice','reset','sub'):'')+'</div><article class="panel"><h1>'+esc(title)+'</h1><p id="cue" role="status" class="'+(s.interrupt||s.log.at(-1)?.tag==='pitfall'?'safety':'')+'">'+esc(cue)+'</p>'+(info?'<p class="mt">'+esc(info)+'</p>':'')+'<div class="actions '+(['scene','choose','report'].includes(st)?'stack':'row')+'">'+controls+'</div>'+side+'<div class="tools">'+tools+'</div>'+qa+'</article>';
  if(st!==viewKey){viewKey=st;window.scrollTo(0,0)}
 }
 function mapView(n){
@@ -605,7 +650,7 @@ function exitLab(){
 }
 function exportLog(){
  const link=document.createElement('a');
- link.href=URL.createObjectURL(new Blob([JSON.stringify({build:pack.build,mission:c.id,seed,fixture:s.siteId,steps:s.log.map(({input,from,to,tag,at})=>({input,from,to,tag,at}))},null,2)],{type:'application/json'}));
+ link.href=URL.createObjectURL(new Blob([JSON.stringify({build:pack.build,mission:c.id,seed,fixture:s.siteId,steps:s.log.map(({input,from,to,tag,at,patientId})=>({input,from,to,tag,at,role:patientId.split('/').at(-1)}))},null,2)],{type:'application/json'}));
  link.download='D39-'+c.id+'-trace.json';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),1000)
 }
 document.addEventListener('click',e=>{
@@ -629,6 +674,7 @@ document.addEventListener('click',e=>{
  if(k==='jump'&&dev){seed=0;loadMission(v,true);window.scrollTo(0,0);return}
  if(k==='badLead'&&dev)return fire('ecg',{placement:false,quality:'failed'});
  if(k==='export'&&dev)return exportLog();
+ if(k==='sceneMap'){showMap=!showMap;return setScene()}
  if(k==='site'){seed++;return loadMission(c.id)}
  if(k==='reset'){loadMission(c.id);window.scrollTo(0,0);return}
  if(k==='nextCase'){seed=0;return loadMission(cases[(cases.indexOf(c)+1)%cases.length].id,dev)}
@@ -692,7 +738,7 @@ function frame(t){
   if(stage==='position'){
    D.fillStyle=gradient(206,95,580,370,'#376982','#7ca2b8','#3b7286');
    D.beginPath();D.roundRect(177,36,446,346,50);D.fill();
-   D.setLineDash([8,8]);path('M70 218 H730',null,'#87eedfb8',3);D.setLineDash([])
+   D.setLineDash([8,8]);path('M70 218 H730',null,'#ffdb49b8',3);D.setLineDash([])
   }
   const glove=gradient(170,150,268,410,'#57bedc','#95e4ea','#4b9fb8','#257695');
   const thumb=gradient(0,0,0,50,'#64b6cd','#91daea','#439eb8');
@@ -772,7 +818,7 @@ function frame(t){
  }
  function strip(){
   D.fillStyle='#071620';D.fillRect(0,370,800,130);
-  const col=a.strip?'#69ebc5':'#ffb18e';
+  const col=a.strip?'#ffdb49':'#ffb18e';
   line(24,403,a.strip?'CO₂   /   Recorded sample     •     7 breaths':'CO₂   /   Signal absent',21,col);
   for(let j=0;j<8;j++)path('M'+(30+105*j)+' 423 v58',null,'#173744',1);
   D.beginPath();D.lineWidth=3.4;D.strokeStyle=col;
@@ -787,13 +833,13 @@ function frame(t){
   face();
   if(a.strip||stage==='bad')strip();
   const tag=a.tube?'TUBE  /  EXTERNAL':stage==='kit'?'BACKUP  /  MASK':stage==='position'?'ALIGNMENT':'MASK SUPPORT';
-  D.fillStyle='#071520c9';D.fillRect(17,16,234,43);line(30,45,tag,18,'#93e7df');
+  D.fillStyle='#071520c9';D.fillRect(17,16,234,43);line(30,45,tag,18,'#ffdb49');
   if(stage==='kit'){
    D.fillStyle='#0a202eea';D.beginPath();D.roundRect(28,390,744,94,16);D.fill();
    for(let j=0;j<3;j++)line(100+j*233,448,['Suction','Backup mask','Capnography'][j],22);
-   path('M50 457 Q75 461 72 424 L65 410',null,'#60e0d6',8);
-   path('M273 455 Q295 396 315 455 Q295 470 273 455Z','#60e0d6');
-   path('M502 453 h6 v-26 h23 v26 h6',null,'#60e0d6',3);
+   path('M50 457 Q75 461 72 424 L65 410',null,'#ffdb49',8);
+   path('M273 455 Q295 396 315 455 Q295 470 273 455Z','#ffdb49');
+   path('M502 453 h6 v-26 h23 v26 h6',null,'#ffdb49',3);
   }
   if(a.leak&&stage==='response')line(36,424,'Seal leak',28,'#ffc5a7');
   if(stage==='unilateral'||stage==='reviewDepth')line(41,343,'Unequal entry',21,'#ffdbad');
@@ -883,13 +929,13 @@ function frame(t){
  }
  if(slide>.7&&coach&&['posterior','false','true','epi','vallecula'].includes(stage)){
   const pos={posterior:[400,365,'Posterior notch'],false:[508,221,'False fold'],true:[460,259,'True fold'],epi:[371,272,'Epiglottis'],vallecula:[395,125,'Vallecula']};
-  let [x,y,l]=pos[stage];D.lineWidth=3;D.strokeStyle='#72fada';D.beginPath();D.arc(x,y,13,0,7);D.stroke();path('M '+(x+13)+' '+y+' L 620 95',null,'#85ffdf',2);D.fillStyle='#071723dd';D.fillRect(550,43,236,53);line(569,77,l,21)
+  let [x,y,l]=pos[stage];D.lineWidth=3;D.strokeStyle='#ffdb49';D.beginPath();D.arc(x,y,13,0,7);D.stroke();path('M '+(x+13)+' '+y+' L 620 95',null,'#ffdb49',2);D.fillStyle='#071723dd';D.fillRect(550,43,236,53);line(569,77,l,21)
  }
  if(caught||stage==='restore'||(stage==='passed'&&a.variant==='catch')){
   D.save();D.translate(91,91);oval(0,0,74,74,'#071520e3');
   line(-12,-46,'12',19);line(-62,6,'9',19);
   const f=stage==='catch'?0:stage==='turned'?slide:stage==='passed'?1-slide:1;
-  D.rotate(-f*Math.PI*.5);path('M0 4 V-38 M-7 -30 L0 -39 L7 -30',null,'#70edce',5);
+  D.rotate(-f*Math.PI*.5);path('M0 4 V-38 M-7 -30 L0 -39 L7 -30',null,'#ffdb49',5);
   D.restore();
   line(39,193,'Operator',19,'#ffedcd')
  }

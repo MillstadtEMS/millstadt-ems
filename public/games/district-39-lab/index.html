@@ -1,32 +1,120 @@
 <!doctype html>
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#0a1723"><title>District 39 • Mission lab</title>
+<meta name="theme-color" content="#081727"><title>District 39: Emergency Response • Mission Lab</title>
+<link rel="icon" type="image/jpeg" href="./badge.jpg">
 <style>
-*{box-sizing:border-box}html{color-scheme:dark;--a:#80ebcd;--muted:#abc1cf;--line:#304655;--navy:#101f2c;--gold:#ffc682}body{margin:auto;max-width:1120px;padding:env(safe-area-inset-top) max(20px,env(safe-area-inset-right)) calc(22px + env(safe-area-inset-bottom)) max(20px,env(safe-area-inset-left));background:#0a1723;color:#f2f6fa;font:16px/1.5 system-ui,sans-serif;overflow-wrap:anywhere}
-header,nav,.row,footer,.brand,.check{display:flex;gap:10px;align-items:center;flex-wrap:wrap}header,footer,.spread{justify-content:space-between}
-header{padding:18px 0;border-bottom:1px solid var(--line)}.brand{font-weight:800;letter-spacing:1.8px;font-size:15px}.brand b{color:var(--muted);letter-spacing:.2px;font-weight:450}
-nav{gap:3px}button,select,input{font:inherit;font-size:15px;max-width:100%;min-width:0;border:1px solid #3d5667;border-radius:9px;padding:11px 15px;color:inherit;background:#172c3c;min-height:46px;cursor:pointer;font-weight:600}select{padding-right:6px;text-overflow:ellipsis}button:hover,button:focus-visible,summary:focus-visible,select:focus-visible{outline:2px solid var(--a);outline-offset:2px}
-nav button,.sub{background:transparent;border-color:transparent;color:#b1c4d0}button[aria-current=true]{color:var(--a);background:#173338}button.primary{background:var(--a);border-color:transparent;color:#082524;font-weight:720}button.danger{border-color:#995b50;color:#ffb59a}button:disabled{opacity:.5;cursor:default}main{max-width:940px;margin:42px auto 30px}footer{color:var(--muted);font-size:13px;border-top:1px solid var(--line);padding-top:16px}
-small,.note{font-size:14px;color:var(--muted)}.kicker,label,dt,.mono{font:600 12px/1.5 ui-monospace,"Courier New",monospace;color:var(--a);text-transform:uppercase;letter-spacing:1.55px}
-h1,h2,p,dl,dd{margin:0}h1,h2{font-weight:690;letter-spacing:-.035em;line-height:1.13}h1{font-size:clamp(29px,4.4vw,46px);margin:10px 0 24px}h2{font-size:clamp(23px,3vw,31px);margin:8px 0 12px}
-.panel{border:1px solid var(--line);border-radius:18px;background:var(--navy);padding:clamp(18px,3vw,34px);margin:18px 0}.split{display:grid;grid-template-columns:1.18fr 1fr}.split>div{min-width:0}.dispatch{padding:0;overflow:hidden}.dispatch .intro{padding:clamp(22px,3.3vw,38px)}.dispatch .intro h1{margin:14px 0}.scene{display:flex;flex-direction:column;justify-content:center;background:#102a35;min-height:215px;position:relative;overflow:hidden}.scene svg{position:absolute;width:100%;height:100%}.scene p{position:absolute;bottom:12px;right:14px;font-size:11px;color:#bbe0da}
-.picker{display:grid;grid-template-columns:4fr 5fr auto;align-items:end;gap:12px}.picker label{display:block;min-width:0;color:#b3c4cf}.picker select{margin-top:7px;width:100%;letter-spacing:0;text-transform:none;font:550 15px system-ui}.gold{color:var(--gold)}
-#cue{font-size:clamp(18px,2.3vw,22px);max-width:63ch;line-height:1.45;white-space:pre-line}.tools{margin-top:20px}details{border-top:1px solid var(--line);padding:10px 0}summary{min-height:36px;padding:6px 0;cursor:pointer;font-weight:620;color:#c3d9e4}details .row,details p,.mt{margin-top:12px}.actions{margin-top:24px}.stack{display:grid;gap:9px}.stack button{text-align:left}.safety{border-left:3px solid var(--gold);padding-left:16px}.log{max-height:38vh;overflow:auto}.log p{font-size:15px;padding-bottom:10px;border-bottom:1px solid var(--line)}
-.meter{background:#091920;padding:14px;border-radius:9px;margin-top:12px}.meter svg{display:block;width:100%;max-height:145px}.scope-grid{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(285px,1fr);align-items:start;gap:24px;margin:18px 0}.scope-grid .panel{margin:0;padding:19px}.scope-grid canvas{display:block;width:100%;border-radius:14px;aspect-ratio:8/5;background:#000}.check{letter-spacing:0;font:15px system-ui;text-transform:none;color:#c5d7df}.check input{min-height:22px;width:20px;accent-color:var(--a)}
+*{box-sizing:border-box}
+:root{color-scheme:dark;--ink:#081727;--navy:#10263b;--a:#ffdb49;--muted:#b5c5d7;--line:#314b66;--light:#e0e9f1;--gold:var(--a);font:16px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;background:var(--ink);color:white;-webkit-text-size-adjust:100%}
+[hidden]{display:none!important}
+body{margin:auto;max-width:1120px;padding:env(safe-area-inset-top) max(24px,env(safe-area-inset-right)) calc(20px + env(safe-area-inset-bottom)) max(24px,env(safe-area-inset-left));overflow-wrap:anywhere}
+header,nav,.row,footer,.brand,.check,.place,.radio{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+header,footer,.spread{justify-content:space-between}
+header{min-height:108px;border-bottom:1px solid var(--line);margin-bottom:28px;padding:6px 0}
+.brand{flex-wrap:nowrap;font-weight:800;font-size:23px;letter-spacing:-.8px;gap:16px}
+.brand img{display:block;width:242px;height:auto;margin-left:-14px;mask-image:linear-gradient(to right,transparent,#000 8% 92%,transparent),linear-gradient(transparent,#000 17% 84%,transparent);mask-composite:intersect}
+.brand b{padding-left:18px;border-left:1px solid #44617e}
+button,select,input{font:inherit;font-size:16px;max-width:100%;min-width:0;border:1px solid #516d8b;border-radius:10px;padding:11px 16px;color:white;background:#152e48;min-height:48px;cursor:pointer;font-weight:650;touch-action:manipulation}
+select{text-overflow:ellipsis;padding-right:6px}
+input::placeholder{color:var(--muted)}
+button:hover:not(:disabled){background:#25496a;border-color:#90adca}
+button:focus-visible,input:focus-visible,summary:focus-visible,select:focus-visible{outline:3px solid #7cdcff;outline-offset:3px}
+nav{gap:4px}
+nav button,.sub{border-color:transparent;color:var(--light);background:transparent}
+nav button{min-height:44px;padding:9px 17px;font-weight:750}
+nav button[aria-current=true],nav button[aria-current=true]:hover:not(:disabled){background:white;color:var(--ink)}
+button.primary,.dispatch .primary{background:var(--a);border-color:transparent;color:var(--ink);font-weight:800}
+button.primary:hover:not(:disabled){background:#ffe884;color:var(--ink);border-color:transparent}
+button.danger{border-color:#d47975;color:#ffb6ae}button:disabled{opacity:.5;cursor:default}
+main{margin:auto;max-width:1050px}
+footer{margin-top:28px;color:var(--muted);font-size:13px;border-top:1px solid var(--line);padding-top:18px}
+small,.note{font-size:14px;color:var(--muted)}
+.kicker,label,dt,.mono,.radio{font:750 12px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;color:var(--a);text-transform:uppercase;letter-spacing:.12em}
+h1,h2,p,dl,dd{margin:0}h1,h2{font-weight:800;letter-spacing:-.035em;line-height:1.10}
+h1{font-size:clamp(29px,4.2vw,45px);margin:10px 0 22px}h2{font-size:clamp(23px,3vw,31px);margin:8px 0 12px}
+.panel{border:1px solid var(--line);border-radius:15px;background:var(--navy);padding:clamp(18px,3vw,34px);margin:18px 0}
+.dispatch{padding:0;position:relative;overflow:hidden;background:#0c2037;isolation:isolate;display:grid;grid-template-columns:49% 51%;margin:0 0 14px;border-color:#3c5879}
+.intro{padding:clamp(24px,3.7vw,42px) 0 clamp(24px,3.7vw,42px) clamp(24px,3.7vw,42px);min-width:0;align-self:center;z-index:1}
+.radio{gap:9px;letter-spacing:.14em;font-size:13px}
+.radio svg,.place svg,button svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.dispatch h1{font-size:clamp(36px,5.1vw,62px);margin:16px 0 14px;line-height:1.04;text-wrap:balance}
+.place{font-size:clamp(16px,1.65vw,19px);color:var(--light);flex-wrap:nowrap;gap:8px;align-items:flex-start}
+.place svg{margin-top:.14em;color:#ffdb49}
+.place span::first-letter{text-transform:uppercase}
+.dispatch .actions{margin-top:30px}
+.dispatch .primary{padding:13px 25px;font-size:18px;min-height:54px}
+.dispatch .sub{border-color:#688198;min-height:54px;background:#0e233cbb}
+.scene{min-width:0;display:grid;position:relative;min-height:clamp(320px,32vw,368px);margin-left:-17%}
+.scene .art,.scene .plan{width:100%;height:100%;position:absolute;inset:0;object-fit:cover;object-position:center 55%}
+.scene .art{mask-image:linear-gradient(90deg,transparent 7%,#000 38%)}
+.plan{background:#0f223d;overflow:hidden;mask-image:linear-gradient(90deg,transparent,#000 23%)}
+.plan svg{position:absolute;width:100%;height:100%}
+.plan p{position:absolute;bottom:13px;right:18px;font-size:12px;color:white;background:#081727d4;border-radius:5px;padding:3px 6px}
+button.switch{position:absolute;right:15px;top:14px;display:flex;align-items:center;gap:7px;border-color:#ffffff80;color:white;background:#07162ce8;min-height:44px;font-size:14px;padding:7px 13px}
+button.switch svg{width:18px}
+#desk,#tester{margin:26px 0 18px}
+#desk h2{font-size:24px;margin:0}
+.picker{display:grid;grid-template-columns:4fr 5fr auto;align-items:end;gap:15px}
+.picker label{display:block;min-width:0;color:var(--muted)}
+.picker select{margin-top:6px;width:100%;letter-spacing:0;text-transform:none;font:600 16px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif}
+.picker button{display:flex;align-items:center;justify-content:center;gap:10px}
+#caseList button:hover b,.gold{color:var(--a)}
+#cue{font-size:clamp(18px,2.3vw,22px);max-width:63ch;line-height:1.45;white-space:pre-line}.tools{margin-top:20px}details{border-top:1px solid var(--line);padding:10px 0}summary{min-height:36px;padding:6px 0;cursor:pointer;font-weight:620;color:var(--light)}details .row,details p,.mt{margin-top:12px}.actions{margin-top:24px}.stack{display:grid;gap:9px}.stack button{text-align:left}.safety{border-left:3px solid var(--gold);padding-left:16px}.log{max-height:38vh;overflow:auto}.log p{font-size:15px;padding-bottom:10px;border-bottom:1px solid var(--line)}
+.meter{background:#071627;padding:14px;border-radius:9px;margin-top:12px}.meter svg{display:block;width:100%;max-height:145px}.scope-grid{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(285px,1fr);align-items:start;gap:24px;margin:18px 0}.scope-grid .panel{margin:0;padding:19px}.scope-grid canvas{display:block;width:100%;border-radius:14px;aspect-ratio:8/5;background:#000}.check{letter-spacing:0;font:15px system-ui;text-transform:none;color:var(--light)}.check input{min-height:22px;width:20px;accent-color:var(--a)}
 #beats strong{font-size:24px;letter-spacing:4px;color:var(--a)}#beats .row{gap:7px}#beats button{padding:8px 13px;font-size:20px}#airactions{display:grid;gap:9px;margin-top:16px}
-#mapbody{border-left:2px solid var(--a);padding-left:20px;margin:22px 0}dd{margin:4px 0 14px}#path{display:grid;grid-template-columns:repeat(auto-fit,minmax(132px,1fr));gap:8px}#path button{font-size:14px;text-align:left}#caseList{margin-top:16px;display:grid;grid-template-columns:repeat(auto-fit,minmax(212px,1fr));gap:7px}#caseList button{text-align:left;font-weight:480}#caseList b{color:var(--a);font:600 14px ui-monospace,monospace;margin-right:8px}#filter{flex:1 1 185px}#print{display:none}
-@media(max-width:750px){body{padding:0 max(13px,env(safe-area-inset-right)) 16px max(13px,env(safe-area-inset-left));padding-top:env(safe-area-inset-top)}header{padding:10px 0;gap:6px}.brand{font-size:13px;gap:7px}.brand svg{width:28px}nav button,button,select{font-size:14px;padding:10px 11px}nav{gap:1px}main{margin:22px auto}.picker,.split,.scope-grid{grid-template-columns:minmax(0,1fr)}.scene{min-height:142px;order:-1}.scope-grid{gap:10px}.scope-grid canvas{max-width:510px;margin:auto}.picker{gap:9px}.picker select{margin-top:3px}.picker>button{justify-self:start}.panel{margin:12px 0}h1{margin-bottom:15px}.scope-grid .panel{padding:14px}.row{gap:7px}#beats button{padding:6px 12px}.actions{margin-top:16px}footer{padding-top:10px}.brand b{display:none}}
+#mapbody{border-left:2px solid var(--a);padding-left:20px;margin:22px 0}dd{margin:4px 0 14px}#path{display:grid;grid-template-columns:repeat(auto-fit,minmax(132px,1fr));gap:8px}#path button{font-size:14px;text-align:left}#caseList{margin-top:16px;display:grid;grid-template-columns:repeat(auto-fit,minmax(212px,1fr));gap:7px}#caseList button{text-align:left;font-weight:600}#caseList b{color:var(--a);font:600 14px ui-monospace,monospace;margin-right:8px}#filter{flex:1 1 185px}#print{display:none}
+#caseList button{display:flex;align-items:baseline;gap:5px;padding-inline:13px}#caseList b{flex:none}
+@media(max-width:920px){
+ .brand{gap:7px;font-size:20px}.brand b{padding-left:10px}.brand img{width:196px}
+ nav button{padding-inline:11px}
+ header{min-height:88px;margin-bottom:20px}
+ .dispatch .actions{gap:9px}.dispatch .primary,.dispatch .sub{font-size:16px;padding:11px 14px;min-height:48px}
+ .scope-grid{gap:12px}
+}
+@media(max-width:750px){
+ body{padding:env(safe-area-inset-top) max(14px,env(safe-area-inset-right)) calc(18px + env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left))}
+ header{gap:3px;padding:5px 0 10px;margin-bottom:15px}
+ .brand{font-size:20px;gap:8px}.brand img{margin-left:-8px;width:175px}
+ nav{gap:3px}nav button,button{font-size:15px;padding:10px 12px}
+ .picker{grid-template-columns:minmax(0,1fr) auto;gap:10px}.picker label:first-child{grid-column:1/-1}.picker select{margin-top:4px}
+ .picker button{padding:10px 13px}.picker button span{display:none}
+ .scope-grid{grid-template-columns:minmax(0,1fr);gap:10px}.scope-grid canvas{max-width:510px;margin:auto}
+ .panel{margin:12px 0}h1{margin-bottom:15px}.scope-grid .panel{padding:14px}.row{gap:7px}
+ #beats button{padding:6px 12px}.actions{margin-top:16px}footer{padding-top:14px}
+ .dispatch{display:flex;flex-direction:column;margin:0 0 12px}.scene{order:-1;margin:0;min-height:0;height:clamp(150px,46vw,250px)}
+ .scene .art{object-position:50% 42%;mask-image:linear-gradient(0deg,transparent,#000 27%)}.plan{mask-image:none}
+ .intro{width:100%;padding:0 20px 21px}.dispatch h1{font-size:clamp(31px,7vw,42px);margin:9px 0}
+ .dispatch .actions{margin-top:19px}.dispatch .actions button{flex:1 auto;padding-inline:10px}
+ .radio{font-size:12px}.scene:has(.art[hidden]){margin-bottom:16px;height:230px}
+ .switch{top:10px;right:10px}#desk,#tester{margin:22px 0 16px}#desk h2{font-size:21px}
+}
+@media(max-width:635px){
+ .brand{margin:auto}.brand img{width:clamp(155px,47vw,205px)}
+ nav{width:100%;justify-content:center}nav button{flex:1;padding:9px 6px}
+ header:has(#na[hidden]){min-height:0}.brand b{white-space:nowrap}
+}
+@media(max-width:365px){
+ .intro{padding-inline:14px}.dispatch .actions button{font-size:14px;padding-inline:7px}
+ nav button{font-size:14px}.brand{font-size:18px}#desk h2{font-size:19px}
+}
+@media(orientation:landscape) and (max-height:520px) and (min-width:560px){
+ .brand img{width:138px}.brand b{display:none}.brand{margin:0}header{min-height:auto;margin-bottom:10px;padding-block:3px}nav{width:auto}
+ .dispatch{display:grid;grid-template-columns:53% 47%}.intro{padding:15px}.dispatch h1{font-size:30px;margin:7px 0}
+ .scene,.scene:has(.art[hidden]){height:auto;order:0;min-height:210px;margin:0 0 0 -12%}.scene .art{mask-image:linear-gradient(90deg,transparent,#000 30%)}
+ .dispatch .actions{margin-top:10px}.dispatch .actions button{font-size:14px;padding:7px;min-height:44px}
+}
 @media print{html{color-scheme:light}body{color:black;background:white}header,main,footer{display:none}#print{display:block}#print svg{width:100%}}
 </style></head>
 <body>
-<header><div class="brand"><svg role="img" aria-label="39" width="36" height="39" viewBox="0 0 36 39"><path d="M2 4Q18 -1 34 4V23Q32 31 18 37Q4 31 2 23Z" fill="#80ebcd"/><text x="18" y="25" text-anchor="middle" fill="#0a1723" font-family="system-ui" font-weight="900" letter-spacing="-1" font-size="20">39</text></svg>DISTRICT 39 <b>Mission lab</b></div>
-<nav><button id="nm" data-do="mission">Calls</button><button id="na" data-do="air">Airway</button><button id="ng" data-do="map">Review</button><button id="exit" data-do="exit" hidden>Exit</button></nav></header>
+<header><div class="brand"><img src="./wordmark.webp" width="640" height="227" alt="Emergency Response District 39"><b>Mission Lab</b></div>
+<nav aria-label="Mission Lab"><button id="nm" data-do="mission">Calls</button><button id="na" data-do="air">Airway</button><button id="ng" data-do="map">Review</button><button id="exit" data-do="exit" hidden>Exit</button></nav></header>
 <main>
 <section id="mission">
-<div id="desk"><div class="row spread"><span class="kicker">Dispatch desk</span><span class="note">150 fictional calls</span></div>
-<div id="pick" class="picker mt"><label>Call group<select id="group"></select></label><label>Mission<select id="which"></select></label><button data-do="shuffle">Shuffle call</button></div></div>
-<div id="live"></div><div id="tester" hidden><div class="row spread"><input id="filter" aria-label="Find a mission" placeholder="Find ID or complaint"><button data-do="nextCase">Next mission →</button></div><div id="caseList"></div></div>
+<div id="live"></div>
+<template id="fleet"><img alt="" class="art" src="./lineup.webp" width="984" height="641"></template>
+<div id="desk"><div class="row spread"><h2>Choose a call</h2><span class="note">150 fictional calls</span></div>
+<div id="pick" class="picker mt"><label>Call group<select id="group"></select></label><label>Mission<select id="which"></select></label><button data-do="shuffle" aria-label="Shuffle call"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h3c5 0 7 12 12 12h3m-3-3 3 3-3 3M3 18h3q2 0 4-3m4-6q2-3 4-3h3m-3-3 3 3-3 3"/></svg><span>Shuffle call</span></button></div></div>
+<div id="tester" hidden><div class="row spread"><input id="filter" aria-label="Find a mission" placeholder="Find ID or complaint"><button data-do="nextCase">Next mission →</button></div><div id="caseList"></div></div>
 </section>
 <section id="air" hidden>
 <div class="row spread"><span class="kicker">Adult manikin · curved blade</span><select id="variant" aria-label="Airway drill"><option value="catch">Tube catch drill</option><option value="clear">Smooth pass</option><option value="flat">Absent CO₂</option><option value="deep">Asymmetric entry</option><option value="displaced">After movement</option></select></div>

@@ -30,7 +30,7 @@ export function connectMissionLab(doc) {
     close.type = "button";
     close.textContent = "← Back to game";
     close.style.cssText =
-      "display:block;position:static;flex:none;width:100%;min-height:44px;height:auto;padding:8px max(14px,var(--ss-safe-left,0px));padding-top:calc(8px + var(--ss-safe-top,0px));font:700 15px system-ui;text-align:left;background:#132e42;color:#94ead8;cursor:pointer;border:none;border-bottom:1px solid #365265;border-radius:0";
+      "display:block;position:static;flex:none;width:100%;min-height:44px;height:auto;padding:8px max(14px,var(--ss-safe-left,0px));padding-top:calc(8px + var(--ss-safe-top,0px));font:700 15px system-ui;text-align:left;background:#10263b;color:#ffdb49;cursor:pointer;border:none;border-bottom:1px solid #314b66;border-radius:0";
     const frame = doc.createElement("iframe");
     frame.title = testing ? "District 39 mission lab bug test" : "District 39 mission lab";
     frame.referrerPolicy = "no-referrer";

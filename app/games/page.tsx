@@ -38,11 +38,12 @@ export default function GamesPage() {
         </div>
       </Link>
       <a href="/games/district-39-lab/index.html" data-snow-own-click=""
-        className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-teal-500/50 bg-slate-900 px-5 py-4 text-white">
-        <span><strong className="block text-lg">District 39 Mission Lab</strong>
+        className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#314b66] bg-[#081727] px-5 py-4 text-white hover:border-yellow-300 focus-visible:outline-yellow-300">
+        <Image src="/games/district-39-lab/badge.jpg" alt="" width={76} height={76} unoptimized className="rounded-xl" />
+        <span className="min-w-[180px] flex-1"><strong className="block text-lg">District 39 Mission Lab</strong>
           <span className="text-sm text-slate-200">Practice 150 fictional calls or try the illustrated airway drill. Simulation only.</span>
         </span>
-        <span className="flex items-center gap-2 font-bold text-teal-200"><Play size={18} aria-hidden /> Open lab</span>
+        <span className="flex min-h-12 items-center gap-2 rounded-[10px] bg-[#ffdb49] px-5 font-extrabold text-[#081727]"><Play size={18} aria-hidden /> Open lab</span>
       </a>
       <Link href="/games/medics-vs-nurses" data-snow-own-click="" prefetch={false} aria-label="Play Medics vs Nurses"
         className={styles.scene}>
