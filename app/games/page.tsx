@@ -37,6 +37,13 @@ export default function GamesPage() {
           <small>Drive with touch, a keyboard or a controller. The game map is for practice only.</small>
         </div>
       </Link>
+      <a href="/games/district-39-lab/index.html" data-snow-own-click=""
+        className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-teal-500/50 bg-slate-900 px-5 py-4 text-white">
+        <span><strong className="block text-lg">District 39 Mission Lab</strong>
+          <span className="text-sm text-slate-200">Practice 150 fictional calls or try the illustrated airway drill. Simulation only.</span>
+        </span>
+        <span className="flex items-center gap-2 font-bold text-teal-200"><Play size={18} aria-hidden /> Open lab</span>
+      </a>
       <Link href="/games/medics-vs-nurses" data-snow-own-click="" prefetch={false} aria-label="Play Medics vs Nurses"
         className={styles.scene}>
         <Image src="/games/medics-vs-nurses/cover.webp" width={1672} height={941}

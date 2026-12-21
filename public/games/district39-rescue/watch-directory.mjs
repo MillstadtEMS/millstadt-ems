@@ -196,6 +196,13 @@ export function installDirectory({ build }) {
   document.body.append(host);
 
   const common = [
+    {
+      id: "district39-mission-lab",
+      title: "Mission lab · Bug test · 150 EMS calls",
+      category: "Game menus and units",
+      kind: "play",
+      url: "/games/district-39-lab/index.html#test",
+    },
     ...REPLAYS.map((s) => ({ ...s, kind: "watch", replay: s.id })),
     {
       id: "rescue",
@@ -361,7 +368,7 @@ export function installDirectory({ build }) {
   window.addEventListener("message", (e) => {
     if (
       e.origin === location.origin &&
-      ["district39-rescue-exit", "district39-medication-exit", "district39-protocol-exit"].includes(
+      ["district39-rescue-exit", "district39-medication-exit", "district39-protocol-exit", "district39-missions-exit"].includes(
         e.data?.type,
       ) &&
       e.source === stage.querySelector("iframe")?.contentWindow
