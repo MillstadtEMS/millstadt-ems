@@ -12,6 +12,7 @@ const startingPoints = new Set([
   "#weather-clear-summer", "#park-route", "#lakes", "#lake-audrey-boat", "#polk-lawns",
   "#trash-day", "#village-crew", "#township-crew",
   "#plow-yard", "#recycling-day", "#custom-trucks",
+  "#air-methods", "#martys-cobra", "#cobra",
   "#service-ride", "#service-xl", "#service-cybercab", "#service-cybertaxi",
   "#service-eats", "#service-dash", "#service-furniture", "#service-tools",
   "#service-parcel", "#service-grocery", "#service-flowers", "#service-bakery",

@@ -157,6 +157,30 @@ test("winter service, recycling and pickup selectors have bounded starts", () =>
   }
 });
 
+test("Marty’s Cobra accepts both game starts and rejects altered links", () => {
+  for (const start of ["#martys-cobra", "#cobra"]) {
+    const ui = mount(start);
+    assert.equal(ui.location.hash, start);
+    for (const suffix of ["/drive", "?paid=1", "-extra", "%23calls"]) {
+      ui.navigate(start + suffix);
+      assert.equal(ui.location.hash, "");
+      ui.navigate(start);
+      assert.equal(ui.location.hash, start);
+    }
+  }
+});
+
+test("Air Methods starts from the same exact link as the standalone game", () => {
+  const ui = mount("#air-methods");
+  assert.equal(ui.location.hash, "#air-methods");
+  for (const hash of ["#air", "#arch", "#tiller", "#air-methods/crew", "#air-methods%23calls", "#air-methods?skip=1"]) {
+    ui.navigate(hash);
+    assert.equal(ui.location.hash, "");
+    ui.navigate("#air-methods");
+    assert.equal(ui.location.hash, "#air-methods");
+  }
+});
+
 test("deep links accept the live destinations and reject dead, malformed or unrelated entries", () => {
   const ui = mount("#lakes");
   assert.equal(ui.location.hash, "#lakes");
