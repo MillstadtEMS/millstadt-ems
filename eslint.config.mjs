@@ -31,8 +31,8 @@ const packagedGameLibraries = [
 // Check syntax and pin bytes independently of the TV inventory before
 // excluding only these generated paths from the ESLint source traversal.
 const tvBundles = [
-  ["game.js", "ba2d05e8114583f0ee7b5b5ec05a23629babc8f7a49c178ff0a1386991876e88"],
-  ["turns.js", "3a85203266586613435a8c49a6a0e40955deef068aa5a061a6109c894b795f26"],
+  ["game.js", "1aa4acb4eaa52fcf2281ec0828eecf4bbb6f6d58040492f3b6fee4eecf022e32"],
+  ["turns.js", "ff710a3c798e674c6ad1388fab14214242921e5333db311848eeb02f2e5a54a1"],
 ].map(([name, digest]) => verifyGameScript("public/games/district-39-tv/" + name, [digest]));
 
 const eslintConfig = defineConfig([
