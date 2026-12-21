@@ -52,6 +52,7 @@ export const flightGate = String.raw`<!doctype html>
  <div id="feedback" role="status"></div>
  <noscript>Enable JavaScript to use free flight.</noscript>
 </form>
+<a href="/dev/properties">Property directory and parcel map →</a>
 </main>
 <footer><a href="/games/street-shift">← Back to the game</a><small>Flight &nbsp; / &nbsp; District 39</small></footer>
 <script>
