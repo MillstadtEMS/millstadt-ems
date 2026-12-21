@@ -113,6 +113,79 @@ test("photo survey links reach the requested homes and medical center on launch 
   }
 });
 
+test("the two garage menus and three muscle cars work on first load and in-app navigation", () => {
+  for (const target of ["#everyday-cars", "#muscle-cars", "#eleanor", "#roadrunner-426", "#roadrunner-440"]) {
+    const ui = mount(target);
+    assert.equal(ui.location.hash, target);
+    ui.navigate("#calls");
+    ui.navigate(target);
+    assert.equal(ui.location.hash, target);
+    for (const suffix of ["/other", "?car=2", "-extra", "%2f"]) {
+      ui.navigate(target + suffix);
+      assert.equal(ui.location.hash, "");
+    }
+  }
+  for (const bad of ["#roadrunner-427", "#roadrunner", "#drive-110001"]) {
+    assert.equal(mount(bad).location.hash, "");
+  }
+});
+
+test("the twelve ride and delivery shortcuts open only known stops", () => {
+  const ui = mount("#lakes");
+  for (const id of ["ride", "xl", "cybercab", "cybertaxi", "eats", "dash", "furniture",
+    "tools", "parcel", "grocery", "flowers", "bakery"]) {
+    const hash = "#service-" + id;
+    assert.equal(mount(hash).location.hash, hash);
+    ui.navigate(hash);
+    assert.equal(ui.location.hash, hash);
+    ui.navigate(hash + "/other");
+    assert.equal(ui.location.hash, "");
+  }
+  for (const bad of ["#service-", "#service-ride?passenger=1", "#service-unknown", "#service-__proto__"]) {
+    assert.equal(mount(bad).location.hash, "");
+  }
+});
+
+test("winter service, recycling and pickup selectors have bounded starts", () => {
+  for (const target of ["#plow-yard", "#snowplow", "#plow-roads", "#plow-lots", "#recycling-day", "#custom-trucks"]) {
+    const ui = mount(target);
+    assert.equal(ui.location.hash, target);
+    for (const suffix of ["/other", "?route=1", "-extra", "%2f"]) {
+      ui.navigate(target + suffix);
+      assert.equal(ui.location.hash, "");
+    }
+    ui.navigate(target);
+    assert.equal(ui.location.hash, target);
+  }
+  for (const bad of ["#snowplows", "#plow", "#plow-road", "#plow-lot", "#plow-__proto__"]) {
+    assert.equal(mount(bad).location.hash, "");
+  }
+});
+
+test("Marty’s Cobra accepts both game starts and rejects altered links", () => {
+  for (const start of ["#martys-cobra", "#cobra"]) {
+    const ui = mount(start);
+    assert.equal(ui.location.hash, start);
+    for (const suffix of ["/drive", "?paid=1", "-extra", "%23calls"]) {
+      ui.navigate(start + suffix);
+      assert.equal(ui.location.hash, "");
+      ui.navigate(start);
+      assert.equal(ui.location.hash, start);
+    }
+  }
+});
+
+test("Air Methods starts from the same exact link as the standalone game", () => {
+  const ui = mount("#air-methods");
+  assert.equal(ui.location.hash, "#air-methods");
+  for (const hash of ["#air", "#arch", "#tiller", "#air-methods/crew", "#air-methods%23calls", "#air-methods?skip=1"]) {
+    ui.navigate(hash);
+    assert.equal(ui.location.hash, "");
+    ui.navigate("#air-methods");
+    assert.equal(ui.location.hash, "#air-methods");
+  }
+});
+
 test("deep links accept the live destinations and reject dead, malformed or unrelated entries", () => {
   const ui = mount("#lakes");
   assert.equal(ui.location.hash, "#lakes");
