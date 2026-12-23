@@ -1,0 +1,24 @@
+{
+  "name": "District 39 DEV22",
+  "short_name": "D39 DEV22",
+  "id": "/DEV22",
+  "start_url": "/DEV22",
+  "scope": "/DEV22",
+  "display": "standalone",
+  "theme_color": "#080e18",
+  "background_color": "#080e18",
+  "orientation": "any",
+  "description": "Night Watch fire standby, ambulance tours and free flight in Millstadt.",
+  "icons": [
+    {
+      "src": "/dev22-media/dev22-192.png",
+      "type": "image/png",
+      "sizes": "192x192"
+    },
+    {
+      "src": "/dev22-media/dev22-512.png",
+      "type": "image/png",
+      "sizes": "512x512"
+    }
+  ]
+}

@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>District 39 · DEV22</title>
+<meta name="theme-color" content="#080e18">
+<meta name="robots" content="noindex,nofollow,noarchive">
+<link rel="manifest" href="/dev22-media/launch.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="/dev22-media/dev22-192.png">
+<link rel="apple-touch-icon" sizes="180x180" href="/dev22-media/dev22-180.png">
+<meta name="apple-mobile-web-app-title" content="D39 DEV22">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="preload" href="/dev22-media/barlow.woff" as="font" type="font/woff" crossorigin>
+<link rel="preload" href="/dev22-media/night.webp" as="image">
+<style>
+@font-face{font-family:Barlow;src:url('/dev22-media/barlow.woff') format('woff');font-weight:700;font-display:swap}
+:root{color-scheme:dark;--gold:#ffcf38;--muted:#bcc9da;--panel:#101c2e;--bg:#080e18;--edge:clamp(22px,5.2vw,102px);--bold:Barlow,Impact,"Arial Narrow",sans-serif}
+*{box-sizing:border-box}
+body{background:var(--bg);color:white;font:16px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;margin:0}
+button,a{font:inherit;color:inherit;touch-action:manipulation;cursor:pointer;text-decoration:none}
+button{border:0;padding:0;background:none}
+a:focus-visible,button:focus-visible{outline:3px solid white;outline-offset:4px}
+svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-linejoin:round;stroke-linecap:round;stroke-width:1.8;flex:none}
+[hidden]{display:none!important}
+.wrap{max-width:2090px;margin:auto;min-height:100svh;display:flex;flex-direction:column;position:relative;isolation:isolate;padding: max(26px,env(safe-area-inset-top)) max(var(--edge),env(safe-area-inset-right)) max(25px,env(safe-area-inset-bottom)) max(var(--edge),env(safe-area-inset-left))}
+.cover{position:absolute;z-index:-1;inset:0 0 16%;overflow:hidden}
+.cover img{position:absolute;right:0;width:88%;height:100%;object-fit:cover;object-position:70% 49%}
+.cover:after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,var(--bg) 0%,transparent 35%,transparent 75%,#050912a1),linear-gradient(90deg,var(--bg) 2%,#080e18f2 13%,#080e18c2 31%,#080e1836 52%,#080e1800 77%)}
+header,.buttons,.wordmark,.utility,footer,.link,.eyebrow,.section-title,.tools,.dialog-head{display:flex;align-items:center}
+header,footer,.dialog-head{justify-content:space-between}
+.wordmark{font:700 31px/1 var(--bold);text-transform:uppercase;gap:9px;letter-spacing:.6px}
+.wordmark .shield{width:38px;height:42px;margin-right:3px;color:var(--gold);stroke-width:1.4}
+.wordmark em{font:inherit;color:var(--gold)}
+.wordmark b{font:800 13px/1.1 -apple-system,BlinkMacSystemFont,Arial,sans-serif;color:var(--bg);letter-spacing:.4px;background:var(--gold);margin-left:4px;transform:skewX(-8deg);padding:6px 8px 5px;border-radius:3px}
+.utility{gap:clamp(17px,2.6vw,44px);font-size:14px;font-weight:650}
+.utility a,.utility button{display:flex;align-items:center;gap:9px}
+.utility svg{width:19px}
+.utility :is(button,a):hover,footer a:hover{color:var(--gold)}
+main{display:flex;flex-direction:column;flex:1}
+.hero{padding:clamp(56px,8vh,170px) 0 clamp(48px,8vh,154px);margin:auto 0}
+.eyebrow,.section-title,.micro{font-size:11px;font-weight:800;letter-spacing:2.2px;line-height:1.4;text-transform:uppercase}
+.eyebrow{color:var(--gold);gap:12px}
+.eyebrow:before{content:"";width:32px;height:3px;background:var(--gold)}
+h1{font:700 clamp(82px,9.8vw,183px)/.98 var(--bold);margin:11px 0 18px;letter-spacing:-.025em;text-transform:uppercase}
+.hero p{margin:0;max-width:430px;color:#dee7f4;font-size:clamp(16px,1.29vw,21px);line-height:1.52;text-shadow:0 1px 8px #040913}
+.buttons{gap:11px;margin-top:28px}
+.link{gap:10px;justify-content:center;padding:16px 22px;border-radius:8px;font-weight:750;line-height:1.2;min-height:54px}
+.link.primary{background:var(--gold);color:#0c1421}
+.primary svg{width:17px;fill:currentColor}
+.primary:hover{background:#ffe38d}
+.link.secondary{background:#111b2ac9;box-shadow:0 0 0 1px #b9d3ed80 inset}
+.secondary:hover{background:#29394f}
+.section-title{color:#d5e0ea;gap:16px;margin:0 0 15px}
+.section-title:after{content:"";height:1px;background:#b3c4de3d;flex:1}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:clamp(11px,1.2vw,23px)}
+.tile{position:relative;overflow:hidden;border:1px solid #bed6ff3a;border-radius:11px;isolation:isolate;display:flex;text-align:left;align-items:flex-end;min-height:clamp(146px,12.5vw,240px);padding:18px;background:var(--panel);justify-content:space-between;gap:3px}
+.tile img,.tile:after{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-2}
+.tile:after{content:"";z-index:-1;background:linear-gradient(0deg,#041021 0%,#061325db 20%,#01112533 67%,transparent)}
+.tile small{display:block;color:#dae4f2;font-size:12px;font-weight:500;line-height:1.3}
+.tile strong{font:700 clamp(23px,2vw,37px)/1.13 var(--bold);display:block;margin-bottom:4px}
+.tile svg{width:21px;color:var(--gold);margin-bottom:3px}
+.tile:hover,.tile:focus-visible{border-color:var(--gold)}
+@media(prefers-reduced-motion:no-preference){.tile img{transition:transform .28s}.tile:hover img{transform:scale(1.05)}.shot img{transition:opacity .11s}}
+footer{color:#96aac1;font-size:12px;padding-top:21px;gap:12px}
+footer a{color:#c4d4e6;display:flex;gap:7px;align-items:center}
+footer svg{width:15px}
+dialog{background:#0e1929;color:white;border:1px solid #516277;border-radius:17px;max-width:min(850px,96vw);max-height:94dvh;width:100%;padding:0;box-shadow:0 30px 90px #000a}
+dialog::backdrop{background:#000b;backdrop-filter:blur(7px)}
+.dialog-head{padding:14px 21px;gap:12px}
+h2{font:700 30px/1.1 var(--bold);margin:0}
+.close{width:42px;height:42px;display:grid;place-items:center;background:#22344a;border-radius:50%}
+.micro{color:var(--gold);font-size:10px;margin-bottom:4px}
+.shot{background:#252d38;position:relative;text-align:center}
+.shot img{max-height:49dvh;width:100%;aspect-ratio:1.44;object-fit:contain;display:block}
+.shot button{position:absolute;top:50%;transform:translateY(-50%);background:#071425cf;width:42px;height:46px;border-radius:6px;display:grid;place-items:center}
+#previous{left:9px}#next{right:9px}
+.tools{gap:7px;flex-wrap:wrap;padding:17px 20px 3px}
+.tools button{background:#26374d;padding:11px 14px;font-weight:650;border-radius:6px;font-size:14px}
+.tools button[aria-pressed=true]{background:var(--gold);color:#06142a}
+.note{padding:10px 22px 20px;font-size:14px;margin:0;color:#cfdaea}
+#help{max-width:min(485px,94vw)}
+#help p{padding:0 22px 19px;margin:0;font-size:15px;color:#d7e2ec}
+kbd{font:700 12px system-ui;color:#fff;border-radius:4px;background:#26374d;padding:2px 6px;display:inline-block;margin:1px 0}
+@media(max-width:890px){
+ .grid{grid-template-columns:1fr 1fr}.tile{min-height:140px}
+ .cover{bottom:auto;height:min(640px,68svh)}.cover img{width:100%;object-position:66% 45%}
+ .hero{padding-block:70px}
+ .cover:after{background:linear-gradient(0deg,var(--bg),#080e1860 41%,transparent 72%,#080e18b3),linear-gradient(90deg,#080e18dd,transparent 85%)}
+}
+@media(max-width:620px){
+ .wrap{padding-top:max(16px,env(safe-area-inset-top));padding-bottom:max(18px,env(safe-area-inset-bottom))}
+ .wordmark{font-size:24px;gap:4px}.wordmark .shield{width:29px;height:37px}.wordmark b{font-size:11px;padding:5px 6px}
+ .utility{gap:8px}.utility button,.utility a{width:39px;height:40px;justify-content:center;background:#0209188c;border-radius:8px}.utility span{display:none}
+ .cover{height:clamp(350px,97vw,475px)}.cover img{object-position:64% 45%}
+ .cover:after{background:linear-gradient(0deg,var(--bg) 0%,#080e18ad 19%,#080e180c 54%,#080e1826 71%,#080e18e6 100%)}
+ .hero{padding:clamp(154px,45vw,246px) 0 31px}
+ .hero h1{font-size:clamp(59px,15.9vw,86px);margin:7px 0 12px}
+ .hero p{font-size:15px;line-height:1.45;max-width:390px}
+ .buttons{margin-top:19px;gap:9px}.link{padding:13px 10px;font-size:14px;gap:7px;min-height:49px;flex:auto}
+ .link svg{width:17px}.section-title,.eyebrow{font-size:10px;letter-spacing:1.7px}
+ .grid{gap:10px}.tile{min-height:136px;padding:12px}.tile small{font-size:11px}.tile strong{font-size:22px}.tile svg{width:15px;height:18px;position:absolute;right:9px;top:9px;color:white;filter:drop-shadow(0 1px 3px #111)}
+ footer{padding-top:15px;font-size:11px}
+}
+@media(max-height:540px) and (orientation:landscape){
+ .wrap{padding-top:12px}.hero{padding:25px 0}.hero h1{font-size:65px}.buttons{margin-top:15px}.link{padding:10px 17px;min-height:42px}
+ .cover{height:386px}.grid{grid-template-columns:repeat(4,1fr)}.tile{min-height:123px;padding:11px}.tile svg{display:none}
+}
+@media(max-width:380px){.wrap{--edge:15px}.tile strong{font-size:20px}.link{padding:12px 7px;font-size:13px}.tile small{font-size:10px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<div class="cover"><img alt="" src="/dev22-media/night.webp" fetchpriority="high"></div>
+<header>
+<div class="wordmark"><svg class="shield" viewBox="0 0 32 36" aria-hidden="true"><path d="M16 2 30 7v10c0 8-6 13-14 17C8 30 2 25 2 17V7Z"/><path fill="currentColor" stroke="none" d="M14 8h4v5.55l4.8-2.78 2 3.46L20 17l4.8 2.77-2 3.46L18 20.45V26h-4v-5.55l-4.8 2.78-2-3.46L12 17l-4.8-2.77 2-3.46 4.8 2.78Z"/></svg><span>District <em>39</em></span><b>DEV22</b></div>
+<nav class="utility" aria-label="Game menu">
+<button data-open="help" aria-haspopup="dialog" aria-label="Controls"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h8q4 0 5 6l1 5c0 3-3 4-5 1l-2-3H9l-2 3c-2 3-5 2-5-1l1-5q1-6 5-6ZM6 10.5h4M8 8.5v4M15 11h.3M17.5 9h.3"/></svg><span>Controls</span></button>
+<a href="/games" aria-label="All games"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h7v7H3zm11 0h7v7h-7zM3 14h7v7H3zm11 0h7v7h-7z"/></svg><span>All games</span></a>
+</nav>
+</header>
+<main>
+<section class="hero" aria-labelledby="title">
+<div class="eyebrow">Millstadt EMS &nbsp;/&nbsp; Fire standby</div>
+<h1 id="title">Night Watch</h1>
+<p>Respond to a rural house fire. Check the scene, prepare your medic unit and stay on standby until the crew clears you.</p>
+<div class="buttons">
+<a class="link primary" href="/DEV22/night-watch#call"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3v18l15-9Z"/></svg>Start mission</a>
+<a class="link secondary" href="/DEV22/night-watch#fly"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m2 11 20-9-9 20-2-9-9-2ZM11 13 22 2"/></svg>Fly scene</a>
+</div>
+</section>
+<section aria-labelledby="explore">
+<h2 class="section-title" id="explore">Explore District 39</h2>
+<div class="grid">
+<a class="tile" href="/DEV22/night-watch#tour"><img src="/dev22-media/bay.webp" alt=""><span><strong>Medic tour</strong><small>24 camera views</small></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></a>
+<button class="tile" data-open="studio" aria-haspopup="dialog"><img src="/dev22-media/threequarter.webp" alt=""><span><strong>Body studio</strong><small>F-550 & MV607 study</small></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>
+<a class="tile" href="/dev"><img src="/games/district-39-tv/arch.jpg" alt=""><span><strong>Fly Millstadt</strong><small>Town flight · PIN required</small></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></a>
+<a class="tile" href="/games/emergency-response-39"><img src="/games/street-shift/cover.webp" alt=""><span><strong>Play District 39</strong><small>Full game</small></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></a>
+</div>
+</section>
+</main>
+<footer><span>Fictional training scenario</span><a href="/games/district-39-lab/index.html">Training lab <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></a></footer>
+</div>
+<dialog id="help" aria-labelledby="controls">
+<div class="dialog-head"><div><div class="micro">Night Watch</div><h2 id="controls">Controls</h2></div><button class="close" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M6 18 18 6"/></svg></button></div>
+<p><strong>Free flight</strong><br>Press <kbd>F</kbd> to fly or resume your mission. Drag to look, use <kbd>WASD</kbd> to move and hold <kbd>Shift</kbd> to speed up. Rise with <kbd>E</kbd> or <kbd>Space</kbd>, descend with <kbd>Q</kbd> and reset with <kbd>0</kbd>.</p>
+<p><strong>On a phone or tablet</strong><br>Tap Fly, then use the thumbstick and the up and down arrows. Drag the scene to turn. Tap Exit fly to resume.</p>
+<p><strong>Medic tour</strong><br>Choose a unit and a view. Use the arrows to cycle through the bay. Open the rear doors with <kbd>B</kbd> before moving the cot with <kbd>C</kbd>. Toggle work lights with <kbd>L</kbd>. Use <kbd>H</kbd> to hide or show the controls.</p>
+<p><strong>Mission</strong><br>Press <kbd>N</kbd> to start. Follow the prompt at each stop. Select an action on screen or press <kbd>1</kbd> or <kbd>2</kbd>. Free flight pauses the mission clock.</p>
+</dialog>
+<dialog id="studio" aria-labelledby="study">
+<div class="dialog-head"><div><div class="micro">Body studio &nbsp; / &nbsp; F-550 &amp; MV607</div><h2 id="study" aria-live="polite">Three-quarter view</h2></div><button class="close" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M6 18 18 6"/></svg></button></div>
+<div class="shot">
+<img id="render" alt="Patient module in gray, three-quarter view">
+<button id="previous" aria-label="Previous view"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button><button id="next" aria-label="Next view"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>
+</div>
+<div class="tools" role="group" aria-label="Camera angle"></div>
+<p class="note">The Ford and International studies share this patient module. The gray views show the body without a cab or graphics. Compare the roof marking under angled and direct light.</p>
+</dialog>
+<script>
+const byId=id=>document.getElementById(id);
+const angles=[
+ ['threequarter','Three-quarter'],['front','Front'],['left','Left'],['right','Right'],
+ ['rear','Rear'],['roof','Roof'],['dim','Angled light'],['return','Direct light']
+];
+const studio=byId('studio'),image=byId('render'),tools=studio.querySelector('.tools');
+let current=0;
+function display(i){
+ current=(i+angles.length)%angles.length;
+ const [file,label]=angles[current];
+ byId('study').textContent=label+(current<6?' view':'');
+ image.alt=(current<5?'Gray patient module, ':'Roof Star of Life, ')+label.toLowerCase();
+ image.src='/dev22-media/'+file+'.webp';
+ for(const button of tools.children)button.setAttribute('aria-pressed',String(button===tools.children[current]));
+}
+angles.forEach(([,name],i)=>{
+ const button=document.createElement('button');
+ button.textContent=name;
+ button.onclick=()=>display(i);
+ tools.append(button);
+});
+byId('previous').onclick=()=>display(current-1);
+byId('next').onclick=()=>display(current+1);
+studio.addEventListener('keydown',e=>{
+ if(e.key==='ArrowRight'||e.key==='ArrowLeft'){
+  e.preventDefault();
+  display(current+(e.key==='ArrowRight'?1:-1));
+ }
+});
+for(const button of document.querySelectorAll('[data-open]')){
+ button.onclick=()=>{
+  const modal=byId(button.dataset.open);
+  if(modal===studio)display(current);
+  modal.showModal();
+ };
+}
+for(const modal of document.querySelectorAll('dialog')){
+ modal.querySelector('.close').onclick=()=>modal.close();
+ modal.addEventListener('click',e=>{
+  if(e.target!==modal)return;
+  const r=modal.getBoundingClientRect();
+  if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)modal.close();
+ });
+}
+</script>
+</body>
+</html>
