@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
-import { revalidatePath } from "next/cache";
 import { currentAdmin } from "@/lib/admin/auth";
-import { checks, entityNames, sources, programs, nonprofitUEI, deadline, reviewState, loadProgram, loadDisasters, loadAwards, loadSam, loadIrs, type Feed } from "@/lib/grants/data";
-import { listReviews, parseReview, saveReview } from "@/lib/grants/reviews";
+import { checks, entityNames, sources, programs, nonprofitUEI, deadline, reviewState, loadProgram, loadDisasters, loadAwards, loadIrs, type Feed } from "@/lib/grants/data";
+import { listReviews, evidenceTypes } from "@/lib/grants/reviews";
+import { loadSam } from "@/lib/grants/sam";
+import { recordReview } from "./actions";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title:"Grants & Compliance", robots:{index:false,follow:false,noarchive:true} };
@@ -12,15 +13,6 @@ const input="min-w-0 rounded-md border border-slate-600 bg-slate-950 p-2 text-sm
 const link="text-sky-300 underline underline-offset-4";
 const today=()=>new Date().toLocaleDateString("en-CA",{timeZone:"America/Chicago"});
 function stamp(value:string){return new Date(value).toLocaleString("en-US",{timeZone:"America/Chicago",dateStyle:"medium",timeStyle:"short"});}
-async function recordReview(form:FormData){
- "use server";
- const admin=await currentAdmin();
- if(!admin) redirect("/lounge/login");
- try { await saveReview(parseReview(form,today()),admin.id); }
- catch { redirect("/admin/grants?review=error"); }
- revalidatePath("/admin/grants");
- redirect("/admin/grants?review=saved");
-}
 function Source({href,children}:{href:string;children:React.ReactNode}){return <a className={link} href={href} target="_blank" rel="noopener noreferrer">{children} ↗</a>;}
 function FeedHeader<T>({feed,href}:{feed:Feed<T>;href:string}){
  return <div className="my-3 space-y-1 text-sm"><p className={feed.state==="ok"?"text-sky-300":"text-amber-300"}>{feed.state==="ok"?"Source checked":feed.state==="unconfigured"?"Not configured":"Unavailable"} · {stamp(feed.checkedAt)} CT</p><p className="text-slate-300">{feed.detail}</p><Source href={href}>Official source</Source></div>;
@@ -70,13 +62,13 @@ export default async function GrantsDashboard({searchParams}:{searchParams:Promi
        <summary className="cursor-pointer text-sm font-semibold">{check.title} <span className="ml-1 font-normal text-amber-200">· {reviewState(previous?.status??"unverified",previous?.checkedDate??null,previous?.dueDate??null,day)}</span></summary>
        <p className="mt-2 text-xs text-slate-400">{check.detail}</p><p className="mt-1 text-sm"><Source href={check.source}>Official verification portal</Source></p>
        <p className="mt-2 text-xs text-slate-400">Last reviewed: {previous?.checkedDate||"Never"} · Due: {previous?.dueDate||"Unverified"} · {deadline(previous?.dueDate,day)}</p>
-       {previous?.evidence&&<p className="my-2 break-words text-sm text-slate-300">Evidence: {previous.evidence}</p>}
+       {previous?.evidence&&<p className="my-2 break-words text-sm text-slate-300">Evidence: {evidenceTypes[previous.evidence as keyof typeof evidenceTypes]}</p>}
        <form action={recordReview} className="mt-3 grid gap-2 text-sm" >
         <fieldset disabled={!manual.ok} className="grid gap-2 disabled:opacity-60">
         <input type="hidden" name="entity" value={entity}/><input type="hidden" name="check" value={check.id}/>
         <label className="grid gap-1">Review status<select name="status" className={input} defaultValue={previous?.status??"unverified"}><option value="unverified">Unverified</option><option value="verified">Verified in official portal</option><option value="action">Action required</option><option value="not-applicable">Not applicable — document reason</option></select></label>
         <div className="grid gap-2 sm:grid-cols-2"><label className="grid gap-1">Reviewed on<input type="date" name="checked" max={day} className={input} defaultValue={previous?.checkedDate??""}/></label><label className="grid gap-1">Renewal/due date<input type="date" name="due" className={input} defaultValue={previous?.dueDate??""}/></label></div>
-        <label className="grid gap-1">Evidence / reference (no secrets)<input name="evidence" maxLength={240} className={input} defaultValue={previous?.evidence??""} placeholder="Accepted report date or public reference"/></label>
+        <label className="grid gap-1">Official evidence type<select name="evidence" className={input} defaultValue={previous?.evidence??""}><option value="">No evidence recorded</option>{Object.entries(evidenceTypes).map(([id,label])=><option key={id} value={id}>{label}</option>)}</select></label><p className="text-xs text-slate-400">Select a category that supports the chosen status. Keep documents and private references in their authorized source portal; nothing sensitive is collected here.</p>
         <button className="rounded-lg bg-amber-400 px-3 py-2 font-bold text-slate-950">Save review</button>
         </fieldset>
        </form>
@@ -106,6 +98,6 @@ export default async function GrantsDashboard({searchParams}:{searchParams:Promi
    {!awards.data.length&&<Empty state={awards.state}/>}
    <ul className="divide-y divide-slate-700">{awards.data.map((a,i)=><li className="flex flex-wrap justify-between gap-2 py-3 text-sm" key={a.number+i}><span><strong>{a.agency}</strong> <span className="text-slate-400">· FY {a.year} · {a.number}</span></span><span>{a.amount===null?"Amount unverified":a.amount.toLocaleString("en-US",{style:"currency",currency:"USD",maximumFractionDigits:0})}</span></li>)}</ul>
   </section>
-  <p className="text-sm text-slate-400">No filings are submitted here. Never enter API keys, passwords, patient data or confidential grant details into review notes.</p>
+  <p className="text-sm text-slate-400">No filings are submitted here. Evidence is selected from predefined categories; private documents and detailed records remain in their authorized portals.</p>
  </main>;
 }

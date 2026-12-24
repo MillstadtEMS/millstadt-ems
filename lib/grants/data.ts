@@ -99,16 +99,6 @@ export async function loadAwards():Promise<Feed<Award>> {
    return records(obj(await json(url.toString())).NonDisasterAssistanceFirefighterGrants).map(r=>({number:string(r.awardNumber),agency:string(r.vendorName),program:string(r.programName),amount:typeof r.awardAmount==="number"&&Number.isFinite(r.awardAmount)?r.awardAmount:null,year:string(r.fiscalYear)}));
  },"Historical Illinois AFG awards (up to 20), not eligibility or your own application outcome.");
 }
-export type Sam={uei:string; name:string; status:string; expires:string|null; purpose:string; updated:string|null};
-export async function loadSam(uei:string|undefined):Promise<Feed<Sam>> {
- const key=process.env.SAM_PUBLIC_API_KEY;
- if(!uei || !key || !/^[A-Z0-9]{12}$/.test(uei)) return {state:"unconfigured",checkedAt:new Date().toISOString(),data:[],detail:!uei?"Entity UEI not recorded; do not reuse the nonprofit registration.":"Server SAM public API key not configured. Check the official portal manually."};
- return load(async()=>{
-  const url=new URL("https://api.sam.gov/entity-information/v3/entities");
-  url.search=new URLSearchParams({ueiSAM:uei,includeSections:"entityRegistration",api_key:key}).toString();
-  return records(obj(await json(url.toString())).entityData).map(x=>obj(x.entityRegistration)).filter(x=>x.ueiSAM===uei).map(x=>({uei:string(x.ueiSAM),name:string(x.legalBusinessName),status:string(x.registrationStatus),expires:dateOnly(x.registrationExpirationDate),purpose:string(x.purposeOfRegistrationDesc),updated:dateOnly(x.lastUpdateDate)}));
- },"Public entity registration only; no match does not prove inactivity. Verify assistance eligibility separately.");
-}
 /** IRS public Illinois BMF: exact name and locality, never infer 990 receipt or district status. */
 export type IrsRecord={name:string; city:string; subsection:string; statusCode:string; taxPeriod:string};
 export function parseIrsExtract(csv:string):IrsRecord[]{
