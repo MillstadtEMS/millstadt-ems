@@ -242,6 +242,7 @@ function AdminQuickCard() {
         <Link href="/lounge/acks">Post a notice</Link>
         <Link href="/admin/employees">Employee records</Link>
         <Link href="/admin/polls">Polls &amp; surveys</Link>
+        <Link href="/admin/grants">Grants &amp; compliance</Link>
       </div>
     </RailCard>
   );
