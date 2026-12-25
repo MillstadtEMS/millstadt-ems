@@ -23,10 +23,10 @@ test("provider failure is distinct from zero or observed missing data",()=>{
 test("BLS source uses one batch, no key, bounded source errors",async()=>{
  const old=global.fetch;let count=0;
  global.fetch=async(url,opts)=>{
-  if(String(url).includes("api.bls.gov")){count++;const body=JSON.parse(opts.body);assert.equal(body.seriesid.length,4);assert.equal(body.registrationkey,undefined);return new Response(JSON.stringify({status:"REQUEST_SUCCEEDED",Results:{series:[]}}));}
+  if(String(url).includes("api.bls.gov")){count++;const body=JSON.parse(opts.body);assert.equal(body.seriesid.length,5);assert.equal(body.registrationkey,undefined);return new Response(JSON.stringify({status:"REQUEST_SUCCEEDED",Results:{series:[]}}));}
   throw Error("unavailable");
  };
- try{const d=await loadIndicators();assert.equal(count,1);assert.equal(d.length,6);assert.equal(d[4].status,"Unavailable");}finally{global.fetch=old;}
+ try{const d=await loadIndicators();assert.equal(count,1);assert.equal(d.length,7);assert.equal(d[5].status,"Unavailable");}finally{global.fetch=old;}
 });
 test("Federal Register future dates and nonofficial links cannot display",async()=>{
  const old=global.fetch;

@@ -9,6 +9,7 @@ export const blsSeries=[
  {id:"APU0200709112",name:"Midwest whole milk",unit:"USD / gallon",cadence:"monthly",source:"https://data.bls.gov/timeseries/APU0200709112"},
  {id:"CUURS24BSA0",name:"St. Louis CPI-U · all items",unit:"Index (not dollars)",cadence:"bimonthly",source:"https://data.bls.gov/timeseries/CUURS24BSA0"},
  {id:"CUUR0000SA0",name:"U.S. CPI-U · all items",unit:"Index (not dollars)",cadence:"monthly",source:"https://data.bls.gov/timeseries/CUUR0000SA0"},
+ {id:"APU0000709112",name:"U.S. whole milk · national average",unit:"USD / gallon",cadence:"monthly",source:"https://data.bls.gov/timeseries/APU0000709112"},
 ] as const;
 const fuelSeries=[
  {id:"EMM_EPMR_PTE_R20_DPG",name:"Midwest regular gasoline",unit:"USD / gallon",cadence:"weekly",source:"https://www.eia.gov/dnav/pet/hist/LeafHandler.ashx?n=PET&s=EMM_EPMR_PTE_R20_DPG&f=W"},
@@ -56,7 +57,7 @@ const fetchBls=unstable_cache(async()=>{
    if(!response.ok)throw Error("Source unavailable");
    return parseBls(await response.json(),checked);
  }catch{return blsSeries.map(d=>summarize(d,[],checked,true));}
-},["strategic-bls-v1"],{revalidate:604800});
+},["strategic-bls-v2"],{revalidate:604800});
 export function parseFuel(def:Definition,bytes:ArrayBuffer,checked:string):Indicator{
  if(bytes.byteLength>2000000)throw Error("Fuel file size");
  const book=XLSX.read(bytes,{type:"array",cellDates:true});const sheet=book.Sheets["Data 1"];
