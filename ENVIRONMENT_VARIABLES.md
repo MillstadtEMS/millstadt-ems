@@ -111,3 +111,28 @@ The scheduled `/api/cron/analytics-retention` route requires the existing `CRON_
 ## Documented legacy names not referenced by current runtime source
 
 These names exist in checked-in example configuration or historical setup documentation. Their continued need must be confirmed by the owning module before cleanup: `EMAIL_USER`, `EMAIL_PASS`, `NEXT_PUBLIC_BASE_URL`, `BOARD_INITIAL_TEMP_PASSWORD`, `BOARD_DEV_PASSWORD`, `ENABLE_ACTUAL_FINANCIALS`, `ENABLE_ACTUAL_CASH_FLOW`, `MICROSOFT_TENANT_ID`, `MICROSOFT_CLIENT_ID`, `MICROSOFT_CLIENT_SECRET`, `REFERENDUM_WORKBOOK_DRIVE_ID`, `REFERENDUM_WORKBOOK_ITEM_ID`, `REFERENDUM_WORKBOOK_EXPECTED_FOLDER`, `REFERENDUM_WORKBOOK_EXPECTED_FILENAME`, `REFERENDUM_WORKBOOK_EXPECTED_ACCOUNT`, and `BOARD_SYNC_SECRET`.
+
+### WhenToWork published Employee Lounge schedule
+
+Optional `WTW_API_KEY` (server-only; never prefix with `NEXT_PUBLIC_`).
+The existing Pro-plan key is entered privately in the website's
+Vercel **Production** environment. Do not add it to public previews or
+development; use synthetic fixtures there. Do not rotate the existing key
+or alter its global options. No key is needed to build the site.
+
+`/lounge/schedule` uses the same authenticated active-employee session as
+the lounge; `/api/lounge/schedule` fetches only AssignedShiftList for a
+fixed bounded date window using the vendor's `key` request header. Only
+published assigned shifts, display name, position, start and end are
+returned. Pay rates, employee IDs, private descriptions and contact details
+are never persisted or returned. No raw API payload is logged. Missing
+configuration or source errors are explicit; previous snapshots are never
+returned by the server. This is scheduled coverage, not actual duty status.
+
+The public-demo `/ten-eight` proxy must not use this key or the real roster.
+A separate production Ten-Eight integration requires its own authenticated
+server-side implementation and approved secret configuration. Before enabling
+production, verify one response shape and date/time format using an authorized
+test, without recording raw private records. Public vendor documentation:
+https://when2work.com/help/mgr/api-calls/ and
+https://when2work.com/help/mgr/api-power-bi/.
