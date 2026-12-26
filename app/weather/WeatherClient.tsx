@@ -81,7 +81,11 @@ function AviationCeilingCard({ metar }: { metar: MetarData | null }) {
   const significantLayers = (metar.clouds ?? []).filter(
     l => l.cover && l.cover !== "CLR" && l.cover !== "SKC" && l.cover !== "CAVOK"
   );
-  const hasClearSky = (metar.clouds ?? []).some(l => l.cover === "CLR" || l.cover === "SKC");
+  // The raw METAR parser omits clear-sky tokens from the cloud layer list.
+  const hasClearSky = /\b(?:CLR|SKC)\b/.test(metar.rawOb.split(" RMK ")[0]) ||
+    (metar.clouds ?? []).some(l => l.cover === "CLR" || l.cover === "SKC");
+  const noCeiling = hasClearSky || (significantLayers.length > 0 &&
+    significantLayers.every(l => l.cover === "FEW" || l.cover === "SCT"));
 
   const layerStr = significantLayers.length > 0
     ? significantLayers.map(l => `${l.cover}${l.base != null ? ` ${(l.base * 100).toLocaleString()} ft` : ""}`).join("  ·  ")
@@ -121,7 +125,7 @@ function AviationCeilingCard({ metar }: { metar: MetarData | null }) {
               ceilingFt < 1000 ? "text-red-400" :
               ceilingFt < 3000 ? "text-blue-400" : "text-emerald-400"
             }`}>
-              {ceilingFt != null ? `${ceilingFt.toLocaleString()} ft` : hasClearSky ? "None reported" : "Unknown"}
+              {ceilingFt != null ? `${ceilingFt.toLocaleString()} ft` : noCeiling ? "None reported" : "Unknown"}
             </div>
             <div className="text-slate-300 text-xs mt-1">AGL</div>
           </div>

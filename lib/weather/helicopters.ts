@@ -129,9 +129,12 @@ function result(state: HelicopterSnapshot["state"], now: number, aircraft: Publi
 
 async function load(): Promise<Entry> {
   try {
+    // Optional dedicated quota on shared hosting. Never forward request headers
+    // or expose a project credential in client code, errors or the snapshot.
+    const key = process.env.ADSB_LOL_API_KEY?.trim();
     const response = await fetch(region, {
       method: "GET", credentials: "omit", cache: "no-store", redirect: "error",
-      headers: { Accept: "application/json", "User-Agent": "MillstadtEMS.org public weather map" },
+      headers: { Accept: "application/json", "User-Agent": "MillstadtEMS.org public weather map", ...(key && { "x-api-key": key }) },
       signal: AbortSignal.timeout(6500),
     });
     if (response.status !== 200) {

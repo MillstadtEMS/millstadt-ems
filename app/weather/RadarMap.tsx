@@ -160,7 +160,8 @@ export default function RadarMap() {
   }, [retry]);
 
   // ── Pre-load ALL frames as tile layers (no remove/add during animation) ────
-  // Color scheme 5 = NEXRAD Level-III — matches NWS standard reflectivity colors
+  // RainViewer caps tile requests at zoom 7. Leaflet scales those tiles when
+  // focusing an aircraft or gauge instead of requesting unsupported imagery.
   useEffect(() => {
     const L = lRef.current;
     const map = mapRef.current;
@@ -178,6 +179,7 @@ export default function RadarMap() {
           opacity: i === frames.length - 1 ? 0.8 : 0,
           zIndex: 2,
           tileSize: 256,
+          maxNativeZoom: 7,
         }
       );
       layer.addTo(map);
