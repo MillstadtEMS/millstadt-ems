@@ -61,7 +61,7 @@ test("Signed-in dashboard renders all 161 original names for desktop and phone, 
   assert.equal(writes,0);
 });
 
-test("Employee menu puts the walkthrough and par checklist directly beneath State / System",async t=>{
+test("Employee menu orders keyboard-accessible shortcuts and hides unavailable or unauthorized activities",async t=>{
   const {default:Menu}=await import("../components/InventoryMenuClient.tsx");
   const page=new JSDOM('<div id="app"></div>',{url:"https://example.invalid/inventory"});
   global.window=page.window;global.document=page.window.document;
@@ -69,11 +69,24 @@ test("Employee menu puts the walkthrough and par checklist directly beneath Stat
   const root=createRoot(app);
   t.after(async()=>{await act(async()=>root.unmount());page.window.close()});
   global.fetch=async url=>{assert.equal(url,"/api/inventory/items");return Response.json([])};
-  for(const active of [true,false]){
-    await act(async()=>root.render(createElement(AppRouterContext.Provider,{value:router},createElement(Menu,{m3935:active}))));
+  const base="/inventory/m3935/viewer/index.html";
+  const routes=["readiness","stock","medications","illinois","swil"];
+  const labels=["Truck checks · Practice","Back stock","Medication study","M3935 · Illinois guide","M3935 · SWIL guide"];
+  for(const [active,viewer] of [[true,true],[true,false],[false,true],[false,false]]){
+    await act(async()=>root.render(createElement(AppRouterContext.Provider,{value:router},createElement(Menu,{m3935:active,viewer}))));
     const links=Array.from(app.querySelectorAll("a"),a=>a.getAttribute("href"));
     const expected=["/inventory/backstock","/inventory/state"];
-    if(active)expected.push("/inventory/m3935/viewer/index.html","/inventory/m3935/index.html");
+    if(active&&viewer)expected.push(base,...routes.map(hash=>base+"#"+hash));
+    if(active)expected.push("/inventory/m3935/index.html");
+    const crew=[...app.querySelectorAll('nav[aria-label="M3935 crew shortcuts"] a')];
+    assert.deepEqual(crew.map(a=>a.textContent),active&&viewer?labels:[]);
+    for(const a of crew){
+      assert.equal(a.tabIndex,0);
+      assert.ok(a.classList.contains("min-h-11"));
+      a.focus();
+      assert.equal(page.window.document.activeElement,a);
+    }
+    assert.equal(app.querySelector('a[href*="review"]'),null);
     assert.deepEqual(links,expected);
   }
 });

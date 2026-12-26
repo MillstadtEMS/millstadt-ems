@@ -3,6 +3,14 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 
+const CREW_SHORTCUTS = [
+  { hash: "readiness", name: "Truck checks · Practice" },
+  { hash: "stock", name: "Back stock" },
+  { hash: "medications", name: "Medication study" },
+  { hash: "illinois", name: "M3935 · Illinois guide" },
+  { hash: "swil", name: "M3935 · SWIL guide" },
+];
+
 const LOCATIONS = [
   {
     id: "backstock",
@@ -52,10 +60,12 @@ const LOCATIONS = [
   },
 ];
 
-export default function InventoryMenuClient({ m3935 = false }: { m3935?: boolean }) {
+export default function InventoryMenuClient({ m3935 = false, viewer = false }: { m3935?: boolean; viewer?: boolean }) {
   const router = useRouter();
   const [authed, setAuthed] = useState<boolean | null>(null);
-  const readyLocations = LOCATIONS.filter((location) => location.ready && (!["m3935","walkthrough"].includes(location.id) || m3935));
+  const readyLocations = LOCATIONS.filter((location) => location.ready &&
+    (!["m3935","walkthrough"].includes(location.id) || m3935) &&
+    (location.id !== "walkthrough" || viewer));
 
   useEffect(() => {
     fetch("/api/inventory/items").then(r => {
@@ -100,22 +110,33 @@ export default function InventoryMenuClient({ m3935 = false }: { m3935?: boolean
 
           <div className="space-y-3">
             {readyLocations.map(loc => (
-              <a
-                key={loc.id}
-                href={loc.href}
-                className="w-full flex items-center gap-3 sm:gap-4 px-3 sm:px-5 py-4 rounded-2xl border text-left transition bg-slate-900 border-slate-700 hover:bg-slate-800 active:bg-slate-800 hover:border-yellow-500/30 cursor-pointer"
-              >
-                <div className="w-12 h-12 rounded-xl flex items-center justify-center shrink-0 bg-yellow-500/15 text-yellow-400">
-                  {loc.icon}
-                </div>
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-center gap-2">
-                    <span className="text-base font-black text-white break-words">{loc.name}</span>
+              <div key={loc.id}>
+                <a
+                  href={loc.href}
+                  className="w-full flex items-center gap-3 focus-visible:outline-2 focus-visible:outline-yellow-400 sm:gap-4 px-3 sm:px-5 py-4 rounded-2xl border text-left transition bg-slate-900 border-slate-700 hover:bg-slate-800 active:bg-slate-800 hover:border-yellow-500/30 cursor-pointer"
+                >
+                  <div className="w-12 h-12 rounded-xl flex items-center justify-center shrink-0 bg-yellow-500/15 text-yellow-400">
+                    {loc.icon}
                   </div>
-                  <div className="text-slate-400 text-sm mt-0.5">{loc.desc}</div>
-                </div>
-                <svg viewBox="0 0 24 24" className="w-5 h-5 fill-slate-600 shrink-0"><path d="M8.59 16.59L13.17 12 8.59 7.41 10 6l6 6-6 6-1.41-1.41z"/></svg>
-              </a>
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-center gap-2">
+                      <span className="text-base font-black text-white break-words">{loc.name}</span>
+                    </div>
+                    <div className="text-slate-400 text-sm mt-0.5">{loc.desc}</div>
+                  </div>
+                  <svg viewBox="0 0 24 24" className="w-5 h-5 fill-slate-600 shrink-0"><path d="M8.59 16.59L13.17 12 8.59 7.41 10 6l6 6-6 6-1.41-1.41z"/></svg>
+                </a>
+                {loc.id === "walkthrough" && (
+                  <nav aria-label="M3935 crew shortcuts" className="mt-2 grid grid-cols-2 gap-2">
+                    {CREW_SHORTCUTS.map(({ hash, name }) => (
+                      <a key={hash} href={`${loc.href}#${hash}`}
+                        className="first:col-span-full min-h-11 flex items-center justify-center rounded-xl border border-slate-700 bg-slate-900 px-2 py-2 text-center text-sm font-bold leading-snug text-slate-100 hover:border-yellow-400 hover:bg-slate-800 active:bg-slate-800 focus-visible:outline-2 focus-visible:outline-yellow-400">
+                        {name}
+                      </a>
+                    ))}
+                  </nav>
+                )}
+              </div>
             ))}
           </div>
         </div>

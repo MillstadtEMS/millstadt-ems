@@ -3,6 +3,7 @@ import {createRequire} from "node:module";
 import test from "node:test";
 import {inspect,publish} from "./m3935-release.ts";
 import {checklist} from "../lib/inventory/m3935.ts";
+import {siteAvailability} from "../lib/inventory/m3935-host.ts";
 import {m3935Layout} from "../lib/inventory/m3935-layout.ts";
 import {privateRoot,digest,viewerPNG} from "../lib/inventory/m3935-files.ts";
 
@@ -32,6 +33,7 @@ test("Private published release, conflict prevention, access, per-file checksums
       assert.equal((await fetchOne(path,{...employee,username:""})).status,403);
     }
     assert.equal(reads,0);
+    assert.deepEqual(await siteAvailability(db),{m3935:true,viewer:true});
     for(const r of pack.rows){
       const resource=(viewerPNG.test(r.resource)?"viewer/":"")+r.resource;
       const calls=reads;
@@ -63,7 +65,10 @@ test("Private published release, conflict prevention, access, per-file checksums
     for(const f of ["manifest.json","viewer/manifest.json","viewer/checklist.json","viewer/photos/fake.png","../private","viewer/../app.js"])assert.equal((await fetchOne(f)).status,404);
     await query("UPDATE lounge_m3935_assets SET body=decode('bad0','hex') WHERE resource='viewer/app.js'");
     assert.equal((await fetchOne("viewer/app.js")).status,503);
+    assert.deepEqual(await siteAvailability(db),{m3935:true,viewer:false});
     await assert.rejects(()=>publish(pack,query,"none"),/did not match/);
+    await query("DELETE FROM lounge_m3935_live");
+    assert.deepEqual(await siteAvailability(db),{m3935:false,viewer:false});
     console.log("Verified",pack.rows.length,"file digests and single-object queries.");
   }finally{await pg.close();}
 });

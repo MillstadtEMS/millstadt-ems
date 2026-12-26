@@ -8,12 +8,32 @@ export type Release = Omit<ReturnType<typeof loadRelease>, "asset"> & {
 const local = () => !!process.env.M3935_CHECKLIST_DIR || checklistAvailable();
 
 // Never read any asset or its digest before verifying the employee session.
-export async function siteAvailable() {
-  if (local()) return checklistAvailable();
+export async function siteAvailability(database?: Query) {
+  const unavailable = { m3935: false, viewer: false };
+  const sheet = [...files.keys()];
+  const viewer = [...viewerFiles.keys()].map(name => "viewer/" + name);
   try {
-    const db = sql();
-    return (await db`SELECT 1 FROM lounge_m3935_live WHERE unit='M3935'`).length === 1;
-  } catch { return false; }
+    if (local()) {
+      const release = loadRelease();
+      if (!sheet.every(name => release.asset(name))) return unavailable;
+      try {
+        return { m3935: true, viewer: release.inspectionGuide && viewer.every(name => release.asset(name)) };
+      } catch { return { m3935: true, viewer: false }; }
+    }
+    // A release pointer alone cannot establish that the viewer is usable.
+    // Verify just the entry files in PostgreSQL. No photo or script is downloaded.
+    const db = database ?? sql();
+    const rows = await db`
+      SELECT a.resource FROM lounge_m3935_live l
+      JOIN lounge_m3935_assets a ON a.bundle=l.bundle
+      WHERE l.unit='M3935'
+        AND a.resource = ANY(${[...sheet, ...viewer]}::text[])
+        AND (a.sheet OR a.resource LIKE 'viewer/%')
+        AND encode(sha256(a.body),'hex') = a.digest`;
+    const verified = new Set(rows.map(row => row.resource));
+    if (!sheet.every(file => verified.has(file))) return unavailable;
+    return { m3935: true, viewer: viewer.every(file => verified.has(file)) };
+  } catch { return unavailable; }
 }
 export async function hostedAsset(db:Query, name:string) {
   const viewer = name.startsWith("viewer/");
