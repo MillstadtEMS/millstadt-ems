@@ -1,4 +1,4 @@
-import { alreadyThrew, registerSnowTarget } from "@/lib/seasonal/snowballHold";
+import { alreadyThrew, registerSnowTarget, snowballBlocked } from "@/lib/seasonal/snowballHold";
 import { isPageVisible, isTap, prefersReducedMotion, reachSamples, subscribePageVisibility, subscribeReducedMotion, touchReach } from "@/lib/motion";
 import { isSnowballTimeout, snowballTimeoutEvent } from "@/lib/seasonal/snowballTimeout";
 import { claimPeople, isPersonOut } from "@/lib/seasonal/cast";
@@ -42,9 +42,7 @@ const castings: ReadonlyArray<{ kind: Kind; weight: number; casts: Person[][] }>
 ];
 
 function guarded() {
-  if (isSnowballTimeout() || prefersReducedMotion() || !isPageVisible() || document.activeElement?.matches('input:not([type="button"]):not([type="submit"]),textarea,select,[contenteditable="true"]')) return true;
-  return [...document.querySelectorAll('[data-ladder-stage],dialog[open],[aria-modal="true"],[aria-controls="site-navigation-panel"][aria-expanded="true"]')]
-    .some(el => el.getClientRects().length && getComputedStyle(el).visibility !== "hidden");
+  return prefersReducedMotion() || !isPageVisible() || snowballBlocked();
 }
 
 type Preview = { kind: Kind | "duet" | null; edge: Edge | null; tough: number; person: Person | null };
@@ -68,6 +66,7 @@ export function runCast(env: Env) {
   const actors = new Map<number, Actor>();
   const loading = new Set<Casting>();
   const gone = new Set<Person>();
+  const tried = new Set<Person>();
   let disposed = false, loadingArt = false, stamp = 0, serial = 0;
   let lastPeople: Person[] = [], lastKind: Kind | null = null;
   let waiting = forced ? 900 : between(4000, 7000), clock: number | null = null;
@@ -181,11 +180,21 @@ export function runCast(env: Env) {
     if (wanted.length) pool = wanted;
     let options = pool.filter(o => !o.people.some(person => exclude.includes(person)));
     if (!options.length) options = pool;
+    // Rotate through eligible people before repeating. A blocked placement
+    // must not keep the rest of the cast waiting on a narrow screen.
+    if (!forced && !preview?.person && !allowed) {
+      const fresh = options.filter(o => o.people.some(person => !tried.has(person)));
+      if (fresh.length) options = fresh;
+      else tried.clear();
+    }
     while (options.length) {
       let roll = Math.random() * options.reduce((sum, o) => sum + o.weight, 0);
       const choice = options.find(o => (roll -= o.weight) <= 0) ?? options[options.length - 1];
       const release = claimPeople(choice.people);
-      if (release) return { kind: choice.kind, people: choice.people, release };
+      if (release) {
+        choice.people.forEach(person => tried.add(person));
+        return { kind: choice.kind, people: choice.people, release };
+      }
       options = options.filter(o => o !== choice);
     }
     return null;

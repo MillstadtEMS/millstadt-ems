@@ -1,16 +1,19 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { Activity, ArrowUpRight, ChevronDown, CloudAlert, Layers, LocateFixed, Satellite, Waves } from "lucide-react";
 import type * as Leaflet from "leaflet";
 import { activeAlert, currentGauges, feedFresh, recentFire, SOURCE_LINKS, type Feed, type HazardData, type Gauge, type GaugeReading } from "@/lib/weather/hazards-model";
+import styles from "./Weather.module.css";
 
-type LayerKey=keyof HazardData;
-const layers: {key:LayerKey;label:string;color:string}[]=[
- {key:"alerts",label:"NWS alerts",color:"#f87171"},
- {key:"quakes",label:"Earthquakes",color:"#c084fc"},
- {key:"gauges",label:"River gauges",color:"#38bdf8"},
- {key:"fires",label:"Thermal detections",color:"#fb923c"},
-];
+type LayerKey = keyof HazardData;
+const layers = [
+  { key: "alerts", label: "NWS alerts", source: "NWS St. Louis", Icon: CloudAlert, color: "#ff9691" },
+  { key: "gauges", label: "River gauges", source: "NOAA Water Prediction Service", Icon: Waves, color: "#65cdfd" },
+  { key: "fires", label: "Thermal detections", source: "NASA FIRMS", Icon: Satellite, color: "#ffb276" },
+  { key: "quakes", label: "Earthquakes", source: "USGS Earthquakes", Icon: Activity, color: "#d3b2ff" },
+] as const;
+
 const format=(t:string|null)=>t?new Date(t).toLocaleString("en-US",{timeZone:"America/Chicago",dateStyle:"short",timeStyle:"short"})+" CT":"Not reported";
 const freshReading=(r:GaugeReading|null,now:number)=>!!r?.validTime&&Date.parse(r.validTime)<=now+120_000&&now-Date.parse(r.validTime)<3*3600_000;
 const reading=(r:GaugeReading|null,now:number,forecast=false)=>{
@@ -30,16 +33,54 @@ function popup(title:string,lines:string[]){
  for(const value of lines){const p=document.createElement("div");p.textContent=value;node.append(p);}
  return node;
 }
-function sourceState(feed:Feed<unknown>|undefined,key:LayerKey,now:number,error:boolean){
- if(!feed)return error?"Unavailable":"Checking";
- if(error)return "Update failed · overlays hidden";
- if(feed.state==="unconfigured")return "Not configured";
- if(feed.state==="unavailable")return "Unavailable";
- if(!feedFresh(feed,key,now))return "Stale · overlays hidden";
- return feed.state==="partial"?"Partial results":"Source checked";
+
+function description(key: LayerKey, count: number) {
+  switch (key) {
+    case "alerts": return count ? `${count} active · St. Louis & Metro East` : "None reported · Selected counties";
+    case "gauges": return `${count} ${count === 1 ? "station" : "stations"} · USGS & NOAA`;
+    case "fires": return `${count} in 24 hours · NASA FIRMS`;
+    case "quakes": return `${count} in 7 days · USGS`;
+  }
 }
 
-export default function HazardLayers({map,L}:{map:Leaflet.Map|null;L:typeof Leaflet|null}){
+function problem(feed: Feed<unknown> | undefined, key: LayerKey, now: number, error: boolean) {
+  if (error) return "Update failed · layer hidden";
+  if (!feed) return "Checking…";
+  if (feed.state === "unconfigured" || feed.state === "unavailable") return "Data unavailable";
+  if (!feedFresh(feed, key, now)) return "Out of date · layer hidden";
+  return "";
+}
+
+function GaugeValues({ gauge: g, now }: { gauge: Gauge; now: number }) {
+  const noaa = g.id !== g.usgs?.site;
+  return <div className={styles.levels}>
+    {g.usgs && <div>
+      <span>USGS observed</span>
+      <strong>{g.usgs.feet.toFixed(2)} ft</strong>
+      <span>{format(g.usgs.time)} · {g.usgs.status}</span>
+      <a href={"https://waterdata.usgs.gov/monitoring-location/" + g.usgs.site + "/"} target="_blank" rel="noopener noreferrer">
+        {g.usgs.site}<ArrowUpRight size={14} aria-hidden />
+      </a>
+    </div>}
+    {noaa && [g.observed, g.forecast].map((r, index) => {
+      const stale = !!r?.validTime && (index === 0 ? !freshReading(r, now) : Date.parse(r.validTime) < now);
+      return <div key={index}>
+        <span>{index === 0 ? "NOAA observed" : "NOAA forecast"}</span>
+        {!r || r.value == null || !r.validTime ? <span>Not reported</span> : <>
+          <strong>{r.value} {r.unit}{stale && " · Stale"}</strong>
+          <span>{format(r.validTime)}</span>
+          <span>{r.category.replaceAll("_", " ") || "Category unavailable"}</span>
+        </>}
+      </div>;
+    })}
+  </div>;
+}
+
+type Props = { map: Leaflet.Map | null; L: typeof Leaflet | null; children: ReactNode };
+
+export default function HazardLayers({ map, L, children }: Props) {
+  const pendingPoint = useRef<{ lat: number; lon: number } | null>(null);
+  const [expanded, setExpanded] = useState<LayerKey | null>(null);
  const [data,setData]=useState<HazardData|null>(null);
  const [error,setError]=useState(false);
  const [now,setNow]=useState(()=>Date.now());
@@ -78,49 +119,115 @@ export default function HazardLayers({map,L}:{map:Leaflet.Map|null;L:typeof Leaf
   }
   if(enabled.quakes&&feedFresh(data.quakes,"quakes",now)){
    for(const q of data.quakes.data.filter(q=>Date.parse(q.time)>=now-7*86400_000&&Date.parse(q.time)<=now)){
-    L.circleMarker([q.lat,q.lon],{radius:Math.max(5,Math.min(13,4+q.magnitude*1.6)),color:"#c084fc",fillOpacity:0.75,weight:2}).bindPopup(popup("USGS magnitude "+q.magnitude,[q.place,format(q.time),"Report updated "+format(q.updated)])).addTo(group);
+    const marker = L.circleMarker([q.lat,q.lon],{radius:Math.max(5,Math.min(13,4+q.magnitude*1.6)),color:"#c084fc",fillOpacity:0.75,weight:2}).bindPopup(popup("USGS magnitude "+q.magnitude,[q.place,format(q.time),"Report updated "+format(q.updated)])).addTo(group);
+    if (pendingPoint.current === q) marker.openPopup();
    }
   }
   if(enabled.gauges&&feedFresh(data.gauges,"gauges",now)){
    for(const g of gauges){
     const stale=!g.usgs&&!freshReading(g.observed,now);
-    L.circleMarker([g.lat,g.lon],{radius:7,color:stale?"#94a3b8":"#38bdf8",fillOpacity:0.85,weight:2}).bindPopup(popup(g.name,gaugeLines(g,now))).addTo(group);
+    const marker = L.circleMarker([g.lat,g.lon],{radius:7,color:stale?"#94a3b8":"#38bdf8",fillOpacity:0.85,weight:2}).bindPopup(popup(g.name,gaugeLines(g,now))).addTo(group);
+    if (pendingPoint.current === g) marker.openPopup();
    }
   }
   if(enabled.fires&&feedFresh(data.fires,"fires",now)){
    for(const f of data.fires.data.filter(x=>recentFire(x,now))){
-    L.circleMarker([f.lat,f.lon],{radius:5,color:"#fb923c",fillOpacity:0.55,weight:2}).bindPopup(popup("Satellite thermal detection — not a confirmed fire",["Observed "+format(f.time),"Source confidence: "+f.confidence])).addTo(group);
+    const marker = L.circleMarker([f.lat,f.lon],{radius:5,color:"#fb923c",fillOpacity:0.55,weight:2}).bindPopup(popup("Satellite thermal detection — not a confirmed fire",["Observed "+format(f.time),"Source confidence: "+f.confidence])).addTo(group);
+    if (pendingPoint.current === f) marker.openPopup();
    }
   }
+  pendingPoint.current = null;
   return()=>{group.remove();};
  },[map,L,data,error,now,enabled,gauges]);
- const alerts=data?.alerts.data.filter(a=>activeAlert(a,now))??[];
- return <section className="border-t border-white/8 bg-[#020912] px-4 py-5 sm:px-5" aria-label="Regional hazard overlays">
-  <div className="flex flex-wrap items-start justify-between gap-3">
-   <div><h3 className="font-bold text-slate-100">Regional hazard overlays</h3><p className="mt-1 text-xs text-slate-400">Independent of the radar time scrubber. Latest reported alerts and observations, not historical radar-frame hazards.</p></div>
-   <span className="text-xs text-amber-200">Official feeds · informational only</span>
-  </div>
-  <div className="my-3 flex flex-wrap gap-2">{layers.map(({key,label,color})=><button type="button" key={key} aria-pressed={enabled[key]} onClick={()=>setEnabled(v=>({...v,[key]:!v[key]}))} className={`flex items-center gap-2 rounded-lg border px-3 py-2 text-sm font-semibold ${enabled[key]?"border-slate-400 bg-slate-800 text-white":"border-slate-700 bg-slate-950/40 text-slate-400"}`}><span className="h-3 w-3 rounded-full" style={{background:color}}/>{label} <span className="text-xs">{enabled[key]?"On":"Off"}</span></button>)}</div>
-  <div className="grid gap-3 md:grid-cols-2">
-   {layers.map(({key,label})=>{
-    const f=data?.[key] as Feed<unknown>|undefined,available=!!f&&feedFresh(f,key,now)&&!error;
-    const count=key==="alerts"?alerts.length:key==="quakes"?data?.quakes.data.filter(q=>Date.parse(q.time)>=now-7*86400_000).length:key==="fires"?data?.fires.data.filter(x=>recentFire(x,now)).length:gauges.length;
-    return <div key={key} className="rounded-xl border border-slate-700 bg-slate-900/70 p-3 text-sm">
-     <div className="flex flex-wrap justify-between gap-2"><strong>{label}</strong><span className={available?"text-sky-300 text-xs":"text-amber-300 text-xs"}>{sourceState(f,key,now,error)}</span></div>
-     <p className="mt-1 text-xs text-slate-400">Checked: {format(f?.checkedAt??null)}{f?.sourceUpdated&&" · Source timestamp "+format(f.sourceUpdated)}</p>
-     <p className="mt-1 text-xs text-slate-300">{f?.detail??"Waiting for hazard data."}</p>
-     {available&&<p className="mt-2 text-sm">{count===0?(key==="alerts"?"No active alerts returned for selected counties. This is not an all-clear.":"No matching records returned for the stated query."):count+" reported "+(key==="alerts"?"active alerts":key==="quakes"?"earthquakes":key==="gauges"?"gauges":"thermal detections")}</p>}
-     {available&&enabled[key]&&key==="alerts"&&alerts.length>0&&<ul className="mt-2 space-y-2">{alerts.map(a=><li key={a.id} className="rounded border border-amber-800/60 p-2"><strong className="text-amber-200">{a.event}</strong><p>{a.headline||a.areas}</p><p className="text-xs text-slate-400">Issued {format(a.sent)} · Expires {format(a.expires)} · {a.geometry?"Official alert polygon":a.zoneGeometry.length?"Affected county outline":"No available map geometry"}</p></li>)}</ul>}
-     {available&&enabled[key]&&key==="gauges"&&<ul className="mt-2 space-y-2">{gauges.map(g=><li key={g.id}>
-      <strong>{g.name}</strong>
-      {gaugeLines(g,now).map(line=><p key={line} className="text-xs text-slate-300">{line}</p>)}
-      {g.usgs&&<a href={"https://waterdata.usgs.gov/monitoring-location/"+g.usgs.site+"/"} target="_blank" rel="noopener noreferrer" className="text-xs text-sky-300 underline underline-offset-4">{g.usgs.site} ↗</a>}
-     </li>)}</ul>}
-     {available&&enabled[key]&&key==="quakes"&&<ul className="mt-2 max-h-40 space-y-1 overflow-auto text-xs">{data?.quakes.data.filter(q=>Date.parse(q.time)>=now-7*86400_000).map(q=><li key={q.id}>M {q.magnitude} · {q.place} · {format(q.time)}</li>)}</ul>}
-     <a href={SOURCE_LINKS[key]} target="_blank" rel="noopener noreferrer" className="mt-2 inline-block text-xs text-sky-300 underline underline-offset-4">{key==="gauges"?"NOAA Water Prediction Service":"Official source"} ↗</a>
-    </div>;
-   })}
-  </div>
-  <p className="mt-3 text-xs leading-relaxed text-slate-400">Do not rely on this map for emergency warnings, road/bridge clearance, or scene safety. Always follow official NWS warnings, local authorities and normal dispatch channels. Call 911 for emergencies.</p>
- </section>;
+
+  const alerts = data?.alerts.data.filter(a => activeAlert(a, now)) ?? [];
+  const quakes = data?.quakes.data.filter(q => Date.parse(q.time) >= now - 7 * 86400_000 && Date.parse(q.time) <= now) ?? [];
+  const fires = (data?.fires.data.filter(f => recentFire(f, now)) ?? []).sort((a,b) => b.time.localeCompare(a.time));
+  const counts = { alerts: alerts.length, gauges: gauges.length, quakes: quakes.length, fires: fires.length };
+
+  function locate(key: LayerKey, point: { lat: number; lon: number }) {
+    if (!map || !L) return;
+    pendingPoint.current = point;
+    setEnabled(previous => ({ ...previous, [key]: true }));
+    map.setView([point.lat, point.lon], Math.max(9, map.getZoom()), { animate: false });
+    map.getContainer().scrollIntoView({ block: "center" });
+    map.getContainer().focus({ preventScroll: true });
+  }
+
+  return <section className={styles.console} aria-label="Radar and regional hazard overlays">
+    {children}
+    <div className={styles.layerIntro}>
+      <h3 className={styles.layerHeading}><Layers size={18} aria-hidden />Map layers</h3>
+      <p>Playback changes only the radar image.</p>
+    </div>
+    {layers.map(({ key, label, Icon, color, source }) => {
+      const feed = data?.[key];
+      const issue = problem(feed, key, now, error);
+      const partial = feed?.state === "partial" && !issue;
+      const open = expanded === key;
+      const status = issue || description(key, counts[key]);
+      return <Fragment key={key}>
+        <div className={styles.layer} data-open={open}>
+          <button type="button" className={styles.detailsButton} aria-expanded={open}
+            aria-controls={`reports-${key}`} onClick={() => setExpanded(open ? null : key)}>
+            <Icon color={color} size={24} strokeWidth={1.85} aria-hidden />
+            <span>
+              <strong>{label}<ChevronDown size={15} aria-hidden /></strong>
+              <small className={issue || partial ? styles.problem : undefined}>{partial && "Partial · "}{status}</small>
+            </span>
+          </button>
+          <button type="button" className={styles.toggle} aria-label={label} role="switch" aria-checked={enabled[key]}
+            aria-describedby={`layer-state-${key}`}
+            onClick={() => {
+              const next = !enabled[key];
+              setEnabled(previous => ({ ...previous, [key]: next }));
+              if (next) setExpanded(key);
+              else if (open) setExpanded(null);
+            }}>
+            <span aria-hidden />
+          </button>
+          <span className="sr-only" id={`layer-state-${key}`}>{partial && "Partial results. "}{status}</span>
+        </div>
+        <section id={`reports-${key}`} hidden={!open} className={styles.reports} aria-label={label + " details"}>
+          {open && <>
+            <div className={styles.reportHeader}>
+              <h4>{label}</h4>
+              <a href={SOURCE_LINKS[key]} target="_blank" rel="noopener noreferrer">{source}<ArrowUpRight size={16} aria-hidden /></a>
+            </div>
+            {(issue || partial) && <strong className={styles.problem}>{issue || "Partial results"}</strong>}
+            {feed && <p className={styles.timestamp}>Checked {format(feed.checkedAt)}{feed.sourceUpdated && " · Source updated " + format(feed.sourceUpdated)}</p>}
+            <p>{feed?.state === "unconfigured" ? "Check the agency website for current reports." : feed?.detail}</p>
+            {!issue && !counts[key] && <p>{key === "alerts" ? "No active alerts reported for these counties. Conditions may change." : "No matching reports for this area and time period."}</p>}
+            {!issue && key === "alerts" && alerts.map(a => <article key={a.id} className={styles.notice}>
+              <strong>{a.event}</strong><p>{a.headline || a.areas}</p>
+              <p>Issued {format(a.sent)} · Expires {format(a.expires)} · {a.geometry ? "Official alert polygon" : a.zoneGeometry.length ? "Affected county outline" : "No available map geometry"}</p>
+            </article>)}
+            {!issue && key === "gauges" && <ul>{gauges.map(g => <li key={g.id} className={styles.gauge}>
+              <button type="button" title="Show station on map" onClick={() => locate(key, g)}>
+                <LocateFixed size={17} aria-hidden /><span>{g.name}</span><span className="sr-only"> on map</span>
+              </button>
+              <GaugeValues gauge={g} now={now} />
+            </li>)}</ul>}
+            {!issue && key === "quakes" && <ul className={styles.points}>{quakes.map(q => <li key={q.id}>
+              <button type="button" onClick={() => locate(key, q)}>
+                <LocateFixed size={17} aria-hidden /><strong>M{q.magnitude}</strong> {q.place}<span>{format(q.time)}</span>
+              </button>
+            </li>)}</ul>}
+            {!issue && key === "fires" && <ul className={styles.points}>{fires.map((f, index) => <li key={index}>
+              <button type="button" onClick={() => locate(key, f)}>
+                <LocateFixed size={17} aria-hidden /><strong>{f.lat.toFixed(3)}° N, {Math.abs(f.lon).toFixed(3)}° W</strong>
+                {f.confidence === "unknown" ? "Confidence unknown" : f.confidence + " confidence"}<span>{format(f.time)}</span>
+              </button>
+            </li>)}</ul>}
+          </>}
+        </section>
+      </Fragment>;
+    })}
+    <div className={styles.advisory}>
+      {data && !error && feedFresh(data.alerts, "alerts", now) && alerts.length > 0 && expanded !== "alerts" &&
+        <button type="button" onClick={() => setExpanded("alerts")}>{alerts[0].event}{alerts.length > 1 && ` + ${alerts.length - 1} more`} · View alerts</button>}
+      <p>Satellite heat alone cannot confirm a fire. Gauge heights do not show road depth or bridge clearance.</p>
+    </div>
+    <p className={styles.safety}>Follow official NWS warnings, local authorities and dispatch for safety decisions. Call 911 for emergencies.</p>
+  </section>;
 }

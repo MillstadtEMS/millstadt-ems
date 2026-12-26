@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { ArrowUpRight } from "lucide-react";
 import LoungeShell from "@/components/lounge/LoungeShell";
 import LoungePageHeader from "@/components/lounge/LoungePageHeader";
 import { currentEmployee } from "@/lib/lounge/auth";
@@ -18,14 +19,25 @@ export default async function RecallsPage() {
     certification: row?.certification ?? null, photoUrl: row?.photoUrl ?? null,
   };
   return <LoungeShell me={me}>
-    <div className="mx-auto w-full max-w-5xl space-y-5 px-4 py-6 sm:px-7">
-      <LoungePageHeader kicker="Station tools · openFDA" title="FDA recall reports"
-        description="Review up to 25 recent national enforcement reports each for drugs and medical devices. FDA publishes these records weekly." />
-      <div className="border-l-2 border-amber-400 bg-amber-400/5 px-4 py-3 text-sm leading-6 text-slate-200">
-        Confirm the product and lot with the manufacturer and the{" "}
-        <a className="font-semibold text-amber-300 underline" href="https://www.fda.gov/safety/recalls-market-withdrawals-safety-alerts" rel="noreferrer" target="_blank">FDA</a>.
-        {" "}This sample cannot establish current recall status or whether a truck carries an affected item. Do not base care decisions on it.
-      </div>
+    <div className="mx-auto w-full max-w-6xl">
+      <LoungePageHeader
+        kicker="Station tools · openFDA"
+        title="FDA recall reports"
+        description="Search up to 25 recent drug reports and 25 medical device reports from the FDA’s weekly national publication."
+        photo="/lounge/brand/compartment.jpg"
+        photoPosition="center 55%"
+        actions={
+          <a className="inline-flex min-h-11 items-center justify-center gap-2 rounded-(--mas-r-2) border border-(--mas-border-strong) bg-(--mas-surface) px-4 text-sm font-semibold text-(--mas-brand-gold) hover:border-(--mas-brand-gold)"
+            href="https://www.accessdata.fda.gov/scripts/ires/index.cfm" rel="noreferrer" target="_blank">
+            All FDA enforcement reports <ArrowUpRight aria-hidden size={16} />
+          </a>
+        }
+      />
+      <p className="mb-5 border-l-2 border-(--mas-brand-gold) pl-4 text-sm leading-relaxed text-(--mas-ink-muted)">
+        <strong className="text-(--mas-ink)">Verify the product and lot</strong> with the manufacturer and the{" "}
+        <a className="text-(--mas-brand-gold) underline underline-offset-2" href="https://www.fda.gov/safety/recalls-market-withdrawals-safety-alerts" rel="noreferrer" target="_blank">FDA</a>.
+        {" "}This sample cannot establish current recall status or identify what a truck carries. Do not base care decisions on it.
+      </p>
       <RecallList feeds={feeds} />
     </div>
   </LoungeShell>;

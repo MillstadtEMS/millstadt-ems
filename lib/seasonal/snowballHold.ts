@@ -9,7 +9,11 @@ const villageControl = "[data-snow-scene] :is([data-vehicle-light],[data-village
 
 export function snowballBlocked() {
   if (document.hidden || isSnowballTimeout()) return true;
-  if (document.activeElement?.matches('input:not([type="button"]):not([type="submit"]),textarea,select,[contenteditable="true"]')) return true;
+  // The radar keeps keyboard focus after scrubbing. It still owns all pointer
+  // gestures on the slider itself, but it isn't a text field or a global pause.
+  const focused = document.activeElement;
+  if (focused?.matches('input:not([type="button"]):not([type="submit"]),textarea,select,[contenteditable="true"]')
+      && !focused.matches('input[type="range"][data-radar-time]')) return true;
   return [...document.querySelectorAll('[data-ladder-stage],dialog[open],[aria-modal="true"],[aria-controls="site-navigation-panel"][aria-expanded="true"]')]
     .some(el => el.getClientRects().length && getComputedStyle(el).visibility !== "hidden");
 }

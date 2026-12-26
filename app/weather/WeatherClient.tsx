@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { Fragment, useEffect, useState } from "react";
 import dynamic from "next/dynamic";
-import Image from "next/image";
+import { Cloud, CloudDrizzle, CloudFog, CloudLightning, CloudRain, CloudSnow, CloudSun, Moon, Sun, Tornado, ChevronDown } from "lucide-react";
+import styles from "./Weather.module.css";
 // The data fetch and the medical-helicopter flight-acceptance estimate are shared with the station TV.
 import {
   currentConditionText,
@@ -39,62 +40,30 @@ function alertColor(severity: string, event: string) {
   return { bar: "bg-[#071428] border-[#2563eb]/25", text: "text-blue-200", badge: "bg-[#1d4ed8]" };
 }
 
-function ConditionIcon({ desc, size = 32 }: { desc: string; size?: number }) {
-  const d = desc.toLowerCase();
-  const s = size;
-  if (d.includes("tornado")) return (
-    <svg viewBox="0 0 24 24" width={s} height={s} className="fill-current shrink-0">
-      <path d="M6 4h12v2H6zm2 4h8v2H8zm2 4h4v2h-4zm1 4h2v2h-2zm.5 4h1v2h-1z" />
-    </svg>
-  );
-  if (d.includes("thunder") || d.includes("lightning") || d.includes("t-storm")) return (
-    <svg viewBox="0 0 24 24" width={s} height={s} className="fill-current shrink-0">
-      <path d="M19.35 10.04C18.67 6.59 15.64 4 12 4 9.11 4 6.6 5.64 5.35 8.04 2.34 8.36 0 10.91 0 14c0 3.31 2.69 6 6 6h13c2.76 0 5-2.24 5-5 0-2.64-2.05-4.78-4.65-4.96zM13 17l-4 5v-4H7l4-5v4h2z" />
-    </svg>
-  );
-  if (d.includes("snow") || d.includes("blizzard") || d.includes("flurr")) return (
-    <svg viewBox="0 0 24 24" width={s} height={s} className="fill-current shrink-0">
-      <path d="M20 13h-1.05A8.5 8.5 0 0 0 12 5.5 8.5 8.5 0 0 0 4.05 13H3c-.55 0-1 .45-1 1s.45 1 1 1h1.22l-.72 2.16c-.18.54.11 1.12.65 1.3.54.18 1.12-.11 1.3-.65L6.28 16h11.44l.83 2.81c.18.54.76.83 1.3.65.54-.18.83-.76.65-1.3L19.78 16H21c.55 0 1-.45 1-1s-.45-1-1-1zM12 7.5c3.19 0 5.9 2.17 6.77 5.5H5.23A6.503 6.503 0 0 1 12 7.5z" />
-    </svg>
-  );
-  if (d.includes("rain") || d.includes("shower") || d.includes("drizzle") || d.includes("precip")) return (
-    <svg viewBox="0 0 24 24" width={s} height={s} className="fill-current shrink-0">
-      <path d="M17.66 8L12 2.35 6.34 8C4.78 9.56 4 11.64 4 13.64s.78 4.11 2.34 5.67 3.61 2.35 5.66 2.35 4.1-.79 5.66-2.35S20 15.64 20 13.64 19.22 9.56 17.66 8z" />
-    </svg>
-  );
-  if (d.includes("fog") || d.includes("haze") || d.includes("mist") || d.includes("smoke")) return (
-    <svg viewBox="0 0 24 24" width={s} height={s} className="fill-current shrink-0">
-      <path d="M3 15h18v-2H3v2zm0 4h18v-2H3v2zm0-8h18V9H3v2zm0-6v2h18V5H3z" />
-    </svg>
-  );
-  if (d.includes("cloud") || d.includes("overcast")) return (
-    <svg viewBox="0 0 24 24" width={s} height={s} className="fill-current shrink-0">
-      <path d="M19.35 10.04A7.49 7.49 0 0 0 12 4C9.11 4 6.6 5.64 5.35 8.04A5.994 5.994 0 0 0 0 14c0 3.31 2.69 6 6 6h13c2.76 0 5-2.24 5-5 0-2.64-2.05-4.78-4.65-4.96z" />
-    </svg>
-  );
-  if (d.includes("partly") || d.includes("mostly")) return (
-    <svg viewBox="0 0 24 24" width={s} height={s} className="fill-current shrink-0">
-      <path d="M6.76 4.84l-1.8-1.79-1.41 1.41 1.79 1.79zM4 10.5H1v2h3v-2zm9-9.95h-2V3.5h2V.55zm7.45 3.91l-1.41-1.41-1.79 1.79 1.41 1.41zm-3.21 13.7l1.79 1.8 1.41-1.41-1.8-1.79zM20 10.5v2h3v-2h-3zm-8-5c-3.31 0-6 2.69-6 6s2.69 6 6 6 6-2.69 6-6-2.69-6-6-6zm-1 16.95h2V19.5h-2v2.95zm-7.45-3.91l1.41 1.41 1.79-1.8-1.41-1.41-1.79 1.8z" />
-    </svg>
-  );
-  // clear / sunny
-  return (
-    <svg viewBox="0 0 24 24" width={s} height={s} className="fill-current shrink-0">
-      <path d="M6.76 4.84l-1.8-1.79-1.41 1.41 1.79 1.79zM4 10.5H1v2h3v-2zm9-9.95h-2V3.5h2V.55zm7.45 3.91l-1.41-1.41-1.79 1.79 1.41 1.41zm-3.21 13.7l1.79 1.8 1.41-1.41-1.8-1.79zM20 10.5v2h3v-2h-3zm-8-5c-3.31 0-6 2.69-6 6s2.69 6 6 6 6-2.69 6-6-2.69-6-6-6zm-1 16.95h2V19.5h-2v2.95zm-7.45-3.91l1.41 1.41 1.79-1.8-1.41-1.41-1.79 1.8z" />
-    </svg>
-  );
+function ConditionIcon({ desc, size = 32, night = false }: { desc: string; size?: number; night?: boolean }) {
+  const icon = { size, strokeWidth: 1.7, "aria-hidden": true } as const;
+  if (/tornado/i.test(desc)) return <Tornado {...icon} />;
+  if (/thunder|t-storm|lightning/i.test(desc)) return <CloudLightning {...icon} />;
+  if (/snow|flurr|sleet/i.test(desc)) return <CloudSnow {...icon} />;
+  if (/drizzle/i.test(desc)) return <CloudDrizzle {...icon} />;
+  if (/showers?|rain|precip/i.test(desc)) return <CloudRain {...icon} />;
+  if (/fog|mist|haze|smoke/i.test(desc)) return <CloudFog {...icon} />;
+  if (/partly|mostly sunny/i.test(desc) && !night) return <CloudSun {...icon} />;
+  if (/cloud|overcast/i.test(desc)) return <Cloud {...icon} />;
+  if (/sun|clear|fair/i.test(desc)) return night ? <Moon {...icon} /> : <Sun {...icon} />;
+  return null;
 }
 
-function conditionColor(desc: string): string {
-  const d = desc.toLowerCase();
-  if (d.includes("tornado")) return "text-red-500";
-  if (d.includes("thunder") || d.includes("t-storm")) return "text-purple-400";
-  if (d.includes("snow") || d.includes("blizzard")) return "text-sky-300";
-  if (d.includes("rain") || d.includes("shower") || d.includes("drizzle")) return "text-blue-400";
-  if (d.includes("fog") || d.includes("smoke") || d.includes("haze")) return "text-slate-400";
-  if (d.includes("cloud") || d.includes("overcast") || d.includes("mostly")) return "text-slate-300";
-  if (d.includes("partly")) return "text-yellow-300";
-  return "text-[#f0b429]";
+function WeatherMap() {
+  return (
+    <section className="wrap mb-12 md:mb-16" id="radar" aria-labelledby="radar-heading">
+      <div className={styles.heading}>
+        <h2 id="radar-heading">Regional radar</h2>
+        <span>Millstadt, IL · Central time</span>
+      </div>
+      <RadarMap />
+    </section>
+  );
 }
 
 // ── Helicopter Flyability ──────────────────────────────────────────────────
@@ -130,9 +99,8 @@ function AviationCeilingCard({ metar }: { metar: MetarData | null }) {
 
   return (
     <section className="wrap mb-12 md:mb-16">
-      <div className="flex flex-wrap items-center gap-3 mb-6">
-        <span className="h-px w-8 bg-[#f0b429]" />
-        <h2 className="text-[#f0b429] text-sm font-bold tracking-widest uppercase">Aviation Ceiling & Flight Category</h2>
+      <div className={styles.heading}>
+        <h2>Aviation Ceiling & Flight Category</h2>
         <span className="text-slate-300 text-xs ml-auto">{metar.icaoId} METAR{reportedAt ? ` · ${reportedAt}` : ""}</span>
       </div>
 
@@ -150,7 +118,7 @@ function AviationCeilingCard({ metar }: { metar: MetarData | null }) {
         <div className="p-4 md:p-8 grid sm:grid-cols-3 gap-3 md:gap-6">
 
           {/* Ceiling */}
-          <div className="bg-[#040d1a] rounded-xl p-5 border border-white/5">
+          <div className={`${styles.well} rounded-lg p-5 border border-white/10`}>
             <div className="text-slate-300 text-xs uppercase tracking-wider mb-2">Ceiling</div>
             <div className={`font-black text-2xl ${
               ceilingFt == null ? "text-slate-500" :
@@ -164,13 +132,13 @@ function AviationCeilingCard({ metar }: { metar: MetarData | null }) {
           </div>
 
           {/* Cloud layers */}
-          <div className="bg-[#040d1a] rounded-xl p-5 border border-white/5">
+          <div className={`${styles.well} rounded-lg p-5 border border-white/10`}>
             <div className="text-slate-300 text-xs uppercase tracking-wider mb-2">Cloud Layers</div>
             <div className="text-white font-bold text-sm leading-relaxed">{layerStr}</div>
           </div>
 
           {/* Visibility from METAR */}
-          <div className="bg-[#040d1a] rounded-xl p-5 border border-white/5">
+          <div className={`${styles.well} rounded-lg p-5 border border-white/10`}>
             <div className="text-slate-300 text-xs uppercase tracking-wider mb-2">Visibility (METAR)</div>
             <div className={`font-black text-2xl ${
               metar.visib == null ? "text-slate-500" :
@@ -205,9 +173,8 @@ function HelicopterFlyabilityCard({ result }: { result: FlyabilityResult }) {
 
   return (
     <section className="wrap mb-12 md:mb-16">
-      <div className="flex flex-wrap items-center gap-3 mb-6">
-        <span className="h-px w-8 bg-[#f0b429]" />
-        <h2 className="text-[#f0b429] text-sm font-bold tracking-widest uppercase">Medical Helicopter Flyability</h2>
+      <div className={styles.heading}>
+        <h2>Medical Helicopter Flyability</h2>
       </div>
 
       <div className="rounded-lg bg-[#071428] border border-white/8 p-4 sm:p-6 md:p-8">
@@ -255,7 +222,7 @@ function HelicopterFlyabilityCard({ result }: { result: FlyabilityResult }) {
         {/* Detail chips */}
         <div className="flex flex-wrap gap-2 mb-8">
           {result.details.map((d, i) => (
-            <span key={i} className="px-3 py-1.5 rounded-lg bg-[#040d1a] border border-white/8 text-slate-400 text-xs font-medium">
+            <span key={i} className={`${styles.well} px-3 py-1.5 rounded-lg border border-white/10 text-slate-200 text-xs font-medium`}>
               {d}
             </span>
           ))}
@@ -297,14 +264,15 @@ export default function WeatherClient() {
     </div>
   );
 
-  if (status === "error") return (
+  if (status === "error") return (<>
     <div className="wrap py-10 md:py-16 text-center">
-      <p role="status" className="text-slate-200 text-lg">Weather services are temporarily unavailable.</p>
+      <p role="status" className="text-slate-200 text-lg">The local forecast is temporarily unavailable.</p>
       <button onClick={fetchAll} className="mt-6 px-8 py-4 bg-[#071428] border border-white/8 hover:border-[#f0b429]/40 text-white rounded-lg font-bold transition-colors">
         Try Again
       </button>
     </div>
-  );
+    <WeatherMap />
+  </>);
 
   if (!data) return null;
 
@@ -319,12 +287,22 @@ export default function WeatherClient() {
   const humidity     = current.humidity       != null ? Math.round(current.humidity)     : null;
   const windDir      = degToCompass(current.windDeg);
   const condition    = currentConditionText(data);
-  const color        = conditionColor(condition);
 
-  const today = periods.slice(0, 14);
+
+  const days = periods.filter(period => period.isDaytime).slice(0, 7);
+  const readings = [
+    ["Feels like", feelsLikeF != null ? `${feelsLikeF}°F` : null],
+    ["Wind", windMph != null ? `${windDir} ${windMph} mph${gustMph ? ` (gust ${gustMph})` : ""}` : null],
+    ["Humidity", humidity != null ? `${humidity}%` : null],
+    ["Visibility", visibMiles != null ? `${visibMiles} mi` : null],
+    ["Pressure", pressInHg != null ? `${pressInHg} inHg` : null],
+    ["Dew point", dewF != null ? `${dewF}°F` : null],
+  ].filter(([, value]) => value != null);
+  const forecastOnly = tempF == null && readings.length === 0 && current.wmoCode == null;
+  const firstPeriod = periods[0];
 
   return (
-    <div className="py-6 md:py-9">
+    <div className={`${styles.page} py-6 md:py-9`}>
 
       {/* ── Active Alerts ── */}
       {alerts.length > 0 && (
@@ -345,114 +323,53 @@ export default function WeatherClient() {
         </section>
       )}
 
-      {/* ── Current Conditions ── */}
-      <section className="wrap mb-12 md:mb-16">
-        <div className="flex flex-wrap items-center gap-3 mb-6">
-          <span className="h-px w-8 bg-[#f0b429]" />
-          <h2 className="text-[#f0b429] text-sm font-bold tracking-widest uppercase">Current Conditions</h2>
-          {data.fetchedAt && (
-            <span className="text-slate-300 text-xs ml-auto">
-              Updated {data.fetchedAt.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}
-            </span>
-          )}
-        </div>
-
-        <div className="rounded-lg bg-[#071428] border border-white/8 p-4 sm:p-6 md:p-10">
-          <div className="flex flex-col lg:flex-row lg:items-center gap-6 lg:gap-12">
-
-            {/* Big temp + condition */}
-            <div className="flex flex-wrap items-center gap-3 md:gap-6">
-              <div className={`${color} shrink-0`}>
-                <ConditionIcon desc={condition} size={64} />
-              </div>
-              <div>
-                <div className="text-white font-black leading-none text-[clamp(3.5rem,8vw,6rem)]">
-                  {tempF != null ? `${tempF}°F` : "—"}
-                </div>
-                <div className="text-slate-300 text-xl font-semibold mt-2">{condition}</div>
-                <div className="text-slate-300 text-sm mt-1">Millstadt, Illinois</div>
-              </div>
-            </div>
-
-            {/* Stats grid */}
-            <div className="flex-1 grid grid-cols-2 md:grid-cols-3 gap-3">
-              {[
-                { label: "Feels Like", value: feelsLikeF != null ? `${feelsLikeF}°F` : "—" },
-                { label: "Humidity",   value: humidity != null ? `${humidity}%` : "—" },
-                { label: "Wind",       value: windMph != null ? `${windDir} ${windMph} mph${gustMph ? ` (gust ${gustMph})` : ""}` : "—" },
-                { label: "Visibility", value: visibMiles != null ? `${visibMiles} mi` : "—" },
-                { label: "Pressure",   value: pressInHg != null ? `${pressInHg} inHg` : "—" },
-                { label: "Dewpoint",   value: dewF != null ? `${dewF}°F` : "—" },
-              ].map((s) => (
-                <div key={s.label} className="bg-[#040d1a] rounded-md p-3 md:p-4 border border-white/5 [overflow-wrap:anywhere]">
-                  <div className="text-slate-300 text-xs uppercase tracking-wider mb-1">{s.label}</div>
-                  <div className="text-white font-bold text-sm">{s.value}</div>
-                </div>
-              ))}
+      <section className="wrap mb-8 md:mb-10" aria-label="Millstadt weather summary">
+        <div className={styles.current}>
+          <div className={styles.summary}>
+            <ConditionIcon desc={condition} size={46} night={firstPeriod?.isDaytime === false} />
+            {tempF !== null && <strong>{tempF}°<small>F</small></strong>}
+            <div>
+              <h2>{forecastOnly ? `${firstPeriod?.name ?? "Local"} forecast` : "Current conditions"}</h2>
+              <p>{condition === "—" ? "Conditions unavailable" : condition}</p>
+              <span>Updated {data.fetchedAt.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", timeZone: "America/Chicago" })} CT</span>
             </div>
           </div>
+          {readings.length > 0 && <dl className={styles.readings}>
+            {readings.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}
+          </dl>}
+          {forecastOnly && firstPeriod && <div className={styles.fallback}>
+            <p>{firstPeriod.detailedForecast}</p>
+            <span>Current measurements unavailable</span>
+          </div>}
         </div>
       </section>
 
-      {/* ── 7-Day Forecast ── */}
-      <section className="wrap mb-12 md:mb-16">
-        <div className="flex flex-wrap items-center gap-3 mb-6">
-          <span className="h-px w-8 bg-[#f0b429]" />
-          <h2 className="text-[#f0b429] text-sm font-bold tracking-widest uppercase">7-Day Forecast</h2>
-        </div>
+      <WeatherMap />
 
-        <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-3">
-          {today.filter((p) => p.isDaytime).map((period, i) => (
-            <button
-              key={i}
-              type="button"
-              aria-expanded={expanded === i}
-              onClick={() => setExpanded(expanded === i ? null : i)}
-              className={`flex flex-col items-center gap-3 px-2 py-4 rounded-lg border text-center transition-colors [overflow-wrap:anywhere] ${
-                expanded === i
-                  ? "bg-[#0c1e3d] border-[#f0b429]/50"
-                  : "bg-[#071428] border-white/8 hover:border-[#f0b429]/25"
-              }`}
-            >
-              <span className="text-slate-400 text-xs font-bold uppercase tracking-wider">{period.name}</span>
-              <Image
-                src={period.icon}
-                alt={period.shortForecast}
-                width={48}
-                height={48}
-                className="rounded-lg"
-                unoptimized
-              />
-              <span className="text-white font-black text-2xl">{period.temperature}°</span>
-              <span className="text-slate-300 text-sm leading-snug">{period.shortForecast}</span>
-            </button>
-          ))}
+      <section className="wrap mb-12 md:mb-16" id="forecast" aria-labelledby="forecast-heading">
+        <div className={styles.heading}>
+          <h2 id="forecast-heading">7-day forecast</h2>
+          <span>National Weather Service</span>
         </div>
-
-        {/* Expanded detail */}
-        {expanded !== null && today.filter((p) => p.isDaytime)[expanded] && (
-          <div className="mt-4 p-4 md:p-8 rounded-lg bg-[#071428] border border-[#f0b429]/20">
-            <div className="flex flex-col sm:flex-row items-start gap-4">
-              <Image
-                src={today.filter((p) => p.isDaytime)[expanded].icon}
-                alt=""
-                width={56}
-                height={56}
-                className="rounded-xl shrink-0"
-                unoptimized
-              />
-              <div>
-                <div className="text-[#f0b429] font-black text-lg mb-2">
-                  {today.filter((p) => p.isDaytime)[expanded].name}
+        {!days.length ? <p>Forecast unavailable.</p> : (
+          <div className={styles.days}>
+            {days.map((period, i) => (
+              <Fragment key={period.name}>
+                <button type="button" aria-expanded={expanded === i}
+                  aria-controls={`outlook-${i}`} onClick={() => setExpanded(expanded === i ? null : i)}>
+                  <strong>{period.name}</strong>
+                  <ConditionIcon desc={period.shortForecast} />
+                  <b>{period.temperature}°</b>
+                  <span>{period.shortForecast}</span>
+                  <ChevronDown aria-hidden size={16} />
+                </button>
+                <div id={`outlook-${i}`} hidden={expanded !== i} className={styles.outlook}>
+                  <strong>{period.name}</strong>
+                  <p>{period.detailedForecast}</p>
+                  <span>Wind {period.windDirection} {period.windSpeed}</span>
                 </div>
-                <p className="text-slate-300 text-base leading-relaxed">
-                  {today.filter((p) => p.isDaytime)[expanded].detailedForecast}
-                </p>
-                <div className="flex flex-wrap gap-4 mt-4 text-sm text-slate-300">
-                  <span>Wind: {today.filter((p) => p.isDaytime)[expanded].windSpeed} {today.filter((p) => p.isDaytime)[expanded].windDirection}</span>
-                </div>
-              </div>
-            </div>
+              </Fragment>
+            ))}
           </div>
         )}
       </section>
@@ -462,23 +379,6 @@ export default function WeatherClient() {
 
       {/* ── Helicopter Flyability ── */}
       <HelicopterFlyabilityCard result={flightAcceptance(data)} />
-
-      {/* ── Radar Map ── */}
-      <section className="wrap">
-        <div className="flex flex-wrap items-center gap-3 mb-6">
-          <span className="h-px w-8 bg-[#f0b429]" />
-          <h2 className="text-[#f0b429] text-sm font-bold tracking-widest uppercase">Live Radar</h2>
-          <span className="text-slate-300 text-xs ml-2">NEXRAD via NWS / Iowa State</span>
-        </div>
-
-        <div className="rounded-lg overflow-hidden border border-white/8">
-          <RadarMap />
-        </div>
-
-        <p className="text-slate-300 text-xs mt-4 text-center">
-          Radar refreshes automatically. Centered on Millstadt, Illinois (St. Clair County).
-        </p>
-      </section>
 
     </div>
   );
