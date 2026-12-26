@@ -73,6 +73,12 @@ test("validate both snapshot and position times", () => {
 });
 
 test("fixed public route shares cache misses, honors retry times and fails closed", async t => {
+  const savedKey = process.env.ADSB_LOL_API_KEY;
+  delete process.env.ADSB_LOL_API_KEY;
+  t.after(() => {
+    if (savedKey === undefined) delete process.env.ADSB_LOL_API_KEY;
+    else process.env.ADSB_LOL_API_KEY = savedKey;
+  });
   let clock = now;
   let calls = 0;
   let remote = () => Response.json({ now: clock, ac: [rotor] });
@@ -138,4 +144,13 @@ test("fixed public route shares cache misses, honors retry times and fails close
     clock += 180_000;
   }
   assert.equal(calls, 8);
+
+  process.env.ADSB_LOL_API_KEY = "test-only-project-key";
+  remote = () => Response.json({ now: clock, ac: [] });
+  const keyed = await get();
+  assert.equal(calls, 9);
+  assert.equal(new Headers(requests[8][1]?.headers).get("x-api-key"), "test-only-project-key");
+  assert.equal(requests[8][0], upstream);
+  assert.doesNotMatch(await keyed.text(), /test-only-project-key/);
+  assert.equal(keyed.headers.has("x-api-key"), false);
 });
