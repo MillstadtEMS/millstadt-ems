@@ -5,18 +5,18 @@ import { Activity, ArrowUpRight, ChevronDown, CloudAlert, Layers, LocateFixed, S
 import type * as Leaflet from "leaflet";
 import { activeAlert, currentGauges, feedFresh, recentFire, SOURCE_LINKS, type Feed, type HazardData, type Gauge, type GaugeReading } from "@/lib/weather/hazards-model";
 import Helicopters from "./Helicopters";
+import { alertColor, freshReading, gaugeColor, layerColor, layerStyle, markerColors } from "./layerColors";
 import styles from "./Weather.module.css";
 
 type LayerKey = keyof HazardData;
 const layers = [
-  { key: "alerts", label: "NWS alerts", source: "NWS St. Louis", Icon: CloudAlert, color: "#ff9691" },
-  { key: "gauges", label: "River gauges", source: "NOAA Water Prediction Service", Icon: Waves, color: "#65cdfd" },
-  { key: "fires", label: "Thermal detections", source: "NASA FIRMS", Icon: Satellite, color: "#ffb276" },
-  { key: "quakes", label: "Earthquakes", source: "USGS Earthquakes", Icon: Activity, color: "#d3b2ff" },
+  { key: "alerts", label: "NWS alerts", source: "NWS St. Louis", Icon: CloudAlert },
+  { key: "gauges", label: "River gauges", source: "NOAA Water Prediction Service", Icon: Waves },
+  { key: "fires", label: "Thermal detections", source: "NASA FIRMS", Icon: Satellite },
+  { key: "quakes", label: "Earthquakes", source: "USGS Earthquakes", Icon: Activity },
 ] as const;
 
 const format=(t:string|null)=>t?new Date(t).toLocaleString("en-US",{timeZone:"America/Chicago",dateStyle:"short",timeStyle:"short"})+" CT":"Not reported";
-const freshReading=(r:GaugeReading|null,now:number)=>!!r?.validTime&&Date.parse(r.validTime)<=now+120_000&&now-Date.parse(r.validTime)<3*3600_000;
 const reading=(r:GaugeReading|null,now:number,forecast=false)=>{
  if(!r||r.value===null||!r.validTime)return "Not reported";
  const stale=forecast?Date.parse(r.validTime)<now:!freshReading(r,now);
@@ -112,7 +112,7 @@ export default function HazardLayers({ map, L, children }: Props) {
   const group=L.layerGroup().addTo(map);
   if(enabled.alerts&&feedFresh(data.alerts,"alerts",now)){
    for(const item of data.alerts.data.filter(a=>activeAlert(a,now))){
-    const color=item.event.toLowerCase().includes("warning")?"#ef4444":"#fbbf24";
+    const color=alertColor(item);
     const message=[item.headline,item.areas,"Issued "+format(item.sent),"Expires "+format(item.expires)].filter(Boolean);
     if(item.geometry)L.geoJSON(item.geometry,{style:{color,weight:3,fillOpacity:0.14}}).bindPopup(popup(item.event,message)).addTo(group);
     else for(const geometry of item.zoneGeometry)L.geoJSON(geometry,{style:{color,weight:2,dashArray:"6 7",fillOpacity:0.08}}).bindPopup(popup(item.event,["Affected county boundary, not storm track",...message])).addTo(group);
@@ -120,20 +120,19 @@ export default function HazardLayers({ map, L, children }: Props) {
   }
   if(enabled.quakes&&feedFresh(data.quakes,"quakes",now)){
    for(const q of data.quakes.data.filter(q=>Date.parse(q.time)>=now-7*86400_000&&Date.parse(q.time)<=now)){
-    const marker = L.circleMarker([q.lat,q.lon],{radius:Math.max(5,Math.min(13,4+q.magnitude*1.6)),color:"#c084fc",fillOpacity:0.75,weight:2}).bindPopup(popup("USGS magnitude "+q.magnitude,[q.place,format(q.time),"Report updated "+format(q.updated)])).addTo(group);
+    const marker = L.circleMarker([q.lat,q.lon],{radius:Math.max(5,Math.min(13,4+q.magnitude*1.6)),color:markerColors.quakes,fillOpacity:0.75,weight:2}).bindPopup(popup("USGS magnitude "+q.magnitude,[q.place,format(q.time),"Report updated "+format(q.updated)])).addTo(group);
     if (pendingPoint.current === q) marker.openPopup();
    }
   }
   if(enabled.gauges&&feedFresh(data.gauges,"gauges",now)){
    for(const g of gauges){
-    const stale=!g.usgs&&!freshReading(g.observed,now);
-    const marker = L.circleMarker([g.lat,g.lon],{radius:7,color:stale?"#94a3b8":"#38bdf8",fillOpacity:0.85,weight:2}).bindPopup(popup(g.name,gaugeLines(g,now))).addTo(group);
+    const marker = L.circleMarker([g.lat,g.lon],{radius:7,color:gaugeColor(g,now),fillOpacity:0.85,weight:2}).bindPopup(popup(g.name,gaugeLines(g,now))).addTo(group);
     if (pendingPoint.current === g) marker.openPopup();
    }
   }
   if(enabled.fires&&feedFresh(data.fires,"fires",now)){
    for(const f of data.fires.data.filter(x=>recentFire(x,now))){
-    const marker = L.circleMarker([f.lat,f.lon],{radius:5,color:"#fb923c",fillOpacity:0.55,weight:2}).bindPopup(popup("Satellite thermal detection — not a confirmed fire",["Observed "+format(f.time),"Source confidence: "+f.confidence])).addTo(group);
+    const marker = L.circleMarker([f.lat,f.lon],{radius:5,color:markerColors.fires,fillOpacity:0.55,weight:2}).bindPopup(popup("Satellite thermal detection — not a confirmed fire",["Observed "+format(f.time),"Source confidence: "+f.confidence])).addTo(group);
     if (pendingPoint.current === f) marker.openPopup();
    }
   }
@@ -161,17 +160,18 @@ export default function HazardLayers({ map, L, children }: Props) {
       <h3 className={styles.layerHeading}><Layers size={18} aria-hidden />Map layers</h3>
       <p>Playback changes only the radar image.</p>
     </div>
-    {layers.map(({ key, label, Icon, color, source }) => {
+    {layers.map(({ key, label, Icon, source }) => {
       const feed = data?.[key];
       const issue = problem(feed, key, now, error);
       const partial = feed?.state === "partial" && !issue;
       const open = expanded === key;
       const status = issue || description(key, counts[key]);
+      const accent = layerStyle(issue ? markerColors[key] : layerColor(key, alerts, gauges, now));
       return <Fragment key={key}>
-        <div className={styles.layer} data-open={open}>
+        <div className={styles.layer} data-open={open} style={accent}>
           <button type="button" className={styles.detailsButton} aria-expanded={open}
             aria-controls={`reports-${key}`} onClick={() => setExpanded(open ? null : key)}>
-            <Icon color={color} size={24} strokeWidth={1.85} aria-hidden />
+            <Icon size={24} strokeWidth={2} aria-hidden />
             <span>
               <strong>{label}<ChevronDown size={15} aria-hidden /></strong>
               <small className={issue || partial ? styles.problem : undefined}>{partial && "Partial · "}{status}</small>
@@ -189,7 +189,7 @@ export default function HazardLayers({ map, L, children }: Props) {
           </button>
           <span className="sr-only" id={`layer-state-${key}`}>{partial && "Partial results. "}{status}</span>
         </div>
-        <section id={`reports-${key}`} hidden={!open} className={styles.reports} aria-label={label + " details"}>
+        <section id={`reports-${key}`} hidden={!open} className={styles.reports} style={accent} aria-label={label + " details"}>
           {open && <>
             <div className={styles.reportHeader}>
               <h4>{label}</h4>
@@ -199,11 +199,11 @@ export default function HazardLayers({ map, L, children }: Props) {
             {feed && <p className={styles.timestamp}>Checked {format(feed.checkedAt)}{feed.sourceUpdated && " · Source updated " + format(feed.sourceUpdated)}</p>}
             <p>{feed?.state === "unconfigured" ? "Check the agency website for current reports." : feed?.detail}</p>
             {!issue && !counts[key] && <p>{key === "alerts" ? "No active alerts reported for these counties. Conditions may change." : "No matching reports for this area and time period."}</p>}
-            {!issue && key === "alerts" && alerts.map(a => <article key={a.id} className={styles.notice}>
+            {!issue && key === "alerts" && alerts.map(a => <article key={a.id} className={styles.notice} style={layerStyle(alertColor(a))}>
               <strong>{a.event}</strong><p>{a.headline || a.areas}</p>
               <p>Issued {format(a.sent)} · Expires {format(a.expires)} · {a.geometry ? "Official alert polygon" : a.zoneGeometry.length ? "Affected county outline" : "No available map geometry"}</p>
             </article>)}
-            {!issue && key === "gauges" && <ul>{gauges.map(g => <li key={g.id} className={styles.gauge}>
+            {!issue && key === "gauges" && <ul>{gauges.map(g => <li key={g.id} className={styles.gauge} style={layerStyle(gaugeColor(g, now))}>
               <button type="button" title="Show station on map" onClick={() => locate(key, g)}>
                 <LocateFixed size={17} aria-hidden /><span>{g.name}</span><span className="sr-only"> on map</span>
               </button>
