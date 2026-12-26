@@ -81,6 +81,7 @@ const NAV: NavItem[] = [
   { href: "/admin/hospitals",             label: "Hospitals Directory",   icon: "hospital", adminOnly: true },
   { href: "/admin/hospitals/suggestions", label: "Hospital Suggestions",  icon: "mail", adminOnly: true },
   { href: "/admin/submissions",           label: "Form Submissions",      icon: "inbox", adminOnly: true },
+  { href: "/admin/grants",                label: "Grants & Compliance",   icon: "chart", adminOnly: true },
   { href: "/admin/forms",                 label: "Forms & Documentation", icon: "folder", adminOnly: true },
   { href: "/admin/onboarding",            label: "Onboarding",            icon: "checkCircle", adminOnly: true },
   { href: "/admin/volunteers",            label: "Volunteer Hours",       icon: "users", adminOnly: true },
@@ -113,7 +114,7 @@ const CREW_NAV_SECTIONS = [
 const ADMIN_NAV_SECTIONS = [
   {
     title: "Command",
-    hrefs: ["/admin/submissions", "/admin/forms", "/admin/calls", "/admin/employees"],
+    hrefs: ["/admin/submissions", "/admin/grants", "/admin/forms", "/admin/calls", "/admin/employees"],
   },
   {
     title: "Operations",
