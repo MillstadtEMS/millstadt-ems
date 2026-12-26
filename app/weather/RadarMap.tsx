@@ -5,6 +5,7 @@ import type { Map as LeafletMap, TileLayer as LeafletTileLayer } from "leaflet";
 // `leaflet` is loaded dynamically below so we don't pay for it on first paint;
 // we still pull in the type namespace to keep the refs honest.
 import type * as L from "leaflet";
+import HazardLayers from "./HazardLayers";
 
 interface RadarFrame { time: number; path: string; }
 
@@ -36,6 +37,7 @@ export default function RadarMap() {
   const [frameIdx, setFrameIdx] = useState(0);
   const [playing, setPlaying] = useState(false);
   const [mapReady, setMapReady] = useState(false);
+  const [hazardMap, setHazardMap] = useState<{ map: LeafletMap; leaflet: typeof L } | null>(null);
   const [framesReady, setFramesReady] = useState(false);
 
   const containerRef = useRef<HTMLDivElement>(null);
@@ -111,6 +113,7 @@ export default function RadarMap() {
         .addTo(map)
         .bindPopup('<b style="font-family:sans-serif;font-size:13px">Millstadt, IL</b>');
 
+      setHazardMap({ map, leaflet: L });
       setMapReady(true);
     })();
 
@@ -277,6 +280,8 @@ export default function RadarMap() {
           </div>
         )}
       </div>
+
+      <HazardLayers map={hazardMap?.map ?? null} L={hazardMap?.leaflet ?? null} />
 
       {/* ── Legend ── */}
       <div className="bg-[#020912] border-t border-white/8 px-5 py-4">
