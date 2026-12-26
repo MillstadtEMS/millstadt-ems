@@ -38,7 +38,7 @@
   :global(html[data-mems-season="winter"]) .layerIntro p { color: #fff7e8; }
   :global(html[data-mems-season="winter"]) .layer { background: #0002; }
   :global(html[data-mems-season="winter"]) .layer[data-open=true] { background: #0004; }
-  :global(html[data-mems-season="winter"]) .layer .detailsButton > svg { color: var(--gold); }
+  :global(html[data-mems-season="winter"]) .layer .detailsButton > svg { stroke: var(--gold); }
 }
 .well { background: var(--inset); }
 .heading, .heading h2, .summary, .current { display: flex; align-items: center; }
@@ -141,7 +141,9 @@
 .viewport { position: relative; isolation: isolate; flex: 1; min-height: clamp(17rem, 45svh, 30rem); }
 .map { position: absolute; inset: 0; height: 100%; width: 100%; }
 .map:global(.leaflet-container) { position: absolute; font-family: inherit; background: var(--map-ground); }
-.map :global(.leaflet-control-zoom), .reset {
+/* Leaflet loads after this module. Keep its touch rules and white attribution
+   background from overriding the weather controls, regardless of load order. */
+.map:global(.leaflet-container) :global(.leaflet-control-zoom), .reset {
   background: var(--button-ground);
   color: white;
   border: 1px solid #ffffff40;
@@ -149,7 +151,7 @@
   box-shadow: 0 3px 8px #0003;
   overflow: hidden;
 }
-.map :global(.leaflet-control-zoom) a {
+.map:global(.leaflet-container) :global(.leaflet-control-zoom) a {
   width: 44px;
   height: 44px;
   line-height: 44px;
@@ -157,9 +159,16 @@
   color: white;
   border-color: #ffffff35;
 }
-.map :global(.leaflet-control-zoom) a:hover, .reset:hover { background: var(--mems-panel-2); color: var(--gold); }
-.map :global(.leaflet-control-attribution) { font-size: .625rem; background: var(--button-ground); color: var(--muted); }
-.map :global(.leaflet-control-attribution) a { color: var(--muted); }
+.map:global(.leaflet-container) :global(.leaflet-control-zoom) a:hover, .reset:hover { background: var(--mems-panel-2); color: var(--gold); }
+.map:global(.leaflet-container) :global(.leaflet-control-zoom) a[aria-disabled="true"] { color: var(--muted); opacity: .55; background: transparent; }
+.map:global(.leaflet-container) :global(.leaflet-control-attribution) {
+  background: var(--button-ground);
+  color: var(--muted);
+  font-size: .6875rem;
+  padding: .125rem .375rem;
+  max-width: 100%;
+}
+.map :global(.leaflet-control-attribution) a { color: var(--gold); }
 .map :global(.leaflet-popup-content-wrapper), .map :global(.leaflet-popup-tip) { color: var(--color-paper); background: var(--inset); }
 .map :global(.leaflet-popup-content-wrapper) { border: 1px solid var(--mems-line); border-radius: .5rem; }
 .map :global(.leaflet-popup-content) { margin: 1rem 1.7rem 1rem 1rem; line-height: 1.45; max-width: min(18rem, 52vw); overflow-wrap: anywhere; }
