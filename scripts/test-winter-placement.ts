@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { costume } from "../components/winter/ambush/art";
 import { createPlacement } from "../components/winter/ambush/placement";
+import { snowballBlocked } from "../lib/seasonal/snowballHold";
 import { reserveLane } from "../lib/seasonal/driveLane";
 
 test("a corner thrower uses the free side and avoids controls and passing trucks", t => {
@@ -30,4 +31,23 @@ test("a corner thrower uses the free side and avoids controls and passing trucks
   const lane = reserveLane("convoy", { top: height - 100, bottom: height, movers: [], pending: true });
   t.after(lane.release);
   assert.equal(left("peek", rig, edges, null), null);
+});
+
+test("keeping keyboard focus on the radar timeline does not pause the winter cast", t => {
+  let onRadar = true;
+  const page = {
+    hidden: false,
+    activeElement: {
+      matches: (selector: string) => selector === 'input[type="range"][data-radar-time]' ? onRadar : selector.startsWith("input"),
+    },
+    querySelectorAll: () => [],
+  };
+  Object.defineProperty(globalThis, "document", { value: page, configurable: true });
+  t.after(() => { Reflect.deleteProperty(globalThis, "document"); });
+  assert.equal(snowballBlocked(), false);
+  page.hidden = true;
+  assert.equal(snowballBlocked(), true);
+  page.hidden = false;
+  onRadar = false;
+  assert.equal(snowballBlocked(), true);
 });

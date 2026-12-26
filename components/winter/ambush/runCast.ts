@@ -1,4 +1,4 @@
-import { alreadyThrew, registerSnowTarget } from "@/lib/seasonal/snowballHold";
+import { alreadyThrew, registerSnowTarget, snowballBlocked } from "@/lib/seasonal/snowballHold";
 import { isPageVisible, isTap, prefersReducedMotion, reachSamples, subscribePageVisibility, subscribeReducedMotion, touchReach } from "@/lib/motion";
 import { isSnowballTimeout, snowballTimeoutEvent } from "@/lib/seasonal/snowballTimeout";
 import { claimPeople, isPersonOut } from "@/lib/seasonal/cast";
@@ -42,9 +42,7 @@ const castings: ReadonlyArray<{ kind: Kind; weight: number; casts: Person[][] }>
 ];
 
 function guarded() {
-  if (isSnowballTimeout() || prefersReducedMotion() || !isPageVisible() || document.activeElement?.matches('input:not([type="button"]):not([type="submit"]):not([type="range"][data-radar-time]),textarea,select,[contenteditable="true"]')) return true;
-  return [...document.querySelectorAll('[data-ladder-stage],dialog[open],[aria-modal="true"],[aria-controls="site-navigation-panel"][aria-expanded="true"]')]
-    .some(el => el.getClientRects().length && getComputedStyle(el).visibility !== "hidden");
+  return prefersReducedMotion() || !isPageVisible() || snowballBlocked();
 }
 
 type Preview = { kind: Kind | "duet" | null; edge: Edge | null; tough: number; person: Person | null };
