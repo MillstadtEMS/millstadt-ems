@@ -130,6 +130,28 @@ test("the two garage menus and three muscle cars work on first load and in-app n
   }
 });
 
+test("Tesla ride, patient transport and both ambulance drives keep their exact destinations", () => {
+  for (const target of ["#tesla-ambulance", "#tesla-patient", "#tesla-plaid", "#tesla-ride",
+    "#tesla-menu", "#tesla-transport", "#tesla-approach", "#drive-teslamedic", "#drive-teslamd"]) {
+    const ui = mount(target);
+    assert.equal(ui.location.hash, target);
+    ui.load();
+    assert.equal(ui.location.hash, target);
+    ui.navigate("#calls");
+    assert.equal(ui.location.hash, "#calls");
+    ui.navigate(target);
+    assert.equal(ui.location.hash, target);
+    for (const suffix of ["/other", "?auto=1", "-extra", "%23calls"]) {
+      ui.navigate(target + suffix);
+      assert.equal(ui.location.hash, "");
+    }
+    ui.cleanup();
+  }
+  for (const invalid of ["#tesla", "#tesla-truck", "#drive-tesla", "#drive-teslaMD"]) {
+    assert.equal(mount(invalid).location.hash, "");
+  }
+});
+
 test("the twelve ride and delivery shortcuts open only known stops", () => {
   const ui = mount("#lakes");
   for (const id of ["ride", "xl", "cybercab", "cybertaxi", "eats", "dash", "furniture",

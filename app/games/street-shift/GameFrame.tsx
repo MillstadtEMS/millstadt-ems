@@ -12,6 +12,8 @@ const startingPoints = new Set([
   "#weather-clear-summer", "#park-route", "#lakes", "#lake-audrey-boat", "#polk-lawns",
   "#trash-day", "#village-crew", "#township-crew",
   "#plow-yard", "#recycling-day", "#custom-trucks",
+  "#tesla-ambulance", "#tesla-patient", "#tesla-plaid", "#tesla-ride",
+  "#tesla-menu", "#tesla-transport", "#tesla-approach",
   "#snowplow", "#plow-roads", "#plow-lots",
   "#air-methods", "#martys-cobra", "#cobra",
   "#service-ride", "#service-xl", "#service-cybercab", "#service-cybertaxi",
@@ -32,7 +34,7 @@ const startingPoints = new Set([
 function supportedStart(hash: string) {
   return startingPoints.has(hash)
     || /^#backroads-(?:0|[1-9][0-9]{0,3})$/.test(hash)
-    || /^#drive-(?:M39(?:25|26|35)|391[012789]|3999|utv|engine32|vintage|cybertruck|models|modelx|modely|roadster|cyberquad|golfcart|lifted|buggy|mower|f550|ram|police|mpd(?:-silver|-blue)?)$/.test(hash)
+    || /^#drive-(?:M39(?:25|26|35)|391[012789]|3999|utv|engine32|vintage|cybertruck|models|modelx|modely|roadster|cyberquad|golfcart|lifted|buggy|mower|f550|ram|teslamedic|teslamd|police|mpd(?:-silver|-blue)?)$/.test(hash)
     || /^#practice-(?:welfare|witness|doorCheck|alarmCheck|waterLeak|garageImpact|plantFire|blockFire|houseFire|minibike|crewCheck|crash|cat|fire|trapped|roof|mayday|extrication|barrier|rollover|plane|water|speed|bank|ground|air|bag|load|ankle|laceration)$/.test(hash)
     || /^#patrol-(?:police|mpd(?:-silver|-blue)?)$/.test(hash)
     || /^#visit-[a-z0-9-]{1,70}$/.test(hash);
