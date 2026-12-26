@@ -69,6 +69,7 @@ const NAV: NavItem[] = [
   { href: "/lounge/policies",     label: "Policies & SOPs", icon: "book" },
   { href: "/api/lounge/sso/truckcheck", label: "Truck Check", icon: "ambulance", external: true },
   { href: "/api/lounge/sso/inventory",  label: "Inventory",   icon: "box", external: true },
+  { href: "/lounge/recalls",       label: "FDA Recall Reports", icon: "shield" },
   { href: "/lounge/games",        label: "Games",           icon: "gamepad" },
   // Admin section — collapsed under "Admin Tools" group in the sidebar.
   { href: "/admin/calls",                 label: "Ticker Editor",         icon: "ticker", adminOnly: true },
@@ -109,7 +110,7 @@ const CREW_NAV_SECTIONS = [
   },
   {
     title: "Station Tools",
-    hrefs: ["/lounge/hospitals", "/lounge/policies", "/api/lounge/sso/truckcheck", "/api/lounge/sso/inventory", "/lounge/games"],
+    hrefs: ["/lounge/hospitals", "/lounge/policies", "/api/lounge/sso/truckcheck", "/api/lounge/sso/inventory", "/lounge/recalls", "/lounge/games"],
   },
 ];
 
