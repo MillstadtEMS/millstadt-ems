@@ -60,9 +60,25 @@ const LOCATIONS = [
   },
 ];
 
-export default function InventoryMenuClient({ m3935 = false, viewer = false }: { m3935?: boolean; viewer?: boolean }) {
+export default function InventoryMenuClient({ m3935 = false, viewer = false, loungeSession = false }: { m3935?: boolean; viewer?: boolean; loungeSession?: boolean }) {
   const router = useRouter();
   const [authed, setAuthed] = useState<boolean | null>(null);
+  const [signOutStatus, setSignOutStatus] = useState<"idle" | "pending" | "failed">("idle");
+  async function signOut() {
+    if (signOutStatus === "pending") return;
+    setSignOutStatus("pending");
+    try {
+      const response = await fetch("/api/inventory/logout", {
+        method: "POST", redirect: "error", signal: AbortSignal.timeout(12000),
+        headers: loungeSession ? { "x-inventory-sign-out": "lounge" } : {},
+      });
+      if (!response.ok || (await response.json()).ok !== true) throw new Error();
+      // Discard the in-memory router tree on a shared device.
+      window.location.replace(loungeSession ? "/lounge/login" : "/inventory/login");
+    } catch {
+      setSignOutStatus("failed");
+    }
+  }
   const readyLocations = LOCATIONS.filter((location) => location.ready &&
     (!["m3935","walkthrough"].includes(location.id) || m3935) &&
     (location.id !== "walkthrough" || viewer));
@@ -82,7 +98,7 @@ export default function InventoryMenuClient({ m3935 = false, viewer = false }: {
 
       {/* Header */}
       <header className="shrink-0 bg-slate-900 border-b border-slate-700">
-        <div className="max-w-lg mx-auto px-6 py-4 flex items-center justify-between">
+        <div className="max-w-lg mx-auto px-3 sm:px-6 py-4 flex gap-2 items-center justify-between">
           <div className="flex items-center gap-3">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
@@ -95,11 +111,16 @@ export default function InventoryMenuClient({ m3935 = false, viewer = false }: {
               <div className="text-yellow-400/60 text-[10px] font-bold uppercase tracking-widest mt-0.5">Millstadt EMS</div>
             </div>
           </div>
-          <button aria-label="Sign out of Inventory" onClick={async () => { await fetch("/api/inventory/logout", { method: "POST" }); router.push("/inventory/login"); }}
-            className="h-11 w-11 rounded-xl bg-slate-800 text-slate-500 active:text-red-400 flex items-center justify-center">
-            <svg viewBox="0 0 24 24" className="w-5 h-5 fill-current"><path d="M17 7l-1.41 1.41L18.17 11H8v2h10.17l-2.58 2.58L17 17l5-5zM4 5h8V3H4c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h8v-2H4V5z"/></svg>
+          <button type="button" disabled={signOutStatus === "pending"}
+            aria-label={loungeSession ? "Sign out of Inventory and Employee Lounge" : "Sign out of Inventory"}
+            onClick={signOut} className="min-h-11 px-3 rounded-xl bg-slate-800 text-slate-100 text-sm font-semibold active:bg-slate-700">
+            {signOutStatus === "pending" ? "Signing out…" : loungeSession ? "Sign out of both" : "Sign out"}
+            {loungeSession && <span className="block text-xs text-slate-300">Inventory &amp; Lounge</span>}
           </button>
         </div>
+        {signOutStatus === "failed" && <p role="alert" className="px-4 pb-3 text-center text-amber-200">
+          Sign-out failed. Try again before handing off this device.
+        </p>}
       </header>
 
       {/* Menu */}

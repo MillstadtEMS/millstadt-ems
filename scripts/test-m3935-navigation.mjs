@@ -90,3 +90,41 @@ test("Employee menu orders keyboard-accessible shortcuts and hides unavailable o
     assert.deepEqual(links,expected);
   }
 });
+
+test("Employee handoff signs out both sessions only for the named menu and warns on network failure", async t => {
+  const { POST } = await import("../app/api/inventory/logout/route.ts");
+  const { default: Menu } = await import("../components/InventoryMenuClient.tsx");
+  const page = new JSDOM('<div id="app"></div>', { url: "https://example.invalid/inventory" });
+  global.window = page.window;
+  global.document = page.window.document;
+  const app = page.window.document.querySelector("#app");
+  const root = createRoot(app);
+  t.after(async () => { await act(async () => root.unmount()); page.window.close(); });
+  let sent;
+  global.fetch = async (path, init) => {
+    if (path === "/api/inventory/items") return Response.json([]);
+    sent = new Request(new URL(path, page.window.location), init);
+    throw Error("offline");
+  };
+  for (const loungeSession of [false, true]) {
+    await act(async () => root.render(createElement(AppRouterContext.Provider, { value:router },
+      createElement(Menu, { loungeSession, key: String(loungeSession) }))));
+    const button = app.querySelector("header button");
+    assert.equal(button.getAttribute("aria-label").includes("Employee Lounge"), loungeSession);
+    await act(async () => button.click());
+    assert.equal(sent.method, "POST");
+    assert.equal(new URL(sent.url).pathname, "/api/inventory/logout");
+    assert.match(app.querySelector("[role=alert]").textContent, /Sign-out failed/);
+    assert.equal(button.disabled, false);
+    const reply = await POST(sent);
+    assert.equal(reply.status, 200);
+    const cookies = reply.cookies.getAll();
+    assert.deepEqual(cookies.map(c=>c.name), loungeSession ?
+      ["mas_inventory","mas_lounge","mas_lounge_preauth"] : ["mas_inventory"]);
+    for (const c of cookies) {
+      assert.equal(c.maxAge, 0);
+      assert.equal(c.path, "/");
+      assert.equal(c.value, "");
+    }
+  }
+});
