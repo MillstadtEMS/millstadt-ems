@@ -22,6 +22,14 @@ interface StateCategory {
   items: StateItem[];
 }
 
+// The inventory database generates its own primary keys. Retain the
+// source identifiers as a read-only lookup. This never runs the seed.
+export function inspectionReferences() {
+  return STATE_CATEGORIES.flatMap(group => group.items.map(item => ({
+    category: group.slug, section: group.section, name: item.name, id: item.id,
+  })));
+}
+
 const STATE_CATEGORIES: StateCategory[] = [
   // ══════════════════════════════════════════════
   // SWIL — ALS Medications

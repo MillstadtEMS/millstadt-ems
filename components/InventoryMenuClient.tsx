@@ -24,12 +24,38 @@ const LOCATIONS = [
       <svg viewBox="0 0 24 24" className="w-7 h-7 fill-current"><path d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4z"/></svg>
     ),
   },
+  {
+    id: "walkthrough",
+    name: "M3935 walkthrough",
+    desc: "Explore the truck, practice checks and find back stock",
+    href: "/inventory/m3935/viewer/index.html",
+    ready: true,
+    icon: (
+      <svg viewBox="0 0 24 24" aria-hidden="true" className="w-7 h-7" fill="none" stroke="currentColor" strokeWidth="1.9">
+        <path d="M2 18V5h13v13H8m7-10h4l3 5v5h-1m-4 0h-2M2 18h2M8 8v6m-3-3h6"/>
+        <circle cx="6" cy="18" r="2"/><circle cx="19" cy="18" r="2"/>
+      </svg>
+    ),
+  },
+  {
+    id: "m3935",
+    name: "M3935 par checklist",
+    desc: "Compare counts with par and send a check for review",
+    href: "/inventory/m3935/index.html",
+    ready: true,
+    icon: (
+      <svg viewBox="0 0 24 24" aria-hidden="true" className="w-7 h-7" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinejoin="round">
+        <rect x="4" y="4" width="16" height="18" rx="2"/><rect x="8" y="2" width="8" height="4" rx="1"/>
+        <path d="m8 14 3 3 5-6"/>
+      </svg>
+    ),
+  },
 ];
 
-export default function InventoryMenuClient() {
+export default function InventoryMenuClient({ m3935 = false }: { m3935?: boolean }) {
   const router = useRouter();
   const [authed, setAuthed] = useState<boolean | null>(null);
-  const readyLocations = LOCATIONS.filter((location) => location.ready);
+  const readyLocations = LOCATIONS.filter((location) => location.ready && (!["m3935","walkthrough"].includes(location.id) || m3935));
 
   useEffect(() => {
     fetch("/api/inventory/items").then(r => {
@@ -59,37 +85,37 @@ export default function InventoryMenuClient() {
               <div className="text-yellow-400/60 text-[10px] font-bold uppercase tracking-widest mt-0.5">Millstadt EMS</div>
             </div>
           </div>
-          <button onClick={async () => { await fetch("/api/inventory/logout", { method: "POST" }); router.push("/inventory/login"); }}
-            className="h-9 w-9 rounded-xl bg-slate-800 text-slate-500 active:text-red-400 flex items-center justify-center">
+          <button aria-label="Sign out of Inventory" onClick={async () => { await fetch("/api/inventory/logout", { method: "POST" }); router.push("/inventory/login"); }}
+            className="h-11 w-11 rounded-xl bg-slate-800 text-slate-500 active:text-red-400 flex items-center justify-center">
             <svg viewBox="0 0 24 24" className="w-5 h-5 fill-current"><path d="M17 7l-1.41 1.41L18.17 11H8v2h10.17l-2.58 2.58L17 17l5-5zM4 5h8V3H4c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h8v-2H4V5z"/></svg>
           </button>
         </div>
       </header>
 
       {/* Menu */}
-      <div className="flex-1 flex flex-col items-center justify-center px-6">
-        <div className="w-full max-w-lg">
-          <h2 className="text-white text-xl font-black text-center mb-2">Where would you like to perform an inventory?</h2>
-          <p className="text-slate-500 text-sm text-center mb-8">Select a location to begin counting</p>
+      <div className="flex-1 min-h-0 overflow-y-auto flex flex-col items-center px-3 sm:px-6 py-5">
+        <div className="w-full max-w-lg my-auto">
+          <h2 className="text-white text-xl font-black text-center mb-2">Choose an inventory or training activity</h2>
+          <p className="text-slate-500 text-sm text-center mb-8">Practice in the walkthrough or open a checklist to count</p>
 
           <div className="space-y-3">
             {readyLocations.map(loc => (
-              <button
+              <a
                 key={loc.id}
-                onClick={() => router.push(loc.href)}
-                className="w-full flex items-center gap-4 px-5 py-4 rounded-2xl border text-left transition bg-slate-900 border-slate-700 hover:bg-slate-800 active:bg-slate-800 hover:border-yellow-500/30 cursor-pointer"
+                href={loc.href}
+                className="w-full flex items-center gap-3 sm:gap-4 px-3 sm:px-5 py-4 rounded-2xl border text-left transition bg-slate-900 border-slate-700 hover:bg-slate-800 active:bg-slate-800 hover:border-yellow-500/30 cursor-pointer"
               >
                 <div className="w-12 h-12 rounded-xl flex items-center justify-center shrink-0 bg-yellow-500/15 text-yellow-400">
                   {loc.icon}
                 </div>
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2">
-                    <span className="text-base font-black text-white">{loc.name}</span>
+                    <span className="text-base font-black text-white break-words">{loc.name}</span>
                   </div>
                   <div className="text-slate-400 text-sm mt-0.5">{loc.desc}</div>
                 </div>
                 <svg viewBox="0 0 24 24" className="w-5 h-5 fill-slate-600 shrink-0"><path d="M8.59 16.59L13.17 12 8.59 7.41 10 6l6 6-6 6-1.41-1.41z"/></svg>
-              </button>
+              </a>
             ))}
           </div>
         </div>
