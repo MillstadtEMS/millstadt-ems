@@ -318,6 +318,9 @@
 .airLegend { display: flex; flex-wrap: wrap; gap: .65rem 1.4rem; margin-block: .8rem; }
 .airLegend > span { display: inline-flex; align-items: center; gap: .35rem; font-size: .81rem; font-weight: 650; }
 .airLegend svg { width: 56px; height: 28px; }
+.airActions { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .25rem 1rem; margin: .6rem 0; }
+.airActions button { display: inline-flex; align-items: center; gap: .45rem; font-size: .86rem; font-weight: 700; color: var(--layer-color); }
+.airActions button:hover { text-decoration: underline; }
 .airFilter { display: inline-flex; gap: .55rem; align-items: center; font-size: .85rem; padding-block: .75rem; cursor: pointer; }
 .airFilter input { width: 1.1rem; height: 1.1rem; accent-color: var(--layer-color); }
 .airPanel { background: var(--panel-paint); border: 1px solid var(--mems-line); border-radius: var(--radius-panel); }

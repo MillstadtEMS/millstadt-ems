@@ -33,6 +33,25 @@ test("publish only recent regional rotorcraft and explicit public fields", () =>
   assert.deepEqual(others, []);
 });
 
+test("recognize additional helicopter types without a category and never infer a fleet", () => {
+  for (const t of "B105 B212 B222 B230 B430 B47G B47J B47T B505 B525 EC75 H269 H500 MD52 S92".split(" ")) {
+    const model = { ...rotor, t, r: "TEST", hex: "bbbbbb" };
+    const [row] = select(model);
+    assert.equal(row.type, t);
+    assert.equal(row.provider, undefined);
+    assert.equal(row.fleet, undefined);
+    assert.deepEqual(select({ ...model, dbFlags: 8 }), []);
+    assert.deepEqual(select({ ...model, seen_pos: 61 }), []);
+  }
+  assert.deepEqual(select({ ...rotor, t: "CH7B" }, { ...rotor, t: "H25B" }), []);
+});
+
+test("distinguish an empty regional report from an upstream error in a successful HTTP response", () => {
+  const empty = { now, ac: [], msg: "No error" };
+  assert.deepEqual(publicPositions(empty, now), []);
+  assert.throws(() => publicPositions({ ...empty, msg: "Service unavailable" }, now));
+});
+
 test("exclude military, privacy and unknown flags even across duplicate observations", () => {
   for (const dbFlags of [1, 3, 4, 8, 12, 16, "0", null]) {
     const flagged = { ...rotor, dbFlags };
