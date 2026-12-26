@@ -24,7 +24,7 @@ test("publish only recent regional rotorcraft and explicit public fields", () =>
   assert.deepEqual(one, {
     id: "A1F399", label: "N225AE", type: "B06", lat: 38.5, lon: -90,
     positionAt: new Date(now - 3500).toISOString(), altitudeFt: 1300, speedKt: 100,
-    trackDeg: 270, provider: "FAA registration · Air Evac EMS Inc.",
+    trackDeg: 270, provider: "FAA operator · Air Evac EMS Inc.", fleet: "air-evac",
   });
   assert.deepEqual(two, {
     id: "AAAAAA", label: "AAAAAA", type: "Helicopter", lat: 38.5, lon: -90,
@@ -44,20 +44,50 @@ test("exclude military, privacy and unknown flags even across duplicate observat
   }
 });
 
-test("label only exact, unexpired registration, ICAO address and type matches", () => {
-  for (const [r, hex, t] of [
-    ["N225AE", "A1F399", "B06"], ["N281AE", "A2D1B7", "B06"],
-    ["N404AM", "A4BB89", "B407"], ["N246AM", "A24655", "B407"],
-    ["N813AM", "AB148D", "EC30"], ["N132LN", "A083A6", "EC30"], ["N328CH", "A38C42", "EC30"],
-  ]) {
-    const row = { ...rotor, r, hex, t };
-    assert.equal(select(row)[0].provider, "FAA registration · " + (t === "B06" ? "Air Evac EMS Inc." : "Air Methods LLC"));
-    for (const change of [{ r: "N123AB" }, { hex: "abcdef" }, { t: "R44" }]) {
-      assert.equal(select({ ...row, ...change })[0].provider, undefined);
-    }
-  }
+test("label only exact, unexpired operator matches and distinguish ARCH from other Air Methods aircraft", () => {
+  const arch = "FAA operator · Air Methods LLC · ARCH association";
+  const matches = [
+    ["N110SL", "A02DCE", "EC45", "arch", arch],
+    ["N218AM", "A1D746", "B407", "arch", arch],
+    ["N223SH", "A1EDBE", "EC30", "arch", arch],
+    ["N246AM", "A24655", "B407", "arch", arch],
+    ["N404AM", "A4BB89", "B407", "arch", arch],
+    ["N813AM", "AB148D", "EC30", "arch", arch],
+    ["N328CH", "A38C42", "EC30", "air-methods", "FAA operator · Air Methods LLC"],
+    ["N225AE", "A1F399", "B06", "air-evac", "FAA operator · Air Evac EMS Inc."],
+    ["N499AE", "A6318C", "B407", "air-evac", "FAA operator · Air Evac EMS Inc."],
+    ["N161SF", "A0F6FB", "B06", "survival-flight", "FAA operator · Viking Aviation LLC · Survival Flight"],
+    ["N749SF", "AA158F", "B407", "survival-flight", "FAA operator · Viking Aviation LLC · Survival Flight"],
+  ];
+  const spoof = { flight: "ARCH24", provider: "Spoofed", fleet: "arch", accepting: true };
   const expiry = Date.UTC(2027, 5, 1);
-  assert.equal(publicPositions({ now: expiry, ac: [rotor] }, expiry)[0].provider, undefined);
+  for (const [r, hex, t, fleet, provider] of matches) {
+    const row = { ...rotor, ...spoof, r, hex, t };
+    const [identified] = select(row);
+    assert.equal(identified.fleet, fleet, r);
+    assert.equal(identified.provider, provider, r);
+    assert.doesNotMatch(JSON.stringify(identified), /Spoofed|assigned|available|accepting|ARCH24/i);
+    for (const change of [
+      { r: "N123AB" }, { hex: "abcdef" }, { t: "R44" },
+      { r: undefined, flight: r }, { t: undefined, category: "A7" },
+    ]) {
+      const [unknown] = select({ ...row, ...change });
+      assert.ok(!("provider" in unknown) && !("fleet" in unknown), r);
+    }
+    const [expired] = publicPositions({ now: expiry, ac: [row] }, expiry);
+    assert.ok(!("provider" in expired) && !("fleet" in expired), r);
+  }
+});
+
+test("a registration or operator record alone cannot brand a helicopter", () => {
+  for (const row of [
+    { r: "N281AE", hex: "A2D1B7", t: "B06" },
+    { r: "N132LN", hex: "A083A6", t: "EC30" },
+    { r: "N836SF", hex: "AB703A", t: "B407" },
+  ]) {
+    const [unknown] = select({ ...rotor, ...row, provider: "Spoofed", fleet: "arch" });
+    assert.ok(!("provider" in unknown) && !("fleet" in unknown), row.r);
+  }
 });
 
 test("validate both snapshot and position times", () => {

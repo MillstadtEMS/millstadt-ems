@@ -282,16 +282,19 @@
   .transport .latest { padding-inline: .15rem; }
 }
 
-.map .airPin {
-  display: grid;
-  place-items: center;
-  color: #071428;
-  background: #f8fafc;
-  border: 2px solid #071428;
-  border-radius: 50%;
-  box-shadow: 0 1px 5px #0009;
+.map .airPin, .map .airPin > span { display: grid; place-items: center; }
+.map .airPin svg, .airLegend svg {
+  width: 68px; height: 34px; max-width: none;
+  filter: drop-shadow(0 1px 1px #001120) drop-shadow(0 0 2px #00112088);
 }
-.map .medicalPin { background: var(--gold); }
+.map .airPin b {
+  position: absolute; top: 39px; left: 50%; transform: translateX(-50%);
+  padding: 1px 5px; background: #0b1d34; color: white; border: 1px solid #ffffffbd;
+  font: bold 11px/1.3 system-ui, sans-serif; white-space: nowrap; border-radius: 4px;
+}
+.airLegend { display: flex; flex-wrap: wrap; gap: .65rem 1.4rem; margin-block: .8rem; }
+.airLegend > span { display: inline-flex; align-items: center; gap: .35rem; font-size: .81rem; font-weight: 650; }
+.airLegend svg { width: 56px; height: 28px; }
 .airFilter { display: inline-flex; gap: .55rem; align-items: center; font-size: .85rem; padding-block: .75rem; cursor: pointer; }
 .airFilter input { width: 1.1rem; height: 1.1rem; accent-color: var(--gold); }
 .airPanel { background: var(--panel-paint); border: 1px solid var(--mems-line); border-radius: var(--radius-panel); }
