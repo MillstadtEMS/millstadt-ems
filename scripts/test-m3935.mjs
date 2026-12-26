@@ -3,6 +3,7 @@ import { createRequire } from "node:module";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import { checklist, namedEmployee } from "../lib/inventory/m3935.ts";
+import { siteAvailability } from "../lib/inventory/m3935-host.ts";
 import { join } from "node:path";
 import { inspectionLinks } from "../components/inventory/inspection-links.ts";
 import { files, loadRelease, parseSheet, privateRoot, viewerFiles, viewerPNG } from "../lib/inventory/m3935-files.ts";
@@ -36,6 +37,7 @@ test("menu order, identity policy and allow-list",async()=>{
   assert.match(nav,/id: "state"[\s\S]*?id: "m3935"[\s\S]*?href: "\/inventory\/m3935\/index.html"/);
   assert.match(nav,/id: "state"[\s\S]*?name: "M3935 walkthrough"[\s\S]*?name: "M3935 par checklist"/);
   assert.ok(nav.includes('!["m3935","walkthrough"].includes(location.id) || m3935'));
+  assert.deepEqual(await siteAvailability(),{m3935:true,viewer:true});
   assert.equal(namedEmployee(ann),true);
   for (const user of [null,{...ann,isActive:false},{...ann,mustChangePassword:true},{...ann,username:" "},{...ann,lastName:""}]) {
     for (const key of ["index.html","checklist.json","session","reviews",[...release.photos][0],"locator","viewer/index.html","viewer/app.js","viewer/"+[...release.photos][0]]) {
