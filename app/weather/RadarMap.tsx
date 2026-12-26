@@ -77,7 +77,6 @@ export default function RadarMap() {
       // KEY REQUIRED" picture), so the radar sits on a dark night map drawn from the Iowa
       // Environmental Mesonet's county and state lines (already allowed by the site's image policy),
       // turned light on dark, with the area's towns labelled.
-      containerRef.current.style.background = "#0a1426";
       const lines = map.createPane("lines");
       lines.style.zIndex = "250";
       lines.style.filter = "invert(1)";
@@ -231,9 +230,9 @@ export default function RadarMap() {
               </div>
               <div className={styles.timeline}>
                 <div><span>{formatTime(frames[0].time)}</span><strong>{formatTime(frame.time)} CT</strong><span>{formatTime(frames[last].time)}</span></div>
-                <input type="range" aria-label="Radar time" aria-valuetext={formatTime(frame.time) + " CT"}
+                <input type="range" data-radar-time="" aria-label="Radar time" aria-valuetext={formatTime(frame.time) + " CT"}
                   min={0} max={last} value={frameIdx} onChange={event => select(Number(event.target.value))}
-                  style={{ backgroundImage: `linear-gradient(to right, var(--gold) ${progress}%, #445569 ${progress}%)` }} />
+                  style={{ backgroundImage: `linear-gradient(to right, var(--gold) ${progress}%, var(--track) ${progress}%)` }} />
               </div>
             </>
           ) : <div role="status">{framesReady ? <>Radar unavailable. <button type="button" onClick={() => { setFramesReady(false); setRetry(v => v + 1); }}>Try again</button></> : "Loading radar…"}</div>}

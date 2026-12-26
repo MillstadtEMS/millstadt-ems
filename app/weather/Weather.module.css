@@ -1,11 +1,46 @@
 .page, .console, .heading {
-  --gold: var(--winter-brass, var(--color-ems-gold));
+  --gold: var(--mems-gold, var(--color-ems-gold));
   --panel: var(--mems-panel, var(--color-navy-900));
   --rule: color-mix(in srgb, var(--gold) 10%, var(--color-rule));
+  --inset: color-mix(in srgb, var(--panel) 67%, black);
+  --map-ground: color-mix(in srgb, var(--panel), var(--mems-panel-2) 45%);
+  --panel-paint: var(--panel);
+  --button-ground: color-mix(in srgb, var(--panel) 94%, transparent);
+  --track: color-mix(in srgb, var(--panel), white 32%);
   --muted: color-mix(in srgb, var(--color-secondary-ink), white 30%);
   font-variant-numeric: tabular-nums;
   color: var(--color-paper);
 }
+/* The public shell controls the season, even while the page stays open.
+   Warning colors, data points and reflectivity retain their meaning. */
+:global(html:not([data-mems-season="normal"])) .heading h2::before {
+  background: var(--mems-season-accent, var(--gold));
+}
+@media screen and (forced-colors: none) {
+  :global(html[data-mems-season="winter"]) .page,
+  :global(html[data-mems-season="winter"]) .console,
+  :global(html[data-mems-season="winter"]) .heading {
+    --panel: var(--mems-panel, #065e3a);
+    --panel-paint: var(--winter-evergreen, var(--panel));
+    --gold: var(--winter-brass, #ffea99);
+    --muted: #e3f0df;
+    --map-ground: #062c21;
+    --inset: #08452f;
+    --button-ground: #073d2af2;
+    --rule: #ffe79a47;
+    --track: #7eac94;
+    color: #fffaf0;
+  }
+  :global(html[data-mems-season="winter"]) .layerIntro {
+    background: var(--winter-cranberry, #a81029);
+    border-bottom: 2px solid var(--winter-stitch, var(--gold));
+  }
+  :global(html[data-mems-season="winter"]) .layerIntro p { color: #fff7e8; }
+  :global(html[data-mems-season="winter"]) .layer { background: #0002; }
+  :global(html[data-mems-season="winter"]) .layer[data-open=true] { background: #0004; }
+  :global(html[data-mems-season="winter"]) .layer .detailsButton > svg { color: var(--gold); }
+}
+.well { background: var(--inset); }
 .heading, .heading h2, .summary, .current { display: flex; align-items: center; }
 .heading { justify-content: space-between; flex-wrap: wrap; gap: .4rem 1rem; margin-bottom: 1rem; }
 .heading h2, .summary h2, .layerHeading, .readings dt {
@@ -21,14 +56,13 @@
 .heading span, .current span, .outlook span { color: var(--muted); font-size: .8rem; }
 .current, .days, .console {
   border: 1px solid var(--mems-line);
-  background: var(--panel);
+  background: var(--panel-paint);
   border-radius: var(--radius-panel);
 }
 .current {
   gap: 1.4rem 2rem;
   padding: clamp(1rem, 2vw, 1.85rem);
   flex-wrap: wrap;
-  background: var(--winter-evergreen, var(--panel));
 }
 .summary { flex: 1 1 auto; gap: clamp(.7rem, 1.4vw, 1.35rem); }
 .summary svg, .days svg { color: var(--gold); flex-shrink: 0; }
@@ -98,17 +132,17 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   overflow: hidden;
-  background: color-mix(in srgb, var(--panel) 73%, #041525);
+  /* Leaflet panes must never cover winter throwers, site controls or the menu. */
   isolation: isolate;
 }
 .console button { cursor: pointer; }
 .console button:focus-visible { outline: 3px solid var(--gold); outline-offset: -3px; }
-.mapSide { min-width: 0; display: flex; flex-direction: column; background: #081728; }
+.mapSide { min-width: 0; display: flex; flex-direction: column; background: var(--inset); }
 .viewport { position: relative; isolation: isolate; flex: 1; min-height: clamp(17rem, 45svh, 30rem); }
 .map { position: absolute; inset: 0; height: 100%; width: 100%; }
-.map:global(.leaflet-container) { position: absolute; font-family: inherit; }
+.map:global(.leaflet-container) { position: absolute; font-family: inherit; background: var(--map-ground); }
 .map :global(.leaflet-control-zoom), .reset {
-  background: #071729ef;
+  background: var(--button-ground);
   color: white;
   border: 1px solid #ffffff40;
   border-radius: var(--radius-control);
@@ -123,11 +157,11 @@
   color: white;
   border-color: #ffffff35;
 }
-.map :global(.leaflet-control-zoom) a:hover, .reset:hover { background: #193553; color: var(--gold); }
-.map :global(.leaflet-control-attribution) { font-size: .625rem; background: #061527d9; color: #d1e2ef; }
-.map :global(.leaflet-control-attribution) a { color: #d1e2ef; }
-.map :global(.leaflet-popup-content-wrapper), .map :global(.leaflet-popup-tip) { color: var(--color-paper); background: #081c33; }
-.map :global(.leaflet-popup-content-wrapper) { border: 1px solid #58718a; border-radius: .5rem; }
+.map :global(.leaflet-control-zoom) a:hover, .reset:hover { background: var(--mems-panel-2); color: var(--gold); }
+.map :global(.leaflet-control-attribution) { font-size: .625rem; background: var(--button-ground); color: var(--muted); }
+.map :global(.leaflet-control-attribution) a { color: var(--muted); }
+.map :global(.leaflet-popup-content-wrapper), .map :global(.leaflet-popup-tip) { color: var(--color-paper); background: var(--inset); }
+.map :global(.leaflet-popup-content-wrapper) { border: 1px solid var(--mems-line); border-radius: .5rem; }
 .map :global(.leaflet-popup-content) { margin: 1rem 1.7rem 1rem 1rem; line-height: 1.45; max-width: min(18rem, 52vw); overflow-wrap: anywhere; }
 .map :global(.leaflet-popup-content) strong { color: var(--gold); font-size: .92rem; display: block; }
 .map :global(.leaflet-popup-content) div { margin-top: .4rem; }
@@ -139,22 +173,22 @@
   text-shadow: 0 0 4px #020916, 0 1px 2px #020916, 1px 0 2px #020916;
   pointer-events: none;
 }
-.city { color: #cfdeeb; }
+.city { color: var(--muted); }
 .city span { position: absolute; right: .4rem; bottom: .2rem; }
-.home { border: 2px solid #081728; border-radius: 50%; background: var(--gold); box-shadow: 0 0 0 3px #f0b42955; }
+.home { border: 2px solid var(--map-ground); border-radius: 50%; background: var(--gold); box-shadow: 0 0 0 3px #f0b42955; }
 .home span { position: absolute; left: 1.125rem; top: -.1rem; color: var(--gold); font-weight: 800; font-size: .84rem; }
 .playback, .scale { display: flex; align-items: center; flex-wrap: wrap; border-top: 1px solid #ffffff25; }
 .playback { justify-content: center; padding: .75rem clamp(.625rem, 2vw, 1.25rem); gap: .55rem 1.35rem; }
 .playback [role=status] { font-size: .9rem; color: var(--muted); padding: .3rem; }
 .playback [role=status] button { color: var(--gold); text-decoration: underline; }
 .transport { display: flex; align-items: center; gap: 2px; }
-.transport button { display: grid; place-items: center; color: #d1e2f4; border-radius: 50%; }
+.transport button { display: grid; place-items: center; color: var(--muted); border-radius: 50%; }
 .transport button:hover { color: var(--gold); background: #ffffff10; }
-.transport .play, .transport .play:hover { color: var(--color-navy-950); background: var(--gold); }
+.transport .play, .transport .play:hover { color: var(--inset); background: var(--gold); }
 .transport .latest { border-radius: .35rem; font-size: .75rem; font-weight: 700; padding-inline: .4rem; }
 .latest[aria-current=true] { color: var(--gold); }
 .timeline { flex: 1 1 15rem; min-width: 0; }
-.timeline > div { display: flex; align-items: baseline; justify-content: space-between; color: #b9cedf; font-size: .6875rem; }
+.timeline > div { display: flex; align-items: baseline; justify-content: space-between; color: var(--muted); font-size: .6875rem; }
 .timeline strong { color: white; font-size: .875rem; }
 .timeline input {
   display: block; width: 100%; height: 1.5rem; appearance: none;
@@ -163,7 +197,7 @@
 }
 .timeline input::-webkit-slider-thumb { appearance: none; background: var(--gold); width: 16px; height: 16px; border-radius: 50%; }
 .timeline input::-moz-range-thumb { background: var(--gold); border: 0; }
-.scale { padding: .75rem 1.2rem; gap: .55rem 1.25rem; color: #c7d6e5; font-size: .75rem; }
+.scale { padding: .75rem 1.2rem; gap: .55rem 1.25rem; color: var(--muted); font-size: .75rem; }
 .scale > div { display: flex; flex: 1 1 16rem; }
 .scale > div span { border-top: .375rem solid; flex: 1; text-align: center; font-size: .65rem; padding-top: .2rem; }
 .scale b { font-weight: 550; }
@@ -181,16 +215,16 @@
 .detailsButton small { display: block; color: var(--muted); margin-top: .2rem; font-size: .775rem; line-height: 1.4; }
 .detailsButton .problem, .problem, .advisory button { color: #ffda8c; }
 .toggle { display: grid; place-items: center; align-self: stretch; }
-.toggle > span { display: block; width: 40px; height: 23px; background: #0615236b; border: 1px solid #aabdd1b0; border-radius: 1rem; padding: 3px; }
-.toggle > span::before { content: ""; display: block; width: 15px; height: 15px; border-radius: 50%; background: #c7d6e0; }
+.toggle > span { display: block; width: 40px; height: 23px; background: #0003; border: 1px solid var(--muted); border-radius: 1rem; padding: 3px; }
+.toggle > span::before { content: ""; display: block; width: 15px; height: 15px; border-radius: 50%; background: var(--muted); }
 .toggle[aria-checked=true] > span { background: var(--gold); border-color: var(--gold); }
-.toggle[aria-checked=true] > span::before { background: #081728; transform: translateX(17px); }
+.toggle[aria-checked=true] > span::before { background: var(--inset); transform: translateX(17px); }
 @media (prefers-reduced-motion: no-preference) {
   .toggle > span::before, .detailsButton strong svg { transition: transform .17s ease; }
 }
 .advisory button { text-align: left; font-weight: 700; text-decoration: underline; }
 .safety { padding-block: 1rem; background: #0002; }
-.reports { padding-block: 1.25rem; background: color-mix(in srgb, var(--panel), #021425 52%); overflow-wrap: anywhere; }
+.reports { padding-block: 1.25rem; background: var(--inset); overflow-wrap: anywhere; }
 .reportHeader { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .4rem; }
 .reportHeader h4 { font-size: 1.15rem; font-weight: 730; letter-spacing: -.02em; }
 .reports a { display: inline-flex; gap: .2rem; align-items: center; color: var(--gold); font-size: .8rem; font-weight: 620; }

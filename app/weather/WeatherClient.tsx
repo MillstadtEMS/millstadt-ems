@@ -99,9 +99,8 @@ function AviationCeilingCard({ metar }: { metar: MetarData | null }) {
 
   return (
     <section className="wrap mb-12 md:mb-16">
-      <div className="flex flex-wrap items-center gap-3 mb-6">
-        <span className="h-px w-8 bg-[#f0b429]" />
-        <h2 className="text-[#f0b429] text-sm font-bold tracking-widest uppercase">Aviation Ceiling & Flight Category</h2>
+      <div className={styles.heading}>
+        <h2>Aviation Ceiling & Flight Category</h2>
         <span className="text-slate-300 text-xs ml-auto">{metar.icaoId} METAR{reportedAt ? ` · ${reportedAt}` : ""}</span>
       </div>
 
@@ -119,7 +118,7 @@ function AviationCeilingCard({ metar }: { metar: MetarData | null }) {
         <div className="p-4 md:p-8 grid sm:grid-cols-3 gap-3 md:gap-6">
 
           {/* Ceiling */}
-          <div className="bg-[#040d1a] rounded-xl p-5 border border-white/5">
+          <div className={`${styles.well} rounded-lg p-5 border border-white/10`}>
             <div className="text-slate-300 text-xs uppercase tracking-wider mb-2">Ceiling</div>
             <div className={`font-black text-2xl ${
               ceilingFt == null ? "text-slate-500" :
@@ -133,13 +132,13 @@ function AviationCeilingCard({ metar }: { metar: MetarData | null }) {
           </div>
 
           {/* Cloud layers */}
-          <div className="bg-[#040d1a] rounded-xl p-5 border border-white/5">
+          <div className={`${styles.well} rounded-lg p-5 border border-white/10`}>
             <div className="text-slate-300 text-xs uppercase tracking-wider mb-2">Cloud Layers</div>
             <div className="text-white font-bold text-sm leading-relaxed">{layerStr}</div>
           </div>
 
           {/* Visibility from METAR */}
-          <div className="bg-[#040d1a] rounded-xl p-5 border border-white/5">
+          <div className={`${styles.well} rounded-lg p-5 border border-white/10`}>
             <div className="text-slate-300 text-xs uppercase tracking-wider mb-2">Visibility (METAR)</div>
             <div className={`font-black text-2xl ${
               metar.visib == null ? "text-slate-500" :
@@ -174,9 +173,8 @@ function HelicopterFlyabilityCard({ result }: { result: FlyabilityResult }) {
 
   return (
     <section className="wrap mb-12 md:mb-16">
-      <div className="flex flex-wrap items-center gap-3 mb-6">
-        <span className="h-px w-8 bg-[#f0b429]" />
-        <h2 className="text-[#f0b429] text-sm font-bold tracking-widest uppercase">Medical Helicopter Flyability</h2>
+      <div className={styles.heading}>
+        <h2>Medical Helicopter Flyability</h2>
       </div>
 
       <div className="rounded-lg bg-[#071428] border border-white/8 p-4 sm:p-6 md:p-8">
@@ -224,7 +222,7 @@ function HelicopterFlyabilityCard({ result }: { result: FlyabilityResult }) {
         {/* Detail chips */}
         <div className="flex flex-wrap gap-2 mb-8">
           {result.details.map((d, i) => (
-            <span key={i} className="px-3 py-1.5 rounded-lg bg-[#040d1a] border border-white/8 text-slate-400 text-xs font-medium">
+            <span key={i} className={`${styles.well} px-3 py-1.5 rounded-lg border border-white/10 text-slate-200 text-xs font-medium`}>
               {d}
             </span>
           ))}

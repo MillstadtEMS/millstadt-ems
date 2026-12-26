@@ -38,7 +38,7 @@ export const footprint = (box: Box, cut: number): LaneRect => ({ left: box.x - b
 export function createPlacement(actors: ReadonlyMap<number, Actor>, preferredEdge: Edge | null) {
   let lastDrift: Box | null = null;
   /** Size and place a character where nothing clickable or important sits under them. */
-  function place(kind: Kind, rig: Rig, edges: Edge[], lead: Actor | null) {
+  function tryEdge(kind: Kind, rig: Rig, edge: Edge, lead: Actor | null) {
     const vw = document.documentElement.clientWidth, vh = window.innerHeight, phone = vw < 768, car = isTesla();
     const nav = document.querySelector(".mems-nav-bar")?.getBoundingClientRect();
     // Below the header, and below the living room while it's on screen (its TV and the crew stay clear).
@@ -46,15 +46,12 @@ export function createPlacement(actors: ReadonlyMap<number, Actor>, preferredEdg
     const top = Math.max(16, (nav?.bottom ?? 5) + 13, livingRoom ? livingRoom + 14 : 0);
     const floor = floorLine(vw, vh);
     const ratio = rig.W / rig.H, thrower = kind === "classic" || kind === "wave";
-    // While a drive-by has the road along the floor, a snowdrift up out of its way (if the act has one).
-    const road = edges.includes("drift") && laneClaimed({ top: floor - 40, bottom: floor });
-    let edge = preferredEdge && edges.includes(preferredEdge) ? preferredEdge : pick<Edge>(road ? ["drift"] : edges);
     // A thrower's snowball (held up in the wind-up, and where it leaves the hand) stays on screen.
     // The throwing hand is on the left of every picture, so a left-corner peek may only tuck a sliver
     // of itself past the edge (and none at all if the raised hand reaches past the picture).
     const balls = [rig.cocked, rig.ball].filter((p): p is XY => Boolean(p)), ballR = rig.ballR ?? 0;
     const maxHide = balls.length ? Math.min(...balls.map(([bx]) => (bx - ballR) / rig.W)) - .015 : 1;
-    if (edge === "corner-left" && maxHide < .03) edge = (road ? "drift" : edges.find(e => e !== "corner-left")) ?? edge;
+    if (edge === "corner-left" && maxHide < .03) return null;
     const ballsIn = (box: Box) => balls.every(([bx]) => {
       const x = box.x + bx / rig.W * box.w, r = ballR / rig.W * box.w;
       return x - r >= 4 && x + r <= vw - 4;
@@ -134,7 +131,19 @@ export function createPlacement(actors: ReadonlyMap<number, Actor>, preferredEdg
     if (!room(box)) return null;
     return { edge, box, cut: Math.max(0, box.y + h - floor), tilt: (left ? 1 : -1) * between(9, 13), hide };
   }
-  return place;
+  return function place(kind: Kind, rig: Rig, edges: Edge[], lead: Actor | null) {
+    // Keep the weighted first choice, then try each other permitted edge once
+    // if controls or another actor block that spot.
+    const floor = floorLine(document.documentElement.clientWidth, window.innerHeight);
+    const road = edges.includes("drift") && laneClaimed({ top: floor - 40, bottom: floor });
+    const first = preferredEdge && edges.includes(preferredEdge) ? preferredEdge : pick(edges);
+    const candidates = new Set<Edge>(road ? ["drift"] : [first, ...edges]);
+    for (const edge of candidates) {
+      const spot = tryEdge(kind, rig, edge, lead);
+      if (spot) return spot;
+    }
+    return null;
+  };
 }
 
 /**
