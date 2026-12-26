@@ -3,11 +3,19 @@ import type { Polygon, MultiPolygon } from "geojson";
 export const BOUNDS = { west:-92, south:36.8, east:-88, north:40 };
 export const COUNTIES = ["ILC163","ILC133","ILC119","ILC157","ILC027","MOC099","MOC189","MOC510"] as const;
 export const GAUGES = ["EADM7","CHSI2","ALNI2"] as const;
+export const WATER_SITES = [
+ {site:"USGS-05594600",name:"Silver Creek near Mascoutah"},
+ {site:"USGS-05595000",name:"Kaskaskia River at New Athens"},
+ {site:"USGS-07010000",name:"Mississippi River at St. Louis",noaa:"EADM7"},
+ {site:"USGS-05594800",name:"Silver Creek near Freeburg"},
+ {site:"USGS-05595200",name:"Richland Creek near Hecker"},
+] satisfies {site:string;name:string;noaa?:string}[];
 export type Geometry=Polygon|MultiPolygon;
 export type Alert={id:string; event:string; headline:string; areas:string; sent:string; expires:string; geometry:Geometry|null; zoneGeometry:Geometry[]};
 export type Quake={id:string; lat:number; lon:number; magnitude:number; place:string; time:string; updated:string|null};
 export type GaugeReading={value:number|null; unit:string; category:string; validTime:string|null};
-export type Gauge={id:string; name:string; lat:number; lon:number; observed:GaugeReading|null; forecast:GaugeReading|null};
+export type WaterStage={site:string; feet:number; time:string; status:"Approved"|"Provisional"};
+export type Gauge={id:string; name:string; lat:number; lon:number; observed:GaugeReading|null; forecast:GaugeReading|null; usgs?:WaterStage};
 export type Hotspot={lat:number; lon:number; time:string; confidence:string};
 export type Feed<T>={state:"ok"|"partial"|"unavailable"|"unconfigured"; checkedAt:string; sourceUpdated:string|null; data:T[]; detail:string};
 export type HazardData={alerts:Feed<Alert>; quakes:Feed<Quake>; gauges:Feed<Gauge>; fires:Feed<Hotspot>};
@@ -91,6 +99,55 @@ export function parseGauge(raw:unknown,id:string):Gauge{
  };
  return {id,name:str(raw.name),lat,lon,observed:reading(raw.status.observed),forecast:reading(raw.status.forecast)};
 }
+function currentStage(time:string,now:number){
+ const age=now-Date.parse(time);
+ return age>=0&&age<2*3600_000;
+}
+
+// A new NOAA forecast never refreshes an older USGS observation in the same row.
+export function currentGauges(rows:Gauge[],now:number):Gauge[]{
+ return rows.flatMap(row=>{
+  if(!row.usgs||currentStage(row.usgs.time,now))return [row];
+  return row.id===row.usgs.site ? [] : [{...row,usgs:undefined}];
+ });
+}
+
+export function parseWaterStages(raw:unknown,now:number):Gauge[]{
+ const latest=new Map<string,Gauge>();
+ for(const f of features(raw)){
+  if(!object(f.properties)||!object(f.geometry)||f.geometry.type!=="Point"||!Array.isArray(f.geometry.coordinates))continue;
+  const p=f.properties,[lon,lat]=f.geometry.coordinates;
+  const station=WATER_SITES.find(s=>s.site===p.monitoring_location_id);
+  if(!station||!Number.isFinite(lat)||!Number.isFinite(lon)||!inRegion(lat,lon))continue;
+  // Only instantaneous gauge heights in feet, never elevations, flow, or qualified estimates.
+  if(p.parameter_code!=="00065"||p.statistic_id!=="00011"||p.unit_of_measure!=="ft"||p.qualifier!=null||
+     (p.approval_status!=="Approved"&&p.approval_status!=="Provisional")||
+     typeof p.value!=="string"||!/^-?\d+(?:\.\d+)?$/.test(p.value)||
+     typeof p.time!=="string"||!/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d+)?(?:Z|[+-]\d\d:\d\d)$/.test(p.time))continue;
+  const feet=Number(p.value),time=iso(p.time);
+  if(!time||!currentStage(time,now)||!Number.isFinite(feet)||feet < -100||feet > 1000)continue;
+  const {site,name}=station;
+  if((latest.get(site)?.usgs?.time??"")>=time)continue;
+  latest.set(site,{id:site,name,lat,lon,observed:null,forecast:null,usgs:{site,feet,time,status:p.approval_status}});
+ }
+ return [...latest.values()];
+}
+
+// Merge only verified station pairs, preserving both providers' own times and units.
+export function combineGauges(noaa:Gauge[],water:Gauge[]):Gauge[]{
+ const rows=[...noaa];
+ for(const row of water){
+  const lid=WATER_SITES.find(s=>s.site===row.id)?.noaa;
+  const match=rows.findIndex(g=>g.id===lid);
+  if(match===-1)rows.push(row);
+  else if(rows[match].observed?.category!=="out_of_service")rows[match]={...rows[match],usgs:row.usgs};
+ }
+ return rows;
+}
+export function recentFire(f:Hotspot,now:number){
+ const age=now-Date.parse(f.time);
+ return age>=0&&age<24*3600_000;
+}
 export function parseFires(csv:string,now:number):Hotspot[]{
  const rows=csv.trim().split(/\r?\n/);
  const header=rows.shift()?.split(",").map(x=>x.trim().replace(/^\uFEFF/,""))??[];
@@ -105,7 +162,7 @@ export function parseFires(csv:string,now:number):Hotspot[]{
   const time=iso(day+"T"+hour.slice(0,2)+":"+hour.slice(2)+":00Z");
   const confidenceCode=get("confidence").toLowerCase();
   const confidence=confidenceCode==="l"||confidenceCode==="low"?"low":confidenceCode==="n"||confidenceCode==="nominal"?"nominal":confidenceCode==="h"||confidenceCode==="high"?"high":"unknown";
-  if(time&&Date.parse(time)<=now+120_000&&Date.parse(time)>now-24*3600_000&&inRegion(lat,lon))results.push({lat,lon,time,confidence});
+  if(time&&inRegion(lat,lon)&&recentFire({lat,lon,time,confidence},now))results.push({lat,lon,time,confidence});
  }
  return results.slice(0,500);
 }

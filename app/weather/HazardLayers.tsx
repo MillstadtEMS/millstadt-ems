@@ -1,8 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import type * as Leaflet from "leaflet";
-import { activeAlert, feedFresh, SOURCE_LINKS, type Feed, type HazardData, type GaugeReading } from "@/lib/weather/hazards-model";
+import { activeAlert, currentGauges, feedFresh, recentFire, SOURCE_LINKS, type Feed, type HazardData, type Gauge, type GaugeReading } from "@/lib/weather/hazards-model";
 
 type LayerKey=keyof HazardData;
 const layers: {key:LayerKey;label:string;color:string}[]=[
@@ -18,6 +18,12 @@ const reading=(r:GaugeReading|null,now:number,forecast=false)=>{
  const stale=forecast?Date.parse(r.validTime)<now:!freshReading(r,now);
  return `${r.value} ${r.unit} · valid ${format(r.validTime)} · ${r.category.replaceAll("_"," ")||"category not reported"}${stale?" · stale":""}`;
 };
+function gaugeLines(g:Gauge,now:number){
+ const lines:string[]=[];
+ if(g.usgs)lines.push(`USGS · ${g.usgs.feet.toFixed(2)} ft · ${g.usgs.status} · observed ${format(g.usgs.time)}`);
+ if(g.id!==g.usgs?.site)lines.push("NOAA observed: "+reading(g.observed,now),"NOAA forecast summary: "+reading(g.forecast,now,true));
+ return lines;
+}
 function popup(title:string,lines:string[]){
  const node=document.createElement("div");
  const h=document.createElement("strong");h.textContent=title;node.append(h);
@@ -37,6 +43,7 @@ export default function HazardLayers({map,L}:{map:Leaflet.Map|null;L:typeof Leaf
  const [data,setData]=useState<HazardData|null>(null);
  const [error,setError]=useState(false);
  const [now,setNow]=useState(()=>Date.now());
+ const gauges=useMemo(()=>currentGauges(data?.gauges.data??[],now),[data,now]);
  const [enabled,setEnabled]=useState<Record<LayerKey,boolean>>({alerts:true,quakes:false,gauges:false,fires:false});
  useEffect(()=>{
   let live=true;
@@ -75,18 +82,18 @@ export default function HazardLayers({map,L}:{map:Leaflet.Map|null;L:typeof Leaf
    }
   }
   if(enabled.gauges&&feedFresh(data.gauges,"gauges",now)){
-   for(const g of data.gauges.data){
-    const stale=!freshReading(g.observed,now);
-    L.circleMarker([g.lat,g.lon],{radius:7,color:stale?"#94a3b8":"#38bdf8",fillOpacity:0.85,weight:2}).bindPopup(popup(g.name,["Observed: "+reading(g.observed,now),"Forecast summary: "+reading(g.forecast,now,true)])).addTo(group);
+   for(const g of gauges){
+    const stale=!g.usgs&&!freshReading(g.observed,now);
+    L.circleMarker([g.lat,g.lon],{radius:7,color:stale?"#94a3b8":"#38bdf8",fillOpacity:0.85,weight:2}).bindPopup(popup(g.name,gaugeLines(g,now))).addTo(group);
    }
   }
   if(enabled.fires&&feedFresh(data.fires,"fires",now)){
-   for(const f of data.fires.data.filter(x=>Date.parse(x.time)>now-24*3600_000&&Date.parse(x.time)<=now+120_000)){
+   for(const f of data.fires.data.filter(x=>recentFire(x,now))){
     L.circleMarker([f.lat,f.lon],{radius:5,color:"#fb923c",fillOpacity:0.55,weight:2}).bindPopup(popup("Satellite thermal detection — not a confirmed fire",["Observed "+format(f.time),"Source confidence: "+f.confidence])).addTo(group);
    }
   }
   return()=>{group.remove();};
- },[map,L,data,error,now,enabled]);
+ },[map,L,data,error,now,enabled,gauges]);
  const alerts=data?.alerts.data.filter(a=>activeAlert(a,now))??[];
  return <section className="border-t border-white/8 bg-[#020912] px-4 py-5 sm:px-5" aria-label="Regional hazard overlays">
   <div className="flex flex-wrap items-start justify-between gap-3">
@@ -97,16 +104,20 @@ export default function HazardLayers({map,L}:{map:Leaflet.Map|null;L:typeof Leaf
   <div className="grid gap-3 md:grid-cols-2">
    {layers.map(({key,label})=>{
     const f=data?.[key] as Feed<unknown>|undefined,available=!!f&&feedFresh(f,key,now)&&!error;
-    const count=key==="alerts"?alerts.length:key==="quakes"?data?.quakes.data.filter(q=>Date.parse(q.time)>=now-7*86400_000).length:key==="fires"?data?.fires.data.filter(x=>Date.parse(x.time)>now-24*3600_000).length:f?.data.length;
+    const count=key==="alerts"?alerts.length:key==="quakes"?data?.quakes.data.filter(q=>Date.parse(q.time)>=now-7*86400_000).length:key==="fires"?data?.fires.data.filter(x=>recentFire(x,now)).length:gauges.length;
     return <div key={key} className="rounded-xl border border-slate-700 bg-slate-900/70 p-3 text-sm">
      <div className="flex flex-wrap justify-between gap-2"><strong>{label}</strong><span className={available?"text-sky-300 text-xs":"text-amber-300 text-xs"}>{sourceState(f,key,now,error)}</span></div>
      <p className="mt-1 text-xs text-slate-400">Checked: {format(f?.checkedAt??null)}{f?.sourceUpdated&&" · Source timestamp "+format(f.sourceUpdated)}</p>
      <p className="mt-1 text-xs text-slate-300">{f?.detail??"Waiting for hazard data."}</p>
      {available&&<p className="mt-2 text-sm">{count===0?(key==="alerts"?"No active alerts returned for selected counties. This is not an all-clear.":"No matching records returned for the stated query."):count+" reported "+(key==="alerts"?"active alerts":key==="quakes"?"earthquakes":key==="gauges"?"gauges":"thermal detections")}</p>}
      {available&&enabled[key]&&key==="alerts"&&alerts.length>0&&<ul className="mt-2 space-y-2">{alerts.map(a=><li key={a.id} className="rounded border border-amber-800/60 p-2"><strong className="text-amber-200">{a.event}</strong><p>{a.headline||a.areas}</p><p className="text-xs text-slate-400">Issued {format(a.sent)} · Expires {format(a.expires)} · {a.geometry?"Official alert polygon":a.zoneGeometry.length?"Affected county outline":"No available map geometry"}</p></li>)}</ul>}
-     {available&&enabled[key]&&key==="gauges"&&<ul className="mt-2 space-y-2">{data?.gauges.data.map(g=><li key={g.id}><strong>{g.name}</strong><p className="text-xs text-slate-300">Observed: {reading(g.observed,now)}</p><p className="text-xs text-slate-300">Forecast summary: {reading(g.forecast,now,true)}</p></li>)}</ul>}
+     {available&&enabled[key]&&key==="gauges"&&<ul className="mt-2 space-y-2">{gauges.map(g=><li key={g.id}>
+      <strong>{g.name}</strong>
+      {gaugeLines(g,now).map(line=><p key={line} className="text-xs text-slate-300">{line}</p>)}
+      {g.usgs&&<a href={"https://waterdata.usgs.gov/monitoring-location/"+g.usgs.site+"/"} target="_blank" rel="noopener noreferrer" className="text-xs text-sky-300 underline underline-offset-4">{g.usgs.site} ↗</a>}
+     </li>)}</ul>}
      {available&&enabled[key]&&key==="quakes"&&<ul className="mt-2 max-h-40 space-y-1 overflow-auto text-xs">{data?.quakes.data.filter(q=>Date.parse(q.time)>=now-7*86400_000).map(q=><li key={q.id}>M {q.magnitude} · {q.place} · {format(q.time)}</li>)}</ul>}
-     <a href={SOURCE_LINKS[key]} target="_blank" rel="noopener noreferrer" className="mt-2 inline-block text-xs text-sky-300 underline underline-offset-4">Official source ↗</a>
+     <a href={SOURCE_LINKS[key]} target="_blank" rel="noopener noreferrer" className="mt-2 inline-block text-xs text-sky-300 underline underline-offset-4">{key==="gauges"?"NOAA Water Prediction Service":"Official source"} ↗</a>
     </div>;
    })}
   </div>
