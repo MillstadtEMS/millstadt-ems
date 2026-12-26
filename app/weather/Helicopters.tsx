@@ -174,7 +174,8 @@ export default function Helicopters({ map, L, open, setExpanded }: Props) {
     if (!map) return;
     map.setView([row.lat, row.lon], Math.max(9, map.getZoom()), { animate: false });
     markers.current.get(row.id)?.openPopup();
-    map.getContainer().scrollIntoView({ block: "center" });
+    // Leave the whole popup below the fixed site header, including in winter.
+    map.getContainer().scrollIntoView({ block: "start" });
     map.getContainer().focus({ preventScroll: true });
   }
 

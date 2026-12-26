@@ -212,22 +212,26 @@ export default function WeatherClient() {
     return () => clearInterval(id);
   }, []);
 
-  if (status === "loading") return (
-    <div className="flex items-center justify-center gap-3 px-4 py-10 md:py-16" role="status">
-      <div className="w-6 h-6 shrink-0 rounded-full border-2 border-[#f0b429] border-t-transparent motion-safe:animate-spin" />
-      <span className="text-slate-300 text-sm uppercase tracking-widest">Fetching weather data…</span>
+  // Start the independent map immediately and preserve its layers when
+  // the forecast finishes loading, fails or recovers.
+  if (status === "loading" || status === "error") return (
+    <div className={`${styles.page} py-6 md:py-9`}>
+      {status === "loading" ? (
+        <div className="flex items-center justify-center gap-3 px-4 py-10 md:py-16" role="status">
+          <div className="w-6 h-6 shrink-0 rounded-full border-2 border-[#f0b429] border-t-transparent motion-safe:animate-spin" />
+          <span className="text-slate-300 text-sm uppercase tracking-widest">Fetching weather data…</span>
+        </div>
+      ) : (
+        <div className="wrap py-10 md:py-16 text-center">
+          <p role="status" className="text-slate-200 text-lg">The local forecast is temporarily unavailable.</p>
+          <button onClick={fetchAll} className="mt-6 px-8 py-4 bg-[#071428] border border-white/8 hover:border-[#f0b429]/40 text-white rounded-lg font-bold transition-colors">
+            Try Again
+          </button>
+        </div>
+      )}
+      <WeatherMap key="regional-radar" />
     </div>
   );
-
-  if (status === "error") return (<>
-    <div className="wrap py-10 md:py-16 text-center">
-      <p role="status" className="text-slate-200 text-lg">The local forecast is temporarily unavailable.</p>
-      <button onClick={fetchAll} className="mt-6 px-8 py-4 bg-[#071428] border border-white/8 hover:border-[#f0b429]/40 text-white rounded-lg font-bold transition-colors">
-        Try Again
-      </button>
-    </div>
-    <WeatherMap />
-  </>);
 
   if (!data) return null;
 
@@ -299,7 +303,7 @@ export default function WeatherClient() {
         </div>
       </section>
 
-      <WeatherMap />
+      <WeatherMap key="regional-radar" />
 
       <section className="wrap mb-12 md:mb-16" id="forecast" aria-labelledby="forecast-heading">
         <div className={styles.heading}>
