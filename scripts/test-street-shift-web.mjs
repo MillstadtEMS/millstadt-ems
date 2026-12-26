@@ -284,7 +284,7 @@ test("only a matching unit change from this game can replace the outer fragment"
   ui.cleanup();
 });
 
-function worker() {
+function worker({ dispatchHeaders } = {}) {
   const scope = origin + route;
   const events = new Map(), storage = new Map(), requests = [];
   const caches = {
@@ -311,7 +311,7 @@ function worker() {
       if (offline) throw Error("Offline");
       const bytes = asset(file);
       assert.equal(options.integrity, digest(bytes));
-      return new Response(bytes);
+      return new Response(bytes, file === "dispatch-radio.js" ? { headers: dispatchHeaders } : undefined);
     },
   };
   const manifest = runInNewContext(asset("street-shift-sw.js").toString()
@@ -390,4 +390,42 @@ test("a cache migration keeps used, matching files and discards stale optional b
   assert(!sw.storage.has("street-shift-app-older"));
   assert.equal((await sw.get(name)).status, 200);
   await assert.rejects(sw.get("osm-drives.json"), /Offline/);
+});
+
+test("the first offline dispatch is ready after installation and remains pinned on reload", async () => {
+  const sw = worker();
+  const bank = "dispatch-radio.js";
+  await sw.trigger("install");
+  sw.disconnect();
+  await sw.trigger("activate");
+  for (const mode of ["default", "reload"]) {
+    const res = await sw.get(bank, mode);
+    assert.equal(digest(Buffer.from(await res.arrayBuffer())), sw.integrity[bank]);
+  }
+  assert.equal(sw.requests.filter(file => file === bank).length, 1);
+});
+
+test("matching dispatch survives an upgrade without another download", async () => {
+  const sw = worker();
+  const bank = "dispatch-radio.js";
+  sw.storage.set("street-shift-app-older", new Map([[sw.scope + bank, new Response(asset(bank))]]));
+  await sw.trigger("install");
+  sw.disconnect();
+  await sw.trigger("activate");
+  assert.equal(digest(Buffer.from(await (await sw.get(bank)).arrayBuffer())), sw.integrity[bank]);
+  assert(!sw.storage.has("street-shift-app-older"));
+  assert(!sw.requests.includes(bank));
+});
+
+test("private dispatch stays out of the cache without preventing offline driving", async () => {
+  for (const policy of ["private", "no-store"]) {
+    const sw = worker({ dispatchHeaders: { "Cache-Control": policy } });
+    const bank = "dispatch-radio.js";
+    await sw.trigger("install");
+    assert.equal(sw.requests.filter(file => file === bank).length, 1);
+    sw.disconnect();
+    await sw.trigger("activate");
+    assert.equal((await sw.get("index.html")).status, 200);
+    await assert.rejects(sw.get(bank), /Offline/);
+  }
 });
