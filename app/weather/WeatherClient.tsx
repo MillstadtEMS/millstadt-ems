@@ -2,17 +2,14 @@
 
 import { Fragment, useEffect, useState } from "react";
 import dynamic from "next/dynamic";
-import { Cloud, CloudDrizzle, CloudFog, CloudLightning, CloudRain, CloudSnow, CloudSun, Moon, Sun, Tornado, ChevronDown } from "lucide-react";
+import { Cloud, CloudDrizzle, CloudFog, CloudLightning, CloudRain, CloudSnow, CloudSun, Moon, Sun, Tornado, ChevronDown, Helicopter, ArrowUpRight } from "lucide-react";
 import styles from "./Weather.module.css";
-// The data fetch and the medical-helicopter flight-acceptance estimate are shared with the station TV.
+// The forecast and observation feeds are shared with the station TV.
 import {
   currentConditionText,
   degToCompass,
   fetchMillstadtWeather,
-  flightAcceptance,
   getMetarCeilingFt,
-  FLYABILITY_DISCLAIMER,
-  type FlyabilityResult,
   type MetarData,
   type WeatherData,
 } from "@/lib/weather/millstadt";
@@ -66,14 +63,12 @@ function WeatherMap() {
   );
 }
 
-// ── Helicopter Flyability ──────────────────────────────────────────────────
-// The estimate itself (thresholds, hazards, minimums) is shared with the station TV: lib/weather/millstadt.
 
 const FLIGHT_CAT_CONFIG = {
-  VFR:  { label: "VFR",  color: "text-emerald-400", bg: "bg-emerald-500/15", border: "border-emerald-500/30", desc: "Visual Flight Rules — Favorable for helicopter operations" },
-  MVFR: { label: "MVFR", color: "text-blue-400",    bg: "bg-blue-500/15",    border: "border-blue-500/30",    desc: "Marginal VFR — Helicopter may operate with caution" },
-  IFR:  { label: "IFR",  color: "text-red-400",     bg: "bg-red-500/15",     border: "border-red-500/30",     desc: "Instrument Flight Rules — Helicopters unlikely to fly" },
-  LIFR: { label: "LIFR", color: "text-fuchsia-400", bg: "bg-fuchsia-500/15", border: "border-fuchsia-500/30", desc: "Low IFR — Helicopter operations not expected" },
+  VFR:  { label: "VFR",  color: "text-emerald-400", bg: "bg-emerald-500/15", border: "border-emerald-500/30", desc: "Visual Flight Rules" },
+  MVFR: { label: "MVFR", color: "text-blue-400",    bg: "bg-blue-500/15",    border: "border-blue-500/30",    desc: "Marginal VFR" },
+  IFR:  { label: "IFR",  color: "text-red-400",     bg: "bg-red-500/15",     border: "border-red-500/30",     desc: "Instrument Flight Rules" },
+  LIFR: { label: "LIFR", color: "text-fuchsia-400", bg: "bg-fuchsia-500/15", border: "border-fuchsia-500/30", desc: "Low IFR" },
 };
 
 function AviationCeilingCard({ metar }: { metar: MetarData | null }) {
@@ -90,7 +85,7 @@ function AviationCeilingCard({ metar }: { metar: MetarData | null }) {
 
   const layerStr = significantLayers.length > 0
     ? significantLayers.map(l => `${l.cover}${l.base != null ? ` ${(l.base * 100).toLocaleString()} ft` : ""}`).join("  ·  ")
-    : (hasClearSky || !metar.clouds?.length ? "Sky Clear" : "No cloud data");
+    : (hasClearSky ? "Sky Clear" : "No cloud data");
 
   // Parse report time to local
   const reportedAt = metar.reportTime
@@ -104,7 +99,7 @@ function AviationCeilingCard({ metar }: { metar: MetarData | null }) {
         <span className="text-slate-300 text-xs ml-auto">{metar.icaoId} METAR{reportedAt ? ` · ${reportedAt}` : ""}</span>
       </div>
 
-      <div className="rounded-lg bg-[#071428] border border-white/8 overflow-hidden">
+      <div className={`${styles.airPanel} overflow-hidden`}>
 
         {/* Flight category banner */}
         {cat && (
@@ -126,7 +121,7 @@ function AviationCeilingCard({ metar }: { metar: MetarData | null }) {
               ceilingFt < 1000 ? "text-red-400" :
               ceilingFt < 3000 ? "text-blue-400" : "text-emerald-400"
             }`}>
-              {ceilingFt != null ? `${ceilingFt.toLocaleString()} ft` : "Unlimited"}
+              {ceilingFt != null ? `${ceilingFt.toLocaleString()} ft` : hasClearSky ? "None reported" : "Unknown"}
             </div>
             <div className="text-slate-300 text-xs mt-1">AGL</div>
           </div>
@@ -160,7 +155,7 @@ function AviationCeilingCard({ metar }: { metar: MetarData | null }) {
 
         <div className="px-8 pb-6">
           <p className="text-slate-300 text-xs">
-            Source: KALN (Southwestern Illinois Airport, Cahokia) — ~5 miles from Millstadt. BKN/OVC layers establish the ceiling. CLR/SKC indicates no ceiling. Ceiling and visibility determine flight category.
+            The {metar.icaoId} report describes conditions at the airport. Conditions at a landing site or along a route may differ.
           </p>
         </div>
       </div>
@@ -168,70 +163,30 @@ function AviationCeilingCard({ metar }: { metar: MetarData | null }) {
   );
 }
 
-function HelicopterFlyabilityCard({ result }: { result: FlyabilityResult }) {
-  const flying = result.status === "flying";
-
+function AirMedicalCard({ data }: { data: WeatherData }) {
+  const { current, metar } = data;
+  const ceiling = metar && getMetarCeilingFt(metar);
   return (
-    <section className="wrap mb-12 md:mb-16">
+    <section className="wrap mb-12 md:mb-16" aria-labelledby="air-medical-heading">
       <div className={styles.heading}>
-        <h2>Medical Helicopter Flyability</h2>
+        <h2 id="air-medical-heading">Air medical helicopters</h2>
+        <span>Millstadt area</span>
       </div>
-
-      <div className="rounded-lg bg-[#071428] border border-white/8 p-4 sm:p-6 md:p-8">
-        <p className="text-slate-300 text-xs mb-8 leading-relaxed max-w-2xl">
-          Weather-based estimate for likely helicopter operations in the Millstadt area.
-        </p>
-
-        {/* Status */}
-        <div className="flex items-center gap-5 mb-8">
-          {flying ? (
-            <div className="w-14 h-14 rounded-full bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center shrink-0">
-              <svg viewBox="0 0 24 24" className="w-7 h-7 fill-current text-emerald-400">
-                <path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z" />
-              </svg>
-            </div>
-          ) : (
-            <div className="w-14 h-14 rounded-full bg-red-500/15 border border-red-500/30 flex items-center justify-center shrink-0">
-              <svg viewBox="0 0 24 24" className="w-7 h-7 fill-current text-red-400">
-                <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm5 11H7v-2h10v2z" />
-              </svg>
-            </div>
-          )}
-          <div>
-            <div className={`font-black text-2xl tracking-wide ${flying ? "text-emerald-400" : "text-red-400"}`}>
-              {result.title}
-            </div>
-            <p className="text-slate-300 text-sm leading-relaxed mt-1">{result.reason}</p>
-          </div>
+      <div className={`${styles.airPanel} p-5 md:p-8`}>
+        <h3 className="text-xl font-bold mb-2">Confirm flight availability with dispatch</h3>
+        <p>Only the flight service can confirm whether it is accepting requests. Weather and helicopter locations alone cannot establish availability.</p>
+        <div className="flex flex-wrap gap-2 my-5">
+          {[
+            current.visibilityMiles != null && `Visibility ${current.visibilityMiles} mi`,
+            current.windMph != null && `Wind ${current.windMph} mph`,
+            current.gustMph != null && `Gusts ${current.gustMph} mph`,
+            ceiling != null && `${metar?.icaoId} ceiling ${ceiling.toLocaleString()} ft`,
+          ].map(value => value && <span key={value} className={`${styles.well} px-3 py-2 rounded-lg text-sm`}>{value}</span>)}
         </div>
-
-        {/* Minimums (shown only when not flying) */}
-        {!flying && result.minimums.length > 0 && (
-          <div className="mb-8">
-            <div className="text-slate-300 text-xs font-black tracking-[0.15em] uppercase mb-3">Flight Minimums</div>
-            <div className="flex flex-wrap gap-2">
-              {result.minimums.map((m, i) => (
-                <span key={i} className="px-3 py-1.5 rounded-lg bg-red-500/8 border border-red-500/20 text-red-300 text-xs font-medium">
-                  {m}
-                </span>
-              ))}
-            </div>
-          </div>
-        )}
-
-        {/* Detail chips */}
-        <div className="flex flex-wrap gap-2 mb-8">
-          {result.details.map((d, i) => (
-            <span key={i} className={`${styles.well} px-3 py-1.5 rounded-lg border border-white/10 text-slate-200 text-xs font-medium`}>
-              {d}
-            </span>
-          ))}
+        <div className={styles.airLinks}>
+          <a href="#helicopters"><Helicopter size={19} aria-hidden />Show helicopters on radar</a>
+          <a href="https://www.millstadtems.org/ten-eight/dispatch" rel="noreferrer">Ten-Eight staff sign-in<ArrowUpRight size={16} aria-hidden /></a>
         </div>
-
-        {/* Disclaimer */}
-        <p className="text-slate-300 text-xs leading-relaxed border-t border-white/5 pt-6">
-          {FLYABILITY_DISCLAIMER}
-        </p>
       </div>
     </section>
   );
@@ -377,8 +332,7 @@ export default function WeatherClient() {
       {/* ── Aviation Ceiling ── */}
       <AviationCeilingCard metar={metar} />
 
-      {/* ── Helicopter Flyability ── */}
-      <HelicopterFlyabilityCard result={flightAcceptance(data)} />
+      <AirMedicalCard data={data} />
 
     </div>
   );
