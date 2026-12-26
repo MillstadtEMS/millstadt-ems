@@ -54,6 +54,7 @@ const EMPTY_BADGES: ShellBadges = {
 
 const NAV: NavItem[] = [
   { href: "/lounge",              label: "The Wall",        icon: "newspaper", eyebrow: "Home" },
+  { href: "/lounge/schedule", label: "Published Schedule", icon: "calendar" },
   { href: "/lounge/notifications", label: "Notifications",  icon: "bell" },
   { href: "/lounge/messages",     label: "Messages",        icon: "message" },
   { href: "/lounge/acks",         label: "Acknowledgments", icon: "checkCircle" },
@@ -99,7 +100,7 @@ const CREW_NAV_SECTIONS = [
   },
   {
     title: "My Desk",
-    hrefs: ["/lounge/acks", "/lounge/my-file", "/lounge/certs", "/lounge/about-me", "/lounge/security"],
+    hrefs: ["/lounge/schedule", "/lounge/acks", "/lounge/my-file", "/lounge/certs", "/lounge/about-me", "/lounge/security"],
   },
   {
     title: "Forms & Paperwork",
