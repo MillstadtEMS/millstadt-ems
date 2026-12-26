@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import type * as Leaflet from "leaflet";
 import { ArrowUpRight, ChevronDown, Helicopter, LocateFixed } from "lucide-react";
 import type { HelicopterSnapshot, PublicHelicopter } from "@/lib/weather/helicopters";
+import { layerStyle, markerColors } from "./layerColors";
 import styles from "./Weather.module.css";
 
 const interval = 180_000;
@@ -56,7 +57,8 @@ function helicopterProfile(fleet?: string, model = "") {
   const tail = survival ? red : base;
   const fan = ["EC30","EC35","EC45"].includes(model);
   const blades = "M24 7H121M69 5H80M75 7V18M63 49L60 57M101 49L104 57M49 57H110L116 54";
-  path(blades, "none", white, 6);
+  // The common rotor and skid outline identifies the layer without repainting the fleet.
+  path(blades, "none", markerColors.helicopters, 7);
   path(blades, "none", ink, 3);
   path("M29 7H36M109 7H116","none","#ffc747",3);
   path("M57 28L23 24L14 10H7L10 29L19 41H25L23 31L58 40Z",tail,white,3);
@@ -228,6 +230,7 @@ export default function Helicopters({ map, L, open, setExpanded }: Props) {
       if (medicalOnly && !row.provider) continue;
       const name = fleetName(row.fleet);
       const face = document.createElement("span");
+      face.style.setProperty("--layer-color", markerColors.helicopters);
       face.append(helicopterProfile(row.fleet, row.type));
       if (name) {
         const badge = document.createElement("b");
@@ -274,10 +277,10 @@ export default function Helicopters({ map, L, open, setExpanded }: Props) {
     : aircraft.length + (medicalOnly ? (aircraft.length === 1 ? " match" : " matches") : " reported") + " · " + time(snapshot.checkedAt);
 
   return <>
-    <div id="helicopters" ref={control} className={styles.layer} data-open={open}>
+    <div id="helicopters" ref={control} className={styles.layer} data-open={open} style={layerStyle(markerColors.helicopters)}>
       <button type="button" className={styles.detailsButton} aria-expanded={open} aria-controls="reports-helicopters"
         onClick={() => enabled ? setExpanded(open ? null : "helicopters") : toggle()}>
-        <Helicopter color="var(--gold)" size={24} strokeWidth={1.85} aria-hidden />
+        <Helicopter size={24} strokeWidth={2} aria-hidden />
         <span>
           <strong>Helicopters<ChevronDown size={15} aria-hidden /></strong>
           <small id="helicopter-status" role="status" className={snapshot && snapshot.state !== "ok" ? styles.problem : undefined}>{status}</small>
@@ -286,7 +289,7 @@ export default function Helicopters({ map, L, open, setExpanded }: Props) {
       <button type="button" className={styles.toggle} role="switch" aria-label="Helicopters" aria-checked={enabled}
         aria-describedby="helicopter-status" onClick={toggle}><span aria-hidden /></button>
     </div>
-    <section id="reports-helicopters" hidden={!open} className={styles.reports} aria-label="Helicopter details">
+    <section id="reports-helicopters" hidden={!open} className={styles.reports} style={layerStyle(markerColors.helicopters)} aria-label="Helicopter details">
       <div className={styles.reportHeader}>
         <h4>Helicopters within 100 miles</h4>
         <a href={sourceMap} target="_blank" rel="noopener noreferrer">Open ADSB.lol map<ArrowUpRight size={16} aria-hidden /></a>
