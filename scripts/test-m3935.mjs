@@ -58,6 +58,8 @@ test("menu order, identity policy and allow-list",async()=>{
     assert.ok(bytes.length);
     if (path==="index.html")assert.match(bytes.toString(),/href="\/inventory"/);
     if (path.endsWith(".png"))imageMagic(bytes);
+    if (path==="index.html")assert.doesNotMatch(bytes.toString(),/viewport-fit=cover/);
+    if (path==="style.css")assert.match(bytes.toString(),/M3935 responsive layout/);
   }
   assert.throws(()=>parseSheet(Buffer.from(JSON.stringify({version:"bad",rows:[{...entries[0],image:{file:"details/../other.png"}}]}))));
   console.log("Verified",entries.length,"rows and",release.photos.size,"authenticated PNGs.");
@@ -100,6 +102,8 @@ test("Private Illinois and SWIL locator uses source identities and only approved
     const bytes=Buffer.from(await r.arrayBuffer());
     assert.ok(bytes.length);
     if(name.endsWith(".png"))imageMagic(bytes);
+    if(name==="index.html")assert.doesNotMatch(bytes.toString(),/viewport-fit=cover/);
+    if(name==="style.css")assert.match(bytes.toString(),/M3935 responsive layout/);
     assert.equal((await call(deps(null),file)).status,403,file);
     if(name.endsWith(".png")&&!release.photos.has(name))assert.equal((await call(on,name)).status,404,name);
   }

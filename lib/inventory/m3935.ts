@@ -5,6 +5,7 @@ import { sql } from "@/lib/neon";
 import { sameOriginMutation } from "@/lib/ten-eight-portal/policy";
 import { inspectionReferences } from "./seed-state";
 import { siteRelease, type Query, type Release } from "./m3935-host";
+import { applyLayout } from "./m3935-layout";
 import { count, assetType, type Item } from "./m3935-files";
 
 type Employee = Pick<LoungeEmployee, "id"|"username"|"isActive"|"isAdmin"|"mustChangePassword"|"firstName"|"lastName">;
@@ -100,8 +101,9 @@ export async function checklist(request: Request, resource: string, deps: Depend
         if (!release.viewerAvailable || !release.inspectionGuide) throw new Rejected(404,"viewer_unavailable");
         return respond(inspectionReferences());
       }
-      const b = await release.asset(resource);
-      if (b) {
+      const source = await release.asset(resource);
+      if (source) {
+        const b = applyLayout(resource, source);
         // Chunks avoid buffering a second copy of the original PNG in a server response.
         let offset = 0;
         const stream = new ReadableStream<Uint8Array>({

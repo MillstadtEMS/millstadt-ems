@@ -3,6 +3,7 @@ import {createRequire} from "node:module";
 import test from "node:test";
 import {inspect,publish} from "./m3935-release.ts";
 import {checklist} from "../lib/inventory/m3935.ts";
+import {m3935Layout} from "../lib/inventory/m3935-layout.ts";
 import {privateRoot,digest,viewerPNG} from "../lib/inventory/m3935-files.ts";
 
 delete process.env.DATABASE_URL;
@@ -38,7 +39,16 @@ test("Private published release, conflict prevention, access, per-file checksums
       assert.equal(res.status,200,resource);
       assert.equal(reads-calls,1);
       assert.match(res.headers.get("cache-control"),/private, no-store/);
-      assert.equal(digest(Buffer.from(await res.arrayBuffer())),r.hash);
+      let bytes=Buffer.from(await res.arrayBuffer());
+      // Reverse the presentation-only changes, then check the complete file hash.
+      if(resource.endsWith("style.css")){
+        assert.ok(bytes.toString().endsWith(m3935Layout));
+        bytes=bytes.subarray(0,bytes.length-Buffer.byteLength(m3935Layout));
+      }else if(resource.endsWith("index.html")){
+        assert.doesNotMatch(bytes.toString(),/viewport-fit=cover/);
+        bytes=Buffer.from(bytes.toString().replace('initial-scale=1"', 'initial-scale=1,viewport-fit=cover"'));
+      }
+      assert.equal(digest(bytes),r.hash);
       if(viewerPNG.test(r.resource)){
         assert.equal(res.headers.get("content-type"),"image/webp");
         if(!r.sheet)assert.equal((await fetchOne(r.resource)).status,404);
