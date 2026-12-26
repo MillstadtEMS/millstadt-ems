@@ -4,6 +4,7 @@ import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from "
 import { Activity, ArrowUpRight, ChevronDown, CloudAlert, Layers, LocateFixed, Satellite, Waves } from "lucide-react";
 import type * as Leaflet from "leaflet";
 import { activeAlert, currentGauges, feedFresh, recentFire, SOURCE_LINKS, type Feed, type HazardData, type Gauge, type GaugeReading } from "@/lib/weather/hazards-model";
+import Helicopters from "./Helicopters";
 import styles from "./Weather.module.css";
 
 type LayerKey = keyof HazardData;
@@ -80,7 +81,7 @@ type Props = { map: Leaflet.Map | null; L: typeof Leaflet | null; children: Reac
 
 export default function HazardLayers({ map, L, children }: Props) {
   const pendingPoint = useRef<{ lat: number; lon: number } | null>(null);
-  const [expanded, setExpanded] = useState<LayerKey | null>(null);
+  const [expanded, setExpanded] = useState<LayerKey | "helicopters" | null>(null);
  const [data,setData]=useState<HazardData|null>(null);
  const [error,setError]=useState(false);
  const [now,setNow]=useState(()=>Date.now());
@@ -223,6 +224,7 @@ export default function HazardLayers({ map, L, children }: Props) {
         </section>
       </Fragment>;
     })}
+    <Helicopters map={map} L={L} open={expanded === "helicopters"} setExpanded={setExpanded} />
     <div className={styles.advisory}>
       {data && !error && feedFresh(data.alerts, "alerts", now) && alerts.length > 0 && expanded !== "alerts" &&
         <button type="button" onClick={() => setExpanded("alerts")}>{alerts[0].event}{alerts.length > 1 && ` + ${alerts.length - 1} more`} · View alerts</button>}

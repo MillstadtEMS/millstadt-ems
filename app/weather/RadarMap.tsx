@@ -11,6 +11,9 @@ import HazardLayers from "./HazardLayers";
 
 interface RadarFrame { time: number; path: string; }
 
+// Village of Millstadt, USGS GNIS 2399363.
+const MILLSTADT: L.LatLngTuple = [38.45795, -90.08333];
+
 const LEGEND = [
   { color: "#04e9e7", label: "15" },
   { color: "#019ff4", label: "20" },
@@ -62,7 +65,7 @@ export default function RadarMap() {
 
       lRef.current = L;
       const map = L.map(containerRef.current, {
-        center: [38.4578, -89.9776],
+        center: MILLSTADT,
         zoom: 7,
         maxZoom: 12,
         zoomControl: true,
@@ -111,7 +114,7 @@ export default function RadarMap() {
 
       const home = document.createElement("span");
       home.textContent = "Millstadt";
-      L.marker([38.4578, -89.9776], {
+      L.marker(MILLSTADT, {
         title: "Millstadt, Illinois",
         icon: L.divIcon({ html: home, className: styles.home, iconSize: [13, 13], iconAnchor: [6, 6] }),
       }).addTo(map).bindPopup("Millstadt, IL");
@@ -212,7 +215,7 @@ export default function RadarMap() {
         <div className={styles.viewport}>
           <div ref={containerRef} className={styles.map} id="regional-map" />
           <button className={styles.reset} type="button" aria-label="Recenter on Millstadt" title="Recenter on Millstadt"
-            onClick={() => { mapRef.current?.closePopup(); mapRef.current?.setView([38.4578, -89.9776], 7, { animate: false }); }}>
+            onClick={() => { mapRef.current?.closePopup(); mapRef.current?.setView(MILLSTADT, 7, { animate: false }); }}>
             <LocateFixed size={20} aria-hidden />
           </button>
         </div>

@@ -257,12 +257,12 @@
 .points span { margin-left: auto; font-size: .8rem; }
 .notice { padding-block: .85rem; margin-top: .85rem; }
 @media (min-width: 58rem) {
-  .console { grid-template-columns: minmax(0, 1fr) clamp(21rem, 30vw, 25rem); grid-template-rows: auto repeat(4, 1fr) auto; }
-  .mapSide { grid-column: 1; grid-row: 1/7; border-right: 1px solid var(--rule); }
+  .console { grid-template-columns: minmax(0, 1fr) clamp(21rem, 30vw, 25rem); grid-template-rows: auto repeat(5, 1fr) auto; }
+  .mapSide { grid-column: 1; grid-row: 1/8; border-right: 1px solid var(--rule); }
   .layerIntro, .layer, .advisory { grid-column: 2; }
   .layerIntro { border-top: 0; }
-  .reports { grid-column: 1/-1; grid-row: 7; }
-  .safety { grid-column: 1/-1; grid-row: 8; }
+  .reports { grid-column: 1/-1; grid-row: 8; }
+  .safety { grid-column: 1/-1; grid-row: 9; }
   .gauge { display: grid; grid-template-columns: minmax(12rem, 30%) minmax(0, 1fr); align-items: start; gap: 1.25rem; padding-block: 1rem; }
   .levels { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
@@ -281,3 +281,22 @@
   .transport { gap: 0; }
   .transport .latest { padding-inline: .15rem; }
 }
+
+.map .airPin {
+  display: grid;
+  place-items: center;
+  color: #071428;
+  background: #f8fafc;
+  border: 2px solid #071428;
+  border-radius: 50%;
+  box-shadow: 0 1px 5px #0009;
+}
+.map .medicalPin { background: var(--gold); }
+.airFilter { display: inline-flex; gap: .55rem; align-items: center; font-size: .85rem; padding-block: .75rem; cursor: pointer; }
+.airFilter input { width: 1.1rem; height: 1.1rem; accent-color: var(--gold); }
+.airPanel { background: var(--panel-paint); border: 1px solid var(--mems-line); border-radius: var(--radius-panel); }
+.airPanel p { font-size: .9rem; line-height: 1.55; color: var(--muted); max-width: 75ch; }
+.airLinks { display: flex; gap: 1rem 1.5rem; align-items: center; flex-wrap: wrap; }
+.airLinks a { display: inline-flex; align-items: center; gap: .5rem; color: var(--gold); font-weight: 650; font-size: .9rem; }
+.airLinks a:hover { text-decoration: underline; }
+.airLinks a:first-child { color: var(--inset); background: var(--gold); padding: .7rem 1rem; border-radius: var(--radius-control); }
