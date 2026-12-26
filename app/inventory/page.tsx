@@ -29,7 +29,7 @@ export default async function InventoryMenuPage() {
   const access = namedEmployee(session) && row?.isActive === true ? await siteAvailability() : {};
   return me ? (
     <LoungeShell me={me}>
-      <InventoryMenuClient {...access} />
+      <InventoryMenuClient {...access} loungeSession />
     </LoungeShell>
   ) : (
     <InventoryMenuClient />
