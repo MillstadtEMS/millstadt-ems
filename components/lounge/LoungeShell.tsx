@@ -87,6 +87,7 @@ const NAV: NavItem[] = [
   { href: "/admin/onboarding",            label: "Onboarding",            icon: "checkCircle", adminOnly: true },
   { href: "/admin/volunteers",            label: "Volunteer Hours",       icon: "users", adminOnly: true },
   { href: "/admin/login-analytics",       label: "Login Activity",        icon: "chart", adminOnly: true },
+  { href: "/admin/strategic-plan", label: "Strategic Planning", icon: "chart", adminOnly: true },
   { href: "/admin/analytics",             label: "Website Analytics",      icon: "chart", adminOnly: true, supervisorOnly: true },
   { href: "/admin/ai-monitor",            label: "Site Monitor",           icon: "shield", adminOnly: true, supervisorOnly: true },
   { href: "/admin/dev-tools",             label: "Dev Tools",             icon: "toolbox", adminOnly: true },
@@ -123,7 +124,7 @@ const ADMIN_NAV_SECTIONS = [
   },
   {
     title: "Control Room",
-    hrefs: ["/admin/filing-cabinet", "/admin/website-config", "/admin/inventory-editor", "/admin/login-analytics", "/admin/analytics", "/admin/ai-monitor", "/admin/dev-tools"],
+    hrefs: ["/admin/filing-cabinet", "/admin/website-config", "/admin/inventory-editor", "/admin/login-analytics", "/admin/strategic-plan", "/admin/analytics", "/admin/ai-monitor", "/admin/dev-tools"],
   },
 ];
 
