@@ -79,6 +79,7 @@ const NAV: NavItem[] = [
   { href: "/admin/incidents",             label: "Incident Reports",      icon: "alert", adminOnly: true },
   { href: "/admin/truckwash",             label: "Truck Wash Log",        icon: "droplet", adminOnly: true },
   { href: "/admin/hospitals",             label: "Hospitals Directory",   icon: "hospital", adminOnly: true },
+  { href: "/admin/public-data",           label: "Public Data & Planning", icon: "chart", adminOnly: true },
   { href: "/admin/hospitals/suggestions", label: "Hospital Suggestions",  icon: "mail", adminOnly: true },
   { href: "/admin/submissions",           label: "Form Submissions",      icon: "inbox", adminOnly: true },
   { href: "/admin/grants",                label: "Grants & Compliance",   icon: "chart", adminOnly: true },
@@ -118,7 +119,7 @@ const ADMIN_NAV_SECTIONS = [
   },
   {
     title: "Operations",
-    hrefs: ["/admin/incidents", "/admin/truckwash", "/admin/hospitals", "/admin/hospitals/suggestions", "/admin/onboarding", "/admin/volunteers", "/admin/polls"],
+    hrefs: ["/admin/incidents", "/admin/truckwash", "/admin/hospitals", "/admin/hospitals/suggestions", "/admin/public-data", "/admin/onboarding", "/admin/volunteers", "/admin/polls"],
   },
   {
     title: "Control Room",
