@@ -8,6 +8,8 @@
 import { currentEmployee } from "@/lib/lounge/auth";
 import { getEmployee } from "@/lib/lounge/employees";
 import LoungeShell from "@/components/lounge/LoungeShell";
+import { siteAvailable } from "@/lib/inventory/m3935-host";
+import { namedEmployee } from "@/lib/inventory/m3935";
 import InventoryMenuClient from "@/components/InventoryMenuClient";
 
 export const dynamic = "force-dynamic";
@@ -26,7 +28,7 @@ export default async function InventoryMenuPage() {
     : null;
   return me ? (
     <LoungeShell me={me}>
-      <InventoryMenuClient />
+      <InventoryMenuClient m3935={namedEmployee(session) && row?.isActive === true && await siteAvailable()} />
     </LoungeShell>
   ) : (
     <InventoryMenuClient />
