@@ -9,6 +9,7 @@ import styles from "./Weather.module.css";
 
 const interval = 180_000;
 const maxAge = 240_000;
+const visibilityKey = "millstadt:weather:helicopters";
 const sourceMap = "https://adsb.lol/?lat=38.46&lon=-90.09&zoom=9&filterDescription=H..&enableLabels";
 const centralTime = new Intl.DateTimeFormat("en-US", {
   timeZone: "America/Chicago", hour: "numeric", minute: "2-digit", second: "2-digit",
@@ -199,16 +200,30 @@ function useSnapshot(enabled: boolean) {
 }
 
 export default function Helicopters({ map, L, open, setExpanded }: Props) {
-  const [enabled, setEnabled] = useState(false);
+  // Radar is client-only. Start with coverage visible and respect an explicit
+  // opt-out for the rest of this tab's session. Never store aircraft positions.
+  const [enabled, setEnabled] = useState(() => {
+    try { return sessionStorage.getItem(visibilityKey) !== "off"; }
+    catch { return true; }
+  });
   const [medicalOnly, setMedicalOnly] = useState(false);
   const [snapshot, clear] = useSnapshot(enabled);
   const markers = useRef(new Map<string, Leaflet.Marker>());
   const control = useRef<HTMLDivElement>(null);
 
+  function changeVisibility(visible: boolean) {
+    setEnabled(visible);
+    setMedicalOnly(false);
+    try {
+      if (visible) sessionStorage.removeItem(visibilityKey);
+      else sessionStorage.setItem(visibilityKey, "off");
+    } catch { /* Switching the layer still works without storage. */ }
+  }
+
   useEffect(() => {
     function deepLink() {
       if (window.location.hash !== "#helicopters") return;
-      setEnabled(true);
+      changeVisibility(true);
       setExpanded("helicopters");
       control.current?.scrollIntoView({ block: "center" });
     }
@@ -250,7 +265,7 @@ export default function Helicopters({ map, L, open, setExpanded }: Props) {
   }, [map, L, enabled, snapshot, medicalOnly]);
 
   function toggle() {
-    setEnabled(!enabled);
+    changeVisibility(!enabled);
     if (enabled) {
       clear();
       if (open) setExpanded(null);
@@ -268,13 +283,23 @@ export default function Helicopters({ map, L, open, setExpanded }: Props) {
     map.getContainer().focus({ preventScroll: true });
   }
 
-  const aircraft = (snapshot?.aircraft ?? []).filter(row => !medicalOnly || row.provider);
-  const status = !enabled ? "Air medical & other helicopters · 100 mi"
+  const all = snapshot?.aircraft ?? [];
+  const aircraft = medicalOnly ? all.filter(row => row.provider) : all;
+  function showOnMap() {
+    if (!map || !aircraft.length) return;
+    map.closePopup();
+    map.fitBounds(aircraft.map(row => [row.lat, row.lon] as [number, number]), {
+      paddingTopLeft: [52, 60], paddingBottomRight: [52, 76], maxZoom: 9, animate: false,
+    });
+    map.getContainer().scrollIntoView({ block: "start" });
+    map.getContainer().focus({ preventScroll: true });
+  }
+  const status = !enabled ? "Off · Tap to show positions"
     : !snapshot ? "Checking positions…"
     : snapshot.state === "limited" ? "Feed limit reached · layer hidden"
     : snapshot.state !== "ok" ? "Feed unavailable · layer hidden"
-    : !aircraft.length ? medicalOnly ? "No recent air medical matches" : "No recent positions reported"
-    : aircraft.length + (medicalOnly ? (aircraft.length === 1 ? " match" : " matches") : " reported") + " · " + time(snapshot.checkedAt);
+    : (medicalOnly ? aircraft.length + " matched / " + all.length + " total" : all.length + " reported in 100 mi")
+      + " · " + time(snapshot.checkedAt);
 
   return <>
     <div id="helicopters" ref={control} className={styles.layer} data-open={open} style={layerStyle(markerColors.helicopters)}>
@@ -294,17 +319,23 @@ export default function Helicopters({ map, L, open, setExpanded }: Props) {
         <h4>Helicopters within 100 miles</h4>
         <a href={sourceMap} target="_blank" rel="noopener noreferrer">Open ADSB.lol map<ArrowUpRight size={16} aria-hidden /></a>
       </div>
-      <FleetLegend />
-      <p>Colors show fleet matches. ARCH marks aircraft previously linked to that program.
-        Paint, crew and assignments can change. Confirm flight availability with dispatch.</p>
+      {snapshot?.state === "ok" && !all.length &&
+        <p role="status"><strong>No recent public helicopter positions within 100 miles of Millstadt.</strong> Coverage varies. New reports appear automatically.</p>}
+      {snapshot?.state === "ok" && medicalOnly && !aircraft.length && all.length > 0 &&
+        <p role="status">No air medical fleet matches. Clear the filter to see all reported helicopters.</p>}
       <p className={styles.timestamp}>
         {snapshot?.state === "ok" && <>Checked {time(snapshot.checkedAt)} · </>}
-        Positions refresh about every 3 minutes and disappear after 4 minutes. Coverage varies. Radar playback does not move aircraft.
+        Positions refresh about every 3 minutes and disappear after 4 minutes. Radar playback does not move aircraft.
       </p>
-      <label className={styles.airFilter}>
-        <input type="checkbox" checked={medicalOnly} onChange={e => setMedicalOnly(e.target.checked)} />
-        Show only air medical fleet matches
-      </label>
+      <div className={styles.airActions}>
+        <label className={styles.airFilter}>
+          <input type="checkbox" checked={medicalOnly} onChange={e => setMedicalOnly(e.target.checked)} />
+          Show only air medical fleet matches
+        </label>
+        {aircraft.length > 0 && <button type="button" disabled={!map} onClick={showOnMap}>
+          <LocateFixed size={17} aria-hidden />Show {aircraft.length === 1 ? "helicopter" : "all " + aircraft.length} on map
+        </button>}
+      </div>
       {snapshot?.state === "ok" && aircraft.length > 0 ? <ul className={styles.points}>
         {aircraft.map(row => <li key={row.id}>
           <button type="button" onClick={() => locate(row)} disabled={!map}>
@@ -313,7 +344,10 @@ export default function Helicopters({ map, L, open, setExpanded }: Props) {
             <span>Last seen {time(row.positionAt)}</span><span className="sr-only">Show on map</span>
           </button>
         </li>)}
-      </ul> : <p>{status}</p>}
+      </ul> : snapshot?.state !== "ok" && <p>{status}</p>}
+      <FleetLegend />
+      <p>Colors show fleet matches. ARCH marks aircraft previously linked to that program.
+        Paint, crew and assignments can change. Confirm flight availability with dispatch.</p>
       <p className={styles.timestamp}>Aircraft data from <a href="https://www.adsb.lol/docs/open-data/api">ADSB.lol</a> under{" "}
         <a href="https://opendatacommons.org/licenses/odbl/1-0/">ODbL 1.0</a> · <a href="/api/public/helicopters">Regional data</a></p>
     </section>

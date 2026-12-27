@@ -72,7 +72,8 @@ export default function RadarMap() {
         attributionControl: true,
       });
       mapRef.current = map;
-      resize = new ResizeObserver(() => map.invalidateSize({ pan: false }));
+      // Preserve the geographic center when a phone rotates or the sidebar changes width.
+      resize = new ResizeObserver(() => map.invalidateSize({ animate: false, debounceMoveend: true }));
       resize.observe(containerRef.current);
       map.getContainer().setAttribute("aria-label", "Millstadt regional radar map");
 

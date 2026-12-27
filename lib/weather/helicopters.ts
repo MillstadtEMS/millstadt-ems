@@ -174,7 +174,14 @@ function identify(tail: string, address: string, model: string, now: number) {
   return fleet ? { fleet, provider: "FAA operator · " + operatorNames[fleet] } : {};
 }
 
-const rotorTypes = new Set("A109 A119 A139 AS50 AS55 B06 B06T B407 B412 MD90 B427 B429 BK17 EC20 EC30 EC35 EC45 EC55 R22 R44 R66 S76".split(" "));
+// Some reports omit the A7 category. Use exact helicopter designators only
+// (FAA JO 7360.1J, Appendix A), independently of the operator lookup above.
+const rotorTypes = new Set([
+  "A109", "A119", "A139", "AS50", "AS55", "B06", "B06T", "B105", "B212", "B222",
+  "B230", "B407", "B412", "B427", "B429", "B430", "B47G", "B47J", "B47T", "B505",
+  "B525", "BK17", "EC20", "EC30", "EC35", "EC45", "EC55", "EC75", "H269", "H500",
+  "MD52", "MD90", "R22", "R44", "R66", "S76", "S92",
+]);
 
 function bounded(value: unknown, min: number, max: number) {
   return typeof value === "number" && value >= min && value <= max ? value : null;
@@ -192,6 +199,8 @@ function within100Miles(lat: number, lon: number) {
 export function publicPositions(payload: unknown, now: number): PublicHelicopter[] {
   if (!payload || typeof payload !== "object" || !("now" in payload) || !("ac" in payload) ||
       !Array.isArray(payload.ac)) throw new Error("Invalid aircraft snapshot");
+  // A provider error can arrive with HTTP 200 and an empty aircraft array.
+  if ("msg" in payload && payload.msg !== "No error") throw new Error("Aircraft feed error");
   const captured = bounded(payload.now, now - 30_000, now + 2_000);
   if (captured == null) throw new Error("Aircraft snapshot out of date");
 
