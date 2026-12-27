@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="color-scheme" content="light dark">
+  <title>Kelari RX · Practice · Ten-Eight</title>
+  <link rel="stylesheet" href="./rx-practice.css">
+  <script type="module" src="./rx-practice.js"></script>
+</head>
+<body>
+<main>
+  <header>
+    <div class="brand"><h1>Kelari RX</h1><strong>Practice only</strong></div>
+    <p>Fictional vials and crew. Nothing goes to the live register. Reloading clears this test.</p>
+    <div class="box">
+      <div><span>Test box 01</span><b id="stock"></b></div>
+      <div><span>In custody of</span><b id="holder"></b></div>
+    </div>
+  </header>
+  <noscript>Enable JavaScript to open the practice register.</noscript>
+  <section id="workspace" aria-label="Practice register" hidden>
+    <div class="controls">
+      <span>Close this tab to return to Ten-Eight.</span>
+      <button id="reset" type="button">Reset test</button>
+    </div>
+    <div class="modes" role="group" aria-label="Choose an action">
+      <button type="button" data-mode="count">Count</button>
+      <button type="button" data-mode="use">Use &amp; waste</button>
+      <button type="button" data-mode="transfer">Transfer</button>
+    </div>
+    <p id="status" role="status"></p>
+    <form id="action" autocomplete="off"></form>
+  </section>
+  <section class="activity" aria-labelledby="log-title">
+    <h2 id="log-title">Practice activity</h2>
+    <p id="empty">Completed actions will appear here.</p>
+    <ol id="history"></ol>
+  </section>
+</main>
+</body>
+</html>
