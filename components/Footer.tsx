@@ -20,6 +20,7 @@ const footerNav = {
     { href: "/kids-club", label: "Kids Club" },
   ],
   resources: [
+    { href: "/health-alerts", label: "Recalls & Public Health" },
     { href: "/billing", label: "Billing Information" },
     { href: "/financials-information-hub", label: "Financial & Information Transparency" },
     { href: "/election-information", label: "Election Results" },
