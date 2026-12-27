@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
 import LoungeShell from "@/components/lounge/LoungeShell";
 import LoungePageHeader from "@/components/lounge/LoungePageHeader";
@@ -39,6 +40,9 @@ export default async function RecallsPage() {
         {" "}This sample cannot establish current recall status or identify what a truck carries. Do not base care decisions on it.
       </p>
       <RecallList feeds={feeds} />
+      <Link className="mt-4 inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-(--mas-brand-gold) underline underline-offset-4" href="/health-alerts">
+        Food recalls, drug shortages and public health updates
+      </Link>
     </div>
   </LoungeShell>;
 }

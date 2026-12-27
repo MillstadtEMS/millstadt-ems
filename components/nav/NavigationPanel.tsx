@@ -20,6 +20,7 @@ const terms: Record<string, string> = {
   "/contact": "contact station address directions phone email non emergency",
   "/careers": "apply jobs employment application hiring join team",
   "/weather": "warnings alerts local forecast radar",
+  "/health-alerts": "FDA drug medicine medication shortage device food safety lot CDC Illinois respiratory HHS WHO health alerts",
   "/forms": "requests application ride along birthday equipment",
   "/community-education": "safety classes cpr visit training",
   "/financials-information-hub": "financials finances transparency budget reports audits",

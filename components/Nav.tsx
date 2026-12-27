@@ -49,6 +49,7 @@ const MENU_GROUPS: MenuGroup[] = [
     links: [
       { href: "/weather",  label: "Weather" },
       { href: "/traffic",  label: "Traffic" },
+      { href: "/health-alerts", label: "Recalls & Public Health" },
       { href: "/donate",   label: "Donate" },
       { href: "/billing",  label: "Pay My Bill" },
       { href: "/financials-information-hub", label: "Financial & Information Transparency" },
