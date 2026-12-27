@@ -72,6 +72,7 @@ async function runPdfAndEmail(
   const pdfBytes = await dependencies.buildPdf({
     truckCheckId,
     unit: payload.unit.number,
+    frequency: form.frequency,
     unitDescription: payload.unit.description,
     submittedBy: payload.submitter.name,
     startedAt: form.startedAt,
@@ -98,6 +99,9 @@ async function runPdfAndEmail(
     truckCheckId,
     unit: payload.unit.number,
     submittedBy: payload.submitter.name,
+    frequency: form.frequency,
+    expirationFindings: form.items.filter((item) =>
+      item.category === "Expiration log" && item.status !== "Current"),
     partnerName: form.attendants.map((attendant) => attendant.name).join(", ") || null,
     durationSeconds: form.durationSeconds,
     pencilWhipFlag: payload.pencilWhip.flag,

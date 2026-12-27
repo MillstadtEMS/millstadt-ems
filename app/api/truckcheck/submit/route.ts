@@ -2,7 +2,9 @@ import { after, NextRequest } from "next/server";
 import { randomUUID } from "crypto";
 import { currentTruckCheckEmployee } from "@/lib/truckcheck/auth";
 import { sql as loungeSql } from "@/lib/lounge/db";
-import { unitOrFallback } from "@/lib/truckcheck/units";
+import { expirationError, expirationRows, expirationStatus, failedResult, stationDate } from "@/lib/truckcheck/expiration";
+import { inspectionError, needsReview } from "@/lib/truckcheck/check-results";
+import { getUnit, unitOrFallback } from "@/lib/truckcheck/units";
 import { detectPencilWhip, type ItemForFlag } from "@/lib/truckcheck/pencil-whip";
 import { contentLengthWithin, hasContentType, isSameOriginRequest, noStoreJson } from "@/lib/security/http";
 import { truckCheckSubmissionSchema, type TruckCheckSubmission } from "@/lib/truckcheck/submission-schema";
@@ -64,18 +66,42 @@ export async function POST(req: NextRequest) {
 
   const unitNumber = String(body.unitNumber || body.truckNumber || "").trim();
   if (!unitNumber) return noStoreJson({ error: "Unit number required" }, { status: 400 });
+  if (body.employeeId && body.employeeId !== me.id) {
+    return noStoreJson({ error: "Sign back in as the employee who started this check." }, { status: 403 });
+  }
+  if (body.frequency && !getUnit(unitNumber)) return noStoreJson({ error: "Select a listed truck." }, { status: 400 });
   const unit = unitOrFallback(unitNumber);
 
   const submitterName = `${me.firstName} ${me.lastName}`.trim();
   if (!submitterName) return noStoreJson({ error: "Attendant identity is incomplete" }, { status: 403 });
 
   const startedAt = body.startedAt ? new Date(body.startedAt).toISOString() : new Date().toISOString();
-  const submittedAt = body.submittedAt ? new Date(body.submittedAt).toISOString() : new Date().toISOString();
+  const submittedAt = body.frequency ? new Date().toISOString() : body.submittedAt ? new Date(body.submittedAt).toISOString() : new Date().toISOString();
   const durationSeconds = Number.isFinite(body.durationSeconds)
     ? Number(body.durationSeconds)
     : Math.max(0, Math.round((new Date(submittedAt).getTime() - new Date(startedAt).getTime()) / 1000));
 
-  const itemsIn: SubmittedItem[] = body.items;
+  const today = stationDate(new Date(submittedAt));
+  const lots = body.expirations ?? [];
+  if (!body.frequency && (lots.length || body.items.some(item => item.itemKey.startsWith("scheduled_")))) {
+    return noStoreJson({ error: "Select a check frequency." }, { status: 400 });
+  }
+  if (body.frequency) {
+    const issue = inspectionError(unit, body.frequency, body.items) || expirationError(lots, today);
+    if (issue) return noStoreJson({ error: issue }, { status: 400 });
+    if (body.items.some(row => row.status === "Expired") &&
+        !lots.some(lot => expirationStatus(lot, today) === "Expired")) {
+      return noStoreJson({ error: "Log the expired item and its label date." }, { status: 400 });
+    }
+  }
+  if (body.items.some(row => row.itemKey.startsWith("expiry_") || row.category === "Expiration log")) {
+    return noStoreJson({ error: "Submit expiration records in the expiration log." }, { status: 400 });
+  }
+  const itemsIn: SubmittedItem[] = [
+    ...body.items.map(item => needsReview(item.status)
+      ? { ...item, isAbnormal: true, requiresFollowUp: true } : item),
+    ...expirationRows(lots, today, submittedAt),
+  ];
   const photos: { url: string; caption: string | null; itemKey?: string }[] = [...body.photos];
 
   // Roll per-item photo URLs in alongside global photos so the dashboard
@@ -149,7 +175,7 @@ export async function POST(req: NextRequest) {
     recentSameEmployeeFastCount: recentFastCount,
   });
 
-  const failCount = itemsIn.filter((i) => i.status === "Fail" || i.status === "Missing" || i.status === "Discrepancy" || i.status === "Expired Found" || i.status === "Out of Range").length;
+  const failCount = itemsIn.filter((i) => failedResult(i.status)).length;
   const abnormalCount = itemsIn.filter((i) => i.isAbnormal).length;
   const overallStatus = failCount > 0 ? "failed" : abnormalCount > 0 ? "issues" : "pass";
 

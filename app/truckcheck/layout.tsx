@@ -4,7 +4,7 @@ export const metadata: Metadata = {
   openGraph: null,
   twitter: null,
   title: "Truck Check — Millstadt EMS",
-  description: "Daily ambulance inspection — Millstadt Ambulance Service",
+  description: "Daily, monthly and quarterly ambulance inspections — Millstadt Ambulance Service",
   manifest: "/truckcheck/manifest.webmanifest",
   appleWebApp: {
     capable: true,

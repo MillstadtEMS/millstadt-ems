@@ -68,6 +68,7 @@ const NAV: NavItem[] = [
   { href: "/lounge/hospitals",    label: "Hospitals",       icon: "hospital" },
   { href: "/lounge/policies",     label: "Policies & SOPs", icon: "book" },
   { href: "/api/lounge/sso/truckcheck", label: "Truck Check", icon: "ambulance", external: true },
+  { href: "/lounge/m3935", label: "M3935 walkthrough", icon: "ambulance" },
   { href: "/api/lounge/sso/inventory",  label: "Inventory",   icon: "box", external: true },
   { href: "/lounge/recalls",       label: "FDA Recall Reports", icon: "shield" },
   { href: "/lounge/games",        label: "Games",           icon: "gamepad" },
@@ -110,7 +111,7 @@ const CREW_NAV_SECTIONS = [
   },
   {
     title: "Station Tools",
-    hrefs: ["/lounge/hospitals", "/lounge/policies", "/api/lounge/sso/truckcheck", "/api/lounge/sso/inventory", "/lounge/recalls", "/lounge/games"],
+    hrefs: ["/lounge/hospitals", "/lounge/policies", "/api/lounge/sso/truckcheck", "/lounge/m3935", "/api/lounge/sso/inventory", "/lounge/recalls", "/lounge/games"],
   },
 ];
 

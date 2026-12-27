@@ -3,9 +3,16 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import SignaturePad from "./SignaturePad";
-import { UNITS, unitOrFallback, type UnitSpec, type TirePosition } from "@/lib/truckcheck/units";
+import { checkFrequencies, scheduledTemplate, type CheckFrequency } from "@/lib/truckcheck/schedule";
+import { inspectionError, needsReview } from "@/lib/truckcheck/check-results";
+import { stationDate, checkPeriod, expirationStatus, expirationError, failedResult } from "@/lib/truckcheck/expiration";
+import TruckGuide from "./TruckGuide";
+import type { GuideItem } from "./guide";
+import type { LastCheck } from "./history";
+import ExpirationLog, { type LogLine } from "./ExpirationLog";
+import styles from "./checks.module.css";
+import { UNITS, unitOrFallback, type UnitSpec } from "@/lib/truckcheck/units";
 import {
-  buildTemplate,
   type CategoryDef,
   type ChecklistItem,
   type FluidItem,
@@ -19,7 +26,7 @@ import {
 /**
  * Operational truck check.
  *
- * - Floating top-left timer starts when the form mounts.
+ * - Elapsed time starts when the form mounts.
  * - Every interaction stamps the item with checkedAt + checkedBy.
  * - Tire PSI fields come from the unit spec (4 single-rear / 6 dually).
  * - Fluids capture status + amount-added + comment.
@@ -54,7 +61,18 @@ const blank = (): ItemValue => ({
   checkedAt: null,
 });
 
-export default function TruckCheckForm() {
+export default function TruckCheckForm({ employeeId, catalog, recent }: {
+  employeeId: string; catalog: GuideItem[]; recent: LastCheck[] | null;
+}) {
+  const [frequency, setFrequency] = useState<CheckFrequency>("daily");
+  const [lines, setLines] = useState<LogLine[]>([]);
+  const [reauth, setReauth] = useState(false);
+  const today = stationDate();
+  function addLot(item = "", location = "") {
+    setLines(current => [...current, {
+      id: crypto.randomUUID(), item, location, lot: "", quantity: 1, expiresOn: "", unknown: false, action: "",
+    }]);
+  }
   const router = useRouter();
   const submissionAttempt = useRef<{
     draftFingerprint: string;
@@ -63,7 +81,7 @@ export default function TruckCheckForm() {
   } | null>(null);
 
   // Timer
-  const [startedAt] = useState<string>(() => new Date().toISOString());
+  const [startedAt, setStartedAt] = useState<string>(() => new Date().toISOString());
   const [elapsed, setElapsed] = useState(0);
   useEffect(() => {
     const id = setInterval(() => {
@@ -98,7 +116,10 @@ export default function TruckCheckForm() {
   }
 
   const unit: UnitSpec = useMemo(() => unitOrFallback(truckNumber), [truckNumber]);
-  const template: CategoryDef[] = useMemo(() => buildTemplate(unit), [unit]);
+  const template: CategoryDef[] = useMemo(() => scheduledTemplate(unit, frequency), [unit, frequency]);
+  const previous = recent?.find(check => check.unit === truckNumber && check.frequency === frequency);
+  const submitted = previous && checkPeriod(previous.day, frequency) === checkPeriod(today, frequency);
+  const period = { daily: "today", monthly: "this month", quarterly: "this quarter" }[frequency];
 
   // Expanded categories
   const [expanded, setExpanded] = useState<Record<string, boolean>>(() => {
@@ -113,18 +134,6 @@ export default function TruckCheckForm() {
   const [repeatables, setRepeatables] = useState<RepeatableState>(() => initRepeatables(template));
   const [refillRequest, setRefillRequest] = useState("");
 
-  // When unit changes, rebuild state so tire positions match
-  useEffect(() => {
-    const next = buildTemplate(unit);
-    setItems(init(next, unit));
-    setRepeatables(initRepeatables(next));
-    setExpanded((s) => {
-      const updated = { ...s };
-      for (const c of next) updated[c.category] ??= true;
-      return updated;
-    });
-  }, [unit]);
-
   // Photos
   const [photos, setPhotos] = useState<PhotoEntry[]>([]);
   const [uploadingPhoto, setUploadingPhoto] = useState(false);
@@ -133,6 +142,23 @@ export default function TruckCheckForm() {
   // Submit
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
+
+  function changeUnit(number: string) {
+    if (number === truckNumber) return;
+    const touched = lines.length || photos.length || generalNotes || refillRequest || attendantSignature || attendants.length ||
+      Object.values(categoryComments).some(Boolean) || Object.values(items).some(i => i.checkedAt) ||
+      Object.values(repeatables).some(group => group.some(i => i.checkedAt));
+    if (uploadingPhoto || (touched && !window.confirm("Clear this unsaved check and switch trucks?"))) return;
+    const nextUnit = unitOrFallback(number);
+    const next = scheduledTemplate(nextUnit, frequency);
+    setTruckNumber(number);
+    setStartedAt(new Date().toISOString()); setElapsed(0);
+    setItems(init(next, nextUnit));
+    setRepeatables(initRepeatables(next));
+    setLines([]); setAttendants([]); setAttendantSignature(""); setPhotos([]);
+    setGeneralNotes(""); setRefillRequest(""); setCategoryComments({}); setError("");
+    submissionAttempt.current = null;
+  }
 
   function patchItem(key: string, patch: Partial<ItemValue>) {
     setItems((s) => ({
@@ -216,6 +242,15 @@ export default function TruckCheckForm() {
     // attached unit.
     const payloadItems = flattenForSubmit(template, unit, items, repeatables);
 
+    const logError = expirationError(lines, today);
+    const missing = inspectionError(unit, frequency, payloadItems);
+    if (logError) return setError(logError);
+    if (missing) return setError(missing);
+    if (payloadItems.some(row => row.status === "Expired") &&
+      !lines.some(line => expirationStatus(line, today) === "Expired")) {
+      return setError("Add the expired item and its label date in the expiration log.");
+    }
+
     // Client-side guardrails (matches what the server flags).
     for (const i of payloadItems) {
       if (i.requireComment && !i.comment.trim()) {
@@ -230,6 +265,9 @@ export default function TruckCheckForm() {
     }
 
     const submissionDraft = {
+      employeeId,
+      frequency,
+      expirations: lines.map(({ id, ...entry }) => { void id; return entry; }),
       truckNumber,
       unitNumber: truckNumber,
       attendant1Signature: attendantSignature,
@@ -243,7 +281,7 @@ export default function TruckCheckForm() {
         .map((a) => ({ id: a.id, name: a.name.trim(), signature: a.signature })),
       startedAt,
       notes: generalNotes,
-      categoryComments,
+      categoryComments: Object.fromEntries(template.map(c => [c.category, categoryComments[c.category] ?? ""])),
       refillRequest: refillRequest.trim() || null,
       items: payloadItems.map(({ requireComment, requireAmount, requireNumeric, ...rest }) => {
         void requireComment; void requireAmount; void requireNumeric;
@@ -251,7 +289,9 @@ export default function TruckCheckForm() {
       }),
       photos,
     };
-    const draftFingerprint = JSON.stringify(submissionDraft);
+    // Untouched controls have synthetic checkedAt timestamps, which change
+    // on each retry. Compare only user-entered values for the retry key.
+    const draftFingerprint = JSON.stringify(submissionDraft, (key, value) => key === "checkedAt" ? undefined : value);
     if (!submissionAttempt.current || submissionAttempt.current.draftFingerprint !== draftFingerprint) {
       submissionAttempt.current = {
         draftFingerprint,
@@ -283,6 +323,11 @@ export default function TruckCheckForm() {
     setSubmitting(false);
     if (!res.ok) {
       const j = await res.json().catch(() => ({}));
+      if (res.status === 401) {
+        setReauth(true);
+        setError("Your session ended. Sign in again in a new tab, then return here to submit your check.");
+        return;
+      }
       if (res.status === 409) submissionAttempt.current = null;
       setError(j.error || "Submission failed.");
       return;
@@ -291,28 +336,48 @@ export default function TruckCheckForm() {
     router.push("/truckcheck/submitted");
   }
 
-  const abnormalCount = countAbnormal(template, unit, items, repeatables);
-  const failCount = countFails(template, unit, items, repeatables);
+  const results = flattenForSubmit(template, unit, items, repeatables);
+  const logStatuses = lines.map(entry => expirationStatus(entry, today));
+  const abnormalCount = results.filter(r => r.isAbnormal || needsReview(r.status)).length + logStatuses.filter(status => status !== "Current").length;
+  const failCount = results.filter(r => failedResult(r.status)).length + logStatuses.filter(status => status === "Expired").length;
+  const cycleTitle = frequency[0].toUpperCase() + frequency.slice(1);
+  const cycleSection = template[template.length - 1];
 
   return (
     <>
-      {/* Floating timer */}
-      <FloatingTimer elapsed={elapsed} unit={unit.name} />
+      <form onSubmit={submit} style={{ display: "flex", flexDirection: "column", gap: 18 }}>
+        <section className={styles.check}>
+          <div className={styles.header}>
+            <h2>Check frequency</h2>
+            <span>{unit.name} · {fmtTime(elapsed)}</span>
+          </div>
+          <div className={styles.frequencies} role="group" aria-label="Check frequency">
+            {checkFrequencies.map(key => (
+              <button key={key} type="button" aria-pressed={frequency === key}
+                onClick={() => { setFrequency(key); setError(""); }}>
+                {key}
+              </button>
+            ))}
+          </div>
+          <div role="status">
+            {recent === null ? "Previous checks unavailable." : submitted
+              ? "Submitted " + period + " · " + previous.day + " · " + previous.result
+              : "No " + frequency + " check submitted " + period + "." + (previous ? " Last submitted " + previous.day + "." : "")}
+          </div>
+          <Field label="Unit" required>
+            <select value={truckNumber} onChange={e => changeUnit(e.target.value)} style={inp}>
+              {UNITS.map(u => <option key={u.number} value={u.number}>{u.name} — {u.description.split(" — ")[0]}</option>)}
+            </select>
+          </Field>
+          <div className={styles.line}>
+            <a href="#scheduled-check">{cycleSection.category}</a>
+            <a href="#expiration-log">Expiration log ({lines.length})</a>
+          </div>
+        </section>
+        {truckNumber === "3935" && <TruckGuide catalog={catalog} onLog={addLot} />}
+        <ExpirationLog lines={lines} today={today} add={() => addLot()} change={setLines} />
 
-      <form onSubmit={submit} style={{ display: "flex", flexDirection: "column", gap: 22, paddingTop: 80 }}>
-
-        {/* Crew & truck */}
-        <Card title="Crew & Unit">
-          <FieldRow>
-            <Field label="Unit" required>
-              <select value={truckNumber} onChange={(e) => setTruckNumber(e.target.value)} style={inp}>
-                {UNITS.map((u) => (
-                  <option key={u.number} value={u.number}>{u.name} — {u.description}</option>
-                ))}
-              </select>
-            </Field>
-          </FieldRow>
-
+        <Card title="Crew">
           {/* Additional attendants */}
           <div style={{ marginTop: 16 }}>
             <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between" }}>
@@ -324,7 +389,7 @@ export default function TruckCheckForm() {
               </button>
             </div>
             {attendants.length === 0 && (
-              <p style={{ color: "#64748b", fontSize: 12, margin: "6px 0 0" }}>
+              <p style={{ color: "#a9bad0", fontSize: 12, margin: "6px 0 0" }}>
                 You&apos;re signing as attendant 1. Use this to add anyone else who walked the truck with you — each picks their name and signs.
               </p>
             )}
@@ -354,14 +419,14 @@ export default function TruckCheckForm() {
                 {a.name ? (
                   <SignaturePad label={`Signature — ${a.name}`} value={a.signature} onChange={(s) => patchAttendant(i, { signature: s })} />
                 ) : (
-                  <p style={{ color: "#64748b", fontSize: 12, margin: 0 }}>Pick a name to enable the signature pad.</p>
+                  <p style={{ color: "#a9bad0", fontSize: 12, margin: 0 }}>Pick a name to enable the signature pad.</p>
                 )}
               </div>
             ))}
           </div>
         </Card>
 
-        {template.map((cat) => (
+        {[cycleSection, ...template.slice(0, -1)].map((cat) => (
           <Category
             key={cat.category}
             cat={cat}
@@ -401,8 +466,8 @@ export default function TruckCheckForm() {
             Snap evidence of fluid levels, damage, low PSI, or anything you flagged for follow-up.
           </p>
           <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
-            <button type="button" onClick={() => pickPhoto(true)}  style={photoBtn} disabled={uploadingPhoto}>📷 Take photo</button>
-            <button type="button" onClick={() => pickPhoto(false)} style={photoBtn} disabled={uploadingPhoto}>📁 Upload photo</button>
+            <button type="button" onClick={() => pickPhoto(true)}  style={photoBtn} disabled={uploadingPhoto}>Take photo</button>
+            <button type="button" onClick={() => pickPhoto(false)} style={photoBtn} disabled={uploadingPhoto}>Upload photo</button>
             {uploadingPhoto && <span style={{ color: "#f0b429", alignSelf: "center", fontSize: 13 }}>Uploading…</span>}
           </div>
           <input
@@ -459,8 +524,8 @@ export default function TruckCheckForm() {
           <div style={{ display: "grid", gap: 22 }}>
             <SignaturePad label="Attendant 1 (you)" value={attendantSignature} onChange={setAttendantSignature} />
             {attendants.filter((a) => a.name.trim().length > 0).length > 0 && (
-              <div style={{ color: "#64748b", fontSize: 12 }}>
-                Additional attendant signatures are captured above in the Crew &amp; Unit section.
+              <div style={{ color: "#a9bad0", fontSize: 12 }}>
+                Additional attendant signatures are captured above in the Crew section.
               </div>
             )}
           </div>
@@ -470,13 +535,19 @@ export default function TruckCheckForm() {
         <Card title="Submission Summary">
           <SummaryRow label="Elapsed" value={fmtTime(elapsed)} />
           <SummaryRow label="Unit" value={unit.name} />
+          <SummaryRow label="Frequency" value={cycleTitle} />
+          <SummaryRow label="Expired lots" value={String(logStatuses.filter(s => s === "Expired").length)} />
+          <SummaryRow label="Due within 30 days" value={String(logStatuses.filter(s => s === "Due soon").length)} />
+          <SummaryRow label="Unknown dates" value={String(logStatuses.filter(s => s === "Unknown date").length)} />
           <SummaryRow label="Items abnormal" value={abnormalCount.toString()} bad={abnormalCount > 0} />
           <SummaryRow label="Items failed" value={failCount.toString()} bad={failCount > 0} />
           <SummaryRow label="Photos attached" value={photos.length.toString()} />
         </Card>
 
+        {reauth && <a href="/api/lounge/sso/truckcheck" style={{ color: "#ffda7f", textDecoration: "underline" }}
+          target="_blank" rel="noopener noreferrer">Sign in again without closing this check</a>}
         {error && (
-          <div style={{ padding: 14, borderRadius: 12, background: "rgba(239,68,68,0.12)", border: "1px solid rgba(239,68,68,0.45)", color: "#fecaca", fontWeight: 600 }}>
+          <div role="alert" style={{ padding: 14, borderRadius: 12, background: "rgba(239,68,68,0.12)", border: "1px solid rgba(239,68,68,0.45)", color: "#fecaca", fontWeight: 600 }}>
             {error}
           </div>
         )}
@@ -497,52 +568,13 @@ export default function TruckCheckForm() {
             touchAction: "manipulation",
           }}
         >
-          {submitting ? "Submitting…" : `Submit Truck Check (${fmtTime(elapsed)})`}
+          {submitting ? "Submitting…" : `Submit ${cycleTitle} Truck Check (${fmtTime(elapsed)})`}
         </button>
       </form>
     </>
   );
 }
 
-// ── Floating timer ───────────────────────────────────────────────────────
-
-function FloatingTimer({ elapsed, unit }: { elapsed: number; unit: string }) {
-  return (
-    <div
-      style={{
-        position: "fixed",
-        top: "calc(env(safe-area-inset-top, 0px) + 14px)",
-        left: 14,
-        zIndex: 50,
-        background: "rgba(4,13,26,0.92)",
-        backdropFilter: "saturate(180%) blur(10px)",
-        WebkitBackdropFilter: "saturate(180%) blur(10px)",
-        border: "1px solid rgba(240,180,41,0.45)",
-        borderRadius: 14,
-        padding: "8px 12px",
-        boxShadow: "0 10px 30px rgba(0,0,0,0.5)",
-        display: "flex",
-        alignItems: "center",
-        gap: 10,
-        minWidth: 0,
-      }}
-      aria-live="polite"
-    >
-      <div
-        aria-hidden
-        style={{ width: 8, height: 8, borderRadius: "50%", background: "#22c55e", boxShadow: "0 0 8px rgba(34,197,94,0.8)" }}
-      />
-      <div style={{ display: "flex", flexDirection: "column", lineHeight: 1.1 }}>
-        <span style={{ color: "#f0b429", fontSize: 9, fontWeight: 900, letterSpacing: "0.18em", textTransform: "uppercase" }}>
-          {unit} · Truck Check Timer
-        </span>
-        <span style={{ color: "white", fontWeight: 900, fontSize: 20, fontVariantNumeric: "tabular-nums", letterSpacing: "0.02em" }}>
-          {fmtTime(elapsed)}
-        </span>
-      </div>
-    </div>
-  );
-}
 
 // ── Category section ────────────────────────────────────────────────────
 
@@ -566,11 +598,12 @@ function Category({
   onRemoveItemPhoto: (itemKey: string, url: string) => void;
 }) {
   return (
-    <section style={card}>
+    <section style={card} id={cat.items[0]?.itemKey.startsWith("scheduled_") ? "scheduled-check" : undefined}>
       <button
         type="button"
         onClick={onToggle}
-        style={{ background: "transparent", border: 0, padding: 0, color: "white", display: "flex", alignItems: "baseline", justifyContent: "space-between", width: "100%", cursor: "pointer", fontFamily: "inherit" }}
+        aria-expanded={expanded}
+        style={{ background: "transparent", border: 0, padding: 0, minHeight: 44, color: "white", display: "flex", alignItems: "baseline", justifyContent: "space-between", width: "100%", cursor: "pointer", fontFamily: "inherit" }}
       >
         <h2 style={{ ...cardTitle, marginBottom: 0 }}>{cat.category}</h2>
         <span style={{ color: "#94a3b8", fontSize: 12, letterSpacing: "0.1em" }}>{expanded ? "▼" : "▶"}</span>
@@ -721,7 +754,7 @@ function NumericRow({ item, value, onPatch }: { item: NumericItem; value: ItemVa
         <span style={{ color: "#94a3b8", fontSize: 14 }}>{item.unitOfMeasure}</span>
       </div>
       {(item.min !== undefined || item.max !== undefined) && (
-        <p style={{ color: "#64748b", fontSize: 11, marginTop: 6, marginBottom: 0 }}>
+        <p style={{ color: "#a9bad0", fontSize: 11, marginTop: 6, marginBottom: 0 }}>
           Normal range {item.min ?? "?"}{item.unitOfMeasure} – {item.max ?? "?"}{item.unitOfMeasure}
         </p>
       )}
@@ -743,7 +776,7 @@ function TirePsiRow({ unit, items, onPatch }: { unit: UnitSpec; items: ItemState
             <div key={tp.key} style={{ background: "#040d1a", border: "1px solid rgba(255,255,255,0.08)", borderRadius: 10, padding: 10 }}>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", marginBottom: 6 }}>
                 <span style={{ color: "#cbd5e1", fontWeight: 700, fontSize: 14 }}>{tp.label}</span>
-                <span style={{ color: "#64748b", fontSize: 11 }}>{tp.minPsi}–{tp.maxPsi} psi</span>
+                <span style={{ color: "#a9bad0", fontSize: 11 }}>{tp.minPsi}–{tp.maxPsi} psi</span>
               </div>
               <div style={{ display: "flex", gap: 6, alignItems: "center" }}>
                 <input
@@ -780,7 +813,6 @@ function FridgeTempRow({ item, value, onPatch }: { item: NumericItem; value: Ite
   const v = value.numericValue;
   const inRange = v !== null && v >= (item.min ?? 36) && v <= (item.max ?? 46);
   const tooCold = v !== null && v < (item.min ?? 36);
-  const tooHot = v !== null && v > (item.max ?? 46);
   const status = v === null ? null : inRange ? "In Range" : (tooCold ? "Too Cold" : "Too Hot");
   return (
     <ItemFrame label={item.label} status={status}>
@@ -795,13 +827,8 @@ function FridgeTempRow({ item, value, onPatch }: { item: NumericItem; value: Ite
           style={{ ...inp, maxWidth: 180 }}
         />
         <span style={{ color: "#94a3b8", fontSize: 14 }}>{item.unitOfMeasure}</span>
-        {v !== null && (
-          <span style={{ fontSize: 28, lineHeight: 1 }} aria-hidden>
-            {inRange ? "👍" : "👎"}
-          </span>
-        )}
       </div>
-      <p style={{ color: "#64748b", fontSize: 11, marginTop: 6, marginBottom: 0 }}>
+      <p style={{ color: "#a9bad0", fontSize: 11, marginTop: 6, marginBottom: 0 }}>
         Acceptable range {item.min}–{item.max} {item.unitOfMeasure}
       </p>
       {!inRange && v !== null && (
@@ -865,7 +892,7 @@ function RepeatableNumericRow({ item, entries, onAdd, onPatch, onRemove }: {
                 <span style={{ color: "#94a3b8", fontSize: 13 }}>{item.unitOfMeasure}</span>
               </div>
               {(item.min !== undefined || item.max !== undefined) && (
-                <p style={{ color: "#64748b", fontSize: 11, marginTop: 6, marginBottom: 0 }}>
+                <p style={{ color: "#a9bad0", fontSize: 11, marginTop: 6, marginBottom: 0 }}>
                   Normal range {item.min ?? "?"}–{item.max ?? "?"} {item.unitOfMeasure}
                 </p>
               )}
@@ -914,8 +941,8 @@ function PhotoStrip({ photos, itemKey, onAdd, onRemove }: { photos: string[]; it
   return (
     <div style={{ marginTop: 10, paddingTop: 10, borderTop: "1px dashed rgba(255,255,255,0.06)" }}>
       <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-        <button type="button" onClick={pick} style={{ ...secondaryBtn, fontSize: 11 }} disabled={uploading}>
-          {uploading ? "Uploading…" : "📷 Add photo"}
+        <button type="button" onClick={pick} style={{ ...secondaryBtn, fontSize: 14, minHeight: 44 }} disabled={uploading}>
+          {uploading ? "Uploading…" : "Add photo"}
         </button>
         {photos.length > 0 && (
           <span style={{ color: "#94a3b8", fontSize: 11 }}>{photos.length} attached</span>
@@ -956,7 +983,7 @@ function StockRow({ item, value, onPatch }: { item: StockItem; value: ItemValue;
           <span style={{ color: "#94a3b8", fontSize: 13 }}>{item.amountUnit ?? "items"}</span>
         </div>
       )}
-      {value.status && ["Low", "Missing", "Restocked", "Expired"].includes(value.status) && (
+      {value.status && ["Low", "Missing", "Restocked", "Expired", "Not Checked"].includes(value.status) && (
         <CommentInput value={value.comment} onChange={(v) => onPatch(item.itemKey, { comment: v })} placeholder="Detail" required={value.status !== "Restocked"} />
       )}
     </ItemFrame>
@@ -968,14 +995,14 @@ function StockRow({ item, value, onPatch }: { item: StockItem; value: ItemValue;
 function ItemFrame({ label, status, children }: { label: string; status?: string | null; children: React.ReactNode }) {
   const tone =
     status === "Pass" || status === "Yes" || status === "Full" || status === "OK" || status === "Verified" || status === "Match" || status === "Complete" || status === "Present" || status === "All In Date" || status === "In Range" || status === "Good" || status === "Clean" || status === "Stocked" ? "ok"
-    : status === "Fail" || status === "Missing" || status === "Empty" || status === "Discrepancy" || status === "Expired Found" || status === "Out of Range" || status === "Damage Noted" || status === "Mismatch" || status === "Abnormal" || status === "Issue" ? "bad"
+    : status === "Fail" || status === "Missing" || status === "Empty" || status === "Discrepancy" || status === "Expired" || status === "Expired Found" || status === "Out of Range" || status === "Damage Noted" || status === "Mismatch" || status === "Abnormal" || status === "Issue" ? "bad"
     : status === "Filled" || status === "Added Oil" || status === "Restocked" ? "filled"
     : status ? "warn"
     : "neutral";
   const bg = tone === "ok" ? "rgba(34,197,94,0.08)" : tone === "bad" ? "rgba(239,68,68,0.10)" : tone === "filled" ? "rgba(240,180,41,0.08)" : tone === "warn" ? "rgba(249,115,22,0.10)" : "#040d1a";
   const border = tone === "ok" ? "rgba(34,197,94,0.30)" : tone === "bad" ? "rgba(239,68,68,0.45)" : tone === "filled" ? "rgba(240,180,41,0.35)" : tone === "warn" ? "rgba(249,115,22,0.40)" : "rgba(255,255,255,0.08)";
   return (
-    <div style={{ background: bg, border: `1px solid ${border}`, borderRadius: 12, padding: 14 }}>
+    <div style={{ background: bg, borderLeft: `3px solid ${border}`, padding: "14px 10px" }}>
       <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: 12 }}>
         <span style={{ color: "white", fontWeight: 700, fontSize: 15 }}>{label}</span>
         {status && (
@@ -998,10 +1025,12 @@ function PillGroup({ options, value, onChange }: { options: string[]; value: str
           <button
             key={o}
             type="button"
+            aria-pressed={active}
             onClick={() => onChange(o)}
             style={{
               padding: "10px 14px",
-              borderRadius: 999,
+              minHeight: 44,
+              borderRadius: 6,
               background: active ? "#f0b429" : "rgba(255,255,255,0.06)",
               color: active ? "#040d1a" : "#cbd5e1",
               border: `1px solid ${active ? "#f0b429" : "rgba(255,255,255,0.10)"}`,
@@ -1056,10 +1085,6 @@ function Field({ label, required, children }: { label: string; required?: boolea
       {children}
     </label>
   );
-}
-
-function FieldRow({ children }: { children: React.ReactNode }) {
-  return <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>{children}</div>;
 }
 
 function SummaryRow({ label, value, bad }: { label: string; value: string; bad?: boolean }) {
@@ -1123,13 +1148,6 @@ function initRepeatables(template: CategoryDef[]): RepeatableState {
     }
   }
   return map;
-}
-
-function countAbnormal(template: CategoryDef[], unit: UnitSpec, items: ItemState, repeatables: RepeatableState): number {
-  return flattenForSubmit(template, unit, items, repeatables).filter((i) => i.isAbnormal).length;
-}
-function countFails(template: CategoryDef[], unit: UnitSpec, items: ItemState, repeatables: RepeatableState): number {
-  return flattenForSubmit(template, unit, items, repeatables).filter((i) => i.status === "Fail" || i.status === "Missing" || i.status === "Discrepancy" || i.status === "Expired Found" || i.status === "Out of Range" || i.status === "Too Cold" || i.status === "Too Hot").length;
 }
 
 interface FlatItem {
@@ -1255,7 +1273,7 @@ function flattenForSubmit(template: CategoryDef[], unit: UnitSpec, items: ItemSt
       } else if (it.responseType === "stock") {
         const si = it as StockItem;
         amountUnit = si.amountUnit ?? null;
-        if (v.status && ["Low", "Missing", "Expired"].includes(v.status)) { abnormal = true; requireComment = true; }
+        if (v.status && ["Low", "Missing", "Expired", "Not Checked"].includes(v.status)) { abnormal = true; requireComment = true; }
         if (v.status === "Restocked") requireAmount = true;
       }
 
@@ -1302,10 +1320,10 @@ function fmtTime(seconds: number): string {
 // ── Styles ──────────────────────────────────────────────────────────────
 
 const card: React.CSSProperties = {
-  padding: 20,
-  borderRadius: 16,
-  background: "#071428",
-  border: "1px solid rgba(255,255,255,0.08)",
+  padding: "16px 0",
+  minWidth: 0,
+  scrollMarginTop: 80,
+  borderTop: "1px solid #455c79",
 };
 const cardTitle: React.CSSProperties = {
   color: "white",
@@ -1321,11 +1339,11 @@ const inp: React.CSSProperties = {
   border: "1px solid rgba(255,255,255,0.12)",
   borderRadius: 12,
   color: "white",
-  fontSize: 15,
-  outline: "none",
+  fontSize: 16,
   fontFamily: "inherit",
 };
 const addAttendantBtn: React.CSSProperties = {
+  minHeight: 44,
   background: "#040d1a",
   border: "1px solid rgba(240,180,41,0.30)",
   color: "#f0b429",

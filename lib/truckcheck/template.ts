@@ -259,7 +259,7 @@ export function buildTemplate(unit: UnitSpec): CategoryDef[] {
   ];
 
   if (unit.hasDef) {
-    cats[2].items.push({
+    cats.find(cat => cat.category === "Fluids")!.items.push({
       itemKey: "def",
       label: "DEF",
       category: "Fluids",

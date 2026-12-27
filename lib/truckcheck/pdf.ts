@@ -20,6 +20,7 @@ import {
 
 export interface PdfInput {
   truckCheckId: string;
+  frequency?: "daily" | "monthly" | "quarterly";
   unit: string;
   unitDescription: string;
   submittedBy: string;
@@ -74,8 +75,9 @@ export async function buildTruckCheckPdf(input: PdfInput): Promise<Buffer> {
     reportId: input.truckCheckId.slice(0, 8),
     submittedAt: input.submittedAt,
   });
+  const period = input.frequency ? input.frequency[0].toUpperCase() + input.frequency.slice(1) + " " : "";
   drawTitleBlock(c, {
-    title: `Unit ${input.unit} Truck Check`,
+    title: `Unit ${input.unit} ${period}Truck Check`,
     subtitle: input.unitDescription,
   });
   const otherNames = input.additionalAttendants.map((a) => a.name).join(", ");
@@ -92,17 +94,17 @@ export async function buildTruckCheckPdf(input: PdfInput): Promise<Buffer> {
 
   // Flag banner
   const flagColor: [number, number, number] =
-    input.pencilWhipFlag === "possible_whip" ? [220, 38, 38]
-    : input.pencilWhipFlag === "review" ? [217, 119, 6]
+    input.overallStatus === "failed" || input.pencilWhipFlag === "possible_whip" ? [185, 28, 28]
+    : input.overallStatus === "issues" || input.pencilWhipFlag === "review" ? [146, 64, 14]
     : [22, 163, 74];
   doc.setFillColor(...flagColor);
   doc.roundedRect(48, y, W - 96, 26, 6, 6, "F");
   doc.setTextColor(255);
   doc.setFont("helvetica", "bold");
   doc.setFontSize(11);
-  doc.text(input.pencilWhipFlag.toUpperCase().replace("_", " "), 60, y + 17);
+  doc.text(`Inspection · ${input.overallStatus.toUpperCase()}`, 60, y + 17);
   doc.setFont("helvetica", "normal");
-  doc.text(`Overall: ${input.overallStatus}`, W - 200, y + 17);
+  doc.text(`Submission review · ${input.pencilWhipFlag.replaceAll("_", " ")}`, W - 60, y + 17, { align: "right" });
   y += 38;
 
   if (input.pencilWhipReasons.length > 0) {
@@ -124,7 +126,10 @@ export async function buildTruckCheckPdf(input: PdfInput): Promise<Buffer> {
     byCat.set(it.category, arr);
   }
 
-  for (const [cat, list] of byCat) {
+  // Put dated supplies first so an exception is visible before the routine checks.
+  const groups = [...byCat].sort(([a], [b]) => Number(b === "Expiration log") - Number(a === "Expiration log"));
+  for (const [cat, list] of groups) {
+    const expiration = cat === "Expiration log";
     if (y > 700) { doc.addPage(); y = 48; }
     doc.setFont("helvetica", "bold");
     doc.setFontSize(12);
@@ -134,13 +139,13 @@ export async function buildTruckCheckPdf(input: PdfInput): Promise<Buffer> {
 
     autoTable(doc, {
       startY: y,
-      head: [["Item", "Status / Value", "Amount", "Comment"]],
+      head: [expiration ? ["Item", "At inspection", "Qty", "Details and action"] : ["Item", "Status / Value", "Amount", "Comment"]],
       body: list.map((it) => [
         it.label + (it.isAbnormal ? "  [!]" : ""),
-        it.numericValue !== null
+        !expiration && it.numericValue !== null
           ? `${it.numericValue} ${it.unitOfMeasure ?? ""}${it.status ? ` (${it.status})` : ""}`
           : (it.status ?? "-"),
-        it.amountAdded !== null ? `${it.amountAdded} ${it.amountUnit ?? ""}` : "",
+        expiration ? String(it.numericValue ?? "-") : it.amountAdded !== null ? `${it.amountAdded} ${it.amountUnit ?? ""}` : "",
         it.comment || "",
       ]),
       styles: { fontSize: 9, cellPadding: 4, valign: "top" },
@@ -150,9 +155,9 @@ export async function buildTruckCheckPdf(input: PdfInput): Promise<Buffer> {
       margin: { left: 48, right: 48, bottom: 64 },
       pageBreak: "auto",
       columnStyles: {
-        0: { cellWidth: 200 },
+        0: { cellWidth: expiration ? 140 : 200 },
         1: { cellWidth: 110 },
-        2: { cellWidth: 60 },
+        2: { cellWidth: expiration ? 40 : 60 },
         3: { cellWidth: "auto" as unknown as number },
       },
       didParseCell: (data) => {
