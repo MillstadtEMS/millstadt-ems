@@ -19,6 +19,8 @@ interface CheckRow {
   attendant2_name: string | null;
   notes: string | null;
   pdf_url: string | null;
+  frequency: string | null;
+  expiration_findings: number;
   abnormal_count: number;
   fail_count: number;
   photo_count: number;
@@ -51,10 +53,13 @@ export async function GET(req: NextRequest) {
     SELECT
       c.id, c.unit, c.submitted_at, c.started_at, c.duration_seconds,
       c.overall_status, c.pencil_whip_flag, c.pencil_whip_reasons,
+      c.payload #>> '{form,frequency}' AS frequency,
+      (SELECT COUNT(*)::int FROM lounge_truck_check_items i
+       WHERE i.truck_check_id = c.id AND i.category = 'Expiration log' AND i.status <> 'Current') AS expiration_findings,
       c.submitted_by_id, c.attendant2_name, c.notes, c.pdf_url,
       e.first_name || ' ' || e.last_name AS attendant_name,
       COALESCE((SELECT COUNT(*)::int FROM lounge_truck_check_items i WHERE i.truck_check_id = c.id AND i.is_abnormal = TRUE), 0) AS abnormal_count,
-      COALESCE((SELECT COUNT(*)::int FROM lounge_truck_check_items i WHERE i.truck_check_id = c.id AND i.status IN ('Fail','Missing','Discrepancy','Expired Found','Out of Range')), 0) AS fail_count,
+      COALESCE((SELECT COUNT(*)::int FROM lounge_truck_check_items i WHERE i.truck_check_id = c.id AND i.status IN ('Fail','Missing','Discrepancy','Expired','Expired Found','Out of Range','Too Cold','Too Hot')), 0) AS fail_count,
       COALESCE((SELECT COUNT(*)::int FROM lounge_truck_check_photos p WHERE p.truck_check_id = c.id), 0) AS photo_count
     FROM lounge_truck_checks c
     LEFT JOIN lounge_employees e ON e.id = c.submitted_by_id

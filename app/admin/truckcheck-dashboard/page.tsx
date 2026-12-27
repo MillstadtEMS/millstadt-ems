@@ -16,6 +16,8 @@ interface CheckRow {
   attendant2_name: string | null;
   notes: string | null;
   pdf_url: string | null;
+  frequency: string | null;
+  expiration_findings: number;
   abnormal_count: number;
   fail_count: number;
   photo_count: number;
@@ -222,7 +224,13 @@ function CheckCard({ c }: { c: CheckRow }) {
         </div>
       </header>
       <div style={{ display: "flex", gap: 14, marginTop: 10, color: "#cbd5e1", fontSize: 13, flexWrap: "wrap" }}>
+        <Link href={`/admin/truck-checks/${c.id}`} style={{ color: "#f0b429", textTransform: "capitalize", fontWeight: 700 }}>
+          {c.frequency || "Truck"} check
+        </Link>
         <span>{new Date(c.submitted_at).toLocaleString()}</span>
+        {c.expiration_findings > 0 && (
+          <span style={{ color: "#fdba74" }}>{c.expiration_findings} expiration finding{c.expiration_findings === 1 ? "" : "s"}</span>
+        )}
         <span>· Duration <strong style={{ color: "white", fontVariantNumeric: "tabular-nums" }}>{m}:{s}</strong></span>
         <span>· Status <strong style={{ color: c.overall_status === "failed" ? "#fca5a5" : c.overall_status === "issues" ? "#fdba74" : "#86efac" }}>{c.overall_status}</strong></span>
         <span>· {c.fail_count} failed / {c.abnormal_count} abnormal · {c.photo_count} photos</span>

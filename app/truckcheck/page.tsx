@@ -1,6 +1,8 @@
 import { redirect } from "next/navigation";
-import { isTruckCheckAuthed } from "@/lib/truckcheck/auth";
-import { currentEmployee } from "@/lib/lounge/auth";
+import { currentTruckCheckEmployee } from "@/lib/truckcheck/auth";
+import { namedEmployee } from "@/lib/inventory/m3935";
+import { getTruckGuide } from "./guide";
+import { lastChecks } from "./history";
 import { getEmployee } from "@/lib/lounge/employees";
 import LoungeShell from "@/components/lounge/LoungeShell";
 import TruckCheckForm from "./TruckCheckForm";
@@ -8,12 +10,14 @@ import TruckCheckForm from "./TruckCheckForm";
 export const dynamic = "force-dynamic";
 
 export default async function TruckCheckPage() {
-  if (!(await isTruckCheckAuthed())) {
+  const session = await currentTruckCheckEmployee();
+  if (!session) {
     redirect("/truckcheck/login");
   }
 
   const now = new Date();
   const stamp = now.toLocaleString("en-US", {
+    timeZone: "America/Chicago",
     weekday: "short",
     month: "short",
     day: "numeric",
@@ -22,14 +26,11 @@ export default async function TruckCheckPage() {
     minute: "2-digit",
   });
 
-  // When the visitor also has a valid lounge session (true whenever
-  // they came in via the SSO bridge — which is the normal flow for
-  // crew), wrap this page in LoungeShell so the sidebar + mobile
-  // bottom-tab bar stay visible. Visitors who came in via the legacy
-  // shared truckcheck password (no lounge session) get the bare page
-  // they used to.
-  const session = await currentEmployee();
-  const row = session ? await getEmployee(session.id) : null;
+  const [row, catalog, recent] = await Promise.all([
+    getEmployee(session.id),
+    namedEmployee(session) ? getTruckGuide() : [],
+    lastChecks(),
+  ]);
   const me = session
     ? {
         firstName: session.firstName,
@@ -41,7 +42,7 @@ export default async function TruckCheckPage() {
     : null;
 
   const body = (
-    <main style={{ maxWidth: 720, margin: "0 auto", padding: "24px 20px 80px", paddingTop: "calc(24px + env(safe-area-inset-top))", paddingBottom: "calc(80px + env(safe-area-inset-bottom))" }}>
+    <main style={{ maxWidth: 720, margin: "0 auto", padding: "24px clamp(10px, 3vw, 20px) 80px", paddingTop: "calc(24px + env(safe-area-inset-top))", paddingBottom: "calc(80px + env(safe-area-inset-bottom))" }}>
       <header style={{ marginBottom: 24, display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 12 }}>
         <div>
           <div style={{ color: "#f0b429", fontSize: 11, fontWeight: 900, letterSpacing: "0.22em", textTransform: "uppercase" }}>
@@ -51,13 +52,13 @@ export default async function TruckCheckPage() {
           <div style={{ color: "#94a3b8", fontSize: 13, fontWeight: 600 }}>{stamp}</div>
         </div>
         <form action="/api/truckcheck/logout" method="post">
-          <button type="submit" style={{ background: "transparent", color: "#94a3b8", border: "1px solid rgba(255,255,255,0.15)", padding: "8px 12px", borderRadius: 10, fontSize: 12, fontWeight: 700, letterSpacing: "0.08em", textTransform: "uppercase", cursor: "pointer" }}>
+          <button type="submit" style={{ background: "transparent", color: "#94a3b8", border: "1px solid rgba(255,255,255,0.15)", minHeight: 44, padding: "8px 12px", borderRadius: 6, fontSize: 12, fontWeight: 700, letterSpacing: "0.08em", textTransform: "uppercase", cursor: "pointer" }}>
             Sign out
           </button>
         </form>
       </header>
 
-      <TruckCheckForm />
+      <TruckCheckForm employeeId={session.id} catalog={catalog} recent={recent} />
     </main>
   );
 

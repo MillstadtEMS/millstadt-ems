@@ -1,0 +1,63 @@
+.guide {
+  color: #f8fafc;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.guide a, .guide button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 46px;
+  padding: 8px 12px;
+  font-size: 15px;
+  font-weight: 700;
+  text-align: center;
+  text-decoration: none;
+  border: 1px solid #627592;
+  border-radius: 6px;
+  cursor: pointer;
+  color: #f8fafc;
+  background: #10223a;
+}
+.guide a.open {
+  width: 100%;
+  color: #081627;
+  background: #f0b429;
+  border-color: #f0b429;
+}
+.guide :is(input, a, button):focus-visible {
+  outline: 2px solid #ffde87;
+  outline-offset: 2px;
+}
+.guide p, .guide [role="status"] {
+  margin: 6px 0;
+  color: #cbd5e1;
+  font-size: 14px;
+  line-height: 1.45;
+}
+.guide label {
+  display: block;
+  margin-top: 16px;
+  font-weight: 650;
+}
+.guide input {
+  display: block;
+  margin-top: 6px;
+  width: 100%;
+  min-height: 46px;
+  padding: 8px 10px;
+  font-size: 16px;
+  font-weight: 400;
+  background: #040d1a;
+  border: 1px solid #627592;
+  color: #fff;
+  border-radius: 6px;
+}
+.result {
+  border-bottom: 1px solid #435571;
+  padding: 12px 0;
+}
+.guide .flag { color: #ffde87; }
+.actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.actions > * { flex: 1 0 120px; }

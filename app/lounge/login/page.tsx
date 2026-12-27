@@ -10,6 +10,7 @@ import { useRouter } from "next/navigation";
  */
 function safeNext(raw: string | null): string {
   if (!raw) return "/lounge";
+  if (raw === "/api/lounge/sso/truckcheck") return raw;
   if (!raw.startsWith("/") || raw.startsWith("//")) return "/lounge";
   if (!raw.startsWith("/lounge") && raw !== "/admin" && !raw.startsWith("/admin/")) return "/lounge";
   return raw;
@@ -94,7 +95,8 @@ export default function LoungeLogin() {
         // Trust cookie matched on the server — skip 2FA entirely.
         try { sessionStorage.setItem("lounge:welcome", "1"); } catch {}
         setHandingOff(true);
-        router.push(next);
+        if (next === "/api/lounge/sso/truckcheck") window.location.replace(next);
+        else router.push(next);
         return;
       }
       if (data.step === "verify_sms") {
@@ -164,7 +166,8 @@ export default function LoungeLogin() {
       }
       try { sessionStorage.setItem("lounge:welcome", "1"); } catch {}
       setHandingOff(true);
-      router.push(next);
+      if (next === "/api/lounge/sso/truckcheck") window.location.replace(next);
+      else router.push(next);
     } catch {
       setError("Connection error");
       setLoading(false);
@@ -655,7 +658,8 @@ function BiometricSignIn({
         return;
       }
       try { sessionStorage.setItem("lounge:welcome", "1"); } catch {}
-      router.push(next);
+      if (next === "/api/lounge/sso/truckcheck") window.location.replace(next);
+      else router.push(next);
     } catch (e) {
       const msg = e instanceof Error ? e.message : "Biometric sign-in cancelled.";
       // User-cancelled on iOS shows "NotAllowedError"; treat as silent.

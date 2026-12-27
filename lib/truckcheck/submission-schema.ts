@@ -46,6 +46,13 @@ const categoryCommentsSchema = z.record(shortText(80), shortText(2_000))
   .default({});
 
 export const truckCheckSubmissionSchema = z.object({
+  frequency: z.enum(["daily", "monthly", "quarterly"]).optional(),
+  employeeId: shortText(128).min(1).optional(),
+  expirations: z.array(z.object({
+    item: shortText(180).min(1), location: shortText(180).min(1), lot: shortText(90),
+    quantity: z.number().int().min(1).max(100000), expiresOn: shortText(10),
+    unknown: z.boolean(), action: shortText(1000),
+  })).max(200).optional(),
   unitNumber: optionalShortText(32),
   truckNumber: optionalShortText(32),
   attendant1Name: optionalShortText(120),

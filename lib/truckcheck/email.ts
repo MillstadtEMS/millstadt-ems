@@ -21,6 +21,8 @@ function flagBadge(flag: string): { color: string; label: string } {
 
 export interface SendInput {
   truckCheckId: string;
+  frequency?: "daily" | "monthly" | "quarterly";
+  expirationFindings?: { label: string; status: string | null; numericValue: number | null; comment: string }[];
   unit: string;
   submittedBy: string;
   partnerName: string | null;
@@ -35,8 +37,14 @@ export interface SendInput {
 }
 
 export async function sendTruckCheckEmail(input: SendInput) {
-  const subject = `Truck Check — ${input.unit} — ${input.submittedBy} (${flagBadge(input.pencilWhipFlag).label})`;
+  const title = input.frequency ? `${input.frequency[0].toUpperCase()}${input.frequency.slice(1)} Truck Check` : "Truck Check";
+  const findings = input.expirationFindings ?? [];
+  const outcome = input.failCount ? "Failed" : input.abnormalCount || findings.length ? "Issues" : flagBadge(input.pencilWhipFlag).label;
+  const subject = `${title} — ${input.unit} — ${input.submittedBy} (${outcome})`;
+  const expirationLines = findings.map((item) =>
+    `${item.status ?? "Review"} — ${item.label} (qty ${item.numericValue ?? "unknown"}) ${item.comment}`.trim());
   const badge = flagBadge(input.pencilWhipFlag);
+  const bannerColor = input.failCount ? "#b91c1c" : input.abnormalCount || findings.length ? "#92400e" : badge.color;
 
   const reasonsHtml = input.pencilWhipReasons.length
     ? `<ul style="margin:8px 0 0 18px;padding:0;color:#475569;font-size:13px;">${input.pencilWhipReasons.map((r) => `<li>${escapeHtml(r.message)}</li>`).join("")}</ul>`
@@ -50,12 +58,14 @@ export async function sendTruckCheckEmail(input: SendInput) {
   const html = `
     <div style="font-family:system-ui,sans-serif;max-width:640px;margin:0 auto;background:#040d1a;color:#f1f5f9;padding:32px;border-radius:16px;">
       <div style="margin-bottom:8px;">
-        <span style="color:#f0b429;font-size:11px;font-weight:900;letter-spacing:0.22em;text-transform:uppercase;">Truck Check</span>
+        <span style="color:#f0b429;font-size:11px;font-weight:900;letter-spacing:0.22em;text-transform:uppercase;">${escapeHtml(title)}</span>
       </div>
       <h1 style="color:#ffffff;font-size:22px;font-weight:900;margin:0 0 8px;">Unit ${escapeHtml(input.unit)} · ${escapeHtml(input.submittedBy)}</h1>
       <p style="color:#94a3b8;font-size:13px;margin:0 0 20px;">Duration ${fmtTime(input.durationSeconds)} · ${input.abnormalCount} abnormal · ${input.failCount} failed</p>
 
-      <div style="display:inline-block;background:${badge.color};color:white;padding:6px 12px;border-radius:999px;font-size:11px;font-weight:900;letter-spacing:.15em;text-transform:uppercase;margin-bottom:18px;">${badge.label}</div>
+      <div style="display:inline-block;background:${bannerColor};color:white;padding:6px 12px;border-radius:999px;font-size:11px;font-weight:900;letter-spacing:.15em;text-transform:uppercase;margin-bottom:18px;">${outcome}</div>
+      <p style="color:#cbd5e1;font-size:13px;">Submission review · ${badge.label}</p>
+      ${expirationLines.length ? `<h2 style="color:#fbbf24;font-size:16px;">Expiration findings at inspection</h2><ul style="padding-left:18px;overflow-wrap:anywhere;">${expirationLines.map((line) => `<li>${escapeHtml(line)}</li>`).join("")}</ul>` : ""}
       ${reasonsHtml ? `<div style="background:#071428;border:1px solid rgba(255,255,255,0.08);border-radius:12px;padding:14px 16px;margin-bottom:18px;">
         <p style="color:#fbbf24;font-size:11px;margin:0 0 4px;font-weight:900;letter-spacing:.16em;text-transform:uppercase;">Flag reasons</p>
         ${reasonsHtml}
@@ -69,12 +79,14 @@ export async function sendTruckCheckEmail(input: SendInput) {
 
   const pdfName = `TruckCheck_${input.unit}_${input.truckCheckId}.pdf`;
   const text = [
-    "Truck Check",
+    title,
     `Unit ${input.unit}`,
     `Submitted by: ${input.submittedBy}`,
     input.partnerName ? `Partner: ${input.partnerName}` : "",
     `Duration: ${fmtTime(input.durationSeconds)}`,
-    `Status: ${badge.label}`,
+    `Status: ${outcome}`,
+    `Submission review: ${badge.label}`,
+    ...(expirationLines.length ? ["Expiration findings at inspection", ...expirationLines] : []),
     `Abnormal: ${input.abnormalCount}`,
     `Failed: ${input.failCount}`,
     ...input.pencilWhipReasons.map((reason) => `Flag: ${reason.message}`),

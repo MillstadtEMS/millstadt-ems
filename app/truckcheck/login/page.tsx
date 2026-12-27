@@ -6,5 +6,5 @@ import { redirect } from "next/navigation";
  * shared password is retired.
  */
 export default function TruckCheckLoginRedirect() {
-  redirect("/lounge/login");
+  redirect("/api/lounge/sso/truckcheck");
 }
