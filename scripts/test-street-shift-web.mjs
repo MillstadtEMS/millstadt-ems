@@ -16,12 +16,10 @@ const rescue = "/games/district39-rescue/index.html";
 const read = path => readFileSync(new URL("../" + path, import.meta.url));
 const asset = name => read("public" + route + name);
 
-test("the signed Rescue selection runs at build time without tracing game files into the page", () => {
-  const config = read("next.config.ts").toString();
-  const page = read("app/games/emergency-response-39/page.tsx").toString();
-  assert.match(config, /DISTRICT39_PACKAGED_RESCUE:\s*packagedRescueReady\(\)\s*\?\s*"1"\s*:\s*"0"/);
-  assert.match(page, /packagedRescue=\{process\.env\.DISTRICT39_PACKAGED_RESCUE === "1"\}/);
-  assert.doesNotMatch(page, /street-shift-rescue\.mjs|node:fs|packagedRescueReady/);
+test("the Rescue verifier reads only three fixed public files so Next can trace them individually", () => {
+  const verifier = read("scripts/street-shift-rescue.mjs").toString();
+  const files = Array.from(verifier.matchAll(/join\(root, "public\/games\/street-shift([^"]*)"\)/g), match => match[1]);
+  assert.deepEqual(files.sort(), ["/index.html", "/rescue-shift.html", "/street-shift-sw.js"]);
 });
 
 function mount(hash, anchor = '[data-action="calls"]', packagedRescue = false) {

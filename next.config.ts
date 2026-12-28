@@ -2,7 +2,6 @@ import type { NextConfig } from "next";
 import { PHASE_PRODUCTION_BUILD } from "next/constants";
 import { execFileSync } from "node:child_process";
 import packageMetadata from "./package.json";
-import { packagedRescueReady } from "./scripts/street-shift-rescue.mjs";
 
 function resolveBuildRevision(): string {
   const configured =
@@ -28,9 +27,6 @@ const nextConfig: NextConfig = {
   poweredByHeader: false,
   serverExternalPackages: ["node-ical", "pdfjs-dist"],
   env: {
-    // Verify the signed package at build time. Importing the verifier in
-    // the route bundles the entire public game into the server function.
-    DISTRICT39_PACKAGED_RESCUE: packagedRescueReady() ? "1" : "0",
     NEXT_PUBLIC_SITE_RELEASE_VERSION: packageMetadata.version,
     NEXT_PUBLIC_SITE_BUILD_REVISION: resolveBuildRevision(),
   },

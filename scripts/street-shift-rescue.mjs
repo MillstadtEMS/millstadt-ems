@@ -17,16 +17,15 @@ export function packagedRescueReady(root = process.cwd()) {
     const release = JSON.parse(message);
     if (!release.workerHash) return false; // The original release did not sign its worker.
     checkBundledRelease(release);
-    const game = join(root, "public/games/street-shift");
-    const worker = readFileSync(join(game, "street-shift-sw.js"));
+    const worker = readFileSync(join(root, "public/games/street-shift/street-shift-sw.js"));
     if (digest(worker) !== release.workerHash) return false;
     const declarations = [...worker.toString().matchAll(/^const integrity=(\{[^\r\n]*\});$/gm)];
     if (declarations.length !== 1) return false;
     const pins = JSON.parse(declarations[0][1]);
-    const index = readFileSync(join(game, "index.html"));
+    const index = readFileSync(join(root, "public/games/street-shift/index.html"));
     return digest(index) === release.webHash &&
       pins["index.html"] === "sha256-" + digest(index, "base64") &&
-      pins["rescue-shift.html"] === "sha256-" + digest(readFileSync(join(game, "rescue-shift.html")), "base64");
+      pins["rescue-shift.html"] === "sha256-" + digest(readFileSync(join(root, "public/games/street-shift/rescue-shift.html")), "base64");
   } catch {
     // Preserve the existing Rescue route on missing or mismatched packages.
     return false;
