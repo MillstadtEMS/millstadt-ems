@@ -1,6 +1,5 @@
 import type { Metadata, Viewport } from "next";
 import GameFrame from "../street-shift/GameFrame";
-import { packagedRescueReady } from "../../../scripts/street-shift-rescue.mjs";
 
 const title = "District 39: Emergency Response";
 const description =
@@ -48,7 +47,7 @@ export default function Page() {
   return (
     <>
       <h1 className="sr-only">{title}</h1>
-      <GameFrame packagedRescue={packagedRescueReady()} />
+      <GameFrame packagedRescue={process.env.DISTRICT39_PACKAGED_RESCUE === "1"} />
     </>
   );
 }

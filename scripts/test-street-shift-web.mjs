@@ -16,6 +16,14 @@ const rescue = "/games/district39-rescue/index.html";
 const read = path => readFileSync(new URL("../" + path, import.meta.url));
 const asset = name => read("public" + route + name);
 
+test("the signed Rescue selection runs at build time without tracing game files into the page", () => {
+  const config = read("next.config.ts").toString();
+  const page = read("app/games/emergency-response-39/page.tsx").toString();
+  assert.match(config, /DISTRICT39_PACKAGED_RESCUE:\s*packagedRescueReady\(\)\s*\?\s*"1"\s*:\s*"0"/);
+  assert.match(page, /packagedRescue=\{process\.env\.DISTRICT39_PACKAGED_RESCUE === "1"\}/);
+  assert.doesNotMatch(page, /street-shift-rescue\.mjs|node:fs|packagedRescueReady/);
+});
+
 function mount(hash, anchor = '[data-action="calls"]', packagedRescue = false) {
   const frame = new EventTarget();
   const window = new EventTarget();
