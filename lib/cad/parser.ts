@@ -66,10 +66,10 @@ const PATTERNS = {
   // Event / run number patterns
   // Examples: "Event No: 2026-40118"  "Event #: 2026-40118"  "Run #: 2026-843"
   eventNumber: [
-    /^event\s*(?:no|number|#|num)\s*[:\-]?\s*(\S+)/im,
-    /^run\s*(?:no|number|#|num)\s*[:\-]?\s*(\S+)/im,
-    /^incident\s*(?:no|number|#|num)\s*[:\-]?\s*(\S+)/im,
-    /^complaint\s*(?:no|number|#|num)\s*[:\-]?\s*(\S+)/im,
+    /^event\s*(?:no\b\.?|number\b|#|num\b)[ \t]*[:\-]?[ \t]*([^\s:]+)/im,
+    /^run\s*(?:no\b\.?|number\b|#|num\b)[ \t]*[:\-]?[ \t]*([^\s:]+)/im,
+    /^incident\s*(?:no\b\.?|number\b|#|num\b)[ \t]*[:\-]?[ \t]*([^\s:]+)/im,
+    /^complaint\s*(?:no\b\.?|number\b|#|num\b)[ \t]*[:\-]?[ \t]*([^\s:]+)/im,
     /\bevent\s+no\b[:\s]+(\S+)/i,
     /\brun\s+#\s*[:\s]*(\S+)/i,
   ],
@@ -362,9 +362,10 @@ export interface ParsedCloseout {
 
 /** Returns true if this email is a St. Clair County closeout report */
 export function isCloseoutEmail(subject: string, body: string): boolean {
-  if (/event\s+closeout/i.test(subject)) return true;
+  if (/\bevent\s+close[ \t-]*out\b/i.test(subject)) return true;
   // Forwarded closeout: subject changed by Gmail but body still has "EVENT CLOSEOUT" or "Closed:" timestamp
-  if (/fwd?:.*closeout/i.test(subject)) return true;
+  if (/fwd?:.*\bclose[ \t-]*out\b/i.test(subject)) return true;
+  if (/^[ \t]*EVENT[ \t]+CLOSE[ \t-]*OUT\b/im.test(body)) return true;
   if (/\bClosed\s*:\s*\d{1,2}\/\d{1,2}\/\d{4}/i.test(body)) return true;
   return false;
 }
@@ -377,13 +378,11 @@ export function isStatusUpdateEmail(subject: string, body: string): boolean {
   // A prealert can look like a full dispatch, even with Status: Dispatched.
   if (isPrealertEmail(subject, body)) return true;
 
-  // cfmsg Event Report with Status: Enroute / On Scene / Cleared (not Dispatched)
-  const statusMatch = body.match(/\bstatus\s*[:\-]\s*(\w+)/i);
-  if (statusMatch) {
-    const s = statusMatch[1].toLowerCase();
-    if (s === "enroute" || s === "on scene" || s === "onscene" || s === "cleared" || s === "available") return true;
-  }
-  return false;
+  // The poller checks status before closeout. A final report may also say
+  // "Status: Cleared" and must continue to the closeout handler.
+  if (isCloseoutEmail(subject, body)) return false;
+  const status = body.match(/\bstatus[ \t]*[:\-][ \t]*([^\r\n]+)/i)?.[1];
+  return !!status && /^(?:en[ \t-]*route|on[ \t-]*scene|cleared|available)\b/i.test(status);
 }
 
 /**
@@ -401,21 +400,18 @@ export function parseCloseoutEmail(subject: string, body: string): ParsedCloseou
   const eventNumber = extractFirst(fullText, PATTERNS.eventNumber) ?? null;
 
   // Dispatch date/time — used as fallback match if no event number
-  const dispatchMatch = body.match(/^dispatch(?:ed)?\s*(?:time)?\s*[:\-]?\s*(\d{1,2}\/\d{1,2}\/\d{4})\s+(\d{1,2}:\d{2})/im);
+  const dispatchMatch = body.match(/^[ \t]*dispatch(?:ed)?\s*(?:time)?\s*[:\-]?\s*(\d{1,2}\/\d{1,2}\/\d{4})\s+(\d{1,2}:\d{2})/im);
 
   // Closed time — any line with "closed" followed by a datetime
   const closedMatch =
     body.match(/^closed\s*[:\-]?\s*(\d{1,2}\/\d{1,2}\/\d{4})\s+(\d{1,2}:\d{2}(?::\d{2})?)/im) ||
     body.match(/closed[^\n]*?(\d{1,2}\/\d{1,2}\/\d{4})\s+(\d{1,2}:\d{2}(?::\d{2})?)/im);
 
-  // Also scan for any date in the body so we can fallback-match by date
-  const anyDateMatch = body.match(/\b(\d{1,2}\/\d{1,2}\/\d{4})\b/);
+  // A report date alone cannot identify a call.
+  if (!eventNumber && !dispatchMatch) return null;
 
-  // We need at least an event number OR a date to do any matching
-  if (!eventNumber && !dispatchMatch && !anyDateMatch) return null;
-
-  const dispatchDate = dispatchMatch?.[1] ?? anyDateMatch?.[1] ?? null;
-  const dispatchTime = dispatchMatch?.[2] ?? null;
+  const dispatchDate = dispatchMatch ? parseDate(dispatchMatch[1])?.display ?? null : null;
+  const dispatchTime = dispatchMatch ? parseTime(dispatchMatch[2])?.display ?? null : null;
 
   let closedIso = new Date().toISOString();
   if (closedMatch) {

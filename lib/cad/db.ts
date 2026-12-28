@@ -1,3 +1,4 @@
+import { applyCloseout } from "./closeout";
 /**
  * CAD Call database — Neon Postgres (serverless).
  * Tables are created on first use via ensureSchema().
@@ -166,10 +167,7 @@ function asStringArray(value: unknown): string[] {
   return [];
 }
 
-/**
- * Mark a call as complete by matching dispatch date + time.
- * The closeout email contains the original dispatch time (MM/DD/YYYY HH:MM:SS).
- */
+/** Close at most one ticker record, including when the same report is delivered twice. */
 export async function markCallComplete(
   closedAt: string,
   eventNumber?: string | null,
@@ -177,45 +175,7 @@ export async function markCallComplete(
   dispatchTime?: string,
 ): Promise<boolean> {
   await ensureSchema();
-  const db = sql();
-
-  // 1. Match by event number (most reliable)
-  if (eventNumber) {
-    const r = await db`
-      UPDATE cad_calls SET completed_at = ${closedAt}
-      WHERE event_number = ${eventNumber} AND completed_at IS NULL
-    `;
-    if ((r as unknown as { count: number }).count > 0) return true;
-  }
-
-  // 2. Match by dispatch date + time
-  if (dispatchDate && dispatchTime) {
-    const timePrefix = dispatchTime.slice(0, 5);
-    const r = await db`
-      UPDATE cad_calls SET completed_at = ${closedAt}
-      WHERE dispatch_date = ${dispatchDate}
-        AND dispatch_time = ${timePrefix}
-        AND completed_at IS NULL
-    `;
-    if ((r as unknown as { count: number }).count > 0) return true;
-  }
-
-  // 3. Last resort: most recent open call on the same date
-  if (dispatchDate) {
-    const r = await db`
-      UPDATE cad_calls SET completed_at = ${closedAt}
-      WHERE id = (
-        SELECT id FROM cad_calls
-        WHERE dispatch_date = ${dispatchDate}
-          AND completed_at IS NULL
-        ORDER BY dispatch_datetime DESC
-        LIMIT 1
-      )
-    `;
-    return (r as unknown as { count: number }).count > 0;
-  }
-
-  return false;
+  return applyCloseout(sql(), closedAt, eventNumber, dispatchDate, dispatchTime);
 }
 
 /** True if a call with this event number already exists (prevents duplicate saves) */

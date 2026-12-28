@@ -1,0 +1,31 @@
+name: CAD parser and closeout checks
+on:
+  push:
+    branches: [fix/cad-closeout-matching]
+  pull_request:
+    paths:
+      - "lib/cad/**"
+      - "scripts/test-cad-closeouts.mjs"
+      - ".github/workflows/cad-closeout-checks.yml"
+permissions:
+  contents: read
+jobs:
+  synthetic:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Exercise the parser and closeout query in memory
+        shell: bash
+        run: |
+          set -euo pipefail
+          staging="$(mktemp -d)"
+          mkdir -p "$staging/lib/cad" "$staging/scripts"
+          cp lib/cad/{parser,prealert,closeout}.ts "$staging/lib/cad/"
+          cp scripts/test-cad-closeouts.mjs "$staging/scripts/"
+          cd "$staging"
+          printf '%s\n' '{"private":true,"type":"module"}' > package.json
+          npm install --no-audit --no-fund --no-save --ignore-scripts tsx@4.20.6 @electric-sql/pglite@0.3.14
+          node --import tsx --test scripts/test-cad-closeouts.mjs
