@@ -101,3 +101,58 @@ export const fetchRules=unstable_cache(async():Promise<{checked:string;status:"A
  }catch{return {checked,status:"Unavailable",notices:[]};}
 },["strategic-fr-v1"],{revalidate:86400});
 export async function loadIndicators(){return (await Promise.all([fetchBls(),fetchFuel()])).flat();}
+
+const steoSource="https://www.eia.gov/outlooks/steo/xls/STEO_m.xlsx";
+const forecastDefs=[
+ {id:"MGRARP2_$",sheet:"4ctab",table:/^Table 4c\.\s+U\.S\. Regional Gasoline Prices and Inventories$/,label:"PADD 2",name:"Midwest (PADD 2) regular gasoline"},
+ {id:"DSRTUUS_$",sheet:"2tab",table:/^Table 2\.\s+Energy Prices$/,label:"On-highway Diesel Fuel",name:"U.S. on-highway diesel"}
+] as const;
+const months=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+export type FuelForecast={checked:string;vintage:string|null;status:"Available"|"Stale"|"Unavailable";source:string;series:{id:string;name:string;points:Point[]}[]};
+function unavailableForecast(checked:string):FuelForecast{return {checked,vintage:null,status:"Unavailable",source:steoSource,series:[]};}
+export function parseFuelForecast(bytes:ArrayBuffer,checked:string):FuelForecast{
+ if(bytes.byteLength>3000000)throw Error("STEO file size");
+ const book=XLSX.read(bytes,{type:"array"});
+ const series:FuelForecast["series"]=[];
+ let vintage:string|null=null;
+ for(const def of forecastDefs){
+  const sheet=book.Sheets[def.sheet];if(!sheet)throw Error("Missing STEO table");
+  const rows=XLSX.utils.sheet_to_json<unknown[]>(sheet,{header:1,raw:true});
+  if(typeof rows[0]?.[1]!=="string"||!def.table.test(rows[0][1].trim()))throw Error("Wrong STEO table");
+  const title=rows[1]?.[1];if(typeof title!=="string")throw Error("Missing STEO vintage");
+  const match=title.match(/^U\.S\. Energy Information Administration\s+\|\s+Short-Term Energy Outlook\s+-\s+([A-Za-z]+) (\d{4})$/);
+  const month=match?months.indexOf(match[1].slice(0,3)):-1;
+  if(!match||month<0)throw Error("Invalid STEO vintage");
+  const period=match[2]+"-"+String(month+1).padStart(2,"0");
+  if(period>checked.slice(0,7)||(vintage!==null&&period!==vintage))throw Error("Conflicting STEO vintage");
+  vintage=period;
+  const matches=rows.filter(r=>r[0]===def.id);
+  if(matches.length!==1||matches[0][1]!==def.label)throw Error("Wrong STEO forecast series");
+  const r=matches[0];let year:number|null=null;let prevMonth=-1;const points:Point[]=[];
+  for(let i=2;i<(rows[3]?.length??0);i++){
+    const y=rows[2]?.[i];
+    const m=months.indexOf(String(rows[3][i]));
+    if(m<0)continue;
+    if(typeof y==="number"&&Number.isInteger(y)&&y>=2000&&y<=2100){if(m!==0)throw Error("Invalid year heading");year=y;prevMonth=-1;}
+    if(year===null||m!==prevMonth+1)throw Error("Invalid month sequence");prevMonth=m;
+    const p=String(year)+"-"+String(m+1).padStart(2,"0");
+    // Never infer historical/estimated months from font shading: only full future calendar
+    // months following BOTH report vintage and observation date are forecast tiles.
+    if(p<=period||p<=checked.slice(0,7))continue;
+    const val=r[i];points.push({period:p,value:typeof val==="number"&&Number.isFinite(val)&&val>0?val:null});
+  }
+  if(!points.some(p=>p.value!==null))throw Error("Empty future forecast");
+  series.push({id:def.id,name:def.name,points});
+ }
+ if(!vintage)return unavailableForecast(checked);
+ const age=(Number(checked.slice(0,4))-Number(vintage.slice(0,4)))*12+Number(checked.slice(5,7))-Number(vintage.slice(5,7));
+ return {checked,vintage,status:age>1?"Stale":"Available",source:steoSource,series};
+}
+export const fetchFuelForecast=unstable_cache(async():Promise<FuelForecast>=>{
+ const checked=new Date().toISOString();
+ try{
+  const r=await fetch(steoSource,{cache:"no-store",redirect:"error",signal:AbortSignal.timeout(20000)});
+  if(!r.ok)throw Error("STEO unavailable");
+  return parseFuelForecast(await r.arrayBuffer(),checked);
+ }catch{return unavailableForecast(checked);}
+},["strategic-steo-v1"],{revalidate:86400});
