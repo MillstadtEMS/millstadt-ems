@@ -61,9 +61,8 @@ export default function TrustedDevices() {
         <div style={kicker}>Security</div>
         <h2 style={heading}>Trusted devices for 2FA</h2>
         <p style={lede}>
-          Devices you&apos;ve told the lounge to remember. While a device is trusted, you skip the
-          2FA code at sign-in for 30 days. Revoke any device any time — losing a phone, switching
-          off shared devices, etc.
+          These browsers can skip the verification code for 30 days. You’ll still enter your password.
+          Revoke a browser to require a code there the next time you sign in.
         </p>
       </header>
 
