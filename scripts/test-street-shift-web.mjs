@@ -1,7 +1,10 @@
 // Exercise the deployed website boundary without depending on private game source.
 import assert from "node:assert/strict";
-import { createHash, webcrypto } from "node:crypto";
-import { readFileSync } from "node:fs";
+import { createHash, generateKeyPairSync, sign, webcrypto } from "node:crypto";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { packagedRescueReady } from "./street-shift-rescue.mjs";
 import test from "node:test";
 import { runInNewContext } from "node:vm";
 import ts from "typescript";
@@ -13,7 +16,7 @@ const rescue = "/games/district39-rescue/index.html";
 const read = path => readFileSync(new URL("../" + path, import.meta.url));
 const asset = name => read("public" + route + name);
 
-function mount(hash, anchor = '[data-action="calls"]') {
+function mount(hash, anchor = '[data-action="calls"]', packagedRescue = false) {
   const frame = new EventTarget();
   const window = new EventTarget();
   const container = origin + "/games/street-shift?from=arcade";
@@ -55,6 +58,7 @@ function mount(hash, anchor = '[data-action="calls"]') {
   let cleanup, refresh;
   const globals = {
     module: { exports: {} },
+    packagedRescue,
     window,
     require(name) {
       if (name === "react") return {
@@ -75,7 +79,7 @@ function mount(hash, anchor = '[data-action="calls"]') {
       target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX,
     },
   }).outputText;
-  runInNewContext("const exports = module.exports;\n" + code + "\nexports.default();", globals);
+  runInNewContext("const exports = module.exports;\n" + code + "\nexports.default({ packagedRescue });", globals);
   const load = () => frame.dispatchEvent(new Event("load"));
   function navigate(value) {
     window.location.hash = value;
@@ -239,11 +243,88 @@ test("deep links accept the live destinations and reject dead, malformed or unre
   assert.equal(ui.location.hash, "");
 });
 
+test("Skills links work directly and on return from Rescue, with no extra parameters", () => {
+  const ui = mount("#skills");
+  ui.load();
+  assert.equal(ui.location.hash, "#skills");
+  ui.navigate("#rescue-shift");
+  ui.navigate("#skills");
+  assert.equal(ui.location.pathname, game);
+  assert.equal(ui.location.hash, "#skills");
+  for (const suffix of ["/other", "?debug", "%2F", "-extra"]) {
+    ui.navigate("#skills" + suffix);
+    assert.equal(ui.location.hash, "");
+  }
+  ui.cleanup();
+});
+
+test("the signed Rescue page handles direct launch, exit and a return to the calling menu", () => {
+  const packaged = route + "rescue-shift.html";
+  const direct = mount("#rescue-shift", undefined, true);
+  assert.equal(direct.location.pathname, packaged);
+  direct.message({ type: "district39-rescue-exit" }, {}, origin);
+  direct.message({ type: "district39-rescue-exit" }, undefined, "https://other.invalid");
+  assert.equal(direct.location.pathname, packaged);
+  direct.message({ type: "district39-rescue-exit" });
+  assert.equal(direct.location.pathname, game);
+  assert.equal(direct.location.hash, "#calls");
+  direct.cleanup();
+  const ui = mount("#calls", '[data-action="call-list"]', true);
+  ui.editors.get("district39-rescue-launch").dispatchEvent(new Event("click"));
+  ui.navigate(ui.window.location.hash);
+  assert.equal(ui.location.pathname, packaged);
+  ui.message({ type: "district39-rescue-exit" });
+  assert.equal(ui.back(), 1);
+  ui.cleanup();
+});
+
+test("only a cleared local game with a matching worker, index and Rescue page can switch routes", t => {
+  const root = mkdtempSync(join(tmpdir(), "district39-rescue-"));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const gameDir = join(root, "public/games/street-shift");
+  const devDir = join(root, "app/dev");
+  for (const path of [gameDir, devDir]) mkdirSync(path, { recursive: true });
+  const { publicKey, privateKey } = generateKeyPairSync("ed25519");
+  writeFileSync(join(devDir, "signing-public.pem"), publicKey.export({ type: "spki", format: "pem" }));
+  const hash = bytes => createHash("sha256").update(bytes).digest("hex");
+  const index = "game", page = "rescue";
+  const worker = 'const integrity=' + JSON.stringify({
+    "index.html": digest(index), "rescue-shift.html": digest(page),
+  }) + ';\n';
+  function publish(fields = {}, signatureOverride) {
+    const message = JSON.stringify({
+      id: "11111111", source: "1".repeat(40), clearance: "a".repeat(40),
+      workerHash: hash(worker), webHash: hash(index), ...fields,
+    });
+    const signature = signatureOverride ?? sign(null, Buffer.from(message), privateKey).toString("base64");
+    writeFileSync(join(devDir, "current.json"), JSON.stringify({ message, signature }));
+  }
+  publish();
+  writeFileSync(join(gameDir, "street-shift-sw.js"), worker);
+  writeFileSync(join(gameDir, "index.html"), index);
+  assert.equal(packagedRescueReady(root), false);
+  writeFileSync(join(gameDir, "rescue-shift.html"), page);
+  assert.equal(packagedRescueReady(root), true);
+  for (const [file, data] of [["index.html", index], ["rescue-shift.html", page], ["street-shift-sw.js", worker]]) {
+    writeFileSync(join(gameDir, file), data + " stale");
+    assert.equal(packagedRescueReady(root), false, file);
+    writeFileSync(join(gameDir, file), data);
+  }
+  for (const fields of [{ workerHash: undefined }, { clearance: "rehearsal" },
+    { webHash: "d".repeat(64) }, { id: "33333333" }]) {
+    publish(fields);
+    assert.equal(packagedRescueReady(root), false);
+  }
+  publish({}, "0".repeat(88));
+  assert.equal(packagedRescueReady(root), false);
+});
+
 test("both dispatch layouts and pause expose a single Rescue shift launch", () => {
   for (const [anchor, style] of [
     ['[data-rescue="practice-room"]', 'quick-call'],
     ['[data-rescue="random"]', 'accept-call'],
-    ['[data-action="calls"]', 'shift-run']
+    ['[data-action="calls"]', 'shift-run'],
+    ['[data-action="call-list"]', 'shift-run']
   ]) {
     const ui = mount("#calls", anchor);
     ui.load();
@@ -306,7 +387,7 @@ test("only a matching unit change from this game can replace the outer fragment"
   ui.cleanup();
 });
 
-function worker() {
+function worker({ dispatchHeaders } = {}) {
   const scope = origin + route;
   const events = new Map(), storage = new Map(), requests = [];
   const caches = {
@@ -333,7 +414,7 @@ function worker() {
       if (offline) throw Error("Offline");
       const bytes = asset(file);
       assert.equal(options.integrity, digest(bytes));
-      return new Response(bytes);
+      return new Response(bytes, file === "dispatch-radio.js" ? { headers: dispatchHeaders } : undefined);
     },
   };
   const manifest = runInNewContext(asset("street-shift-sw.js").toString()
@@ -346,6 +427,15 @@ function worker() {
   }
   return {
     ...manifest, storage, requests, trigger, scope, disconnect() { offline = true; },
+    async pages() {
+      let result, ready;
+      events.get("message")({
+        data: "offline-pages", ports: [{ postMessage(list) { result = [...list]; } }],
+        waitUntil(task) { ready = task; },
+      });
+      await ready;
+      return result;
+    },
     get(name, cache = "default") {
       return trigger("fetch", { method: "GET", mode: name.endsWith(".html") ? "navigate" : "same-origin",
         headers: new Headers(), url: scope + name, cache });
@@ -353,6 +443,19 @@ function worker() {
   };
 }
 const digest = bytes => "sha256-" + createHash("sha256").update(bytes).digest("base64");
+
+test("the launcher reports only this version's pinned and cached practice pages", async () => {
+  const sw = worker();
+  await sw.trigger("install");
+  assert.deepEqual(await sw.pages(), []);
+  const turns = "Millstadt-Turn-Practice.html";
+  sw.storage.set("street-shift-app-other", new Map([[sw.scope + turns, new Response(asset(turns))]]));
+  assert.deepEqual(await sw.pages(), []);
+  await sw.get(turns);
+  await sw.get("rescue-shift.html");
+  sw.disconnect();
+  assert.deepEqual(await sw.pages(), [turns]);
+});
 
 test("the published game and every offline pin match disk, with large packs off the startup path", () => {
   const sw = worker();
@@ -412,4 +515,42 @@ test("a cache migration keeps used, matching files and discards stale optional b
   assert(!sw.storage.has("street-shift-app-older"));
   assert.equal((await sw.get(name)).status, 200);
   await assert.rejects(sw.get("osm-drives.json"), /Offline/);
+});
+
+test("the first offline dispatch is ready after installation and remains pinned on reload", async () => {
+  const sw = worker();
+  const bank = "dispatch-radio.js";
+  await sw.trigger("install");
+  sw.disconnect();
+  await sw.trigger("activate");
+  for (const mode of ["default", "reload"]) {
+    const res = await sw.get(bank, mode);
+    assert.equal(digest(Buffer.from(await res.arrayBuffer())), sw.integrity[bank]);
+  }
+  assert.equal(sw.requests.filter(file => file === bank).length, 1);
+});
+
+test("matching dispatch survives an upgrade without another download", async () => {
+  const sw = worker();
+  const bank = "dispatch-radio.js";
+  sw.storage.set("street-shift-app-older", new Map([[sw.scope + bank, new Response(asset(bank))]]));
+  await sw.trigger("install");
+  sw.disconnect();
+  await sw.trigger("activate");
+  assert.equal(digest(Buffer.from(await (await sw.get(bank)).arrayBuffer())), sw.integrity[bank]);
+  assert(!sw.storage.has("street-shift-app-older"));
+  assert(!sw.requests.includes(bank));
+});
+
+test("private dispatch stays out of the cache without preventing offline driving", async () => {
+  for (const policy of ["private", "no-store"]) {
+    const sw = worker({ dispatchHeaders: { "Cache-Control": policy } });
+    const bank = "dispatch-radio.js";
+    await sw.trigger("install");
+    assert.equal(sw.requests.filter(file => file === bank).length, 1);
+    sw.disconnect();
+    await sw.trigger("activate");
+    assert.equal((await sw.get("index.html")).status, 200);
+    await assert.rejects(sw.get(bank), /Offline/);
+  }
 });
