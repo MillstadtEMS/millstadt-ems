@@ -72,41 +72,13 @@ export async function issueTrustedDevice(
   return token;
 }
 
-/**
- * Look up the trust cookie. If a non-expired row exists for this
- * employee + token, return its id (after bumping last_used_at).
- * Otherwise null. Constant-time-ish: we use a hash lookup, not a
- * compare, so the search itself doesn't leak whether a row existed.
- */
-export async function verifyTrustedDevice(
-  employeeId: string,
-  rawToken: string,
-): Promise<{ trustedDeviceId: string } | null> {
-  if (!rawToken) return null;
-  await ensureSchema();
-  const tokenHash = hashToken(rawToken);
-  const db = sql();
-  const rows = (await db`
-    SELECT id, expires_at
-    FROM lounge_trusted_devices
-    WHERE employee_id = ${employeeId} AND token_hash = ${tokenHash}
-    LIMIT 1
-  `) as unknown as { id: string; expires_at: string }[];
-  const row = rows[0];
-  if (!row) return null;
-  if (new Date(row.expires_at).getTime() < Date.now()) {
-    // Auto-cleanup: drop the stale row so the cookie can't be reused.
-    await db`DELETE FROM lounge_trusted_devices WHERE id = ${row.id}`;
-    return null;
-  }
-  await db`UPDATE lounge_trusted_devices SET last_used_at = NOW() WHERE id = ${row.id}`;
-  return { trustedDeviceId: row.id };
-}
-
+// Validate and rotate in the same statement. Two tabs presenting the same
+// cookie must not issue two replacements whose responses could arrive out of order.
 export async function rotateTrustedDevice(
   employeeId: string,
-  trustedDeviceId: string,
+  rawToken: string,
 ): Promise<string | null> {
+  if (!rawToken) return null;
   await ensureSchema();
   const token = newTrustToken();
   const tokenHash = hashToken(token);
@@ -115,7 +87,7 @@ export async function rotateTrustedDevice(
   const rows = (await db`
     UPDATE lounge_trusted_devices
     SET token_hash = ${tokenHash}, last_used_at = NOW(), expires_at = ${expires}
-    WHERE id = ${trustedDeviceId} AND employee_id = ${employeeId}
+    WHERE employee_id = ${employeeId} AND token_hash = ${hashToken(rawToken)} AND expires_at > NOW()
     RETURNING id
   `) as unknown as { id: string }[];
   return rows.length ? token : null;
@@ -153,10 +125,20 @@ export async function listTrustedDevices(employeeId: string): Promise<TrustedDev
   }));
 }
 
-export async function revokeTrustedDevice(employeeId: string, id: string): Promise<void> {
+export async function revokeTrustedDevice(
+  employeeId: string,
+  id: string,
+  rawToken?: string,
+): Promise<boolean> {
   await ensureSchema();
   const db = sql();
-  await db`DELETE FROM lounge_trusted_devices WHERE id = ${id} AND employee_id = ${employeeId}`;
+  const currentHash = rawToken ? hashToken(rawToken) : "";
+  const rows = (await db`
+    DELETE FROM lounge_trusted_devices
+    WHERE id = ${id} AND employee_id = ${employeeId}
+    RETURNING token_hash = ${currentHash} AS current_device
+  `) as unknown as { current_device: boolean }[];
+  return rows[0]?.current_device === true;
 }
 
 export async function revokeAllTrustedDevices(employeeId: string): Promise<number> {

@@ -17,7 +17,6 @@ import {
   TRUST_COOKIE_NAME,
   rotateTrustedDevice,
   trustCookieOptions,
-  verifyTrustedDevice,
 } from "@/lib/lounge/trusted-devices";
 import {
   contentLengthWithin,
@@ -95,8 +94,8 @@ export async function POST(req: NextRequest) {
   // observed cookie cannot be replayed for the rest of the trust window.
   const trustCookie = req.cookies.get(TRUST_COOKIE_NAME)?.value;
   if (trustCookie && !credential.usesSetupToken) {
-    const trusted = await verifyTrustedDevice(emp.id, trustCookie);
-    if (trusted) {
+    const rotatedTrustToken = await rotateTrustedDevice(emp.id, trustCookie);
+    if (rotatedTrustToken) {
       await logLogin(emp.id, emp.username, true, ip, ua);
       const sessionToken = makeSessionToken(emp);
       const sOpts = cookieOptions(sessionToken);
@@ -112,17 +111,14 @@ export async function POST(req: NextRequest) {
         maxAge: sOpts.maxAge,
         path: sOpts.path,
       });
-      const rotatedTrustToken = await rotateTrustedDevice(emp.id, trusted.trustedDeviceId);
-      if (rotatedTrustToken) {
-        const tOpts = trustCookieOptions(rotatedTrustToken);
-        trustedRes.cookies.set(tOpts.name, tOpts.value, {
-          httpOnly: tOpts.httpOnly,
-          secure: tOpts.secure,
-          sameSite: tOpts.sameSite,
-          maxAge: tOpts.maxAge,
-          path: tOpts.path,
-        });
-      }
+      const tOpts = trustCookieOptions(rotatedTrustToken);
+      trustedRes.cookies.set(tOpts.name, tOpts.value, {
+        httpOnly: tOpts.httpOnly,
+        secure: tOpts.secure,
+        sameSite: tOpts.sameSite,
+        maxAge: tOpts.maxAge,
+        path: tOpts.path,
+      });
       return trustedRes;
     }
   }

@@ -19,11 +19,10 @@ export async function DELETE(req: NextRequest) {
   const id = req.nextUrl.searchParams.get("id");
   if (!id) return NextResponse.json({ error: "Missing id" }, { status: 400 });
 
-  await revokeTrustedDevice(me.id, id);
+  const revokedHere = await revokeTrustedDevice(me.id, id, req.cookies.get(TRUST_COOKIE_NAME)?.value);
 
-  // If the caller revoked their CURRENT device, blow away the cookie so
-  // the next login on this browser asks for 2FA again.
+  // Revoking a different device must leave this browser signed in and trusted.
   const res = NextResponse.json({ ok: true });
-  res.cookies.set(TRUST_COOKIE_NAME, "", { path: "/", maxAge: 0 });
+  if (revokedHere) res.cookies.set(TRUST_COOKIE_NAME, "", { path: "/", maxAge: 0 });
   return res;
 }

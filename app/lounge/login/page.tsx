@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 
 /**
@@ -19,7 +19,7 @@ import { startAuthentication as browserStartAuthentication } from "@simplewebaut
 
 export default function LoungeLogin() {
   const [username, setUsername] = useState("");
-  const [password, setPassword] = useState("");
+  const submitting = useRef(false);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
   const [handingOff, setHandingOff] = useState(false);
@@ -75,15 +75,26 @@ export default function LoungeLogin() {
     return () => { cancelled = true; };
   }, [step]);
 
-  async function handleSubmit(e: React.FormEvent) {
+  async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    if (submitting.current) return;
+    // Password managers can fill the DOM without firing React change events.
+    const fields = new FormData(e.currentTarget);
+    const account = String(fields.get("username") ?? "").trim();
+    const password = String(fields.get("password") ?? "");
+    if (!account || !password) {
+      setError("Enter your username or email and password.");
+      return;
+    }
+    submitting.current = true;
+    setUsername(account);
     setError("");
     setLoading(true);
     try {
       const res = await fetch("/api/lounge/login", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ username: username.trim(), password }),
+        body: JSON.stringify({ username: account, password }),
       });
       const data = await res.json();
       if (!res.ok) {
@@ -113,6 +124,8 @@ export default function LoungeLogin() {
     } catch {
       setError("Connection error");
       setLoading(false);
+    } finally {
+      submitting.current = false;
     }
   }
 
@@ -236,10 +249,14 @@ export default function LoungeLogin() {
         </div>
 
         {step === "password" && (
-          <form onSubmit={handleSubmit} style={{ display: "grid", gap: 14 }}>
+          <form method="post" autoComplete="on" onSubmit={handleSubmit} style={{ display: "grid", gap: 14 }}>
             <input
               type="text"
-              value={username}
+              id="lounge-username"
+              name="username"
+              aria-label="Username or email"
+              required
+              defaultValue={username}
               onChange={(e) => setUsername(e.target.value)}
               placeholder="Username or email"
               autoFocus
@@ -250,8 +267,10 @@ export default function LoungeLogin() {
             />
             <input
               type="password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
+              id="lounge-password"
+              name="password"
+              aria-label="Password"
+              required
               placeholder="Password"
               autoComplete="current-password"
               style={inputStyle}
@@ -261,11 +280,11 @@ export default function LoungeLogin() {
 
             <button
               type="submit"
-              disabled={loading || !username || !password}
+              disabled={loading}
               style={{
                 ...buttonStyle,
-                opacity: loading || !username || !password ? 0.5 : 1,
-                cursor: loading || !username || !password ? "not-allowed" : "pointer",
+                opacity: loading ? 0.5 : 1,
+                cursor: loading ? "not-allowed" : "pointer",
               }}
             >
               {loading ? "Checking…" : "Continue"}
@@ -530,9 +549,9 @@ function TrustDeviceCheckbox({
         style={{ width: 18, height: 18, accentColor: "#f0b429" }}
       />
       <span>
-        Trust this device for 30 days.
+        Skip verification codes on this browser for 30 days.
         <span style={{ color: "#94a3b8", display: "block", fontSize: 11.5, marginTop: 2 }}>
-        Skip the 2FA code on this device next time. You can revoke it from <em>Sign-in &amp; Devices</em>.
+        You’ll still need your password after your session expires. Only use this on a private device.
         </span>
       </span>
     </label>
