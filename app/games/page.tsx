@@ -14,7 +14,7 @@ import { fullTitle, title } from "@/lib/games/medic-munch/copy";
 
 export const metadata = {
   title: "Games",
-  description: "Play District 39: Emergency Response, Rig Vault, Rescue Roll, Station Bowl, First Responder Pinball, Medics vs Nurses, " + clearTitle + ", Millstadt Kart Rush, First Response Cup, Redline EMS, Escape the Ambulance, Code 3 Rush, Code Yellow: Millstadt Medic, Siren Run, " + GAME_NAME + ", " + titles["stand-clear"] + ", " + titles["scene-safe"] + " and " + fullTitle + ", try the Lead II by Ten Eight cardiac monitor simulator or visit Kids Club for 68 family games.",
+  description: "Play District 39: Emergency Response, Space Ambulance: Debris Rescue, Rig Vault, Rescue Roll, Station Bowl, First Responder Pinball, Medics vs Nurses, " + clearTitle + ", Millstadt Kart Rush, First Response Cup, Redline EMS, Escape the Ambulance, Code 3 Rush, Code Yellow: Millstadt Medic, Siren Run, " + GAME_NAME + ", " + titles["stand-clear"] + ", " + titles["scene-safe"] + " and " + fullTitle + ", try the Lead II by Ten Eight cardiac monitor simulator or visit Kids Club for 68 family games.",
 };
 
 export default function GamesPage() {
@@ -46,6 +46,17 @@ export default function GamesPage() {
           <p>Collect ambulances, fire trucks, police cars and BearCats from around the world. Open a free box, trade duplicates for game credits and hunt for all four Legendary Millstadt rigs.</p>
           <span><Play size={19} aria-hidden /> Play Rig Vault</span>
           <small>Your garage saves on this device. No purchases or cash value.</small>
+        </div>
+      </a>
+      <a href="/games/space-ambulance/index.html" data-snow-own-click="" aria-label="Play Space Ambulance: Debris Rescue" className={styles.scene}>
+        <Image src="/games/space-ambulance/orbit.webp" width={1672} height={941}
+          alt="A yellow Millstadt space ambulance racing toward an astronaut in a bubble"
+          sizes="(max-width: 719px) 100vw, 426px" unoptimized className="h-full w-full object-cover object-right" />
+        <div>
+          <h2>Space Ambulance: Debris Rescue</h2>
+          <p>Pilot a Millstadt ambulance through orbit. Clear space junk, collect astronauts in bubbles and fly them back to the station for bonus points.</p>
+          <span><Play size={19} aria-hidden /> Play Space Ambulance</span>
+          <small>One or two pilots on the same screen. Use touch, a keyboard, an arcade stick or a controller.</small>
         </div>
       </a>
       <a href="/games/first-responder-pinball/index.html" data-snow-own-click="" aria-label="Play First Responder Pinball" className={styles.scene}>
