@@ -145,9 +145,9 @@ export default function GamesPage() {
           className="h-full w-full object-cover [image-rendering:pixelated]" />
         <div>
           <h2>Code Yellow: Millstadt Medic</h2>
-          <p>Jump over runaway stretchers and stomp germs to reach your patient by M3935. Take on the Goose King on calls 5, 10 and 15.</p>
+          <p>Fly over Rocket Park, skate across Black Ice and jump between freight cars. Find all 77 rescue items and face the Goose King on calls 5, 10 and 15.</p>
           <span><Play size={19} aria-hidden /> Play Code Yellow</span>
-          <small>Play with touch or a controller. On a keyboard, use the arrows to move, Space to jump and Shift or Z to run.</small>
+          <small>Play with touch or a controller. Use arrows to move, Space to jump or double jump, Shift or Z to run and Tab for the call map.</small>
         </div>
       </a>
       <Link href="/games/siren-run" data-snow-own-click="" prefetch={false} aria-label="Play Siren Run"
