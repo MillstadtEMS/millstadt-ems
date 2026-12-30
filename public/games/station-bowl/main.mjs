@@ -434,7 +434,10 @@ function tick(dt){
     const ease=t=>t*t*(3-2*t)
     const factor=sim.gutter?1.08:1.05-.31*ease(approach)+.62*ease(exit)
     const moving=!sim.done
-    if(moving)sim.step(Math.min(.05,dt)*factor)
+    // Allow a little more elapsed time on the open lane and after contact.
+    // The solver still uses fixed substeps. Keep the pocket legible on slow GPUs.
+    const frameLimit=z>=16.4&&z<=19.6?.05:1/12
+    if(moving)sim.step(Math.min(frameLimit,dt)*factor)
     if(!stopped&&(z>=18.85||sim.done)){audio.stop();stopped=true}
     for(const hit of sim.hits.splice(0))audio.hit(hit)
     if(moving)dirty=true

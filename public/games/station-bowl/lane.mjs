@@ -377,8 +377,8 @@ export async function makeLane(canvas, fullRack) {
     samples++
     if(ms>24)late++
     if(ms>39)veryLate++
-    if(samples>=15){
-      const next=veryLate>=5?0:late>=7?Math.max(0,level-1):level
+    if(veryLate>=3||samples>=15){
+      const next=veryLate>=3?0:late>=7?Math.max(0,level-1):level
       samples=late=veryLate=0
       if(next!==level){level=next;resize()}
     }

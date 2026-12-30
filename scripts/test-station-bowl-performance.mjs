@@ -3,6 +3,7 @@
 // the current game. --classic-only supports builds from before Night Shift.
 // Default load is two visible, simultaneously bowling copies of the real game.
 // --lanes=1 for solo. --full for all six Night Shift calls including three balls.
+// --smooth for the manual low graphics setting. Use a fresh port for each build.
 import {createServer} from 'node:http';
 import {readFile} from 'node:fs/promises';
 import {createRequire} from 'node:module';
@@ -10,7 +11,7 @@ import {join} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import assert from 'node:assert/strict';
 
-async function benchmark({full,classicOnly}) {
+async function benchmark({full,classicOnly,smooth}) {
   const output = document.querySelector('pre');
   const log = line => { output.textContent += line + '\n'; output.scrollTop = output.scrollHeight; };
   const lanes = [...document.querySelectorAll('iframe')];
@@ -19,10 +20,12 @@ async function benchmark({full,classicOnly}) {
   const all = sel => lanes.map(frame => get(frame,sel));
   const click = sel => all(sel).forEach(button => button.click());
   const wait = async condition => {
-    const start = performance.now();
+    let remaining = 60000;
     while (document.hidden || !condition()) {
-      if (!document.hidden && performance.now() - start > 60000) throw Error('Timed out waiting for lanes');
+      if (remaining <= 0) throw Error('Timed out waiting for lanes');
+      const start = performance.now(), visible = !document.hidden;
       await new Promise(resolve => setTimeout(resolve, 60));
+      if (visible && !document.hidden) remaining -= performance.now() - start;
     }
   };
   const ready = () => wait(() => all('#bowl').every(b => b && !b.disabled) &&
@@ -36,7 +39,7 @@ async function benchmark({full,classicOnly}) {
     log(name + ' | frames ' + samples.length + ' | p50 ' + pct(.50) + ' ms | p95 ' + pct(.95)
       + ' ms | >50 ms ' + stalls + ' (' + (100*stalls/samples.length).toFixed(1)
       + '%) | mean roll ' + Math.round(sum('active')/rolls.length) + ' ms | background '
-      + sum('interruptions') + ' / ' + Math.round(sum('hidden')) + ' ms');
+      + sum('interruptions') + ' / ' + Math.round(sum('hidden')) + ' ms | buffer ' + canvas.width + '×' + canvas.height);
   };
   // Sample the primary lane's own animation clock while the extra lane adds
   // rendering and collision load. Don't count setup, score reveals, or time
@@ -82,6 +85,14 @@ async function benchmark({full,classicOnly}) {
   await ready();
   const canvas = get(lane,'#lane');
   if (!canvas.getContext('webgl2')) throw Error('No WebGL 2 context');
+  if (smooth) {
+    click('#menu');
+    for (const button of all('#graphics')) {
+      if (!button) throw Error('Smooth graphics not supported by this build');
+      if (button.querySelector('span').textContent !== 'Smooth') button.click();
+    }
+    click('#panel .close');
+  }
   log('Lanes ' + lanes.length + ' | viewport ' + innerWidth + '×' + innerHeight +
     ' | DPR ' + devicePixelRatio + ' | starting buffer ' + canvas.width + '×' + canvas.height);
   const classic = [];
@@ -126,7 +137,7 @@ const option = name => args.find(arg => arg.startsWith(name+'='))?.slice(name.le
 const source = option('--source') || fileURLToPath(new URL('../public/games/station-bowl/',import.meta.url));
 const count = Number(option('--lanes') ?? 2);
 assert.ok(count === 1 || count === 2,'Use --lanes=1 or --lanes=2');
-const settings = {full:args.includes('--full'),classicOnly:args.includes('--classic-only')};
+const settings = {full:args.includes('--full'),classicOnly:args.includes('--classic-only'),smooth:args.includes('--smooth')};
 const prefix = '/games/station-bowl/';
 const types = {mjs:'text/javascript',css:'text/css',html:'text/html',png:'image/png',webp:'image/webp',woff2:'font/woff2'};
 const server = createServer(async (req,res) => {
