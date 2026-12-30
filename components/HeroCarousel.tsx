@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useInView, usePageVisible, useReducedMotion } from "@/lib/motion";
 import Image from "next/image";
 import { ChevronLeft, ChevronRight, Pause, Play } from "lucide-react";
@@ -27,7 +27,13 @@ const STATIC_IMAGES: HeroImage[] = [
   { src: "/images/millstadt-ems/hero/6A3DE69E-2C3E-4E0E-90FA-FF42A7320338.png", alt: "Ambulances outside the station" },
 ];
 
+// The server can paint the photograph before there are any click handlers.
+const subscribe = () => () => {};
+const ready = () => true;
+const onServer = () => false;
+
 export default function HeroCarousel() {
+  const interactive = useSyncExternalStore(subscribe, ready, onServer);
   const [images, setImages] = useState(STATIC_IMAGES);
   const [index, setIndex] = useState(0);
   const [shown, setShown] = useState(STATIC_IMAGES[0]);
@@ -85,6 +91,9 @@ export default function HeroCarousel() {
 
   // Keep the last photograph painted until its replacement has decoded, even on slow cellular.
   const pending = current && current.src !== shown.src;
+  // React can reuse an already loaded outgoing image when the direction
+  // reverses. It will never emit another load event on that same DOM node.
+  // Give the outgoing layer its own identity, keeping the active layer stable.
   const slides = pending ? [shown, current] : previous && previous.src !== shown.src ? [previous, shown] : [shown];
   return (
     <div ref={frame} className={styles.frame} data-active={visible && !paused}
@@ -94,7 +103,7 @@ export default function HeroCarousel() {
       }}
       role="group" aria-roledescription="carousel" aria-label="Millstadt EMS photographs" data-no-trinkets="">
       {slides.map((slide, i) => (
-        <Image key={slide.src} src={slide.src} alt={slide === shown ? slide.alt : ""} fill
+        <Image key={!pending && slide !== shown ? "previous:" + slide.src : slide.src} src={slide.src} alt={slide === shown ? slide.alt : ""} fill
           sizes="(max-width: 760px) 100vw, 61vw" loading="eager"
           fetchPriority={slide === shown ? "high" : "auto"} unoptimized={slide.src.startsWith("https://")}
           className={pending && i === 1 ? styles.pending : styles.shown}
@@ -114,14 +123,14 @@ export default function HeroCarousel() {
       ))}
       {multiple && (
         <div className={styles.controls} data-revealed={paused || lastTap !== null}>
-          <button type="button" aria-label={paused ? "Play slideshow" : "Pause slideshow"} onClick={() => setPaused(!paused)}>
+          <button type="button" disabled={!interactive} aria-label={paused ? "Play slideshow" : "Pause slideshow"} onClick={() => setPaused(!paused)}>
             {paused ? <Play size={16} fill="currentColor" /> : <Pause size={16} fill="currentColor" />}
           </button>
-          <button type="button" aria-label="Previous photograph" onClick={() => step(-1)}><ChevronLeft /></button>
+          <button type="button" disabled={!interactive} aria-label="Previous photograph" onClick={() => step(-1)}><ChevronLeft /></button>
           <span aria-live={paused ? "polite" : "off"} aria-atomic="true">
             {String(index + 1).padStart(2, "0")} <i>/</i> {String(images.length).padStart(2, "0")}
           </span>
-          <button type="button" aria-label="Next photograph" onClick={() => step(1)}><ChevronRight /></button>
+          <button type="button" disabled={!interactive} aria-label="Next photograph" onClick={() => step(1)}><ChevronRight /></button>
         </div>
       )}
     </div>
