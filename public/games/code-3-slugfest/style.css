@@ -1,0 +1,8 @@
+@font-face{font-family:Block;src:url('../redline/barlow-condensed-latin-800-normal.woff2')}
+@font-face{font-family:Speed;src:url('../redline/racing-sans-one-latin-400-normal.woff2')}
+*{box-sizing:border-box}body{margin:0;overflow:hidden;background:#03132c;font:24px Block,Arial;color:#fff4d9;text-transform:uppercase}
+canvas{position:absolute;inset:0;width:100%;height:100%}header,footer,#hint{position:absolute;background:#03132c;padding:14px}
+header{top:12px;left:12px}footer{bottom:18px;left:50%;transform:translateX(-50%);text-align:center}
+#hint{right:12px;top:12px;color:#ffcd29}
+button{font:inherit;color:#03132c;border:0;background:#ffcd29;text-transform:uppercase;cursor:pointer;padding:8px 30px}
+#track{position:relative;width:min(310px,80vw);height:16px;background:linear-gradient(to right,#d2412a 65%,#faac19 65% 74%,#fffcd0 74% 82%,#faac19 82% 91%,#d2412a 91%);margin-bottom:10px}#pin{position:absolute;height:24px;top:-4px;width:6px;background:white;outline:2px solid #03132c}
