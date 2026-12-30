@@ -13,9 +13,9 @@ npm test
 npm run lan
 ```
 
-On the host Mac, open [the local game](http://127.0.0.1:3939/). For a shared screen, choose **Play game**, set 1–4 players, tap each player to change sides, pick jerseys and kick off. Open positions use the CPU. The offense always goes up the screen. Earn 30 yards in four downs or reach the end zone. A touchdown awards seven, a safety two. Four 120-second quarters count live play only. The visitors receive the second half. A level score after the fourth is a tie.
+On the host Mac, open [the local game](http://127.0.0.1:3939/). For a shared screen, choose **Play game**, set 1–4 players, tap each player to change sides, pick jerseys and kick off. Open positions use the CPU. The offense always goes up the screen. Earn 30 yards in four downs or reach the end zone. A touchdown awards seven, a safety two. Each of four 120-second quarters starts on its first snap. The clock runs between plays and holds the last second for a live snap. The visitors receive the second half. A level score after the fourth is a tie.
 
-Press 1–6, tap a diagram or use directions and confirm to call a play. The caller rotates between teammates each snap. After 20 seconds the CPU selects any missing play. The camera switches to a 40% speed replay after the whistle. Press Enter or A to skip. Captions show original calls. Spoken lines use only an installed local English voice, when available.
+Press 1–6, tap a diagram or use directions and confirm to call a play. The caller rotates between teammates each snap. After 20 seconds the CPU selects any missing play. The camera switches to a 40% speed replay after the first whistle and on highlights. Press Enter or A to skip. Captions show original calls. Spoken lines use only an installed local English voice, when available.
 
 | Action | Keyboard P1 | Controller |
 | --- | --- | --- |

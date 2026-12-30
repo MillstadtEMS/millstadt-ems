@@ -19,6 +19,7 @@ export class Match {
   constructor(seats, seed = Math.random() * 4294967295) {
     this.s = createGame(seats, seed >>> 0);
     this.round = 0;
+    this.runningClock = false;
     this.pick();
   }
   pick() {
@@ -63,12 +64,19 @@ export class Match {
     advance(this.s);
     this.time = 0;
     if (this.s.phase === 'final') this.stage = 'final';
-    else if (q !== this.s.quarter) this.stage = 'break';
-    else this.pick();
+    else if (q !== this.s.quarter) {
+      this.stage = 'break';
+      this.runningClock = false;
+    } else this.pick();
   }
   update(inputs) {
     const s = this.s;
     this.time += tick;
+    // Keep arcade quarters close to real time. Never let the last second
+    // expire while the player is looking at a menu or watching a replay.
+    if (this.runningClock && this.stage !== 'live' && this.stage !== 'final' && s.clock > 1) {
+      s.clock = Math.max(1, s.clock - tick);
+    }
     switch (this.stage) {
       case 'pick':
         if (this.time >= 20)
@@ -83,6 +91,7 @@ export class Match {
       case 'set':
         if (this.time >= 0.9) {
           snap(s, this.picks[s.off], this.picks[1 - s.off]);
+          this.runningClock = true;
           this.stage = 'live';
           this.time = 0;
         }
@@ -98,7 +107,13 @@ export class Match {
         break;
       case 'dead':
         if (this.time > 0.96) {
-          if (this.tape.length > 16) {
+          const highlight =
+            this.round === 1 ||
+            s.hit?.big ||
+            s.end.y >= s.target ||
+            ['pick', 'touchdown', 'safety', 'sack'].includes(s.end.kind) ||
+            (s.caught && s.streak >= 2);
+          if (highlight && this.tape.length > 16) {
             this.stage = 'replay';
             this.time = 0;
           } else this.next();
@@ -119,7 +134,7 @@ export class Match {
       stage,
       round,
       callers,
-      s: state,
+      s: stage === 'replay' ? { ...state, clock: s.clock, score: s.score } : state,
       locked: this.picks.map((p) => p !== null),
       result: s.result,
       seconds: Math.max(0, Math.ceil(20 - time)),

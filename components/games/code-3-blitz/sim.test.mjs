@@ -164,3 +164,43 @@ test('private play choices are absent before snap, slow replay runs, seats rotat
   assert.deepEqual(match.callers, [2, 3]);
   assert.equal(match.round, 2);
 });
+
+test('Running quarters protect a final play, keep replay time monotonic and end after four periods', () => {
+  const m = new Match([0, 1], 39);
+  const seen = new Set(),
+    highlights = new Set();
+  let first = true,
+    last = 120,
+    q = 1,
+    ticks = 0,
+    ordinary = 0;
+  for (; ticks < 60 * 600 && m.stage !== 'final'; ticks++) {
+    const { s, stage, round } = m.state();
+    if (q !== s.quarter) {
+      assert.equal(s.quarter, q + 1);
+      assert.equal(s.clock, 120);
+      q = s.quarter;
+      last = 120;
+      first = true;
+    }
+    assert(s.clock <= last);
+    if (stage === 'pick' || stage === 'set') assert(s.clock > 0);
+    last = s.clock;
+    seen.add(q);
+    if (stage === 'pick' && m.time >= 1.5) {
+      if (first) assert.equal(s.clock, 120);
+      first = false;
+      m.choose(0, round % 6, round);
+      m.choose(1, (round + 1) % 6, round);
+    }
+    if (stage === 'replay') highlights.add(round);
+    if (stage === 'dead' && s.end.kind === 'incomplete' && round > 1) ordinary++;
+    m.update([]);
+  }
+  assert.equal(seen.size, 4);
+  assert.equal(m.stage, 'final');
+  assert.equal(m.s.clock, 0);
+  assert(highlights.size > 0 && highlights.size < m.round);
+  assert(ordinary > 0);
+  assert(ticks >= 480 * 60);
+});

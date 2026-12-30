@@ -146,7 +146,7 @@ function help() {
     'help',
     top() +
       `<section class="sheet info"><h2>How to play</h2>
-    <p>Go upfield. Gain <b>30 yards in four downs</b> or hand the ball over. Touchdowns score 7. Four two-minute quarters run during live plays.</p>
+    <p>Go upfield. Gain <b>30 yards in four downs</b> or hand the ball over. Touchdowns score 7. The two-minute clock runs between plays after each quarter’s first snap. The final second is saved for a live play.</p>
     <div class="commands"><b>Action</b><b>Keyboard · P1</b><b>Pad / stick</b>
     <span>Move · turbo</span><span>WASD · L Shift</span><span>Stick · RB / RT</span>
     <span>Pass to A / B / C</span><span>J / K / L</span><span>A / B / X</span>
