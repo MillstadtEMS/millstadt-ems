@@ -159,10 +159,14 @@ try{
  const data=JSON.parse(localStorage.getItem(KEY)||'null');
  if(data&&data.album&&data.stars&&Number.isInteger(data.level))save=data;
 }catch{persistent=false}
+// Existing books have no round counter. Their stars and unfinished searches
+// stay valid because the requested vehicle IDs are the same in every round.
+if(!save.rounds||typeof save.rounds!=='object')save.rounds={};
+let searchId=null;
 let page,level,found,hints,elapsed,finished,focusUntil=0,focus=null,seq=0,active=true,notice,zoom=1,dx=0,dy=0,fit=1,V=0,U=0,dpr=1;
 const pointers=new Map();
 function store(){
- if(level)save.current=finished?null:{found:[...found],hints,elapsed};
+ if(level)save.current=finished?null:{found:[...found],hints,elapsed,searchId};
  try{localStorage.setItem(KEY,JSON.stringify(save))}catch{persistent=false}
 }
 function say(s){clearTimeout(notice);$('toast').textContent=s;notice=setTimeout(()=>$('toast').textContent='',2600)}
@@ -207,6 +211,13 @@ function draw(){
  clamp();ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,canvas.width,canvas.height);if(!page)return;
  ctx.setTransform(dpr*zoom,0,0,dpr*zoom,dpr*dx,dpr*dy);ctx.imageSmoothingEnabled=true;
  ctx.save();ctx.beginPath();ctx.rect(0,0,W,H);ctx.clip();Art.draw(ctx,page);ctx.restore();
+ if(focus?.area){
+  const {x,y,w,h}=focus.area;
+  ctx.save();ctx.beginPath();ctx.roundRect(x-w/2,y-h/2,w,h,36);
+  ctx.lineWidth=6/zoom;ctx.strokeStyle='#142537';ctx.stroke();
+  ctx.lineWidth=3.5/zoom;ctx.setLineDash([13/zoom,6/zoom]);ctx.strokeStyle='#ffda24';ctx.stroke();
+  ctx.restore()
+ }
  for(const t of page.trucks){
   const marked=found.has(t.id);if(!marked&&focus!==t)continue;
   ctx.save();ctx.translate(t.anchorX,t.anchorY-t.height*.47);
@@ -230,9 +241,10 @@ function tap(x,y){
  if(!t){say('Try a rig. Zoom in to read the markings.');return}
  if(!t.correct){say(RIGS[t.id][0]+' · '+RIGS[t.id][1]+'. Keep looking!');return}
  if(found.has(t.id)){say('You’ve already found this one.');return}
- found.add(t.id);focus=null;cards();draw();finished=found.size===level.wanted.length;
+ found.add(t.id);focus=null;if(searchId===t.id)searchId=null;cards();draw();finished=found.size===level.wanted.length;
  if(finished){
   const rating=Math.max(1,3-hints);
+  save.rounds[level.n]=(level.round+1)%level.spots.length;
   save.stars[level.n]=Math.max(save.stars[level.n]||0,rating);
   save.level=level.n===Atlas.pages.length?1:level.n+1;
   const dialog=$('results'),end=level.n===Atlas.pages.length,all=Object.keys(save.stars).length===Atlas.pages.length;
@@ -267,9 +279,10 @@ function cards(){
 async function start(n,restore=false){
  const token=++seq;
  modal()?.close();say('');canvas.removeAttribute('data-level');$('loading').hidden=false;page=null;pointers.clear();focus=null;finished=false;
- level=Atlas.pages[n-1]||Atlas.pages[0];save.level=level.n;
+ const base=Atlas.pages[n-1]||Atlas.pages[0];
+ level=Atlas.variant(base,save.rounds[base.n]);save.level=level.n;
  $('loading').textContent='Opening the picture book…';
- const prev=restore?save.current:null;
+ const prev=restore?save.current:null;searchId=prev?.searchId||null;
  found=new Set(level.wanted.filter(id=>prev?.found?.includes(id)));hints=+prev?.hints||0;elapsed=+prev?.elapsed||0;
  if(found.size===level.wanted.length)found.clear();
  $('world').textContent='World '+(level.w+1)+'   /   '+Atlas.worlds[level.w];$('title').textContent=level.n+'. '+level.title;clock();
@@ -308,7 +321,11 @@ window.addEventListener('pagehide',store);
 document.addEventListener('visibilitychange',()=>{if(document.hidden){pointers.clear();store()}});
 for(const b of document.querySelectorAll('.close,#resume,#inspect .yellow'))b.onclick=back;
 for(const d of document.querySelectorAll('dialog'))d.oncancel=e=>{e.preventDefault();back()};
-$('again').onclick=$('retry').onclick=()=>start(level.n);
+$('again').onclick=()=>{
+ save.rounds[level.n]=(level.round+1)%level.spots.length;
+ start(level.n)
+};
+$('retry').onclick=()=>start(level.n);
 $('leave').onclick=exit;$('home').onclick=$('pause').onclick=back;
 $('timer').onclick=()=>{save.timed=!save.timed;clock();store();say(save.timed?'Timer on':'Timer off. Take your time!')};
 $('map').onclick=$('browse').onclick=()=>map();
@@ -323,9 +340,24 @@ $('album').onclick=$('bonus').onclick=()=>{
 };
 $('next').onclick=()=>level.n===Atlas.pages.length?map():start(level.n+1);
 $('hint').onclick=()=>{
- if(!page||finished||focus)return;
- focus=page.trucks.find(t=>t.correct&&!found.has(t.id));if(!focus)return;
- hints++;focusUntil=performance.now()+4400;position(Math.max(zoom,Math.min(V/360,U/255)),focus.anchorX,focus.anchorY-focus.height*.5);store();say('Check the rig inside the yellow ring.')
+ if(!page||finished||focus?.correct)return;
+ const t=page.trucks.find(t=>t.correct&&!found.has(t.id));if(!t)return;
+ hints++;focusUntil=performance.now()+5800;
+ if(searchId!==t.id){
+  // Fixed districts prevent the middle of a hint from giving away the rig.
+  const col=Math.floor(t.anchorX*3/W),row=Math.floor(t.anchorY*3/H);
+  const left=Math.max(12,col*W/3-95),right=Math.min(W-12,(col+1)*W/3+95);
+  const top=Math.max(12,row*H/3-95),bottom=Math.min(H-12,(row+1)*H/3+95);
+  const area={x:(left+right)/2,y:(top+bottom)/2,w:right-left,h:bottom-top};
+  searchId=t.id;focus={area};
+  position(Math.min(V/(area.w+42),U/(area.h+42)),area.x,area.y);
+  say('Search this block. Tap Hint again for the rig.')
+ }else{
+  focus=t;
+  position(Math.min(V/290,U/205),t.anchorX,t.anchorY-t.height*.5);
+  say('Check the rig inside the yellow ring.')
+ }
+ store()
 };
 $('plus').onclick=()=>magnify(zoom*1.45);$('minus').onclick=()=>magnify(zoom/1.45);$('fit').onclick=()=>position();
 const point=e=>{const r=canvas.getBoundingClientRect();return {x:e.clientX-r.left,y:e.clientY-r.top}};

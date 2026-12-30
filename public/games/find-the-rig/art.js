@@ -1518,7 +1518,165 @@ const rigCues = {
   })
  }
 
- const jobs=[],trucks=[];let wi=0,oi=0,pc=0;
+ // The same blocks of color turn up on the midway, in the park, and on Main Street.
+ // Each silhouette has a second read up close: a giant cone, kettle lid, pennant…
+ function disguise(x,y,family,seed){
+  const dice=rand(Math.imul(seed^0x7a13,2654435761)),kind=Math.floor(dice()*8),alt=dice()<.5;
+  const milk='#fffdf3',silver='#b5c6ce',glass='#254562',black='#242632',navy='#132955',
+    lemon='#ffed26',tomato='#d6162a',sky='#93d8ea',copper='#ba7247';
+  const [top,body,ribbon,piping]=({
+   yellow:['#383849',lemon,black,milk],
+   red:[alt?'#ae0d24':tomato,alt?'#b8081d':'#d62030',milk,'#ffda80'],
+   white:[milk,milk,alt?navy:'#126dc2',alt?gold:sky],
+   dark:[alt?'#1c3362':'#373748',alt?navy:'#252635',alt?'#091936':'#151828',alt?milk:gold],
+   air:[milk,alt?navy:milk,alt?milk:tomato,alt?sky:navy]
+  })[family];
+  const accent=family==='yellow'?lemon:family==='air'&&alt?navy:ribbon===milk?milk:body===milk?ribbon:gold;
+  const dot=(u,v,d,f,s=ink,q=1.4)=>e(u,v,d,d,f,s,q);
+  const rod=(p,f,d=3)=>{line(p,ink,d+2.6);line(p,f,d)};
+  const guest=(u,v,k,t)=>who(u,v,k,t,(dice()*1e7)|0);
+  const rim=(u,v,d)=>{dot(u,v,d,black);dot(u,v,d*.66,silver);dot(u,v,d*.4,milk);dot(u,v,d*.17,ink)};
+  function panel(u,v,a,h){
+   at(u,v,1,()=>{
+    b(0,0,a,h,body,ink,1.9,3);
+    line([1,1,a-1,1,a-1,h*.44,a*.29,h*.44,a*.13,h*.15,1,h*.15],null,0,top);
+    const p=[0,h*.17,a*.14,h*.17,a*.27,h*.44,a,h*.44];
+    line(p,piping,h*.26);line(p,ribbon,h*.16);
+    if(family==='yellow')line([a*.29,h*.68,a-2,h*.68],lemon,h*.32);
+    line([3,h-3,a-3,h-3],'#11192b42',3);
+    b(0,0,a,h,null,ink,1.7,3);
+    for(let z of [4,a-4])dot(z,h-5,1.5,silver,ink,1)
+   })
+  }
+  function canopy(u,v,k){
+   at(u,v,k,()=>{
+    for(let j=-4;j<4;j++){
+     const f=j%2?top:accent;
+     line([j*12,-19,j*15,0,j*15+15,0,j*12+12,-19],ink,1.3,f);
+     b(j*15,0,15,10,f,ink,1.4,[0,0,6,6])
+    }
+    b(-50,-21,100,4,body,ink,1.4,2)
+   })
+  }
+  function pennant(u,v){
+   rod([u,v,u,v-47],silver,2);
+   line([u+1,v-46,u+25,v-38,u+1,v-30],ink,1.5,body);
+   line([u+4,v-43,u+4,v-33],ribbon,3)
+  }
+  function creamCone(u,v,k){
+   at(u,v,k,()=>{
+    path('M-11 -22H11L1 0Z','#f4b759');
+    line([-6,-17,4,-10,0,-6,-3,-11,6,-17],copper,1.6);
+    dot(-6,-22,8,alt?'#8eddb2':'#ff9b9a');dot(6,-22,8,alt?'#f799aa':'#9e663c');
+    dot(0,-32,9,milk);dot(1,-41,3.6,tomato);line([-4,-34,-1,-37],gold,1.5)
+   })
+  }
+  function fruit(u,v,k){
+   at(u,v,k,()=>{
+    e(0,0,13,9,lemon);line([-7,-3,-2,-5,3,-5],milk,2);
+    path('M4 -8Q10 -17 17 -13Q12 -5 4 -8Z',teal,ink,1.4)
+   })
+  }
+  function drink(u,v){
+   line([u-5,v-13,u+6,v-13,u+4,v,u-4,v],ink,1.4,lemon);
+   line([u,v-9,u+2,v-19,u+6,v-21],tomato,1.6);e(u-3,v-13,3,4,milk,ink,1)
+  }
+  at(x,y,1,()=>{
+   if(dice()<.5)c.scale(-1,1);
+   sh(0,0,60,6);
+   switch(kind){
+    case 0: // The fresh-squeezed lemonade trailer
+     rod([-65,-13,-54,-13,-52,-6],silver,3);
+     path('M-53 -13V-41Q-53 -66 -30 -66H34Q51 -66 51 -47V-13Z',top);
+     if(family==='yellow')path('M-52 -40L-31 -32H-53Z',lemon,null);
+     b(-9,-58,51,29,glass,ink,2,5);
+     for(let u of [-4,33])line([u,-55,u+5,-49],sky,2);
+     guest(17,-22,.51,'chef');panel(-53,-34,104,23);
+     canopy(16,-58,.5);drink(2,-34);drink(33,-34);b(-13,-35,58,5,milk,ink,1.5,2);
+     fruit(-32,-48,1);fruit(-29,-65,1.19);
+     rim(-18,-10,10);rim(6,-10,10);b(49,-23,6,8,red,ink,1.4,2);break;
+    case 1: // The ice cream van has a curved cab and a scoop on its roof.
+     path('M-61 -12V-37Q-61 -54 -43 -55H19Q34 -55 43 -35L58 -30Q65 -27 63 -13Z',top);
+     b(-51,-48,52,21,glass,ink,1.6,4);
+     for(let i=0;i<3;i++)creamCone(i*15-40,-27,.41);
+     path('M9 -33V-48H21Q30 -48 36 -33Z',glass);
+     line([18,-44,13,-39,13,-36],sky,2.4);
+     panel(-61,-30,124,19);b(-54,-31,61,4,silver,ink,1.4,2);
+     line([6,-49,6,-15,30,-15,36,-31],ink,1.3);b(11,-29,7,3,ink);
+     b(55,-26,8,7,gold,ink,1.2,2);b(47,-16,19,5,silver,ink,1.4,2);
+     rim(-36,-11,11);rim(37,-11,11);
+     at(-24,-54,.93,()=>{c.rotate(-.27);creamCone(0,0,1)});
+     b(-37,-58,27,5,accent,ink,1.5,2);break;
+    case 2: // Covered picnic table, with one uninvited guest
+     for(let u of [-41,41]){
+      rod([u,-2,u,-62],silver,3);rod([u-8,-1,u+6,-26],black,4);rod([u+8,-1,u-6,-26],black,4)
+     }
+     guest(-18,-16,.77,alt?'kid':'snow');guest(23,-16,.78,'kid');
+     panel(-54,-31,108,22);b(-57,-33,114,5,top,ink,1.7,2);
+     drink(-38,-33);drink(36,-33);
+     e(5,-36,14,4,milk);e(5,-39,11,5,'#df9945');line([-1,-40,1,-36,6,-41,8,-37],copper,1.4);
+     canopy(0,-66,1);guest(-30,4,.86,alt?'cat':'dog');break;
+    case 3: // A scale model of the village water tower rides in the parade.
+     for(let u of [-40,40])rim(u,-9,9);
+     for(let s of [-1,1]){
+      rod([s*19,-30,s*14,-66],silver,3);line([s*19,-32,-s*15,-63],ink,2)
+     }
+     path('M-23 -79Q-11 -101 16 -88Q23 -85 23 -79V-62Q3 -49 -23 -62Z',body);
+     e(0,-79,23,4,top);b(-24,-67,48,6,ribbon,piping,1.4,2);dot(0,-92,2.6,tomato);
+     guest(-41,-24,.72,'band');guest(41,-21,.82,'dancer');
+     panel(-59,-29,118,19);
+     for(let i=-3;i<=3;i++)dot(i*16,-28,4.5,i%2?accent:top);
+     guest(1,-28,.74,'duck');break;
+    case 4: // Lawn chairs, a fan's pennant and a picnic cooler
+     for(let i of [-1,1])at(i*34,0,1,()=>{
+      c.rotate(i*.075);
+      rod([-19,-1,17,-25],silver,3);rod([19,-1,-17,-25],silver,3);
+      rod([-19,-25,-22,-57,22,-57,19,-25],silver,3);
+      panel(-20,-56,40,28);b(-23,-27,46,7,top,ink,1.7,2);
+      for(let u of [-17,17])line([u,-53,u,-32],accent,2)
+     });
+     pennant(-50,-30);guest(36,-25,.9,alt?'cat':'dog');
+     panel(-24,-27,48,27);b(-26,-31,52,7,top,ink,2,2);
+     rod([-10,-16,-10,-11,10,-11,10,-16],silver,2);drink(-12,-31);break;
+    case 5: // Barbecue smoker, complete with a rack of corn
+     rod([-59,-12,52,-12],silver,5);
+     for(let i of [-1,1]){rod([i*25,-13,i*25,-34],black,5);rim(i*33,-9,9)}
+     b(-43,-74,12,46,black,ink,1.7,3);b(-47,-77,20,6,silver,ink,1.5,2);
+     for(let j=0;j<3;j++)e(-39-j*8,-82-j*3,5+j*2,4+j,'#fffaeee0',ink,1);
+     path('M-43 -34Q-43 -59 -24 -59H20Q40 -59 40 -34Z',top);
+     panel(-41,-40,81,20);line([-42,-41,41,-41],silver,2.7);
+     rod([-8,-51,-8,-55,8,-55,8,-51],silver,2);dot(-22,-49,5,milk);line([-22,-49,-19,-51],red,1.4);
+     b(37,-33,28,5,body,ink,1.6,2);
+     for(let u of [46,58]){e(u,-39,5,9,gold);line([u-3,-42,u+3,-42,u-3,-39,u+2,-39],copper,1.2)}
+     break;
+    case 6: // The bike helmet fitting booth
+     for(let u of [-48,48]){rod([u,-2,u,-68],silver,3);b(u-7,-5,14,5,black,ink,1.5,2)}
+     b(-46,-68,92,41,top);b(-43,-59,86,34,glass);
+     guest(0,-15,.76,'guest');
+     for(let j of [-2,-1,1,2])at(j*21,-30,.89,()=>{
+      const f=j%2?body:accent;
+      path('M-11 0Q-10 -15 0 -15Q12 -15 12 -2L4 -6H-1L-4 1Z',f,ink,1.9);
+      line([-6,-3,0,1,7,-4],silver,1.9);line([-5,-10,1,-11],ink,1.6)
+     });
+     panel(-52,-29,104,27);b(-55,-32,110,6,milk,ink,1.7,2);
+     canopy(0,-64,.95);break;
+    case 7: // A little biplane ride, complete with a four-legged pilot
+     for(let i of [-1,1]){rod([i*12,-29,i*31,-7],silver,4);rim(i*31,-7,7)}
+     path('M-57 -37Q-72 -74 -52 -68L-35 -50H38Q50 -49 50 -29Q38 -16 -4 -23L-49 -32Z',body);
+     path('M-57 -37L-48 -33L-49 -52L-56 -62L-62 -61Z',top);
+     line([-56,-40,2,-35,15,-38,43,-38],piping,9);
+     line([-56,-40,2,-35,15,-38,43,-38],ribbon,6);
+     b(34,-52,14,29,top,ink,1.9,4);
+     e(55,-37,4,30,black);dot(53,-37,7,silver);dot(55,-37,3,gold);
+     guest(-6,-46,.85,alt?'dog':'cat');
+     for(let u of [-23,20])rod([u,-38,u-3,-73],silver,3);
+     b(-38,-78,75,8,top,ink,1.9,4);b(-33,-35,66,8,body,ink,1.9,4);
+     line([-28,-32,29,-32],ribbon,2.2);break
+   }
+  })
+ }
+
+ const jobs=[],trucks=[];let oi=0,pc=0;
  const queue=(x,y,draw)=>jobs.push({x,y,draw});
  set();skyline();if(w>=1&&w<=3)townGround();streets();if(w>=7)weather();branches();welcome();
  // The hand-set lots describe the neighborhoods. Their edges are shared:
@@ -1537,10 +1695,10 @@ const rigCues = {
    b(x-a,y-96,a*2,141,wide?dark:stone,'#52423c36',1.8,19)
   }
   if(hasRig){
-   const correct=original&&type!=='*',id=correct?wanted[wi++]:others[oi++],im=images[id];
-   const cover=correct?type:pick('abcdef');
-   let width=2*Math.round((149-2.7*w+r(-9,9))/2);
-   if(Atlas.family(id)==='air'||id==='sccad-ambubus')width=Math.max(148,Math.min(160,width+14));
+   const index=level.hides.indexOf(slot),correct=index>=0,id=correct?wanted[index]:others[oi++],im=images[id];
+   const cover=correct?level.marks[index]:pick('abcdef');
+   let width=2*Math.round((133-1.6*w+r(-6,6))/2);
+   if(Atlas.family(id)==='air'||id==='sccad-ambubus')width=160;
    const height=Math.round(width*im.height/im.width);
    // Keep another vehicle's foreground out of the identifying patch. The
    // candidate nearest the composition's preferred spot wins, every visit.
@@ -1553,7 +1711,7 @@ const rigCues = {
     ax=xx;ay=yy;best=dist;if(!dist)break
    }
    if(ax==null){ax=cx;ay=cy}
-   trucks.push({id,im,correct,cover,x:ax-width/2,y:ay-height,width,height,anchorX:ax,anchorY:ay,cue:rigCues[id],seed});
+   trucks.push({slot,id,im,correct,cover,x:ax-width/2,y:ay-height,width,height,anchorX:ax,anchorY:ay,cue:rigCues[id],seed});
   }
   const s=Math.floor(random()*1e7);
   // A search vehicle has exactly the same surroundings as a comparison rig.
@@ -1568,6 +1726,14 @@ const rigCues = {
   if((i*7+j+n)%2===0)queue(x-129,y+49,()=>curbProp(0,0,(i+3*j+n)%4));
   if(random()<.64){const side=pick([-1,1]);queue(x+side*(wide?290:137),y+22,()=>shrub(0,0,.95))}
   if(random()<.29)queue(x+129,y+41,()=>{b(-3,-128,6,128,ink);b(-12,-151,24,26,night?gold:chalk,ink,2,5);b(-16,-154,32,6,ink);e(0,-160,5,6,ink)});
+  // Repeat the target palettes in ordinary objects. The same treatment
+  // surrounds bystanders, comparison vehicles and search vehicles alike.
+  const noise=rand(seed^0xa5b9);
+  if(noise()<.71){
+   const family=Atlas.family(wanted[Math.floor(noise()*wanted.length)]);
+   const u=cx+(noise()-.5)*264,v=cy+(noise()-.5)*205;
+   queue(u,v,()=>disguise(0,0,family,seed));
+  }
   // Small overlapping scenes break up the rows and the open road verges.
   const add=(u,v,z)=>{
    const kind=Math.floor(random()*24),key=seed+z*719;
@@ -1679,6 +1845,9 @@ const rigCues = {
     }
   }
  }
+ // The target order mirrors the cards, independent of screen position.
+ const order=t=>t.correct?level.hides.indexOf(t.slot):wanted.length;
+ trucks.sort((a,b)=>order(a)-order(b));
  for(const t of trucks){
   random=rand(t.seed^0x6509);
   const {width:a,height:h,cue}=t;
@@ -1690,11 +1859,11 @@ const rigCues = {
   const short=bottomPaint.getImageData(0,0,low.width,low.height).data;
   body.clearRect(0,0,a,h);body.drawImage(t.im,0,0,a,h);
   const raw=body.getImageData(0,0,a,h).data;
-  const sample=[],mark=new Uint8Array(a*h);
+  const sample=[],opaque=[],mark=new Uint8Array(a*h);
   let total=0,core=0;
   for(let y=0;y<h;y++)for(let x=0;x<a;x++){
    const p=y*a+x;if(raw[p*4+3]<132)continue;
-   total++;
+   opaque.push(p);total++;
    if((x+.5)/a>=cue[0]&&(x+.5)/a<=cue[2]&&(y+.5)/h>=cue[1]&&(y+.5)/h<=cue[3]){mark[p]=1;core++}
    if(!(x%3)&&!(y%3))sample.push(p)
   }
@@ -1702,7 +1871,8 @@ const rigCues = {
   // vehicle and reject cover that reaches the number or distinctive stripe.
   const tallRows=Array.from({length:h},(_,y)=>(y+188-overY)*part.width*8+3);
   const lowRows=Array.from({length:h},(_,y)=>(y+164-h)*low.width*8+3);
-  const goal=Math.max(.355,Math.min(.586,.54-.016*w+r(-.053,.053)),1190/total);
+  const floor=Math.max(.289*total,1040);
+  const goal=Math.max(.298,.39-.011*w+r(-.014,.014),1100/total);
   const pref=r(.14,.4)*a;
   let best=Infinity,left=0,down=0;
   const step=3;
@@ -1745,7 +1915,20 @@ const rigCues = {
    }
    const inward=i*step-63,dy=j*step-Math.round(.30*h);
    const cost=Math.abs(visible/sample.length-goal)+Math.abs(inward-pref)*.00036+Math.abs(dy-24)*.00022;
-   if(cost<best){best=cost;left=edge-dir*inward;down=dy}
+   if(cost>=best)continue;
+   // Thin pickets or balloon strings can fall between sample points.
+   // Count the whole silhouette before committing to a tight placement.
+   if(visible/sample.length<floor/total+.08){
+    let open=0;
+    for(const p of opaque){
+     const y=(p/a)|0,x=p%a,u=x+116-edge+dir*inward;
+     if(u>=0&&u<232&&tall[tallRows[y]+8*u]>=88)continue;
+     if(short[lowRows[y]+8*(x+58-dy*low.width)]>=88)continue;
+     if(++open>=floor)break;
+    }
+    if(open<floor)continue;
+   }
+   best=cost;left=edge-dir*inward;down=dy;
   }
   if(!allowedY.length)down=90;
   if(!allowedX.length)left=edge+dir*90;
@@ -1759,7 +1942,7 @@ const rigCues = {
   c.drawImage(low,-58,h+down-164,280,192);
   let fg=c.getImageData(-x1*2,-top*2,a*2,h*2).data;
   const clearAt=p=>fg[8*(((p/a)|0)*2*a+p%a)+3]<96;
-  if(sample.filter(clearAt).length/sample.length>Math.min(.60,goal+.072)){
+  if(opaque.filter(clearAt).length/total>goal+.026){
    // Centered markings occasionally need a second edge. A street planter
    // hides the other end without covering the number in the middle.
    const frame=c;clear(sidePaint,116,188);
@@ -1775,8 +1958,9 @@ const rigCues = {
     };
     if(guard.some(covered))continue;
     let count=0;
-    for(const p of sample)if(clearAt(p)&&!covered(p))count++;
-    const cost=Math.abs(count/sample.length-goal);
+    for(const p of opaque)if(clearAt(p)&&!covered(p))count++;
+    if(count<floor)continue;
+    const cost=Math.abs(count/total-goal);
     if(cost<score){score=cost;reach=x}
    }
    c=frame;
@@ -1786,6 +1970,33 @@ const rigCues = {
    }
   }
 
+  // The rotor and tail can extend above a planter. Frame an exposed
+  // silhouette with a vertical fair banner beside the protected detail.
+  if(opaque.filter(clearAt).length>total*.49){
+   const hist=new Uint16Array(a);
+   let lo=a,hi=0,visible=0;
+   for(const p of guard){lo=Math.min(lo,p%a);hi=Math.max(hi,p%a)}
+   for(const p of opaque)if(clearAt(p)){hist[p%a]++;visible++}
+   let x0=0,rightEdge=a;
+   while(visible>goal*total){
+    const L=x0<lo-3,R=rightEdge>hi+4;
+    if(!L&&!R)break;
+    const right=!L||(R&&rightEdge-hi>lo-x0);
+    const cut=right?hist[rightEdge-1]:hist[x0];
+    if(visible-cut<floor+40)break;
+    visible-=cut;
+    if(right)rightEdge--;else x0++;
+   }
+   function pennant(x,width){
+    b(x+width/2-3,-17,6,h+26,ink);
+    b(x,-13,width,h+14,teal,ink,2,3);
+    for(let i=0;i<3;i++)line([x+3,1+i*10,x+width/2,7+i*10,x+width-3,1+i*10],i===1?gold:chalk,4);
+    e(x+width/2,-18,4,4,gold);
+   }
+   if(x0>0)pennant(-9,x0+9);
+   if(rightEdge<a)pennant(rightEdge,a+9-rightEdge);
+   fg=c.getImageData(-x1*2,-top*2,a*2,h*2).data;
+  }
   let count=0,clearCue=0;
   const hit=new Uint8Array(a*h);
   for(let y=0;y<h;y++)for(let x=0;x<a;x++){

@@ -4,9 +4,11 @@ The game lives at `/games/find-the-rig/index.html`. Serve the whole public direc
 
 ## Picture book
 
-Each of the 100 entries in `atlas.js` sets a title, a recurring character, road control points, six rows of scenery and the requested vehicle indices. The pairs of digits in a road are column and row, counted from zero. Slashes separate roads. Lowercase a through f choose the cover at each target position in reading order. An asterisk places a comparison vehicle. Nine to twelve additional comparison rigs share space with the local scenery. The same level always opens to the same hiding spots. The picker excludes two International variants that would be difficult to tell apart by wheelbase.
+Each of the 100 entries in `atlas.js` sets a title, a recurring character, road control points, six rows of scenery and the requested vehicle indices. The pairs of digits in a road are column and row, counted from zero. Slashes separate roads. Lowercase a through f specify foreground cover for the target cards in order. Those lots and the ones marked with an asterisk always contain vehicles. Up to seventeen extra rigs share lots with other scenery. The picker gives each target a close visual match from the existing fleet, excludes alternate renderings of the same unit and separates the two similar International cabs. Food stands, parade floats and carts pick up the colors of the target vehicles.
 
-The painter draws the background once per page. A foreground object hides one end of each rig, and a second object covers part of its lower edge. A planter can cover the other end when a marking sits near the middle. The normalized coordinates in rigCues protect a distinguishing number, marking, cab or grille on each model. Adjust these coordinates if a sprite changes. The painter uses the original vehicle image when zooming in. The click mask uses its visible pixels, and the camera inverts pan and zoom for pointer events. Drawing uses local browser APIs without a server account. Stars, elapsed time, the timer switch, unfinished targets and postcard matches are saved on the device under `mems.findtherig.v1`.
+Each level has three disjoint sets of target positions. Finishing a level advances its saved set for the next visit. Restart also advances it. Reloading an unfinished level keeps the same positions and progress. The first hint marks an area of the scene. Asking again for the same rig shows its exact location. Hints reduce the rating from three stars to a minimum of one.
+
+The painter draws the background once per page. A foreground object hides one end of each rig, and a second object covers part of its lower edge. A planter or a fair banner can cover the other end when a marking sits near the middle. The normalized coordinates in rigCues protect a distinguishing number, marking, cab or grille on each model. Adjust these coordinates if a sprite changes. The painter uses the original vehicle image when zooming in. The click mask uses its visible pixels, and the camera inverts pan and zoom for pointer events. Drawing uses local browser APIs without a server account. Stars, elapsed time, the timer switch, unfinished targets and postcard matches are saved on the device under `mems.findtherig.v1`. Older saves start with the first set of hiding spots and retain their stars and postcards.
 
 ## Fleet sources
 
@@ -24,11 +26,15 @@ With Playwright and Chromium available, run the following from the website check
 python3 -m http.server 39662 --bind 127.0.0.1 --directory public
 ```
 
-In another terminal, run both checks.
+In another terminal, play through each set of hiding spots and run the touch checks.
 
 ```sh
 OUT=/tmp/find-rig-review node scripts/find-the-rig-check.cjs http://127.0.0.1:39662/games/find-the-rig/index.html --postcards
+OUT=/tmp/find-rig-second node scripts/find-the-rig-check.cjs http://127.0.0.1:39662/games/find-the-rig/index.html --round=1
+OUT=/tmp/find-rig-third node scripts/find-the-rig-check.cjs http://127.0.0.1:39662/games/find-the-rig/index.html --round=2
 node scripts/find-the-rig-touch.cjs http://127.0.0.1:39662/games/find-the-rig/index.html
 ```
 
-The first check opens every level through the interface, compares the target card and scene art, checks distinct vehicle identities, measures the final silhouette and the protected detail, tests a wrong choice, and clicks every target. The earlier generic center test favored fully visible vehicles. The current test requires 28 to 65 percent of each vehicle to remain visible, with at least 1,000 selectable pixels and 88 percent of its specific identifying detail. It checks that foreground pixels cannot register a match and that the final world hides more of the fleet than the first. The second exercises two-finger gestures, hint scoring, reloads, unfinished progress, result buttons, postcard inspection and seven viewport sizes. Review each rendered scene after layout changes. A visibility threshold alone cannot check a vehicle’s lettering.
+The playthrough opens every level through the interface, compares target cards with scene art, checks for at least twenty distinct decoys and a close match per target, tests a wrong choice and clicks every target. It requires 28 to 57 percent of each vehicle to remain visible, with at least 1,000 selectable pixels, at least 100 readable pixels and at least 95 percent of the identifying detail visible. The average exposure for a full run must stay below 39 percent. The check also verifies that foreground pixels cannot register a match and that the final world hides more of the fleet than the first.
+
+The touch check exercises two-finger gestures, both hint stages, scoring, reloads, older saves, unfinished progress, new hiding spots on restart and replay, postcard inspection and seven viewport sizes. Review the rendered scenes after layout changes. A visibility threshold alone cannot check a vehicle’s lettering.

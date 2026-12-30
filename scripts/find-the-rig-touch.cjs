@@ -30,6 +30,14 @@ if (process.env.OUT) fs.mkdirSync(process.env.OUT, { recursive: true });
         '\n;{let f=Art.draw;Art.draw=(c,page)=>{window.frame={m:c.getTransform(),page};return f(c,page)}}',
     });
   });
+  // A returning player from the original release has no search rounds.
+  await p.addInitScript(() => {
+    if (!localStorage.getItem('mems.findtherig.v1'))
+      localStorage.setItem(
+        'mems.findtherig.v1',
+        JSON.stringify({ level: 1, stars: { 12: 3 }, album: { 1: ['example'] }, timed: true }),
+      );
+  });
   await p.goto(url);
   const tap = async (s) => p.locator(s).first().tap(),
     ready = (n) => p.waitForSelector('#field[data-level="' + n + '"]');
@@ -55,6 +63,9 @@ if (process.env.OUT) fs.mkdirSync(process.env.OUT, { recursive: true });
   const d = await p.context().newCDPSession(p);
   const fire = (type, xy) =>
     d.send('Input.dispatchTouchEvent', { type, touchPoints: xy.map(([x, y], i) => ({ x, y, id: i + 1 })) });
+  const placements = () =>
+    p.evaluate(() => frame.page.trucks.filter((t) => t.correct).map((t) => [t.id, t.anchorX, t.anchorY]));
+  const book = () => p.evaluate(() => JSON.parse(localStorage.getItem('mems.findtherig.v1')));
   await ready(1);
   await tap('#timer');
   await tap('.target');
@@ -87,12 +98,16 @@ if (process.env.OUT) fs.mkdirSync(process.env.OUT, { recursive: true });
   await p.reload();
   await ready(2);
   assert.equal(await p.getAttribute('#timer', 'aria-pressed'), 'false');
+  assert.equal((await book()).stars[12], 3);
+  assert.deepEqual((await book()).album[1], ['example']);
   await level(8);
+  const first = await placements();
   await tap('#hint');
   await p.touchscreen.tap(...(await coord(0)));
   await p.reload();
   await ready(8);
   assert.equal(await p.locator('.target.done').count(), 1);
+  assert.deepEqual(await placements(), first, 'Reload moved an unfinished search');
   await tap('#hint');
   await p.touchscreen.tap(...(await coord(1)));
   await p.waitForSelector('#results[open]');
@@ -103,6 +118,26 @@ if (process.env.OUT) fs.mkdirSync(process.env.OUT, { recursive: true });
   await p.waitForSelector('#results[open]');
   await tap('#retry');
   await ready(8);
+  const second = await placements();
+  assert.notDeepEqual(first, second, 'Replay reused previous locations');
+  await tap('#pause');
+  await tap('#again');
+  await ready(8);
+  const third = await placements();
+  assert.notDeepEqual(third, first);
+  assert.notDeepEqual(third, second, 'Restart reused previous locations');
+  await p.reload();
+  await ready(8);
+  assert.deepEqual(await placements(), third);
+  await tap('#hint');
+  const district = await camera();
+  assert.equal((await book()).current.hints, 1);
+  await tap('#hint');
+  assert((await camera())[0] > district[0] * 2, 'Second hint should narrow the search');
+  assert.equal((await book()).current.hints, 2);
+  await p.touchscreen.tap(...(await coord(0)));
+  assert.equal(await p.locator('.target.done').count(), 1);
+  console.log('Three hiding spots, restore and two-step hints passed');
   await tap('#album');
   await p.locator('#rigPostcards .pc-detail').tap();
   await tap('.pc-dismiss');
