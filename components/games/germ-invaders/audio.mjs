@@ -29,6 +29,9 @@ export function soundEngine(){
   }
   function cue(name,tool=0){
     if(name==='shoot')tone(255+tool*120,710+tool*140,.115,0,.04)
+    else if(name==='turbo'){tone(370,740,.18);tone(740,1480,.24,.12);tone(980,1960,.3,.24)}
+    else if(name==='rush'){tone(440,220,.22);tone(550,330,.26,.17)}
+    else if(name==='power'){tone(510,960,.23);tone(960,530,.23,.18);tone(590,1130,.21,.36)}
     else if(name==='ouch')tone(330,110,.26)
     else if(name==='bump')tone(230,165,.12)
     else if(name==='pop'){tone(560+tool*82,1350,.112);tone(960,1630,.09,.045,.035)}

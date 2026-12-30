@@ -97,4 +97,3 @@ export function ribbon(){
     for(const x of [32,199]){r(x-4,12,9,3,white);r(x-1,9,3,9,white)}
   })
 }
-

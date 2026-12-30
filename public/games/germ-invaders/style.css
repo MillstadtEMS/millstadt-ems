@@ -78,4 +78,70 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
   .pad button{height:2.25em}
   #tools.duo .pad button{min-width:2em}
 }
+#letters{display:flex;gap:.75em}
+#letters div{background:#233b6b;display:grid;justify-items:center;border:.1em solid #6e87b4;line-height:1.08}
+#letters .edit{color:var(--gold);border-color:var(--gold)}
+#letters span{font-size:1.95em}
+.letterStep{width:2.75em;height:1.7em}
+.letterStep:hover{background:#3b547e}
+.letterStep svg{transform:rotate(90deg)}
+#boost{position:absolute;top:var(--top);left:0;font-size:.84em;color:var(--gold);background:var(--ink);padding:0 .55em .16em}
+#boost:empty{display:none}
+.correct{color:#93ff77}
+body[data-screen=quiz] #panel .slab{font-size:1em;width:17.4em;height:auto;min-height:1.85em;padding:.3em;white-space:normal;letter-spacing:0}
+body[data-screen=quiz] #panel .slab::before,body[data-screen=quiz] #panel .slab::after{display:none}
+body[data-screen=quiz] #panel .slab:not(.selected){--face:#43e5fc;--edge:#b8ffff;--shadow:#1595c9}
+body[data-screen=quiz] #panel .slab.selected{--face:var(--gold);--edge:#fff393;--shadow:#e98513}
+body[data-screen=powers] #panel .list{font-size:.86em}
+body[data-screen=powers] #panel img{width:1.9em}
+@media(min-aspect-ratio:1/1){
+  #home{display:grid;grid-template-columns:1fr 1fr;justify-items:center;column-gap:1.6em;row-gap:.84em}
+  #home .links{grid-column:1/-1}
+  #home .slab.selected::before,#home .slab.selected::after{display:none}
+  #home .slab.selected{outline:.105em solid #fff;outline-offset:.14em}
+}
+#map{display:grid;grid-template-columns:repeat(5,1fr);gap:.25em;width:100%}
+#map .stage{background:#293f75;color:white;min-height:1.6em;box-shadow:inset 0 -.12em #0c1635}
+#map .boss{color:var(--gold)}
+#map .selected,#map button:hover{color:var(--ink);background:var(--gold)}
+#panel #zone{font-size:.83em;min-height:1.1em;color:#a7eaff}
+body[data-screen=levels] #panel{gap:.34em;padding:.55em .85em}
+body[data-screen=levels] #heading{font-size:1.45em}
+#levels svg{color:#a3fa48}
+#help,#scores{gap:0}
+#help svg,#scores svg{margin-right:.32em}
+#help i{display:none;font-style:normal}
+#scores span{margin-right:.18em}
+#boost{white-space:pre;font-size:.78em}
+#callout{top:61%;color:var(--gold);-webkit-text-stroke:.12em var(--ink);paint-order:stroke fill}
+@media(max-aspect-ratio:1/1){
+ .links{font-size:.95em;gap:.85em;padding:0 .52em}
+ #scores span,#help span{display:none}
+ #help i{display:inline}
+ .links button{height:2.38em}
+}
+@media(min-aspect-ratio:1/1) and (max-aspect-ratio:6/5){
+ .links{font-size:.88em}
+}
+@media(max-height:560px) and (orientation:landscape){
+  #map{grid-template-columns:repeat(10,1fr)}
+  body[data-screen=levels] #panel{width:min(34em,90vw)}
+}
+@media(max-height:450px) and (orientation:landscape){
+  #panel{max-height:96vh}
+  body[data-screen=levels] #map .stage{min-height:1.95em}
+}
 @media(prefers-reduced-motion:reduce){*{animation:none!important}}
+/* Fit instructions and keep their buttons clear of the sound control. */
+body:is([data-screen=help],[data-screen=controls],[data-screen=powers]) #panel{font-size:.88em}
+@media(max-aspect-ratio:1/1){
+  body:is([data-screen=help],[data-screen=controls],[data-screen=powers]) #panel{font-size:min(.81em,2.92vh);padding:.78em .64em}
+  body[data-screen=help] #panel .list{font-size:.93em}
+  #panel .list div{display:grid;grid-template-columns:auto 1fr 1fr auto}
+  #panel .list b{text-align:right}
+  body[data-screen=powers] #panel .list div{grid-template-columns:auto 1fr 1.2fr}
+}
+@media(max-aspect-ratio:4/5) and (max-height:700px){
+  body[data-screen=entry] #panel,body[data-screen=levels] #panel{font-size:.91em}
+}
+

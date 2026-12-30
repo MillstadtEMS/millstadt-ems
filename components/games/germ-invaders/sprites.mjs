@@ -54,44 +54,6 @@ export const bugs=colors.map((base,k)=>[0,1,2].map(frame=>tile(52,54,({r,oval,li
   }
 })))
 
-export const ambulance=[0,1].map(f=>tile(100,48,({ctx,r,oval,poly,line})=>{
-  const body='#222f46',steel='#8998ab',light='#d1e4ec',lemon='#f6f420',gold='#d8bd0d'
-  r(2,4,58,36,ink);r(4,6,54,23,body);r(4,6,54,1,steel)
-  poly([58,12,75,12,84,24,95,26,98,29,98,40,54,40],ink)
-  poly([60,14,74,14,82,25,94,27,96,29,96,37,60,37],body)
-  r(4,22,54,16,lemon);r(4,22,54,2,ink);r(4,36,54,2,gold)
-  poly([60,25,82,25,94,27,96,29,96,37,60,37],lemon)
-  poly([62,15,73,15,80,24,62,24],ink);poly([63,16,73,16,78,23,63,23],'#33779c')
-  poly([63,16,72,16,65,23,63,23],'#7dd5ed');line(68,22,73,17,1,'#c2f4ff')
-  r(60,26,1,12,gold);r(77,26,1,10,gold);r(62,26,4,1,ink)
-  r(76,21,4,5,ink);r(77,21,2,3,steel)
-  r(81,25,11,2,ink);r(92,29,5,6,ink);r(90,30,4,3,white);r(95,30,2,3,steel)
-  r(93,33,3,1,'#e96c16');r(1,36,7,4,ink);r(2,37,5,2,steel);r(91,36,8,4,ink);r(92,37,6,2,light)
-  r(61,37,16,2,steel);r(60,10,13,3,ink);r(62,10,5,2,f?'#fff':'#ff224a');r(67,10,5,2,f?'#028bff':white)
-  for(const x of [5,27,51]){
-    r(x,7,6,4,ink);r(x+1,8,4,2,(f===(x===5?1:0))?'#ff2548':white)
-  }
-  r(4,26,2,6,'#f64437')
-  for(const x of [7,22,38,49,56])r(x,24,1,12,gold)
-  for(const x of [25,40,51]){r(x,27,3,2,steel);r(x,27,3,1,ink)}
-  for(const x of [4,53])r(x,34,3,1,'#f87824')
-  for(const x of [15,69]){
-    const y=x===15?16:31
-    for(const d of [-1,1])line(x-3,y+d*2,x+2,y-d*2,2,ink)
-    r(x-1,y-4,2,9,ink);r(x,y-2,1,5,white)
-  }
-  ctx.fillStyle=white;ctx.textAlign='center';ctx.font='12px Arcade';ctx.fillText('EMS',37,20)
-  ctx.fillStyle=ink;ctx.font='8px Arcade';ctx.fillText('3935',31,34)
-  for(const x of [15,84]){
-    oval(x,38,9,9,ink);oval(x,38,7,7,'#222638');oval(x,38,5,5,steel);oval(x,38,4,4,light);oval(x,38,3,3,ink)
-    r(x-1,37,3,3,steel)
-    for(let i=0;i<4;i++){
-      const a=i*Math.PI/2+f*.79
-      r(x+Math.cos(a)*4,38+Math.sin(a)*4,1,1,white)
-    }
-  }
-}))
-
 export const tools=[
  tile(18,18,({r,oval})=>{
    oval(8,9,7,7,ink);oval(8,9,6,6,'#98f8ff');oval(8,9,5,5,'#5cbeff')
@@ -128,4 +90,3 @@ export const scope=tile(30,22,({r,oval,line})=>{
   }
   oval(25,9,4,4,ink);oval(25,9,3,3,yellow);oval(25,9,1,1,'#eb8e10');r(23,7,2,1,white)
 })
-

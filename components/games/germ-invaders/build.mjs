@@ -9,4 +9,3 @@ const game=result.outputFiles[0].text
 if(process.argv.includes('--check')){
   if(game!==await readFile(target,'utf8'))throw Error('Rebuild play.js with node components/games/germ-invaders/build.mjs')
 }else await writeFile(target,game)
-

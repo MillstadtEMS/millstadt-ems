@@ -9,6 +9,7 @@
 </head>
 <body>
   <main aria-label="Germ Invaders: Ambulance Defense">
+    <img id="medic" hidden alt="" src="medic-3935.webp">
     <canvas aria-hidden="true"></canvas>
     <div id="title" hidden>
       <h1 class="sr">Germ Invaders: Ambulance Defense</h1>
@@ -17,7 +18,7 @@
       <nav id="home" aria-label="Main menu">
         <button class="slab" id="solo">1 PLAYER</button>
         <button class="slab cyan" id="duo">2 PLAYERS</button>
-        <div class="links"><button id="help">HOW TO PLAY</button><button id="scores">HIGH SCORES</button></div>
+        <div class="links"><button id="levels" aria-label="Select level"><span id="picked">LEVEL 01</span></button><button id="help" aria-label="How to play"><span>HOW TO PLAY</span><i>HELP</i></button><button id="scores" aria-label="High scores"><span>HIGH </span>SCORES</button></div>
       </nav>
     </div>
     <section id="hud" hidden aria-label="Game">
@@ -27,6 +28,7 @@
         <div id="lives"></div>
       </div>
       <div id="tools"></div>
+      <div id="boost"></div>
       <div id="callout" role="status"></div>
     </section>
     <section id="shade" hidden><div id="panel" role="dialog" aria-labelledby="heading"></div></section>

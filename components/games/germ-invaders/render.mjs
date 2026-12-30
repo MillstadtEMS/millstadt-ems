@@ -1,6 +1,8 @@
 import {ink,white,yellow,stamp,titleWord,ribbon} from './pixels.mjs'
-import {bugs,tools,colors,ambulance,shields,scope} from './sprites.mjs'
-import {town,stars,glint} from './millstadt.mjs'
+import {medic} from './medic.mjs'
+import {bugs,tools,colors,shields,scope} from './sprites.mjs'
+import {town,stars,glint,weather} from './millstadt.mjs'
+import {crown,helpers,drawSupport} from './support.mjs'
 import {WIDTH,HEIGHT,PLAYER_Y} from './sim.mjs'
 
 const germ=titleWord('GERM',true), invaders=titleWord('INVADERS',false), banner=ribbon()
@@ -10,8 +12,8 @@ function label(ctx,text,x,y,color=white,size=14){
   ctx.strokeStyle=ink;ctx.lineWidth=3;ctx.lineJoin='round'
   ctx.strokeText(text,x,y);ctx.fillStyle=color;ctx.fillText(text,x,y)
 }
-export function scene(w,h,road=h-35){
-  return {w,h,bg:town(w,h,road),points:stars(w,road-106)}
+export function scene(w,h,road=h-35,theme=0){
+  return {w,h,road,theme,bg:town(w,h,road,theme),points:[0,5,7].includes(theme)?stars(w,road-106):[]}
 }
 export function sky(ctx,view,t){
   ctx.drawImage(view.bg,0,0)
@@ -20,6 +22,7 @@ export function sky(ctx,view,t){
     glint(ctx,x,y,b>4.74?3:b>4?1:0,b>4.75?'#ffec8a':b>3.4?'#fff':'#95c8ff')
   }
   ctx.globalAlpha=1
+  weather(ctx,view,t,view.theme)
 }
 export function layout(w,h){
   const narrow=w<h, scale=Math.min(1.1,(w-16)/invaders.width)
@@ -30,8 +33,8 @@ export function marquee(ctx,v,t,cover=false){
   const {w,h}=v,{narrow,scale,y,sub}=layout(w,h),mid=w/2
   const s=scale
   sky(ctx,v,t)
-  const small=w<430
-  const pos=small?[[.103,y-33*s,.77],[.895,y-37*s,.72],[.86,h-78,.81]]:
+  const small=w<535
+  const pos=small?[[.103,y-50*s,.69],[.895,y-50*s,.7],narrow&&y>99*s?[.5,y-98*s,.84]:[.91,h-54,.76]]:
     [[.186,y+7,1.54],[.785,y-27,1.02],[.842,y+58,1.25]]
   pos.forEach(([x,by,z],i)=>{
     const fx=w*x,fy=by+Math.sin(t*2+i*2.7)*4
@@ -46,15 +49,9 @@ export function marquee(ctx,v,t,cover=false){
     label(ctx,'AMBULANCE DEFENSE',mid,sub,white,18*s)
     stamp(ctx,bugs[1][1],w*.27,h*.54,1,-.18)
   }
-  const size=cover?2:narrow?Math.min(1.26,h/405):1.08,cy=h-16-24*size
-  ctx.fillStyle=ink;ctx.fillRect(mid-50*size,h-19,100*size,6)
-  stamp(ctx,ambulance[Math.floor(t*3)%2],mid,cy,size)
-  for(let i=0;i<3;i++){
-    const x=mid+size*(14+i*5),ay=cy-17*size
-    ctx.fillStyle=Math.floor(t*3)%2===0?'#ff5460':'#52f5ff'
-    ctx.fillRect(x,ay-5*size-Math.abs(i-1),2*size,4*size)
-  }
-  for(const k of [-1,1])if(!narrow)stamp(ctx,shields[0],mid+k*65*size,h-24,1)
+  const size=cover?289:Math.min(narrow?187:185,(h-12-(v.menuBottom||h-135))*1.64)
+  medic(ctx,mid,h-11-size*.297,Math.max(80,size),t)
+  for(const k of [-1,1])if(!narrow)stamp(ctx,shields[0],mid+k*(size/2+18),h-24,1)
 }
 export function drawGame(ctx,view,t,g,effects){
   sky(ctx,view,t)
@@ -67,9 +64,19 @@ export function drawGame(ctx,view,t,g,effects){
     glint(ctx,X(g.scope)-19*s,Y(g.scope),2,yellow)
   }
   for(const e of g.enemies){
-    const x=X(e),y=Y(e)+Math.sin(g.elapsed*4+e.x*.07)*s
-    stamp(ctx,bugs[e.kind][frame(g.elapsed,e.kind)],x,y,.58*s*detail)
-    for(let i=0;i<e.hits;i++)glint(ctx,x+(i*6-3)*s,y-12*s,2,'#fff')
+    const x=X(e),y=Y(e)+Math.sin(g.waveTime*4+e.x*.07)*s
+    if(e.boss){
+      const bossSize=s*(portrait?1.25:1)*(g.theme===7?1.13:1)
+      const color=e.enraged?'#ff775a':yellow
+      stamp(ctx,bugs[e.kind][frame(g.waveTime,e.kind)],x,y,1.17*bossSize)
+      stamp(ctx,crown,x,y-24*bossSize,bossSize)
+      ctx.fillStyle=ink;ctx.fillRect(x-28*s,y+28*bossSize,56*s,5*s)
+      ctx.fillStyle=color;ctx.fillRect(x-27*s,y+28*bossSize+s,54*s*(1-e.hits/e.max),3*s)
+      label(ctx,e.boss,Math.min(w-43,Math.max(x,43)),Math.max(8,y-36*bossSize),color,Math.max(12,12*s))
+    }else{
+      stamp(ctx,bugs[e.kind][frame(g.waveTime,e.kind)],x,y,.58*s*detail)
+      for(let i=0;i<e.hits;i++)glint(ctx,x+(i*6-3)*s,y-12*s,2,'#fff')
+    }
   }
   for(const b of g.shields)if(b.hp){
     const x=X(b),y=Y(b)
@@ -85,25 +92,33 @@ export function drawGame(ctx,view,t,g,effects){
     ctx.fillRect(x-2*s,y-8*s,4*s,5*s)
     ctx.fillStyle=ink;ctx.fillRect(x-3*s,y-2*s,2*s,3*s);ctx.fillRect(x+s,y-2*s,2*s,3*s)
   }
+  drawSupport(ctx,g,w,h,s,sx,sy)
   g.players.forEach((p,i)=>{
     const x=X(p),y=sy*PLAYER_Y
-    if(g.protection>0){
-      ctx.strokeStyle='#5aeaff';ctx.lineWidth=2;ctx.beginPath()
-      ctx.ellipse(x,y,24*s,15*s,0,0,Math.PI*2);ctx.stroke()
+    if(g.turbo){
+      for(let j=-1;j<=1;j++)glint(ctx,x+Math.sin(j*2+g.elapsed*8)*29*s,y-10*s+Math.cos(j*2+g.elapsed*8)*7*s,2,yellow)
     }
-    stamp(ctx,ambulance[Math.floor(g.elapsed*4+i)%2],x,y,.45*s*detail)
-    stamp(ctx,tools[p.tool],x,y-15*s*detail,.7*s*detail)
-    if(g.players.length>1)label(ctx,'P'+(i+1),x+(i?12:-12)*s,y-15*s*detail,i?'#66faff':yellow,11*s)
+    if(g.escort>0)stamp(ctx,helpers[2],x+(x<w/2?45:-45)*s,y+2*s,.84*s)
+    if(g.protection>0||g.escort){
+      ctx.strokeStyle='#5aeaff';ctx.lineWidth=2;ctx.beginPath()
+      ctx.ellipse(x,y,29*s*detail,19*s*detail,0,0,Math.PI*2);ctx.stroke()
+    }
+    const rigWidth=Math.min(55*s*detail,64*sy)
+    const rigX=Math.max(rigWidth*.5,Math.min(x,w-rigWidth*.5))
+    const toolY=y-.28*rigWidth-4*s
+    medic(ctx,rigX,y,rigWidth,g.elapsed+i*.45,p.x/4)
+    stamp(ctx,tools[p.tool],x,toolY,.67*s*detail)
+    if(g.players.length>1)label(ctx,'P'+(i+1),x+(i?12:-12)*s,toolY,i?'#66faff':yellow,11*s)
   })
   for(const fx of effects){
     const x=X(fx),y=Y(fx),age=g.elapsed-fx.time
     ctx.globalAlpha=Math.min(1,Math.max(0,2-age*3))
-    for(let i=0;i<8;i++){
-      const a=i*.79,d=s*(3+age*46)
+    const count=fx.type==='turbo'?22:8
+    for(let i=0;i<count;i++){
+      const a=i*Math.PI*2/count,d=s*(3+age*(count===22?130:46))
       glint(ctx,x+Math.cos(a)*d,y+Math.sin(a)*d,Math.max(1,s*2-age*3),i%2?white:colors[fx.kind]||yellow)
     }
     if(fx.label)label(ctx,fx.label,x,Math.max(10,y-age*28),yellow,Math.max(12,15*s))
   }
   ctx.globalAlpha=1
 }
-

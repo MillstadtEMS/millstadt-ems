@@ -1,13 +1,17 @@
 import {createInput} from './input.mjs'
 import {soundEngine} from './audio.mjs'
 import {tools,bugs} from './sprites.mjs'
-import {start,tick,clamp,tools as names,WIDTH,HEIGHT} from './sim.mjs'
+import {chapters} from './waves.mjs'
+import {sanitize,question,qualifies} from './rounds.mjs'
+import {helpers} from './support.mjs'
+import {start,advance,powers,tick,clamp,tools as names,WIDTH,HEIGHT} from './sim.mjs'
 import {scene,layout,marquee,drawGame} from './render.mjs'
 
 const $=id=>document.getElementById(id), canvas=document.querySelector('canvas')
 const ctx=canvas.getContext('2d',{alpha:false})
 const sound=soundEngine(), storage='mems.germin.v1'
 const icons={
+  levels:'M2 1h2v14H2zM4 2h6v2h5v7h-5V9H4z',
   solo:'M5 1h6v6H5zM3 8h10v2h2v5H1v-5h2z',
   duo:'M2 2h5v5H2zM10 2h5v5h-5zM1 8h7v2h1v5H0v-5h1zM10 8h5v2h1v5h-5v-6h-1z',
   help:'M1 2h6v1h2V2h6v11H9v1H7v-1H1zM3 5v1h3V5zM3 8v1h3V8zM10 5v1h3V5zM10 8v1h3V8z',
@@ -21,15 +25,16 @@ const icons={
 }
 function icon(name){return '<svg viewBox="0 0 16 16" aria-hidden="true"><path fill-rule="evenodd" d="'+icons[name]+'"/></svg>'}
 const picture=s=>'<img alt="" draggable="false" src="'+s.toDataURL()+'">'
-for(const id of ['solo','duo','help','scores','exit','pause','full'])$(id).insertAdjacentHTML('afterbegin',icon(id))
+for(const id of ['solo','duo','levels','help','scores','exit','pause','full'])$(id).insertAdjacentHTML('afterbegin',icon(id))
 let muted=false,records=[]
 try{
   const data=JSON.parse(localStorage.getItem(storage)||'{}')
   muted=data.muted===true
-  if(Array.isArray(data.scores))records=data.scores.filter(s=>typeof s?.name==='string'&&/^[A-Z]{3}$/.test(s.name)&&Number.isSafeInteger(s.score)&&s.score>0).slice(0,5).map(({name,score})=>({name,score}))
+  records=sanitize(data.scores)
 }catch{ /* Private browsing can disable device storage. */ }
 function save(){try{localStorage.setItem(storage,JSON.stringify({muted,scores:records}))}catch{ /* Session scores still work. */ }}
 let mode='home',g=null,items=[],choice=0,view,scale=1,top=0,width=0,left=0,epoch=0,effects=[]
+let pickedLevel=1
 let hudCache='',lastTime=0,now=0,active=true
 const touch=new Map(),pending=new Set(),reduced=matchMedia('(prefers-reduced-motion: reduce)')
 const input=createInput(window,action)
@@ -50,12 +55,13 @@ function resize(){
   width=g?Math.min(W,height*2.45):W;left=(W-width)/2
   scale=g?Math.min(height/HEIGHT,width/235):unit
   const w=Math.round(width/scale),h=Math.round(height/scale)
-  view=scene(w,h,g?h-Math.round(h*.115):undefined)
+  view=scene(w,h,g?h-Math.round(h*.115):undefined,g?.theme||0)
   if(!g){
     const dim=layout(w,h)
     $('ribbon').style.top=dim.sub*scale+'px'
     css.setProperty('--sub',18*dim.scale*scale+'px')
     $('home').style.top=dim.menu*scale+'px'
+    if(mode==='home')view.menuBottom=$('home').getBoundingClientRect().bottom/scale+6
   }
   ctx.imageSmoothingEnabled=false
   ctx.setTransform(ratio,0,0,ratio,0,0);ctx.fillStyle='#101940';ctx.fillRect(0,0,W,H)
@@ -72,6 +78,10 @@ function mark(index){
   if(!items.length)return
   choice=(index+items.length)%items.length
   items.forEach((item,i)=>item.classList.toggle('selected',i===choice))
+  if(mode==='levels'&&items.length===41){
+    const chapter=chapters[Math.floor(choice/5)]
+    $('zone').textContent=chapter?chapter[0]+(choice%5===4?' • '+chapter[5]:''):'Gold numbers are boss levels'
+  }
   if(mode!=='home')items[choice].scrollIntoView({block:'nearest'})
 }
 function screen(next){
@@ -88,7 +98,8 @@ function screen(next){
 }
 function menu(){
   g=null;effects=[];screen('home')
-  items=['solo','duo','help','scores'].map($)
+  items=['solo','duo','levels','help','scores'].map($)
+  $('picked').textContent='LEVEL '+String(pickedLevel).padStart(2,'0')
   mark(0)
 }
 function panel(next,heading,body,actions){
@@ -102,9 +113,26 @@ function panel(next,heading,body,actions){
   }
   mark(0)
 }
+function levels(){
+  panel('levels','CHOOSE A LEVEL','<div id="map"></div><p id="zone"></p>',[['BACK',menu]])
+  const grid=$('map'),backButton=items.pop()
+  for(let level=1;level<=40;level++){
+    const b=document.createElement('button')
+    b.textContent=String(level).padStart(2,'0')
+    b.setAttribute('aria-label','Level '+level)
+    b.className=level%5?'stage':'stage boss'
+    b.onclick=()=>{pickedLevel=level;menu()}
+    grid.append(b);items.push(b)
+  }
+  items.push(backButton);mark(pickedLevel-1)
+}
 function help(){
   const tips=['Germs','Fever bugs','Flame critters'].map((name,i)=>'<div>'+picture(bugs[i][0])+name+'<b>'+['Soap bubbles','Ice packs','Water'][i]+'</b>'+picture(tools[i])+'</div>').join('')
-  panel('help','HOW TO PLAY','<p>Clear the wave before it reaches town. Match the tool for one hit. Any other tool takes three.</p><div class="list">'+tips+'</div><p>Dodge falling germs behind cones and barricades. Hit the gold stethoscope for 500 points.</p>',[['CONTROLS',controls],['BACK',menu]])
+  panel('help','HOW TO PLAY','<p>Clear the wave before it reaches town. Match the tool for one hit. Any other tool takes three.</p><p>Match three quickly for double points and triple shots!</p><div class="list">'+tips+'</div><p>Dodge falling germs behind cones and barricades. Hit the gold stethoscope for 500 points.</p>',[['POWER-UPS',powerHelp],['CONTROLS',controls],['BACK',menu]])
+}
+function powerHelp(){
+  const list=['Freeze the wave','Spray one column','Shield your team'].map((tip,i)=>'<div>'+picture(helpers[i])+powers[i]+'<b>'+tip+'</b></div>').join('')
+  panel('powers','POWER-UPS','<p>Catch the gold-framed helpers with your ambulance.</p><div class="list">'+list+'</div><p>Watch for a crowned boss every fifth level. Match its tool to drain the meter faster.</p><p>Answer a safety question between waves for a bonus life.</p>',[['BACK',help]])
 }
 function controls(){
   panel('controls','CONTROLS','<p>P1 &nbsp; Arrows to move, Space to shoot, 1–3 or X for tools.</p><p>P2 &nbsp; A / D to move, F to shoot, G for tools. Share lives and points.</p><p>Touch &nbsp; Drag to move and shoot, or use the buttons.</p><p>Gamepad / stick &nbsp; Move left or right. A / button 1 shoots. X / button 2 switches tools.</p><p>P or Start pauses. M toggles sound.</p>',[['BACK',help],['MAIN MENU',menu]])
@@ -113,12 +141,12 @@ function scores(){
   const rows=records.map((e,i)=>'<div>'+(i+1)+'. &nbsp; '+e.name+'<b>'+e.score+'</b></div>').join('')
   panel('scores','HIGH SCORES',rows?'<div class="list">'+rows+'</div>':'<p>Play a round to set the first score on this device.</p>',[['BACK',menu]])
 }
-function resume(){screen('play');updateHud()}
+function resume(){screen('play');$('boost').textContent='';updateHud()}
 function pause(){
   if(mode==='play')panel('pause','PAUSED','<p>Level '+g.level+' &nbsp; • &nbsp; '+g.score+' points</p>',[['RESUME',resume],['RESTART',()=>begin(g.players.length)],['MAIN MENU',menu]])
 }
 function begin(count){
-  sound.unlock();g=start(count);effects=[];hudCache=''
+  sound.unlock();g=start(count,pickedLevel);effects=[];hudCache=''
   const toolsNode=$('tools');toolsNode.replaceChildren();toolsNode.classList.toggle('duo',count===2)
   g.players.forEach((p,i)=>{
     const pad=document.createElement('div');pad.className='pad'
@@ -144,6 +172,7 @@ function begin(count){
     toolsNode.append(pad)
   })
   resume();sound.cue('select')
+  if(g.level>1)announce(g.enemies[0].boss||chapters[g.theme][0])
 }
 function updateHud(){
   const code=[g.score,g.lives,g.level,...g.players.map(p=>p.tool)].join('-')
@@ -160,27 +189,101 @@ function updateHud(){
     }
   })
 }
+let draft,cursor,teamSize
+function showOver(){
+  panel('over','ACHOO!','<p>The town catches the sniffles!</p><p>Level '+g.level+' &nbsp; • &nbsp; '+g.score+' points</p>',[['TRY AGAIN',()=>begin(teamSize)],['MAIN MENU',menu]])
+}
+function showScore(){
+  draft=['A','A','A'];cursor=0
+  const step=n=>'<button class="letterStep" aria-label="'+(n>0?'Next':'Previous')+' letter">'+icon(n>0?'left':'right')+'</button>'
+  const letters=draft.map((ch,i)=>'<div>'+step(1)+'<span aria-label="Letter '+(i+1)+'">'+ch+'</span>'+step(-1)+'</div>').join('')
+  panel('entry','HIGH SCORE!', '<p>The town catches the sniffles!</p><p>'+g.score+' points &nbsp; • &nbsp; Level '+g.level+'</p><p>Pick three letters for this device.</p><div id="letters">'+letters+'</div>',[
+    ['SAVE SCORE',()=>{
+      records=sanitize([...records,{name:draft.join(''),score:g.score}])
+      save();showOver()
+    }],['SKIP',showOver]
+  ])
+  Array.from($('letters').children).forEach((col,i)=>{
+    const [up,letter,down]=col.children
+    up.onclick=()=>changeLetter(i,1);down.onclick=()=>changeLetter(i,-1)
+    letter.onclick=()=>{cursor=i;paintDraft()}
+  })
+  paintDraft()
+}
+function paintDraft(){
+  Array.from($('letters').children).forEach((col,i)=>{
+    col.classList.toggle('edit',cursor===i);col.children[1].textContent=draft[i]
+  })
+  items.forEach((btn,i)=>btn.classList.toggle('selected',cursor===i+3))
+}
+function changeLetter(index,amount){
+  cursor=index
+  draft[index]=String.fromCharCode(65+(draft[index].charCodeAt(0)-65+26+amount)%26)
+  sound.cue('select');paintDraft()
+}
+function initials(key){
+  if(/^letter[A-Z]$/.test(key)){
+    if(cursor>2)cursor=0
+    draft[cursor++]=key.at(-1)
+  }else if(key==='back'){showOver();return true}
+  else if(key==='left'||key==='right')cursor=(cursor+(key==='left'?4:1))%5
+  else if(key==='up'||key==='down'){
+    if(cursor>2)cursor=cursor===3?4:3
+    else changeLetter(cursor,key==='up'?1:-1)
+  }else if(key==='start'||key==='fire'){
+    if(cursor>2){items[cursor-3].click();return true}
+    cursor++
+  }
+  paintDraft()
+  return true
+}
+function quiz(){
+  const q=question(g.level)
+  const respond=i=>{
+    const good=i===q.correct
+    sound.cue(good?'clear':'select')
+    panel('answer',good?'+1 LIFE!':'KEEP GOING!','<p>'+q.text+'</p><p class="correct">'+q.answer+'</p>',[['LEVEL '+(g.level+1),()=>{
+      g=advance(g,good);effects=[];hudCache='';resume()
+      announce(g.enemies[0].boss||'Level '+g.level)
+    }]])
+  }
+  panel('quiz','LEVEL '+g.level+' CLEAR!', '<p>Safety bonus &nbsp; • &nbsp; Earn one life</p><p>'+q.text+'</p>',q.choices.map((answer,i)=>[answer,()=>respond(i)]))
+}
+let bannerUntil=0
+function announce(text){
+  $('callout').textContent=text
+  bannerUntil=g.elapsed+1.45
+}
 function finish(){
-  const clear=g.result==='clear'
-  sound.cue(clear?'clear':'ouch')
-  panel('over',clear?'LEVEL CLEAR!':'ACHOO!',(clear?'':'<p>The town catches the sniffles!</p>')+'<p>'+g.score+' points</p>',[['TRY AGAIN',()=>begin(g.players.length)],['MAIN MENU',menu]])
+  teamSize=g.players.length
+  if(g.result==='clear'){sound.cue('clear');quiz()}
+  else{
+    sound.cue('ouch')
+    if(qualifies(records,g.score))showScore()
+    else showOver()
+  }
 }
 function exit(){
   sound.sync(false,false)
+  // This standalone document runs outside the Next router. The offline packer replaces this exit.
+  // eslint-disable-next-line @next/next/no-location-assign-relative-destination
   if(window.parent!==window)window.parent.postMessage('district39:exit','*');else location.assign('/games')
 }
 function back(){
   if(mode==='play')pause()
   else if(mode==='pause')resume()
   else if(mode==='home')exit()
-  else if(mode==='controls')help()
+  else if(mode==='controls'||mode==='powers')help()
+  else if(mode==='entry')showOver()
+  else if(mode==='quiz'||mode==='answer')return true
   else menu()
   return true
 }
 function action(key,i=0){
-  if(key.startsWith('letter'))return false
-  if(!active)return
+  if(!active||document.hidden)return
   if(key==='mute'){muted=!muted;save();audio();return}
+  if(mode==='entry')return initials(key)
+  if(key.startsWith('letter'))return false
   if(key==='back'){back();return}
   if(mode==='play'){
     if(key==='pause'||key==='start'){pause();return}
@@ -193,7 +296,17 @@ function action(key,i=0){
     }
   }else if(mode==='pause'&&(key==='pause'||key==='start'))resume()
   else if(['left','right','up','down'].includes(key)){
-    mark(choice+(key==='up'||key==='left'?-1:1));sound.cue('select')
+    const dy=key==='up'?-1:key==='down'?1:0
+    let next=choice+(key==='up'||key==='left'?-1:1)
+    if(mode==='levels'&&dy){
+      const columns=getComputedStyle($('map')).gridTemplateColumns.split(' ').length
+      next=choice===40?(dy>0?0:40-columns):choice+columns*dy
+      if(next>39||next<0)next=40
+    }
+    if(mode==='home'&&dy&&innerWidth>=innerHeight){
+      next=dy>0?[2,4,0,0,1][choice]:[2,4,0,1,1][choice]
+    }
+    mark(next);sound.cue('select')
   }else if(key==='start'||key==='fire')items[choice]?.click()
 }
 function drag(e){
@@ -213,7 +326,7 @@ function frame(time){
   const before=epoch,states=input.poll(g?.players.length||1)
   if(!document.hidden&&active){
     if(mode==='home'||mode==='play')now+=dt
-    if(!g)marquee(ctx,view,reduced.matches?.4:now)
+    if(!g)marquee(ctx,view,reduced.matches ? .4 : now)
     else{
       if(mode==='play'&&before===epoch){
         for(const {k,i,x} of touch.values()){
@@ -227,11 +340,17 @@ function frame(time){
         const steps=Math.ceil(dt*60)
         for(let n=0;n<steps;n++)tick(g,dt/steps,states)
         for(const event of g.events){
+          if(event.type==='turbo')announce('TRIPLE SHOT!')
+          else if(event.type==='rush')announce('Boss rush!')
+          else if(event.type==='power')announce(powers[event.kind]+'!')
           if(event.type!=='shoot')effects.push({...event,time:g.elapsed})
           sound.cue(event.type,event.kind)
         }
         g.events.length=0
         effects=effects.filter(e=>g.elapsed-e.time<.7)
+        if(g.elapsed>=bannerUntil&&$('callout').textContent)$('callout').textContent=''
+        const boost=[g.turbo?'2x • Triple '+Math.ceil(g.turbo)+'s':g.streak?'Match '+g.streak+'/3':'',g.freeze?'Freeze '+Math.ceil(g.freeze)+'s':'',g.escort?'Shield '+Math.ceil(g.escort)+'s':''].filter(Boolean).join('   ')
+        if($('boost').textContent!==boost)$('boost').textContent=boost
         updateHud()
         if(g.result)finish()
       }
@@ -241,13 +360,13 @@ function frame(time){
   requestAnimationFrame(frame)
 }
 $('solo').onclick=()=>begin(1);$('duo').onclick=()=>begin(2);$('help').onclick=help;$('scores').onclick=scores
-$('exit').onclick=exit;$('sound').onclick=()=>action('mute');$('pause').onclick=pause
+$('levels').onclick=levels;$('exit').onclick=exit;$('sound').onclick=()=>action('mute');$('pause').onclick=pause
 $('full').hidden=!document.fullscreenEnabled
 $('full').onclick=()=>{(document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()).catch(()=>{})}
 document.addEventListener('fullscreenchange',()=>$('full').setAttribute('aria-label',document.fullscreenElement?'Leave full screen':'Full screen'))
 document.addEventListener('pointerover',e=>{
   const i=items.indexOf(e.target.closest('button'))
-  if(i!==-1&&e.pointerType==='mouse')mark(i)
+  if(i!==-1&&e.pointerType==='mouse'&&mode!=='entry')mark(i)
 })
 window.district39Back=back
 function suspend(){input.reset();touch.clear();pending.clear();pause();sound.sync(false,false)}
@@ -261,5 +380,5 @@ window.addEventListener('resize',resize)
 for(const event of ['pointerdown','keydown'])window.addEventListener(event,()=>{sound.unlock();if(mode==='play')audio()},{capture:true})
 menu()
 document.fonts.ready.then(resize)
+$('medic').addEventListener('load',resize)
 requestAnimationFrame(frame)
-
