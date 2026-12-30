@@ -186,6 +186,7 @@ for (const [type, offset, call] of [['dive', -.122, 'Diving catch'], ['wall', -.
     assert.equal(s.call, call)
     assert.deepEqual(s.hits, [0, 0])
     until(s, 'replay')
+    assert.equal(s.highlight, 'flight')
     action(s, 0, 'a')
     assert.equal(s.outs, 1)
     swing(s, offset)
@@ -226,29 +227,74 @@ test('turbo adds exactly one base, including on repeated presses, but expires ne
   assert.equal(s.score[0], 2)
 })
 
-test('tackle and brawl count distinct button presses, settle once, then replay without changing the result', () => {
-  const s = versus()
-  for (const winner of [0, 1]) {
-    swing(s, -.12)
-    until(s, 'run')
-    for (const seat of [0, 1]) action(s, seat, 'x')
-    until(s, 'brawl')
-    for (const time of [.1, .2, .3]) {
-      at(s, time)
-      action(s, winner, 'a')
-      action(s, winner, 'a')
+function cleanRun(s, call) {
+  until(s, 'run')
+  const start = s.serial
+  for (const time of [.01, .47, .89, 1.14]) {
+    at(s, time)
+    const before = structuredClone(s)
+    for (const seat of [0, 1, 2, 3]) {
+      action(s, seat, 'x')
+      action(s, seat, 'a')
     }
-    assert.equal(s.play.press[winner], 3)
-    until(s, 'result')
-    assert.equal(s.play.winner, winner)
-    assert.equal(s.call, winner ? 'Tagged out' : 'Safe!')
-    assert.equal(s.highlight, 'brawl')
-    until(s, 'replay')
-    until(s, 'set')
-    assert.equal(s.bases, 1)
-    assert.equal(s.outs, winner)
-    assert.deepEqual(s.hits, [1, 0])
+    assert.deepEqual(s, before)
   }
+  until(s, 'result')
+  assert.equal(s.serial, start + 1, 'Running must lead directly to the result')
+  assert.equal(s.call, call)
+  assert.equal(s.highlight, null)
+  assert.equal(s.outs, 0)
+  const { play } = publicState(s)
+  for (const key of ['tackle', 'press', 'last', 'winner']) assert.ok(!(key in play))
+  until(s, 'set')
+  assert.equal(s.serial, start + 2, 'Ordinary base running has no replay')
+}
+
+test('former contact inputs do nothing at any bag, even with four players', () => {
+  const s = newGame([true, true, true, true])
+  swing(s, -.12)
+  cleanRun(s, 'Single')
+  assert.equal(s.bases, 1)
+  swing(s, -.07)
+  cleanRun(s, 'Double')
+  assert.equal(s.bases, 6)
+  swing(s, -.07)
+  action(s, roles(s).run, 'b')
+  cleanRun(s, 'Turbo triple')
+  assert.equal(s.bases, 4)
+  assert.deepEqual(s.score, [2, 0])
+  assert.deepEqual(s.hits, [3, 0])
+  assert.deepEqual(s.line, [[2], [0]])
+})
+
+test('CPU defenders cannot interrupt a run, and CPU runners still use turbo', t => {
+  // This roll used to trigger a defensive tackle. A gap hit bypasses catching.
+  t.mock.method(Math, 'random', () => .2)
+  const againstCPU = newGame()
+  swing(againstCPU, -.07)
+  cleanRun(againstCPU, 'Double')
+  assert.equal(againstCPU.bases, 2)
+  const withCPU = newGame([false, true, false, false])
+  pitch(withCPU)
+  cleanRun(withCPU, 'Turbo double')
+  assert.equal(withCPU.bases, 2)
+})
+
+test('X still throws a changeup and a home run replay scores exactly once', () => {
+  const s = versus()
+  pitch(s, 'x')
+  assert.equal(s.kind, 2)
+  assert.equal(s.speed, 1.09)
+  at(s, s.speed)
+  action(s, 0, 'a')
+  until(s, 'result')
+  assert.match(s.call, /Home run/)
+  assert.equal(s.highlight, 'flight')
+  until(s, 'replay')
+  assert.deepEqual(s.score, [1, 0])
+  until(s, 'set')
+  assert.deepEqual(s.score, [1, 0])
+  assert.deepEqual(s.hits, [1, 0])
 })
 
 test('three and four seats alternate on completed appearances and respect teammate input ownership', () => {

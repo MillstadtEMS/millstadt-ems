@@ -29,7 +29,6 @@ export function booth(){
     const p=s.phase
     if(p==='pitch')burst(1250,.36,.11,.05)
     if(p==='flight'){burst(1950,.23,.98);burst(480,.29,1.26);burst(820,1.66,.23,.34)}
-    if(p==='brawl'){burst(152,.48,1.4);burst(670,1.8,.27,.25)}
     if(p==='result'||p==='end'){
       burst(285,.22,.77)
       if(s.highlight||p==='end')burst(890,1.94,.26,.47)

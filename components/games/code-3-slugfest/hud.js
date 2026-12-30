@@ -50,12 +50,7 @@ export function scoreboard(s,localSeat,usingPad){
   }else if(phase==='run'){
     text=who(run)+' running · '+who(field)+' covering'
     if(s.t<.84&&!p.turbo)button(run,1,'Turbo')
-    for(const i of [run,field])button(i,2,who(i)+(p.tackle[i%2]?' ready':' tackle'))
     cue=p.turbo?'Turbo · Extra base':'Race to the bag'
-  }else if(phase==='brawl'){
-    text='Dust-up · Tap fast!'
-    for(const i of [run,field])button(i,0,who(i)+' × '+p.press[i%2])
-    cue='Runner '+p.press[a]+'  /  Defense '+p.press[d]
   }else if(phase==='result'){
     big=s.call;summary=s.lineText;cue=''
   }else if(phase==='replay'){

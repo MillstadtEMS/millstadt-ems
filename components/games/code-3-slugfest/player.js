@@ -292,8 +292,8 @@ export function player(index=0, distant=false) {
   root.pose = (action,progress=0,seconds=0) => {
     const p = clamp(progress), batting = action==='bat', pitching = action==='pitch';
     const chasing = action==='chase', running = action==='run' || chasing, leading = action==='lead';
-    const dive = action==='dive', climb = action==='climb', tackle = action==='tackle';
-    const tumble = action==='tumble', brawl = action==='brawl', cheer = action==='cheer';
+    const dive = action==='dive', climb = action==='climb';
+    const cheer = action==='cheer';
     const bob = sin(seconds*3+index)*.018, stride = sin(seconds*16), step = cos(seconds*16);
     const swing = .5-.5*cos(PI*clamp((p-.065)/.87)), wind = sin(PI*clamp(p/.6)), toss = .5-.5*cos(PI*clamp((p-.445)/.382));
     const reach = sin(p*PI/2), flurry = sin(progress*PI*2);
@@ -327,20 +327,6 @@ export function player(index=0, distant=false) {
       tilt = .09*flurry;
       nod = -.27*reach;
       height = 1.085+.119*reach;
-    } else if (tackle) {
-      tilt = .26 + .81*reach;
-      height = 1.097-.347*reach;
-      nod = .24*reach;
-      yaw = -.3*reach;
-    } else if (tumble) {
-      // A backward somersault into a seated landing.
-      tilt = .11-6.75*p;
-      nod = tilt+.21*sin(p*PI);
-      height = 1.07+.813*sin(PI*p)-.832*p*p;
-    } else if (brawl) {
-      height = 1.083+.054*flurry*flurry;
-      tilt = .185;
-      yaw = -.48*flurry;
     } else if (cheer) {
       height = 1.168+.057*sin(seconds*11);
       tilt = -.137;
@@ -352,7 +338,7 @@ export function player(index=0, distant=false) {
     head.rotation.set(batting ? .083+.275*sin(PI*p) : nod,batting ? 2.628+.288*swing : yaw*.25,batting ? -.06 : 0,'YXZ');
     helmet.position.copy(head.position);
     helmet.quaternion.copy(head.quaternion);
-    const offense = batting || action==='run' || leading || tumble || tackle;
+    const offense = batting || action==='run' || leading;
     helmet.scale.setScalar(offense?1:0);
     bat.scale.setScalar(batting?1:0);
     mitt.scale.setScalar(pitching || action==='field' || dive || climb || chasing?1:0);
@@ -380,18 +366,8 @@ export function player(index=0, distant=false) {
         shoe.rotation.x = tilt;
       } else if (climb) {
         shoe.position.set(s*.27,.18+.46*max(0,s*flurry),.16+.21*max(0,s*flurry));
-      } else if (tackle) {
-        shoe.position.set(s*.26,.15+(s>0 ? .289 : 0)*reach,(s>0 ? -.845 : .299)*reach);
-        shoe.rotation.x = s>0 ? .61*reach : 0;
-      } else if (tumble) {
-        shoe.position.set(s*.22,-.72+.41*sin(PI*p),.31).applyQuaternion(body.quaternion).add(body.position);
-        shoe.position.lerp(grip.set(.23*s,.15,.81),clamp((p-.73)/.27));
-        shoe.position.y = max(.15,shoe.position.y);
-        shoe.rotation.x = tilt-.41*reach;
       } else if (cheer) {
         shoe.position.x = s*.223;
-      } else if (brawl) {
-        shoe.position.z = .23*s;
       }
       start.set(s*.11,0,0).applyQuaternion(body.quaternion).add(body.position);
       pole.set(s*.347,0,1).applyQuaternion(body.quaternion);
@@ -411,13 +387,6 @@ export function player(index=0, distant=false) {
       } else if (climb) {
         const lift = s>0?reach:.75*reach+.18*flurry;
         hand.position.set(.309*s,1.476+1.145*lift,.49-.264*lift);
-      } else if (tackle) {
-        hand.position.set(.454*s,1.04-.16*reach,.55+.55*reach);
-      } else if (tumble) {
-        hand.position.set(.44*s,.27,.44).applyQuaternion(body.quaternion).add(body.position);
-      } else if (brawl) {
-        const jab = max(0,s*flurry);
-        hand.position.set(.287*s,1.637+.276*jab,.544+.51*jab);
       } else if (cheer) {
         hand.position.set(s*(.708+.067*sin(seconds*8)),height+1.201+.083*sin(seconds*11+s),.074);
       } else hand.position.set(s*.309,.997+bob,.687);

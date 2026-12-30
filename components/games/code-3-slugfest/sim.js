@@ -72,9 +72,9 @@ function contact(s){
   const wall=wallDistance(angle)
   const distance=type==='blast'?wall+12+Math.round(18*(1-err/.029)):type==='wall'?wall:type==='gap'?wall*.77:type==='pop'?28:38+Math.random()*10
   s.play={type,angle,distance,wall,from:s.bases,n:type==='blast'||type==='wall'?4:type==='gap'?2:1,
-    swing:s.swing,attempt:null,turbo:0,tackle:[false,false],caught:false,batNum:s.lineup[a],pitNum:s.lineup[d]}
+    swing:s.swing,attempt:null,turbo:0,caught:false,batNum:s.lineup[a],pitNum:s.lineup[d]}
   s.cpu.catch=Math.random()<(type==='wall'?.27:.42)
-  s.cpu.tackle=Math.random()<.27;s.cpu.rush=Math.random()<.41
+  s.cpu.rush=Math.random()<.41
   phase(s,'flight')
 }
 export function action(s,seat,key,at=s.t){
@@ -89,10 +89,6 @@ export function action(s,seat,key,at=s.t){
     if(seat===run&&key==='b')p.turbo=1
   }else if(s.phase==='run'){
     if(seat===run&&key==='b'&&at<.84)p.turbo=1
-    if((seat===run||seat===field)&&key==='x'&&at<1.18)p.tackle[seat%2]=true
-  }else if(s.phase==='brawl'&&(seat===field||seat===run)&&key==='a'){
-    const i=seat%2
-    if(at-p.last[i]>.07){p.press[i]++;p.last[i]=at}
   }else if(s.phase==='replay'&&key==='a')finishPlay(s)
   else if(s.phase==='change'&&key==='a')phase(s,'set')
 }
@@ -117,19 +113,9 @@ function land(s){
   }else phase(s,'run')
 }
 function atBag(s){
-  const p=s.play,a=batting(s),d=1-a
-  if(p.tackle[a]||p.tackle[d]){
-    p.press=[0,0];p.last=[-1,-1]
-    phase(s,'brawl')
-  }else if(p.turbo)complete(s,p.n+1,p.n===1?'Turbo double':'Turbo triple','Those cleats need a speed limit!',null)
+  const p=s.play
+  if(p.turbo)complete(s,p.n+1,p.n===1?'Turbo double':'Turbo triple','Those cleats need a speed limit!',null)
   else complete(s,p.n,p.n===1?'Single':'Double',p.n===1?'A line drive with a delivery receipt!':'Split the gap, take two!',null)
-}
-function settle(s){
-  const p=s.play,a=batting(s),d=1-a
-  const points=i=>p.press[i]+(p.tackle[i]?2:0)+(i===a?p.turbo:0)
-  p.winner=points(a)>points(d)?a:d
-  if(p.winner===a)complete(s,p.n+p.turbo,'Safe!','The dust settles and the runner stays!','brawl')
-  else complete(s,0,'Tagged out','A little thunder at the bag!','brawl')
 }
 function gameOver(s,reason){s.reason=reason;phase(s,'end')}
 function finishPlay(s){
@@ -164,12 +150,7 @@ export function tick(s,dt){
       break
     }
     case 'run':
-      if(s.t>.76&&!s.humans[field]&&s.cpu.tackle)p.tackle[field%2]=true
       if(s.t>=1.24)atBag(s)
-      break
-    case 'brawl':
-      for(const who of [run,field])if(!s.humans[who])p.press[who%2]=Math.floor(s.t*3.5)
-      if(s.t>=1.65)settle(s)
       break
     case 'result':
       if(s.t>=(s.highlight?1.34:1.08)){

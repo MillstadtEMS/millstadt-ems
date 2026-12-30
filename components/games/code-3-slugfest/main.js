@@ -79,8 +79,8 @@ panel.onchange=e=>{
   jersey(i)
 }
 function help(){
-  show('help','<h2>How to play</h2><table><thead><tr><th>Player</th><th>A · Swing</th><th>B · Turbo</th><th>X · Tackle</th></tr></thead><tbody>'+labels.map((l,i)=>'<tr><td>P'+(i+1)+'</td>'+l.map(v=>'<td>'+v+'</td>').join('')+'</tr>').join('')+'</tbody></table>'+
-    '<p><b>Batting</b>　Press A when the needle reaches white. Gold is contact. Tap B before the bag for an extra base. Either side can tackle with X, then tap A to win the dust-up.</p>'+
+  show('help','<h2>How to play</h2><table><thead><tr><th>Player</th><th>A · Swing</th><th>B · Turbo</th><th>X · Changeup</th></tr></thead><tbody>'+labels.map((l,i)=>'<tr><td>P'+(i+1)+'</td>'+l.map(v=>'<td>'+v+'</td>').join('')+'</tr>').join('')+'</tbody></table>'+
+    '<p><b>Batting</b>　Press A when the needle reaches white. Gold is contact. Tap B before the bag for an extra base.</p>'+
     '<p><b>Pitching</b>　Throw a fastball with A, curve with B or changeup with X. All pitches cross the zone. Press A inside the gold zone to dive or climb. One try per catch.</p>'+
     '<p><b>Teams</b>　P1 and P3 play away. P2 and P4 play home. Partners switch after each batter. The other partner controls the runners or fielders. Each LAN screen uses P1 keys. Pads and USB arcade sticks use the first three buttons. Start or Esc pauses locally.</p>'+
     '<p><b>Five innings</b>　Three consecutive hits or strikeouts heat up your side. A 10-run lead wins after three innings with equal chances. Ties go to extras.</p>'+btn(game?'pause':'menu','Back','primary'))

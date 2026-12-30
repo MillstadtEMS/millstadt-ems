@@ -18,7 +18,7 @@ Use arrows or the stick to move through menus and confirm with A. Use the first 
 
 - Throw with A for a fastball, B for a curve or X for a changeup. The pitch is committed with a single press. There is no public pitch selection indicator. A shared physical keyboard or touch screen cannot conceal hand movements.
 - All pitches cross the strike zone. Swing with A when the needle reaches white. Early and late contact send the ball to opposite fields. Press B before the bag for an extra base.
-- On prompted flies, press A in the gold interval to dive or climb. Each side has one fielding attempt per ball. Either side can tap X near the bag, then repeatedly press A to win a cartoon dust-up. Ties favor the defense.
+- On prompted flies, press A in the gold interval to dive or climb. Each side has one fielding attempt per ball.
 - Three consecutive team hits widen the contact window. Three consecutive strikeouts increase pitch speed and narrow that window. A broken streak clears the boost. Highlights replay automatically. Press A to skip.
 - Five innings, three outs per half, extra innings until a winner. After three innings, a ten-run advantage ends the game once the trailing side has had its turn. Walk-offs and an unnecessary final home half are handled automatically.
 

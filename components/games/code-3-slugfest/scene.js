@@ -70,11 +70,9 @@ export function stadium(canvas){
     const narrow=Math.max(1,Math.min(1.55,.98/cam.aspect))
     const end=stage==='result'||replay
     const arc=p&&(stage==='flight'||end&&(s.highlight==='flight'||p.type==='pop'))
-    const clash=p&&(stage==='brawl'||end&&s.highlight==='brawl')
-    const running=p&&(stage==='run'||clash||end&&!arc)
+    const running=p&&(stage==='run'||end&&!arc)
     const f=arc?clamp(replay?.43+.62*t/2.44:end?1:t/flightTime(p.type)):0
     const r=running?(stage==='run'?clamp(t/1.24):1):0
-    const brawl=clash?(replay?.26+1.6*t/2.44:end?1.83:t):0
     const basis=p?p.from:s.bases
     function place(i,side,number,where,yaw,act,u=0,lift=0,ground=0){
       const {body,foot}=actors[i]
@@ -169,38 +167,27 @@ export function stadium(canvas){
       const progress=mix(.65,p.n,r)+p.turbo*clamp((r-.68)/.32)
       const cur=around(progress),target=bags[total],prev=bags[total-1]
       const yaw=toward(prev,target),ux=Math.sin(yaw),uz=Math.cos(yaw)
-      const at=k=>[target[0]+k*ux,target[1]+k*uz]
-      const active=clash&&p.winner!=null&&brawl>1.35,fall=clamp((brawl-1.35)/.46)
-      const assault=clash||r>.81&&p.tackle.some(Boolean)
-      const pose=who=>active?p.winner===who?'cheer':'tumble':clash?'brawl':assault?'tackle':who===a?'run':'field'
-      const beat=clash?active?fall:brawl*2.2:clamp((r-.81)/.19)
-      const from=clash?at(-.32-fall*(p.winner===d?1.2:0)):cur
-      place(0,a,batNo,from,clash?yaw:toward(cur,bags[Math.min(4,Math.floor(progress)+1)]),'run')
-      if(assault||end)place(0,a,batNo,from,yaw,end&&!clash?'cheer':pose(a),beat)
+      const heading=end?yaw:toward(cur,bags[Math.min(4,Math.floor(progress)+1)])
+      place(0,a,batNo,cur,heading,end?'cheer':'run')
       const guard=[0,4,3,1][total]
-      place(guard+4,d,10+guard,at(.42+fall*(p.winner===a?1.2:0)),yaw+Math.PI,pose(d),beat)
+      // Set the defender beyond the bag, clear of the runner's lane.
+      place(guard+4,d,10+guard,[target[0]+ux*.92,target[1]+uz*.92],yaw+Math.PI,'field')
       for(let i=1;i<4;i++)if(basis&(1<<(i-1))){
         const pos=progress+i
         if(pos>=4){actors[i].body.visible=actors[i].foot.visible=false;continue}
         const spot=around(pos)
         place(i,a,1+(batNo+8-i)%9,spot,toward(spot,bags[Math.floor(pos)+1]),'run')
       }
-      const bracket=clash?target:lerp(cur,target,.16)
-      const pan=(replay?-1:1)*(clash?4.4:6.6)*narrow
-      shot([bracket[0]+uz*pan-ux*1.4,clash?1.58:3.2,bracket[1]-ux*pan-uz*1.4],[bracket[0],1,bracket[1]],43)
-      if(clash)fx.forEach((o,i)=>{
-        const time=(brawl*2+i*.37)%1,rad=(.34+time)*1.3
-        o.visible=true;o.scale.setScalar(i%3?.13:.045)
-        o.material.color.set(i%3?0xdcb681:0xffba12);o.material.opacity=1-time
-        o.position.set(target[0]+Math.sin(i*3)*rad,i%3?time*.79:1.6+Math.sin(Math.PI*time)*.65,target[1]+Math.cos(i*3)*rad)
-      })
+      const bracket=lerp(cur,target,.16)
+      const pan=6.6*narrow
+      shot([bracket[0]+uz*pan-ux*1.4,3.2,bracket[1]-ux*pan-uz*1.4],[bracket[0],1,bracket[1]],43)
     }
     if(ball.visible){
       ball.rotation.set(time*24,time*12,0)
       ballShadow.visible=true;ballShadow.position.set(ball.position.x,.038,ball.position.z)
       ballShadow.scale.setScalar(.28);ballShadow.material.opacity=Math.max(0,1-ball.position.y*.06)
     }
-    if(!clash&&(arc&&flightP||!arc&&!running&&(hot||flame))){
+    if(arc&&flightP||!arc&&!running&&(hot||flame)){
       const pos=arc||flame&&ball.visible?ball.position:actors[hot?0:4].body.position
       fx.forEach((o,i)=>{
         const u=(time*2.9+i*.071)%1
