@@ -2956,7 +2956,6 @@ html:not([data-mems-season="normal"]) .mems-nav-bar {
 .mems-quick-nav { display:none; }
 @media (min-width: 1024px) {
   .mems-quick-nav { display:flex; gap:clamp(15px,1.8vw,30px); align-items:center; margin:0 18px; }
-  .mems-nav-alert-group:has(.community-team-alerts button) .mems-quick-nav { display:none; }
   .mems-quick-nav a { display:grid; place-items:center; min-height:44px; font-weight:620; font-size: .94rem; color:#e7f0ff; }
   .mems-quick-nav a:hover,.mems-quick-nav a[aria-current] { color:#ffca54; }
 }

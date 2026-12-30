@@ -32,6 +32,9 @@
   pointer-events: none;
 }
 .intro > * { pointer-events: auto; max-width: 54%; }
+.intro .kicker {
+  gap: clamp(7px, 1.2vw, 12px);
+}
 .kicker {
   display: flex;
   gap: 12px;
@@ -314,7 +317,8 @@
 }
 :global(html[data-mems-season="normal"]) .intro > * { max-width: 44%; }
 :global(html[data-mems-season="normal"]) .intro h1 {
-  font-size: clamp(3rem, 5.85vw, 5.5rem);
+  /* Leave room for “Ambulance” in the narrowest two-column layout. */
+  font-size: clamp(min(3rem, 6.75vw), 5.85vw, 5.5rem);
   letter-spacing: -.055em;
   line-height: .99;
   font-weight: 710;
@@ -328,12 +332,19 @@
   line-height: 1.54;
   color: var(--muted); font-weight: 430;
 }
-:global(html[data-mems-season="normal"]) .intro .kicker { color: var(--accent); font-weight: 640; letter-spacing: .13em; }
+:global(html[data-mems-season="normal"]) .intro .kicker {
+  color: var(--accent);
+  font-weight: 640;
+  letter-spacing: clamp(.065em, .15vw, .13em);
+}
 :global(html[data-mems-season="normal"]) .kicker::before {
   flex-basis: 30px;
   height: 2px;
   box-shadow: none;
   transform: none;
+}
+:global(html[data-mems-season="normal"]) .intro .kicker::before {
+  flex-basis: clamp(14px, 2.5vw, 30px);
 }
 :global(html[data-mems-season="normal"]) .intro .heroLinks {
   flex-direction: column;
