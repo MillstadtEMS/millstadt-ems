@@ -101,6 +101,8 @@ try {
     await page.goto(origin, { waitUntil: "load" });
     const main = await page.locator("#main-content").elementHandle();
     assert.deepEqual([...unexpected], []);
+    // Preview should work again after the one-time early close.
+    await page.clock.setFixedTime(new Date("2027-03-15T12:00:00Z"));
     normal = false;
     await page.evaluate(() => history.replaceState(null, "", "/?preview=ve&season-preview=winter"));
     await page.locator("[data-winter-signs]").first().waitFor({ state: "attached" });

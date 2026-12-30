@@ -1,5 +1,6 @@
 "use client";
 
+import { useWinterTheme } from "@/lib/seasonal/useWinterTheme";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 
@@ -14,6 +15,7 @@ const statusText: Record<Settings["status"], string> = {
 // Admin > Station TV: the shared password the station TVs sign in with (/station). It's stored hashed
 // on the server; this page never sees the current password.
 export default function StationTvSettingsPage() {
+  const winter = useWinterTheme();
   const [settings, setSettings] = useState<Settings | null>(null);
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
@@ -65,7 +67,7 @@ export default function StationTvSettingsPage() {
         </div>
         <h1 className="text-2xl font-black text-white">Station TV password</h1>
         <p className="text-slate-400 text-sm mt-1">
-          The station TVs show the hands-free Christmas dashboard at{" "}
+          The station TVs show the hands-free {winter ? "Christmas dashboard" : "dashboard"} at{" "}
           <Link href="/station" className="text-[#f0b429] underline underline-offset-2" target="_blank" rel="noopener">/station</Link>.
           Each TV signs in once with this shared password and stays signed in.
         </p>

@@ -2,6 +2,8 @@
 
 The public site enters **winter at midnight on November 18** and returns to the regular design **at midnight on January 2**. Both boundaries use Millstadt time (`America/Chicago`). January 1 is a full winter day. The same calendar works every year without a redeploy.
 
+**One-time exception.** The 2026 season ends at midnight at the start of December 29, 2026 in Chicago. Through the end of January 1, 2027, a winter result from any source, including the editor preview, resolves to normal. The next automatic start is November 18, 2027. Independent New Year greetings and real weather alerts are unaffected.
+
 ## What determines the appearance
 
 The server uses `lib/seasonal/themes.ts` for the initial HTML and social image. It uses the first matching rule below.

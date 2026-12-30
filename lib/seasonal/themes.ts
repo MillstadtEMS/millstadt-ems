@@ -90,15 +90,20 @@ export function resolveSeasonalTheme({
   windows?: SeasonalThemeWindow[];
 }): SeasonalThemeId {
   if (disabled) return "normal";
-  if (override) return override;
   const localNow = chicagoDateTimeKey(now);
   const scheduled = windows.find((window) =>
     window.enabled && localNow >= window.startsAt && localNow <= window.endsAt,
   );
-  if (scheduled) return scheduled.id;
-
   const monthDay = localNow.slice(5, 10);
-  return monthDay >= "11-18" || monthDay === "01-01" ? "winter" : "normal";
+  const annual = monthDay >= "11-18" || monthDay === "01-01" ? "winter" : "normal";
+  const theme = override ?? scheduled?.id ?? annual;
+
+  // One early close in Chicago. Keep the recurring calendar, other holidays
+  // and editor behavior outside this interval intact.
+  if (theme === "winter" && localNow >= "2026-12-29T00:00" && localNow < "2027-01-02T00:00") {
+    return "normal";
+  }
+  return theme;
 }
 
 export function getSeasonalThemePublicConfig(now = new Date()): SeasonalThemePublicConfig {

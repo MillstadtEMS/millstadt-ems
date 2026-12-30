@@ -7,13 +7,18 @@ import { safeStationPath, stationAuthState, stationReviewBypass } from "@/lib/st
 import { getSeasonalThemePublicConfig } from "@/lib/seasonal/themes";
 import { STATION_FLAG_SCRIPT } from "@/lib/station/flags";
 
-export const metadata: Metadata = {
-  title: "Station TV",
-  description: "The Millstadt EMS station TV: the Christmas lights, the living room and the village, with the time, weather and countdown.",
-  robots: { index: false, follow: false },
-  openGraph: null,
-  twitter: null,
-};
+export function generateMetadata(): Metadata {
+  const winter = getSeasonalThemePublicConfig().initialTheme === "winter";
+  return {
+    title: "Station TV",
+    description: winter
+      ? "The Millstadt EMS station TV: the Christmas lights, the living room and the village, with the time, weather and countdown."
+      : "Millstadt EMS station TV with local time and weather.",
+    robots: { index: false, follow: false },
+    openGraph: null,
+    twitter: null,
+  };
+}
 
 export const viewport: Viewport = { themeColor: "#050b18" };
 
