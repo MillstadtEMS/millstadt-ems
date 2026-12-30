@@ -91,6 +91,11 @@ const eslintConfig = defineConfig([
     cupBundle,
     // Generated Three.js and QR bundle. The editable game modules stay under normal linting.
     verifyGameScript("public/games/code-3-rush/play.js", ["8751b73f2739c582c794a9c4971e232bcf6423163a704bc46afc5ac1761b04d5"]),
+    // Offline Three.js bundles with recorded arena audio. Lint their source separately.
+    verifyGameScript("public/games/code-3-jam/play.js", ["1f7e30d9d907480f087019d9acedb13a1396991d2117b7563e5880821629bc79"]),
+    verifyGameScript("public/games/code-3-ice/game.js", ["8dab222c5bbd60017d3620a615bfe9e8536df10d5c7c5b7f273ef9ce1df85a92"]),
+    verifyGameScript("public/games/code-3-blitz/play.js", ["d38a5e3f3c0ee2270a2e184772d9b94e8d9ffcdbbc654b9dbd66ff3cc7c4cdb9"]),
+    verifyGameScript("public/games/code-3-slugfest/play.js", ["6e3b84b241240369a6d63c666dd20f1aa8679d99f5cb58cee11ab6e240669de3"]),
     // Default ignores of eslint-config-next:
     ".next/**",
     ".next-*/**",
