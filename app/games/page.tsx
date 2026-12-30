@@ -14,7 +14,7 @@ import { fullTitle, title } from "@/lib/games/medic-munch/copy";
 
 export const metadata = {
   title: "Games",
-  description: "Play District 39: Emergency Response, Rescue Roll, Station Bowl, Medics vs Nurses, " + clearTitle + ", Millstadt Kart Rush, First Response Cup, Redline EMS, Escape the Ambulance, Code Yellow: Millstadt Medic, Siren Run, " + GAME_NAME + ", " + titles["stand-clear"] + ", " + titles["scene-safe"] + " and " + fullTitle + ", try the Lead II cardiac monitor simulator or visit Kids Club for 68 family games.",
+  description: "Play District 39: Emergency Response, Rescue Roll, Station Bowl, First Responder Pinball, Medics vs Nurses, " + clearTitle + ", Millstadt Kart Rush, First Response Cup, Redline EMS, Escape the Ambulance, Code Yellow: Millstadt Medic, Siren Run, " + GAME_NAME + ", " + titles["stand-clear"] + ", " + titles["scene-safe"] + " and " + fullTitle + ", try the Lead II cardiac monitor simulator or visit Kids Club for 68 family games.",
 };
 
 export default function GamesPage() {
@@ -44,6 +44,17 @@ export default function GamesPage() {
           <span className="text-sm text-slate-200">Practice 150 fictional calls or try the illustrated airway drill. Simulation only.</span>
         </span>
         <span className="flex min-h-12 items-center gap-2 rounded-[10px] bg-[#ffdb49] px-5 font-extrabold text-[#081727]"><Play size={18} aria-hidden /> Open lab</span>
+      </a>
+      <a href="/games/first-responder-pinball/index.html" data-snow-own-click="" aria-label="Play First Responder Pinball" className={styles.scene}>
+        <Image src="/games/first-responder-pinball/cover.webp" width={1440} height={900}
+          alt="Millstadt emergency vehicles on the District 39 pinball tables"
+          sizes="(max-width: 719px) 100vw, 426px" unoptimized className="h-full w-full object-contain" />
+        <div>
+          <h2>District 39: First Responder Pinball</h2>
+          <p>Take the hospital ramp, raise the aerial or start a pursuit. Finish a mission for each department on All Call to release six balls at once.</p>
+          <span><Play size={19} aria-hidden /> Play pinball</span>
+          <small>Four tables. Play solo, pass one device or connect up to four players on the same Wi-Fi.</small>
+        </div>
       </a>
       <a href="/games/rescue-roll/index.html" data-snow-own-click="" aria-label="Play Rescue Roll" className={styles.scene}>
         <Image src="/games/rescue-roll/cover.webp" width={1440} height={900}
