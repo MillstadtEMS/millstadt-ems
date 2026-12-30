@@ -24,13 +24,14 @@ const { act, createElement: h } = React;
 const { createRoot } = require("react-dom/client");
 const user = require("@testing-library/user-event").default.setup({ document: w.document, delay: null });
 const results = [], navigated = [], unexpected = [];
+let communityFeed = () => Response.json({ alerts: [] });
 let route = "/", minutes = true, weather = "active", root = null;
 global.fetch = w.fetch = async (url, options = {}) => {
   if (!options.method || options.method === "GET") {
     if (url === "/api/public/board-minutes/has-published") {
       return Response.json({ hasMinutes: minutes }, { status: minutes === null ? 503 : 200 });
     }
-    if (url === "/api/public/community-alerts") return Response.json({ alerts: [] });
+    if (url === "/api/public/community-alerts") return communityFeed();
     if (url === "https://api.weather.gov/alerts/active?zone=ILC163") {
       if (weather === "bad") return Response.json({ features: null });
       const features = weather === "clear" ? [] : [
@@ -261,7 +262,35 @@ async function testUnavailable(published, feed) {
     "Weather distinguishes " + feed + " feed");
 }
 
+async function testCommunityHeader() {
+  let release;
+  const pending = new Promise(resolve => { release = resolve; });
+  communityFeed = () => pending;
+  await mount(1440, "/");
+  const shortcuts = () => all(".mems-quick-nav a").map(link => link.getAttribute("href")).join(",");
+  const logos = () => all(".community-team-alert-button");
+  verify(!shortcuts() && !logos().length, "Pending feed reserves the header without flashing links");
+  const alerts = ["belleville-west", "blues"].map(brand => ({
+    id: "fixture-" + brand, brand, kind: "sports", state: "upcoming", checkedAt: new Date().toISOString(),
+    summary: "Test event", sourceUrl: "/", sourceName: "Test fixture",
+  }));
+  await act(async () => release(Response.json({ alerts })));
+  verify(!shortcuts() && logos().map(el => el.title).join() === "Belleville West details,St. Louis Blues details",
+    "Delayed alert response shows both logos without shortcut links");
+  await click(logos()[0]);
+  verify(one('.community-team-alerts [role="dialog"]')?.textContent.includes("Test event"), "Team logo opens the event");
+  await act(async () => user.keyboard("{Escape}"));
+  verify(!one('.community-team-alerts [role="dialog"]'), "Escape closes team details");
+  communityFeed = () => Response.json({}, { status: 503 });
+  await mount(1440, "/");
+  verify(!shortcuts() && !logos().length, "Failed request does not claim the feed is empty");
+  communityFeed = () => Response.json({ alerts: [] });
+  await mount(1440, "/");
+  verify(shortcuts() === "/about,/forms,/contact" && !logos().length, "Empty feed restores all desktop shortcuts");
+}
+
 (async () => {
+  await testCommunityHeader();
   for (const width of [1440, 768, 390]) {
     await mount(width, "/kids-club/games");
     await testLinks();

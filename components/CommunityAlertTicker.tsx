@@ -32,7 +32,7 @@ type BrandStyle = {
 };
 
 type CommunityAlertContextValue = {
-  alerts: CommunityAlert[];
+  alerts: CommunityAlert[] | null;
   dismissed: string[];
   dismiss: (id: string) => void;
 };
@@ -136,7 +136,9 @@ function groupItemLabel(kind: CommunityAlertKind, index: number) {
 }
 
 export function CommunityAlertProvider({ children }: { children: ReactNode }) {
-  const [alerts, setAlerts] = useState<CommunityAlert[]>([]);
+  // The server and first client render have no feed yet. Only a successful
+  // response can tell us that the space is available for the desktop links.
+  const [alerts, setAlerts] = useState<CommunityAlert[] | null>(null);
   const [dismissed, setDismissed] = useState<string[]>([]);
 
   useEffect(() => {
@@ -176,7 +178,7 @@ export function CommunityAlertProvider({ children }: { children: ReactNode }) {
 
     void refresh();
     const pruneTimer = window.setInterval(() => {
-      setAlerts((current) => pruneExpiredAlerts(current));
+      setAlerts((current) => current === null ? null : pruneExpiredAlerts(current));
     }, 15 * 1000);
     return () => {
       active = false;
@@ -204,7 +206,10 @@ export function CommunityAlertProvider({ children }: { children: ReactNode }) {
   );
 }
 
-export default function CommunityAlertTicker({ placement }: { placement: "left" | "right" }) {
+export default function CommunityAlertTicker({ placement, emptyState = null }: {
+  placement: "left" | "right";
+  emptyState?: ReactNode;
+}) {
   const context = useContext(CommunityAlertContext);
   const [openGroup, setOpenGroup] = useState<string | null>(null);
   const [visibleLimit, setVisibleLimit] = useState(0);
@@ -256,7 +261,9 @@ export default function CommunityAlertTicker({ placement }: { placement: "left" 
   const overflowGroups = placedGroups.slice(visibleLimit);
   const overflowOpen = openGroup === "overflow" && overflowGroups.length > 0;
 
-  if (placedGroups.length === 0 || visibleLimit === 0) return null;
+  if (context?.alerts == null) return null;
+  if (placedGroups.length === 0) return emptyState;
+  if (visibleLimit === 0) return null;
 
   return (
     <div

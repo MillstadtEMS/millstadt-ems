@@ -70,7 +70,7 @@ export default async function Home({
         <HeroCarousel />
         <HolidayOverlay />
         <div className={`wrap hero-content ${styles.intro}`}>
-          <div className={styles.kicker}>{eyebrow}</div>
+          <div className={styles.kicker}>{eyebrow.replace(/\b(Est\.?)\s+(?=\d{4}\b)/i, "$1\u00a0")}</div>
           <h1 id="agency-name">{titleLine1} <br /><span>{titleLine2}</span>{" "}<span className={styles.lastLine}>{titleLine3}</span></h1>
           <p>{subtitle} <br />{subtitle2}</p>
           <div className={styles.heroLinks} data-no-trinkets="">
