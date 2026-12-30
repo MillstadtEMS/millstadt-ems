@@ -1,7 +1,8 @@
 import { canPreviewDrafts } from "@/lib/admin/preview-access";
 import Image from "next/image";
 import Link from "next/link";
-import { Activity, ArrowRight, ArrowUpRight, Gamepad2, Ambulance, CalendarDays, GraduationCap, Heart, FileText, CreditCard, MapPin, UsersRound } from "lucide-react";
+import { Activity, ArrowRight, ArrowUpRight, Ambulance, CalendarDays, GraduationCap, Heart, FileText, CreditCard, MapPin, UsersRound } from "lucide-react";
+import GamesController from "@/components/GamesController";
 import styles from "./home.module.css";
 import HolidayOverlay from "@/components/HolidayOverlay";
 import SeasonalVillage, { SeasonalShorts } from "@/components/SeasonalVillage";
@@ -106,7 +107,7 @@ export default async function Home({
           ))}
           <div className={styles.gameLinks}>
             <Link className={styles.gamesTab} href="/games" prefetch={false}>
-              <Gamepad2 size={22} strokeWidth={1.75} aria-hidden />
+              <GamesController />
               <span>All games</span>
             </Link>
             <Link className={styles.leadTab} href="/games/lead-ii" prefetch={false} aria-label="Play Lead II">

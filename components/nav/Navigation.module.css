@@ -6,16 +6,29 @@
   min-height: 44px;
 }
 
-.bar [data-mems-brand="menu"] img,
-.bar [data-mems-brand="lounge"] img {
+.bar [data-mems-brand="menu"] img {
   display: block;
   height: clamp(30px, 4vw, 44px);
   width: auto;
 }
 
-.bar [data-mems-brand="lounge"] img { height: clamp(36px, 4.6vw, 52px); }
+.gamesController {
+  display: block;
+  flex: none;
+  width: 58px;
+  height: auto;
+  object-fit: contain;
+  user-select: none;
+}
+.tabs .gamesController { width: 34px; }
+@media (max-width: 59rem) {
+  .bar .gamesController { width: 44px; }
+}
+@media (max-width: 360px) {
+  .bar .gamesController { width: 39px; }
+}
 
-/* Leave room for the logo and an active weather alert next to the three actions. */
+/* Leave room for the logo and an active weather alert next to Games and Menu. */
 @media (max-width: 400px) {
   .bar :global(.mems-nav-content) { padding-inline: 8px; }
   .bar :global(.mems-nav-actions) { gap: 4px; }
@@ -200,7 +213,7 @@
 
 .tabs > div > div {
   display: grid;
-  grid-template-columns: 1fr 1.1fr 1.45fr 1fr 1fr 1fr;
+  grid-template-columns: 1fr 1.1fr 1.45fr 1fr 1fr;
   padding-inline: env(safe-area-inset-left) env(safe-area-inset-right);
 }
 

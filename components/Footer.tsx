@@ -5,8 +5,10 @@ import brandStyles from "@/components/BrandPlacement.module.css";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
-import { ChevronDown, Mail, MapPin } from "lucide-react";
+import { ChevronDown, KeyRound, Mail, MapPin } from "lucide-react";
 import { SITE_BUILD_REVISION, SITE_VERSION } from "@/lib/site-version";
+
+const footerAction = "inline-flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-md border border-white/25 px-4 text-sm font-bold text-slate-100 transition-colors hover:border-[#f0b429]/60 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#f0b429]";
 
 const footerNav = {
   agency: [
@@ -79,7 +81,11 @@ export default function Footer() {
             </address>
           </div>
 
-          <div className="flex md:justify-end">
+          <div className="flex flex-col gap-3 sm:flex-row md:justify-end">
+            <Link href="/lounge" prefetch={false} className={footerAction}>
+              <KeyRound aria-hidden size={17} className="shrink-0 text-[#f0b429]" />
+              Employee Lounge Login
+            </Link>
             <button
               type="button"
               aria-label={open ? "Hide footer links and details" : "Show footer links and details"}
@@ -87,8 +93,7 @@ export default function Footer() {
               aria-expanded={open}
               title={open ? "Hide footer details" : "Show footer details"}
               onClick={() => setOpen((value) => !value)}
-              className="inline-flex w-full md:w-auto justify-center min-h-11 items-center gap-2 rounded-md border border-white/25 px-4 text-sm font-bold text-slate-100 transition-colors hover:border-[#f0b429]/60 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#f0b429]"
-              style={{ minWidth: 44 }}
+              className={footerAction}
             >
               Explore
               <ChevronDown

@@ -44,8 +44,8 @@ global.fetch = w.fetch = async (url, options = {}) => {
   return Response.json({}, { status: 403 });
 };
 
-const TestLink = React.forwardRef(function TestLink({ href, onClick, children, ...props }, ref) {
-  return h("a", { ...props, ref, href, onClick(event) {
+const TestLink = React.forwardRef(function TestLink({ href, prefetch, onClick, children, ...props }, ref) {
+  return h("a", { ...props, ref, href, "data-prefetch": prefetch, onClick(event) {
     onClick?.(event);
     if (!event.defaultPrevented) navigated.push(href);
     event.preventDefault();
@@ -61,8 +61,10 @@ modules._load = function (id, ...args) {
   return loadModule.call(this, id, ...args);
 };
 const Nav = require("tsx/cjs/api").require(path.join(__dirname, "../components/Nav.tsx"), __filename).default;
+const Footer = require("tsx/cjs/api").require(path.join(__dirname, "../components/Footer.tsx"), __filename).default;
 modules._load = loadModule;
 
+const publicShell = () => h(React.Fragment, null, h(Nav), h(Footer));
 const one = (selector, base = document) => base.querySelector(selector);
 const all = (selector, base = document) => Array.from(base.querySelectorAll(selector));
 const panel = () => one("#site-navigation-panel");
@@ -92,7 +94,7 @@ async function mount(width, pathname, published = true, feed = "active") {
   minutes = published;
   weather = feed;
   root = createRoot(one("#root"));
-  await act(async () => root.render(h(Nav)));
+  await act(async () => root.render(publicShell()));
   await frame();
 }
 const open = async () => {
@@ -122,13 +124,31 @@ async function group(slug) {
 }
 async function testLinks() {
   const direct = w.innerWidth >= 768
-    ? [[".mems-nav-bar", ["/", "/about", "/forms", "/contact", "/games", "/lounge"]]]
-    : [["[data-menu-tabs]", ["/", "/weather", "/whats-happening", "/games", "/lounge"]]];
+    ? [[".mems-nav-bar", ["/", "/about", "/forms", "/contact", "/games"]]]
+    : [["[data-menu-tabs]", ["/", "/weather", "/whats-happening", "/games"]]];
   for (const [selector, destinations] of direct) {
     const links = all(selector + " a");
     verify(links.length === destinations.length, "Expected direct navigation links");
     for (const [i, target] of destinations.entries()) await activate(links[i], target, "Direct link", false);
   }
+  for (const container of [".mems-nav-bar", "[data-menu-tabs]"]) {
+    const games = one(container + ' a[href="/games"]');
+    verify(games?.textContent.trim() === "Games" && one('img[src="/images/millstadt-ems/games-controller.webp"][alt=""]', games),
+      "Games uses the supplied controller and a visible link label");
+  }
+  const login = one('footer a[href="/lounge"]');
+  const explore = one('footer button[aria-controls="footer-details"]');
+  const details = one("#footer-details");
+  verify(all('a[href^="/lounge"]').length === 1 && login?.textContent.trim() === "Employee Lounge Login" &&
+    !one('header [data-mems-brand="lounge"]'), "Employee Lounge Login is unique to the footer");
+  verify(login.dataset.prefetch === "false", "Employee Lounge waits for activation before requesting the session");
+  verify(details.hidden && !login.closest("[hidden]"), "Lounge login visible with Explore collapsed");
+  await activate(login, "/lounge", "Footer login by keyboard", false, true);
+  await click(explore);
+  verify(!details.hidden && !login.closest("[hidden]"), "Lounge login visible with Explore expanded");
+  await activate(login, "/lounge", "Footer login by click", false);
+  await click(explore);
+  verify(details.hidden && !login.closest("[hidden]"), "Closing Explore keeps the login visible");
   for (const target of ["/", "/billing", "/forms", "/contact"]) {
     await open();
     await activate(one('a[href="' + target + '"]', panel()), target, "Shortcut");
@@ -209,7 +229,7 @@ async function testKeyboard() {
   }
   await open();
   route = "/about";
-  await act(async () => root.render(h(Nav)));
+  await act(async () => root.render(publicShell()));
   await frame();
   verify(panel().hidden, "Route change closes panel");
 }
