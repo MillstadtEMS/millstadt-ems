@@ -13,8 +13,9 @@
  */
 
 import Link from "next/link";
-import { useCallback, useEffect, useMemo, useState } from "react";
-import { useRouter } from "next/navigation";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { LoadError, useAdminAccess } from "@/components/admin/AdminData";
+import { chicagoDateTimeKey } from "@/lib/seasonal/themes";
 import PeakActivity, { type MonthPeak } from "@/components/PeakActivity";
 import { PLATFORM_ORIGIN_DISCLAIMER } from "@/lib/cad/disclaimers";
 
@@ -76,42 +77,28 @@ type Mode = "ytd" | "thisMonth" | "thisQuarter" | "last30" | "ym" | "year" | "ra
 
 /** Compute the concrete YYYY-MM-DD pair for the simple presets. */
 function presetRange(mode: "ytd" | "thisMonth" | "thisQuarter" | "last30"): { from: string; to: string } {
-  const now = new Date();
-  const iso = (d: Date) => d.toISOString().slice(0, 10);
-  if (mode === "ytd") {
-    return { from: iso(new Date(now.getFullYear(), 0, 1)), to: iso(now) };
+  // Use a UTC calendar for arithmetic on the Chicago date. DST changes never skip a day.
+  const to = chicagoDateTimeKey().slice(0, 10);
+  const start = new Date(to + "T00:00:00Z");
+  if (mode === "last30") start.setUTCDate(start.getUTCDate() - 29);
+  else {
+    start.setUTCDate(1);
+    if (mode === "ytd") start.setUTCMonth(0);
+    if (mode === "thisQuarter") start.setUTCMonth(Math.floor(start.getUTCMonth() / 3) * 3);
   }
-  if (mode === "thisMonth") {
-    return { from: iso(new Date(now.getFullYear(), now.getMonth(), 1)), to: iso(now) };
-  }
-  if (mode === "thisQuarter") {
-    const q = Math.floor(now.getMonth() / 3);
-    return { from: iso(new Date(now.getFullYear(), q * 3, 1)), to: iso(now) };
-  }
-  // last30
-  const start = new Date(now);
-  start.setDate(start.getDate() - 29);
-  return { from: iso(start), to: iso(now) };
+  return { from: start.toISOString().slice(0, 10), to };
 }
 
 export default function CallReportsPage() {
-  const router = useRouter();
-  const [me, setMe] = useState<{ isAdmin: boolean } | null>(null);
-  useEffect(() => {
-    fetch("/api/lounge/me").then(async (r) => {
-      if (!r.ok) { router.push("/lounge/login"); return; }
-      const d = await r.json();
-      if (!d.employee?.isAdmin) { router.push("/lounge"); return; }
-      setMe(d.employee);
-    });
-  }, [router]);
-
-  const now = new Date();
+  const access = useAdminAccess();
+  const me = access.allowed;
+  const today = chicagoDateTimeKey().slice(0, 10);
+  const thisYear = Number(today.slice(0, 4));
   const [mode, setMode] = useState<Mode>("ytd");
-  const [year, setYear] = useState(now.getFullYear());
-  const [month, setMonth] = useState(now.getMonth() + 1);
-  const [from, setFrom] = useState<string>(now.toISOString().slice(0, 10));
-  const [to, setTo]     = useState<string>(now.toISOString().slice(0, 10));
+  const [year, setYear] = useState(thisYear);
+  const [month, setMonth] = useState(Number(today.slice(5, 7)));
+  const [from, setFrom] = useState<string>(today);
+  const [to, setTo]     = useState<string>(today);
 
   const [unit, setUnit] = useState("");
   const [agency, setAgency] = useState("");
@@ -122,6 +109,9 @@ export default function CallReportsPage() {
   const [data, setData] = useState<ReportData | null>(null);
   const [categories, setCategories] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState(false);
+  const pending = useRef<AbortController | null>(null);
+  const invalidRange = mode === "range" && (!from || !to || from > to);
   // Clickable drill-down: which calls to list in the modal.
   const [drill, setDrill] = useState<{ title: string; calls: DrillCall[] } | null>(null);
   function openDrill(title: string, pred: (c: DrillCall) => boolean) {
@@ -130,6 +120,11 @@ export default function CallReportsPage() {
   }
 
   const load = useCallback(async ({ quiet = false } = {}) => {
+    if (quiet && pending.current) return;
+    pending.current?.abort();
+    if (invalidRange) return;
+    const controller = new AbortController();
+    pending.current = controller;
     if (!quiet) setLoading(true);
     const p = new URLSearchParams();
     if (mode === "year") p.set("year", String(year));
@@ -146,12 +141,31 @@ export default function CallReportsPage() {
     if (category)   p.set("category", category);
     if (maStatus)   p.set("maStatus", maStatus);
     if (hemsStatus) p.set("hemsStatus", hemsStatus);
-    const r = await fetch(`/api/admin/calls/reports?${p.toString()}`, { cache: "no-store" });
-    if (r.ok) setData(await r.json());
-    setLoading(false);
-  }, [mode, year, month, from, to, unit, agency, category, maStatus, hemsStatus]);
+    try {
+      const response = await fetch(`/api/admin/calls/reports?${p.toString()}`, {
+        cache: "no-store", signal: AbortSignal.any([controller.signal, AbortSignal.timeout(20000)]),
+      });
+      if (!response.ok) throw Error("Report unavailable");
+      const result = await response.json();
+      if (!result?.totals || !Array.isArray(result.calls)) throw Error("Invalid report");
+      if (!controller.signal.aborted) {
+        setData(result);
+        setFailed(false);
+      }
+    } catch {
+      if (!controller.signal.aborted) setFailed(true);
+    } finally {
+      if (!controller.signal.aborted) {
+        pending.current = null;
+        setLoading(false);
+      }
+    }
+  }, [mode, year, month, from, to, unit, agency, category, maStatus, hemsStatus, invalidRange]);
 
-  useEffect(() => { if (me) load(); }, [me, load]);
+  useEffect(() => {
+    if (me) void load();
+    return () => pending.current?.abort();
+  }, [me, load]);
   // Keep the report live as calls are added/edited.
   useEffect(() => {
     if (!me) return;
@@ -159,8 +173,14 @@ export default function CallReportsPage() {
     return () => clearInterval(id);
   }, [me, load]);
   useEffect(() => {
-    fetch("/api/admin/calls/categories").then((r) => r.ok ? r.json() : { categories: [] }).then((d) => setCategories(d.categories ?? []));
-  }, []);
+    if (!me) return;
+    const controller = new AbortController();
+    fetch("/api/admin/calls/categories", { signal: controller.signal })
+      .then(r => r.ok ? r.json() : null)
+      .then(data => { if (!controller.signal.aborted && Array.isArray(data?.categories)) setCategories(data.categories); })
+      .catch(() => { /* Optional filter suggestions. The main report is independent. */ });
+    return () => controller.abort();
+  }, [me]);
 
   const headline = useMemo(() => {
     if (mode === "year") return `${year}`;
@@ -176,6 +196,7 @@ export default function CallReportsPage() {
     ? (data.totals.hemsHandoff / data.totals.hemsRequested) * 100
     : null;
 
+  if (access.failed) return <LoadError subject="your session" retry={access.retry} />;
   if (!me) return <p style={{ color: "#ababab", padding: 22 }}>Loading…</p>;
 
   return (
@@ -207,7 +228,7 @@ export default function CallReportsPage() {
             ["year",        "Year"],
             ["range",       "Custom range"],
           ] as [Mode, string][]).map(([m, label]) => (
-            <button key={m} type="button" onClick={() => setMode(m)} style={mode === m ? chipOn : chipOff}>
+            <button key={m} type="button" aria-pressed={mode === m} onClick={() => setMode(m)} style={mode === m ? chipOn : chipOff}>
               {label}
             </button>
           ))}
@@ -216,7 +237,7 @@ export default function CallReportsPage() {
           {(mode === "year" || mode === "ym") && (
             <Field label="Year">
               <select value={year} onChange={(e) => setYear(parseInt(e.target.value, 10))} style={inputStyle}>
-                {[now.getFullYear() - 2, now.getFullYear() - 1, now.getFullYear(), now.getFullYear() + 1].map((y) => (
+                {[thisYear - 2, thisYear - 1, thisYear, thisYear + 1].map((y) => (
                   <option key={y} value={y}>{y}</option>
                 ))}
               </select>
@@ -273,7 +294,9 @@ export default function CallReportsPage() {
       </section>
 
       {/* ── Headline tiles ────────────────────────────────────────────── */}
-      {loading || !data ? (
+      {invalidRange ? <p role="alert">Choose a start date on or before the end date.</p> :
+        failed && !loading ? <LoadError subject="the call report" retry={() => void load()} /> :
+        loading || !data ? (
         <p style={{ color: "#ababab" }}>Crunching…</p>
       ) : (
         <>

@@ -4,6 +4,7 @@ import { Hospital, Phone, MapPin, KeyRound, Radio, NotebookPen, type LucideIcon 
 
 
 import { useRouter } from "next/navigation";
+import { usePendingWrite } from "@/components/admin/AdminData";
 import { useState } from "react";
 import type { HospitalRecord, AccessCode, AccessCodeKind } from "@/lib/lounge/hospitals";
 
@@ -12,6 +13,7 @@ const ACCESS_KINDS: AccessCodeKind[] = ["ER", "EMS Room", "Non-ER", "Nursing Hom
 
 export default function HospitalEditClient({ hospital }: { hospital: HospitalRecord }) {
   const router = useRouter();
+  const once = usePendingWrite();
   const [form, setForm] = useState({
     name: hospital.name,
     city: hospital.city,
@@ -51,71 +53,81 @@ export default function HospitalEditClient({ hospital }: { hospital: HospitalRec
     setCodes((s) => s.filter((_, idx) => idx !== i));
   }
 
-  async function save() {
-    setSaving(true);
-    setStatus(null);
-    try {
-      const lat = Number(form.latitude);
-      const lng = Number(form.longitude);
-      if (!Number.isFinite(lat) || !Number.isFinite(lng)) {
-        setStatus({ kind: "err", msg: "Latitude/longitude must be numbers." });
-        return;
-      }
-      // Split codes: keep the first ER as door_code legacy, first EMS Room as ems_room_code legacy.
-      const erFirst = codes.find((c) => c.kind === "ER")?.value || null;
-      const emsRoomFirst = codes.find((c) => c.kind === "EMS Room")?.value || null;
-      // Anything else (including extras) goes into the structured `codes` JSONB.
-      const structured: AccessCode[] = [];
-      let skippedEr = false;
-      let skippedEms = false;
-      for (const c of codes) {
-        if (!c.value.trim()) continue;
-        if (c.kind === "ER" && !skippedEr) { skippedEr = true; continue; }
-        if (c.kind === "EMS Room" && !skippedEms) { skippedEms = true; continue; }
-        structured.push(c);
-      }
-      const body = {
-        name: form.name,
-        city: form.city,
-        state: form.state,
-        system: form.system || null,
-        primaryLabel: form.primaryLabel,
-        primaryPhone: form.primaryPhone,
-        secondaryLabel: form.secondaryLabel || null,
-        secondaryValue: form.secondaryValue || null,
-        address: form.address,
-        latitude: lat,
-        longitude: lng,
-        doorCode: erFirst,
-        emsRoomCode: emsRoomFirst,
-        codes: structured.length > 0 ? structured : null,
-        twelveLeadEmail: form.twelveLeadEmail || null,
-        fax: form.fax || null,
-        notes: form.notes || null,
-        flagForReview: form.flagForReview,
-      };
-      const res = await fetch(`/api/admin/hospitals/${hospital.id}`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(body),
-      });
-      const d = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        setStatus({ kind: "err", msg: d.error || "Save failed." });
-        return;
-      }
-      setStatus({ kind: "ok", msg: "Saved." });
-      router.refresh();
-    } finally { setSaving(false); }
+  function save() {
+    return once(async () => {
+      setSaving(true);
+      setStatus(null);
+      try {
+        const lat = Number(form.latitude);
+        const lng = Number(form.longitude);
+        if (!form.latitude.trim() || !form.longitude.trim() || !Number.isFinite(lat) || !Number.isFinite(lng)
+          || Math.abs(lat) > 90 || Math.abs(lng) > 180) {
+          setStatus({ kind: "err", msg: "Enter latitude from −90 to 90 and longitude from −180 to 180." });
+          return;
+        }
+        // Split codes: keep the first ER as door_code legacy, first EMS Room as ems_room_code legacy.
+        const erFirst = codes.find((c) => c.kind === "ER" && c.value.trim())?.value || null;
+        const emsRoomFirst = codes.find((c) => c.kind === "EMS Room" && c.value.trim())?.value || null;
+        // Anything else (including extras) goes into the structured `codes` JSONB.
+        const structured: AccessCode[] = [];
+        let skippedEr = false;
+        let skippedEms = false;
+        for (const c of codes) {
+          if (!c.value.trim()) continue;
+          if (c.kind === "ER" && !skippedEr) { skippedEr = true; continue; }
+          if (c.kind === "EMS Room" && !skippedEms) { skippedEms = true; continue; }
+          structured.push(c);
+        }
+        const body = {
+          name: form.name,
+          city: form.city,
+          state: form.state,
+          system: form.system || null,
+          primaryLabel: form.primaryLabel,
+          primaryPhone: form.primaryPhone,
+          secondaryLabel: form.secondaryLabel || null,
+          secondaryValue: form.secondaryValue || null,
+          address: form.address,
+          latitude: lat,
+          longitude: lng,
+          doorCode: erFirst,
+          emsRoomCode: emsRoomFirst,
+          codes: structured.length > 0 ? structured : null,
+          twelveLeadEmail: form.twelveLeadEmail || null,
+          fax: form.fax || null,
+          notes: form.notes || null,
+          flagForReview: form.flagForReview,
+        };
+        const res = await fetch(`/api/admin/hospitals/${hospital.id}`, {
+          method: "PATCH", signal: AbortSignal.timeout(20000),
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(body),
+        });
+        const d = await res.json().catch(() => ({}));
+        if (!res.ok || d?.hospital?.id !== hospital.id) {
+          setStatus({ kind: "err", msg: d?.error || "Save failed." });
+          return;
+        }
+        setStatus({ kind: "ok", msg: "Saved." });
+        router.refresh();
+      } catch {
+        setStatus({ kind: "err", msg: "Could not confirm the changes. Check the directory before trying again." });
+      } finally { setSaving(false); }
+    });
   }
 
-  async function remove() {
-    if (!confirm(`Delete ${hospital.name} from the directory?`)) return;
-    setSaving(true);
-    try {
-      const res = await fetch(`/api/admin/hospitals/${hospital.id}`, { method: "DELETE" });
-      if (res.ok) router.push("/admin/hospitals");
-    } finally { setSaving(false); }
+  function remove() {
+    return once(async () => {
+      if (!confirm(`Delete ${hospital.name} from the directory?`)) return;
+      setSaving(true);
+      try {
+        const res = await fetch(`/api/admin/hospitals/${hospital.id}`, { method: "DELETE", signal: AbortSignal.timeout(20000) });
+        if (!res.ok || (await res.json())?.ok !== true) throw Error("Delete unconfirmed");
+        router.push("/admin/hospitals");
+      } catch {
+        setStatus({ kind: "err", msg: "Could not confirm deletion. Check the directory before trying again." });
+      } finally { setSaving(false); }
+    });
   }
 
   return (
@@ -149,7 +161,7 @@ export default function HospitalEditClient({ hospital }: { hospital: HospitalRec
               <button
                 key={l}
                 type="button"
-                onClick={() => setField("primaryLabel", l)}
+                aria-pressed={form.primaryLabel === l} onClick={() => setField("primaryLabel", l)}
                 style={pill(form.primaryLabel === l)}
               >
                 {l}
@@ -196,7 +208,7 @@ export default function HospitalEditClient({ hospital }: { hospital: HospitalRec
                 <button
                   key={k}
                   type="button"
-                  onClick={() => patchCode(i, { kind: k })}
+                  aria-pressed={c.kind === k} onClick={() => patchCode(i, { kind: k })}
                   style={pill(c.kind === k)}
                 >
                   {k}
@@ -259,7 +271,7 @@ export default function HospitalEditClient({ hospital }: { hospital: HospitalRec
       </Card>
 
       {status && (
-        <div style={{
+        <div role={status.kind === "err" ? "alert" : "status"} style={{
           marginTop: 12, padding: 12, borderRadius: 6,
           background: status.kind === "ok" ? "rgba(134,239,172,0.10)" : "rgba(252,165,165,0.10)",
           border: `1px solid ${status.kind === "ok" ? "rgba(134,239,172,0.30)" : "rgba(252,165,165,0.30)"}`,

@@ -1,12 +1,14 @@
 "use client";
 
 import { useRouter } from "next/navigation";
+import { usePendingWrite } from "@/components/admin/AdminData";
 import { useState } from "react";
 
 const PRIMARY_LABELS = ["EMS Patch", "ED", "Report Line"] as const;
 
 export default function HospitalNewClient() {
   const router = useRouter();
+  const once = usePendingWrite();
   const [form, setForm] = useState({
     name: "", city: "", state: "",
     primaryLabel: "EMS Patch" as (typeof PRIMARY_LABELS)[number],
@@ -20,26 +22,31 @@ export default function HospitalNewClient() {
     setForm((s) => ({ ...s, [key]: value }));
   }
 
-  async function go() {
-    setError(null);
-    const lat = Number(form.latitude); const lng = Number(form.longitude);
-    if (!form.name || !form.city || !form.state || !form.primaryPhone || !form.address) {
-      setError("Fill in every required field."); return;
-    }
-    if (!Number.isFinite(lat) || !Number.isFinite(lng)) {
-      setError("Latitude/longitude must be numbers."); return;
-    }
-    setBusy(true);
-    try {
-      const res = await fetch("/api/admin/hospitals", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...form, latitude: lat, longitude: lng }),
-      });
-      const d = await res.json().catch(() => ({}));
-      if (!res.ok) { setError(d.error || "Could not create."); return; }
-      router.push(`/admin/hospitals/${d.hospital.id}`);
-    } finally { setBusy(false); }
+  function go() {
+    return once(async () => {
+      setError(null);
+      const lat = Number(form.latitude); const lng = Number(form.longitude);
+      if (!form.name.trim() || !form.city.trim() || !form.state.trim() || !form.primaryPhone.trim() || !form.address.trim()) {
+        setError("Fill in every required field."); return;
+      }
+      if (!form.latitude.trim() || !form.longitude.trim() || !Number.isFinite(lat) || !Number.isFinite(lng)
+          || Math.abs(lat) > 90 || Math.abs(lng) > 180) {
+        setError("Enter latitude from −90 to 90 and longitude from −180 to 180."); return;
+      }
+      setBusy(true);
+      try {
+        const res = await fetch("/api/admin/hospitals", {
+          method: "POST", signal: AbortSignal.timeout(20000),
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ ...form, latitude: lat, longitude: lng }),
+        });
+        const d = await res.json().catch(() => ({}));
+        if (!res.ok || !d?.hospital?.id) { setError(d?.error || "Could not create."); return; }
+        router.push(`/admin/hospitals/${d.hospital.id}`);
+      } catch {
+        setError("Could not confirm creation. Check the directory before trying again.");
+      } finally { setBusy(false); }
+    });
   }
 
   return (
@@ -62,7 +69,7 @@ export default function HospitalNewClient() {
           <div style={fieldLabel}>Primary Line</div>
           <div style={{ display: "flex", gap: 8, marginTop: 8, flexWrap: "wrap" }}>
             {PRIMARY_LABELS.map((l) => (
-              <button key={l} type="button" onClick={() => set("primaryLabel", l)} style={pill(form.primaryLabel === l)}>
+              <button key={l} type="button" aria-pressed={form.primaryLabel === l} onClick={() => set("primaryLabel", l)} style={pill(form.primaryLabel === l)}>
                 {l}
               </button>
             ))}
@@ -78,7 +85,7 @@ export default function HospitalNewClient() {
       </section>
 
       {error && (
-        <div style={{ marginTop: 14, padding: 12, borderRadius: 6, background: "rgba(252,165,165,0.10)", border: "1px solid rgba(252,165,165,0.30)", color: "#fca5a5", fontWeight: 700, fontSize: 13 }}>
+        <div role="alert" style={{ marginTop: 14, padding: 12, borderRadius: 6, background: "rgba(252,165,165,0.10)", border: "1px solid rgba(252,165,165,0.30)", color: "#fca5a5", fontWeight: 700, fontSize: 13 }}>
           {error}
         </div>
       )}

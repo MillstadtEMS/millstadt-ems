@@ -15,8 +15,8 @@
  */
 
 import Link from "next/link";
-import { useCallback, useEffect, useMemo, useState } from "react";
-import { useRouter } from "next/navigation";
+import { useMemo, useState } from "react";
+import { LoadError, useAdminRows } from "@/components/admin/AdminData";
 
 interface LoginRow {
   id: string;
@@ -61,33 +61,9 @@ function shortUa(ua: string | null): string {
 }
 
 export default function LoginAnalyticsPage() {
-  const router = useRouter();
-  const [me, setMe] = useState<{ isAdmin: boolean } | null>(null);
-  const [rows, setRows] = useState<LoginRow[]>([]);
-  const [loading, setLoading] = useState(true);
+  const { rows: rows, loading, failed, retry } = useAdminRows<LoginRow>("/api/admin/login-analytics", "employees");
   const [filter, setFilter] = useState<Filter>("all");
   const [search, setSearch] = useState("");
-
-  useEffect(() => {
-    fetch("/api/lounge/me").then(async (r) => {
-      if (!r.ok) { router.push("/lounge/login"); return; }
-      const d = await r.json();
-      if (!d.employee?.isAdmin) { router.push("/lounge"); return; }
-      setMe(d.employee);
-    });
-  }, [router]);
-
-  const load = useCallback(async () => {
-    setLoading(true);
-    const r = await fetch("/api/admin/login-analytics", { cache: "no-store" });
-    if (r.ok) {
-      const d = await r.json();
-      setRows(Array.isArray(d.employees) ? d.employees : []);
-    }
-    setLoading(false);
-  }, []);
-
-  useEffect(() => { if (me) load(); }, [me, load]);
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -124,7 +100,8 @@ export default function LoginAnalyticsPage() {
     return { total: active.length, never, seven, thirty, stale };
   }, [rows]);
 
-  if (!me) return <p style={{ color: "#ababab", padding: 22 }}>Loading…</p>;
+  if (failed) return <LoadError subject="login activity" retry={retry} />;
+  if (loading) return <p role="status">Loading…</p>;
 
   return (
     <div>
@@ -161,6 +138,7 @@ export default function LoginAnalyticsPage() {
           <button
             key={c.v}
             type="button"
+            aria-pressed={filter === c.v}
             onClick={() => setFilter(c.v)}
             style={{ ...chip, ...(filter === c.v ? chipOn : chipOff) }}
           >
@@ -175,9 +153,7 @@ export default function LoginAnalyticsPage() {
         />
       </div>
 
-      {loading ? (
-        <p style={{ color: "#ababab" }}>Loading…</p>
-      ) : filtered.length === 0 ? (
+      {filtered.length === 0 ? (
         <p style={{ color: "#ababab" }}>Nobody matches the current filter.</p>
       ) : (
         <ul style={{ listStyle: "none", padding: 0, margin: 0, display: "grid", gap: 8 }}>

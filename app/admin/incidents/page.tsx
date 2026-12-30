@@ -1,8 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
+import { useState } from "react";
+import { LoadError, useAdminRows } from "@/components/admin/AdminData";
 
 interface InvolvedEmployee { id: string; name: string }
 
@@ -28,30 +28,11 @@ interface Report {
 }
 
 export default function AdminIncidentsPage() {
-  const router = useRouter();
-  const [authed, setAuthed] = useState<null | boolean>(null);
-  const [reports, setReports] = useState<Report[]>([]);
-  const [loading, setLoading] = useState(true);
+  const { rows: reports, loading, failed, retry } = useAdminRows<Report>("/api/lounge/incidents", "reports");
   const [filter, setFilter] = useState<"all" | "pending" | "under_review" | "resolved">("all");
 
-  useEffect(() => {
-    fetch("/api/lounge/me").then(async (r) => {
-      if (!r.ok) { router.push("/lounge/login"); return; }
-      const d = await r.json();
-      if (!d.employee?.isAdmin) { router.push("/lounge"); return; }
-      setAuthed(true);
-    });
-  }, [router]);
-
-  const load = useCallback(async () => {
-    setLoading(true);
-    const r = await fetch("/api/lounge/incidents");
-    if (r.ok) setReports((await r.json()).reports ?? []);
-    setLoading(false);
-  }, []);
-  useEffect(() => { if (authed) load(); }, [authed, load]);
-
-  if (!authed) return <p style={{ color: "#ababab", padding: 22 }}>Loading…</p>;
+  if (failed) return <LoadError subject="incident reports" retry={retry} />;
+  if (loading) return <p role="status">Loading…</p>;
 
   const filtered = reports.filter((r) => filter === "all" ? true : r.reviewStatus === filter);
 
@@ -72,6 +53,7 @@ export default function AdminIncidentsPage() {
           <button
             key={s}
             type="button"
+            aria-pressed={filter === s}
             onClick={() => setFilter(s)}
             style={{
               padding: "6px 12px",
@@ -92,7 +74,7 @@ export default function AdminIncidentsPage() {
         ))}
       </div>
 
-      {loading ? <p style={{ color: "#ababab" }}>Loading…</p> : filtered.length === 0 ? (
+      {filtered.length === 0 ? (
         <p style={{ color: "#ababab" }}>No reports.</p>
       ) : (
         <div style={{ display: "grid", gap: 10 }}>

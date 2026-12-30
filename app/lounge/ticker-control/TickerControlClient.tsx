@@ -1,5 +1,9 @@
 "use client";
 
+import { LoadError, usePendingWrite } from "@/components/admin/AdminData";
+import { useCallLog, writeCall } from "@/components/admin/useCallLog";
+import { chicagoDateTimeKey } from "@/lib/seasonal/themes";
+
 import { useEffect, useMemo, useState } from "react";
 import {
   startAuthentication as browserStartAuthentication,
@@ -78,15 +82,8 @@ function toStructuredValue(s: TickerStructured | undefined): StructuredValue {
   };
 }
 
-function todayLocal() {
-  const d = new Date();
-  return d.toLocaleDateString("en-CA");
-}
-
-function nowTimeLocal() {
-  const d = new Date();
-  return d.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
-}
+function todayLocal() { return chicagoDateTimeKey().slice(0, 10); }
+function nowTimeLocal() { return chicagoDateTimeKey().slice(11); }
 
 function shortDate(value: string) {
   if (/^\d{2}\/\d{2}\/\d{4}$/.test(value)) return value.slice(0, 5);
@@ -286,8 +283,8 @@ export default function TickerControlClient({
   firstName: string;
   hasPasskey: boolean;
 }) {
-  const [calls, setCalls] = useState<TickerCall[]>([]);
-  const [loading, setLoading] = useState(true);
+  const { calls, loading, failed, load } = useCallLog<TickerCall>("/api/lounge/ticker-control/calls");
+  const once = usePendingWrite();
   const [busyId, setBusyId] = useState<string | null>(null);
   const [status, setStatus] = useState("");
   const [showAdd, setShowAdd] = useState(false);
@@ -315,24 +312,6 @@ export default function TickerControlClient({
   const active = useMemo(() => calls.filter((call) => !call.completedAt && matchesQuery(call, q)), [calls, q]);
   const recent = useMemo(() => calls.filter((call) => call.completedAt && matchesQuery(call, q)), [calls, q]);
 
-  async function load({ quiet = false } = {}) {
-    if (!quiet) setLoading(true);
-    const res = await fetch("/api/lounge/ticker-control/calls", { cache: "no-store" });
-    if (res.status === 401 || res.status === 403) {
-      window.location.reload();
-      return;
-    }
-    const data = await res.json();
-    setCalls(Array.isArray(data.calls) ? data.calls : []);
-    setLoading(false);
-  }
-
-  useEffect(() => {
-    load();
-    const id = window.setInterval(() => load({ quiet: true }), 15_000);
-    return () => window.clearInterval(id);
-  }, []);
-
   function startEdit(call: TickerCall) {
     setEditingCall(call);
     setEditStructured(toStructuredValue(call.structured));
@@ -346,105 +325,82 @@ export default function TickerControlClient({
     setEditEventNumber("");
   }
 
-  async function saveEdit() {
-    if (!editingCall) return;
-    const preview = previewDispatchNature(editStructured).trim();
-    if (!preview) {
-      setStatus("Pick at least a unit or a category before saving.");
-      return;
-    }
-    setSavingEdit(true);
-    setBusyId(editingCall.id);
-    setStatus("");
-    const res = await fetch("/api/lounge/ticker-control/calls", {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        id: editingCall.id,
-        eventNumber: editEventNumber.trim(),
-        structured: editStructured,
-      }),
+  function saveEdit() {
+    return once(async () => {
+      if (!editingCall) return;
+      const preview = previewDispatchNature(editStructured).trim();
+      if (!preview) {
+        setStatus("Pick at least a unit or a category before saving.");
+        return;
+      }
+      setSavingEdit(true);
+      setBusyId(editingCall.id);
+      setStatus("");
+      const failure = await writeCall("/api/lounge/ticker-control/calls", "PATCH", {
+          id: editingCall.id,
+          eventNumber: editEventNumber.trim(),
+          structured: editStructured,
+        });
+      setSavingEdit(false);
+      setBusyId(null);
+      if (failure) { setStatus(failure); return; }
+      setEditingCall(null);
+      setEditStructured({ ...EMPTY_STRUCTURED });
+      setEditEventNumber("");
+      setStatus("Saved. Public ticker will pick it up on its next refresh.");
+      await load({ quiet: true });
     });
-    setSavingEdit(false);
-    setBusyId(null);
-    if (!res.ok) {
-      const data = await res.json().catch(() => ({}));
-      setStatus(data.error || "Could not save ticker entry.");
-      return;
-    }
-    setEditingCall(null);
-    setEditStructured({ ...EMPTY_STRUCTURED });
-    setEditEventNumber("");
-    setStatus("Saved. Public ticker will pick it up on its next refresh.");
-    await load({ quiet: true });
   }
 
-  async function setActive(call: TickerCall, activeNext: boolean) {
-    setBusyId(call.id);
-    setStatus("");
-    const res = await fetch("/api/lounge/ticker-control/calls", {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ id: call.id, active: activeNext }),
+  function setActive(call: TickerCall, activeNext: boolean) {
+    return once(async () => {
+      setBusyId(call.id);
+      setStatus("");
+      const failure = await writeCall("/api/lounge/ticker-control/calls", "PATCH", { id: call.id, active: activeNext });
+      setBusyId(null);
+      if (failure) { setStatus(failure); return; }
+      setStatus(activeNext ? "Showing on the live ticker." : "Removed from the live ticker.");
+      await load({ quiet: true });
     });
-    setBusyId(null);
-    if (!res.ok) {
-      const data = await res.json().catch(() => ({}));
-      setStatus(data.error || "Could not update ticker visibility.");
-      return;
-    }
-    setStatus(activeNext ? "Showing on the live ticker." : "Removed from the live ticker.");
-    await load({ quiet: true });
   }
 
-  async function addCall() {
-    const preview = previewDispatchNature(addStructured).trim();
-    if (!preview) {
-      setStatus("Pick at least a unit or a category before saving.");
-      return;
-    }
-    setAdding(true);
-    setStatus("");
-    const res = await fetch("/api/lounge/ticker-control/calls", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        dispatchDate: addMeta.dispatchDate,
-        dispatchTime: addMeta.dispatchTime,
-        eventNumber: addMeta.eventNumber,
-        active: addMeta.active,
-        structured: addStructured,
-      }),
+  function addCall() {
+    return once(async () => {
+      const preview = previewDispatchNature(addStructured).trim();
+      if (!preview) {
+        setStatus("Pick at least a unit or a category before saving.");
+        return;
+      }
+      setAdding(true);
+      setStatus("");
+      const failure = await writeCall("/api/lounge/ticker-control/calls", "POST", {
+          dispatchDate: addMeta.dispatchDate,
+          dispatchTime: addMeta.dispatchTime,
+          eventNumber: addMeta.eventNumber,
+          active: addMeta.active,
+          structured: addStructured,
+        });
+      setAdding(false);
+      if (failure) { setStatus(failure); return; }
+      setShowAdd(false);
+      setAddMeta({ dispatchDate: todayLocal(), dispatchTime: nowTimeLocal(), eventNumber: "", active: true });
+      setAddStructured({ ...EMPTY_STRUCTURED });
+      setStatus("Added. Public ticker will pick it up on its next refresh.");
+      await load({ quiet: true });
     });
-    setAdding(false);
-    if (!res.ok) {
-      const data = await res.json().catch(() => ({}));
-      setStatus(data.error || "Could not add ticker item.");
-      return;
-    }
-    setShowAdd(false);
-    setAddMeta({ dispatchDate: todayLocal(), dispatchTime: nowTimeLocal(), eventNumber: "", active: true });
-    setAddStructured({ ...EMPTY_STRUCTURED });
-    setStatus("Added. Public ticker will pick it up on its next refresh.");
-    await load({ quiet: true });
   }
 
-  async function removeCall(id: string) {
-    if (!window.confirm("Delete this ticker/log item?")) return;
-    setBusyId(id);
-    setStatus("");
-    const res = await fetch("/api/lounge/ticker-control/calls", {
-      method: "DELETE",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ id }),
+  function removeCall(id: string) {
+    return once(async () => {
+      if (!window.confirm("Delete this ticker/log item?")) return;
+      setBusyId(id);
+      setStatus("");
+      const failure = await writeCall("/api/lounge/ticker-control/calls", "DELETE", { id });
+      setBusyId(null);
+      if (failure) { setStatus(failure); return; }
+      setStatus("Deleted.");
+      await load({ quiet: true });
     });
-    setBusyId(null);
-    if (!res.ok) {
-      setStatus("Could not delete item.");
-      return;
-    }
-    setStatus("Deleted.");
-    await load({ quiet: true });
   }
 
   return (
@@ -458,8 +414,8 @@ export default function TickerControlClient({
             <p>Hey {firstName}. Change only the call-log record that feeds the public ticker. The ticker component and CAD polling stay untouched.</p>
           </div>
           <div className="ticker-metrics" aria-label="Ticker summary">
-            <Metric label="Live" value={active.length} tone="red" />
-            <Metric label="Year" value={calls.length} tone="gold" />
+            <Metric label="Live" value={failed || loading ? "—" : active.length} tone="red" />
+            <Metric label="Year" value={failed || loading ? "—" : calls.length} tone="gold" />
             <Metric label="Sync" value="30s" tone="cyan" />
           </div>
         </header>
@@ -471,13 +427,13 @@ export default function TickerControlClient({
             <PlusIcon />
             {showAdd ? "Close new item" : "Add ticker item"}
           </button>
-          <button className="ticker-ghost-button" type="button" onClick={() => load()}>
+          <button className="ticker-ghost-button" type="button" disabled={loading} onClick={() => load()}>
             <RefreshIcon />
             Refresh
           </button>
         </div>
 
-        {status && <div className="ticker-status">{status}</div>}
+        {status && <div role="status" className="ticker-status">{status}</div>}
 
         <label className="ticker-meta-field ticker-search">
           <span>Search calls</span>
@@ -525,7 +481,7 @@ export default function TickerControlClient({
             <span className="ticker-live-dot" aria-hidden />
             <h2>Showing now</h2>
           </div>
-          {loading ? (
+          {failed && !loading ? <LoadError subject="the ticker" retry={() => void load()} /> : loading ? (
             <div className="ticker-empty">Loading ticker records...</div>
           ) : active.length === 0 ? (
             <div className="ticker-empty">Nothing is currently marked live.</div>
@@ -552,7 +508,7 @@ export default function TickerControlClient({
             <span aria-hidden />
             <h2>Recent log{recent.length > 0 && <span className="ticker-count"> · {recent.length}</span>}</h2>
           </div>
-          {recent.length === 0 ? (
+          {failed || loading ? null : recent.length === 0 ? (
             <div className="ticker-empty">
               {q ? "No calls match your search." : "No completed items in the current-year log."}
             </div>

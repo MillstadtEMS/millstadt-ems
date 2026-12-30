@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { LoadError, usePendingWrite } from "@/components/admin/AdminData";
 import { useParams, useRouter } from "next/navigation";
 import { buildApplicationFlags } from "@/lib/application-flags";
 import type { ApplicantWorkflow, ApplicantStatus } from "@/lib/applicant-workflow";
@@ -54,36 +55,59 @@ export default function ApplicantDetailPage() {
   const [busy, setBusy] = useState(false);
   const [activePage, setActivePage] = useState<string>("info");
 
+  const [attempt, setAttempt] = useState(0);
+  const [failed, setFailed] = useState(false);
+  const [notice, setNotice] = useState("");
+  const once = usePendingWrite();
   useEffect(() => {
-    Promise.all([
-      fetch(`/api/admin/submissions?id=${id}`).then(r => r.json()),
-      fetch(`/api/admin/applicants/${id}`).then(r => r.json()),
-    ]).then(async ([subData, wfData]) => {
-      setSub(subData);
-      setWorkflow(wfData?.workflow ?? null);
+    const controller = new AbortController();
+    const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(20000)]);
+    async function read() {
+      // The workflow endpoint already returns its submission. Never mark a failed response as read.
+      const response = await fetch(`/api/admin/applicants/${encodeURIComponent(id)}`, { cache: "no-store", signal });
+      if (controller.signal.aborted) return;
+      if (response.status === 404) { setLoading(false); return; }
+      if (!response.ok) throw Error("Applicant unavailable");
+      const data = await response.json();
+      if (controller.signal.aborted) return;
+      if (data?.submission?.id !== id || !data.submission.fields || !data.workflow?.status) throw Error("Invalid applicant");
+      setSub(data.submission);
+      setWorkflow(data.workflow);
       setLoading(false);
-      // Mark as read
-      if (subData && !subData.readAt) {
-        await fetch("/api/admin/submissions", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id }) });
+      if (!data.submission.readAt) {
+        const marked = await fetch("/api/admin/submissions", {
+          method: "PATCH", signal, headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id }),
+        }).catch(() => null);
+        if (!controller.signal.aborted && !marked?.ok) setNotice("Could not mark this application as read.");
       }
-    }).catch(() => setLoading(false));
-  }, [id]);
-
-  async function api(payload: Record<string, unknown>) {
-    setBusy(true);
-    try {
-      const res = await fetch(`/api/admin/applicants/${id}`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
-      });
-      const data = await res.json();
-      if (data.workflow) setWorkflow(data.workflow);
-    } finally {
-      setBusy(false);
     }
+    void read().catch(() => { if (!controller.signal.aborted) setFailed(true); });
+    return () => controller.abort();
+  }, [id, attempt]);
+
+  function api(payload: Record<string, unknown>) {
+    return once(async () => {
+      setBusy(true);
+      setNotice("");
+      try {
+        const res = await fetch(`/api/admin/applicants/${encodeURIComponent(id)}`, {
+          method: "PATCH", signal: AbortSignal.timeout(30000),
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+        const data = await res.json();
+        if (!res.ok || !data?.workflow?.status) throw Error("Update unconfirmed");
+        setWorkflow(data.workflow);
+        if (!STAGE_PAGES.some(p => p.key === activePage && p.status.includes(data.workflow.status))) setActivePage("info");
+      } catch {
+        setNotice("Could not confirm the update. Check the current status before trying again.");
+      } finally {
+        setBusy(false);
+      }
+    });
   }
 
+  if (failed) return <LoadError subject="applicant" retry={() => { setFailed(false); setAttempt(n => n + 1); }} />;
   if (loading) return <div className="text-slate-500 text-sm py-12 text-center">Loading…</div>;
   if (!sub || !workflow) return <div className="text-slate-500 text-sm py-12 text-center">Applicant not found.</div>;
 
@@ -126,10 +150,12 @@ export default function ApplicantDetailPage() {
       {/* Status transition buttons (always visible) */}
       <StatusActions status={status} busy={busy} onChange={(s) => api({ status: s })} />
 
+      {notice && <p role="alert" className="mt-4 text-red-200">{notice}</p>}
+
       {/* Stage tabs — each is a separate "page" */}
       <div className="mt-8 mb-6 flex flex-wrap gap-2 border-b-2 border-white/10 pb-0">
         {visiblePages.map(p => (
-          <button key={p.key} type="button" onClick={() => setActivePage(p.key)}
+          <button key={p.key} type="button" aria-pressed={activePage === p.key} onClick={() => setActivePage(p.key)}
             className={`relative -mb-[2px] px-5 py-3 text-sm font-black uppercase tracking-wider transition-colors border-b-4 ${
               activePage === p.key
                 ? "border-[#f5bf46] text-[#f5bf46]"

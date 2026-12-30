@@ -1,5 +1,9 @@
 "use client";
 
+import { LoadError, usePendingWrite } from "@/components/admin/AdminData";
+import { useCallLog, writeCall } from "@/components/admin/useCallLog";
+import { chicagoDateTimeKey } from "@/lib/seasonal/themes";
+
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import StructuredCallForm, {
@@ -24,14 +28,10 @@ function fmtEdited(iso: string | null | undefined): string {
   return d.toLocaleString("en-US", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit", hour12: false });
 }
 
-function todayLocal() {
-  const d = new Date();
-  return d.toLocaleDateString("en-CA"); // YYYY-MM-DD in local time
-}
-function nowTimeLocal() {
-  const d = new Date();
-  return d.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" }); // HH:MM
-}
+function todayLocal() { return chicagoDateTimeKey().slice(0, 10); }
+function nowTimeLocal() { return chicagoDateTimeKey().slice(11); }
+
+
 /** ISO timestamp → value for <input type="datetime-local"> in local time. */
 function isoToLocalInput(iso: string | null | undefined): string {
   if (!iso) return "";
@@ -140,8 +140,9 @@ const inp = "w-full bg-[#000000] border border-white/15 rounded-xl px-4 py-2.5 t
 const lbl = "block text-slate-300 text-xs font-semibold mb-1.5 uppercase tracking-wide";
 
 export default function CallsAdmin() {
-  const [calls, setCalls]     = useState<Call[]>([]);
-  const [loading, setLoading] = useState(true);
+  const { calls, loading, failed, load } = useCallLog<Call>("/api/admin/calls");
+  const once = usePendingWrite();
+  const [writeError, setWriteError] = useState("");
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editValue, setEditValue] = useState("");
   const [saving, setSaving]   = useState(false);
@@ -169,13 +170,6 @@ export default function CallsAdmin() {
   const [adding, setAdding]   = useState(false);
   const [addError, setAddError] = useState<string | null>(null);
 
-  async function load() {
-    // Admin endpoint includes edited_by/edited_at (public /api/cad/log strips them).
-    const r = await fetch("/api/admin/calls", { cache: "no-store" });
-    setCalls(await r.json()); setLoading(false);
-  }
-  useEffect(() => { load(); }, []);
-
   async function openStructuredEdit(c: Call) {
     setStructEditCall(c);
     setStructEditValue(EMPTY_STRUCTURED);
@@ -196,36 +190,30 @@ export default function CallsAdmin() {
     } catch { setClosedAtInput(isoToLocalInput(c.completedAt)); }
     finally { setStructEditLoading(false); }
   }
-  async function saveStructuredEdit() {
-    if (!structEditCall) return;
-    const preview = previewDispatchNature(structEditValue);
-    if (!preview) { setStructEditError("Pick at least a unit or category."); return; }
-    if (structEditValue.hemsRequested && !structEditValue.hemsOutcome) {
-      setStructEditError("HEMS requested needs an outcome.");
-      return;
-    }
-    if (structEditValue.mutualAidReceived && !structEditValue.mutualAidReceivedAgency) {
-      setStructEditError("Mutual aid received needs the assisting agency.");
-      return;
-    }
-    setStructEditSaving(true); setStructEditError(null);
-    const r = await fetch("/api/admin/calls", {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        id: structEditCall.id,
-        structured: structEditValue,
-        completedAt: closedAtInput ? new Date(closedAtInput).toISOString() : null,
-      }),
+  function saveStructuredEdit() {
+    return once(async () => {
+      if (!structEditCall) return;
+      const preview = previewDispatchNature(structEditValue);
+      if (!preview) { setStructEditError("Pick at least a unit or category."); return; }
+      if (structEditValue.hemsRequested && !structEditValue.hemsOutcome) {
+        setStructEditError("HEMS requested needs an outcome.");
+        return;
+      }
+      if (structEditValue.mutualAidReceived && !structEditValue.mutualAidReceivedAgency) {
+        setStructEditError("Mutual aid received needs the assisting agency.");
+        return;
+      }
+      setStructEditSaving(true); setStructEditError(null);
+      const failure = await writeCall("/api/admin/calls", "PATCH", {
+          id: structEditCall.id,
+          structured: structEditValue,
+          completedAt: closedAtInput ? new Date(closedAtInput).toISOString() : null,
+        });
+      setStructEditSaving(false);
+      if (failure) { setStructEditError(failure); return; }
+      setStructEditCall(null);
+      await load();
     });
-    setStructEditSaving(false);
-    if (!r.ok) {
-      const d = await r.json().catch(() => ({}));
-      setStructEditError(d?.error ?? "Could not save.");
-      return;
-    }
-    setStructEditCall(null);
-    await load();
   }
   function closeStructuredEdit() {
     setStructEditCall(null);
@@ -234,73 +222,74 @@ export default function CallsAdmin() {
     setClosedAtInput("");
   }
 
-  async function saveEdit(id: string) {
-    if (!editValue.trim()) return cancelEdit();
-    setSaving(true);
-    await fetch("/api/admin/calls", {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ id, dispatchNature: editValue.trim() }),
+  function saveEdit(id: string) {
+    return once(async () => {
+      if (!editValue.trim()) return cancelEdit();
+      setSaving(true);
+      setWriteError("");
+      const failure = await writeCall("/api/admin/calls", "PATCH", { id, dispatchNature: editValue.trim() });
+      setSaving(false);
+      if (failure) { setWriteError(failure); return; }
+      setEditingId(null);
+      await load();
     });
-    setSaving(false);
-    setEditingId(null);
-    await load();
   }
 
   function cancelEdit() { setEditingId(null); setEditValue(""); }
 
-  async function toggleActive(c: Call) {
-    const nextActive = !!c.completedAt; // if currently completed, we want to reactivate
-    const confirmMsg = nextActive
-      ? "Mark this call as ACTIVE? It will appear on the live ticker."
-      : "Mark this call as completed? It will be removed from the live ticker.";
-    if (!confirm(confirmMsg)) return;
-    setTogglingId(c.id);
-    await fetch("/api/admin/calls", {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ id: c.id, active: nextActive }),
+  function toggleActive(c: Call) {
+    return once(async () => {
+      const nextActive = !!c.completedAt; // if currently completed, we want to reactivate
+      const confirmMsg = nextActive
+        ? "Mark this call as ACTIVE? It will appear on the live ticker."
+        : "Mark this call as completed? It will be removed from the live ticker.";
+      if (!confirm(confirmMsg)) return;
+      setTogglingId(c.id);
+      setWriteError("");
+      const failure = await writeCall("/api/admin/calls", "PATCH", { id: c.id, active: nextActive });
+      setTogglingId(null);
+      if (failure) { setWriteError(failure); return; }
+      await load();
     });
-    setTogglingId(null);
-    await load();
   }
 
-  async function del(id: string) {
-    if (!confirm("Remove this call from the log?")) return;
-    await fetch("/api/admin/calls", { method: "DELETE", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id }) });
-    await load();
+  function del(id: string) {
+    return once(async () => {
+      if (!confirm("Remove this call from the log?")) return;
+      setWriteError("");
+      const failure = await writeCall("/api/admin/calls", "DELETE", { id });
+      if (failure) { setWriteError(failure); return; }
+      await load();
+    });
   }
 
-  async function addCall() {
-    const preview = previewDispatchNature(structured);
-    if (!preview) { setAddError("Pick at least a unit or category before saving."); return; }
-    if (structured.hemsRequested && !structured.hemsOutcome) {
-      setAddError("HEMS requested needs an outcome: Patient handoff or Disregarded.");
-      return;
-    }
-    if (structured.mutualAidReceived && !structured.mutualAidReceivedAgency) {
-      setAddError("Mutual aid received needs the assisting agency.");
-      return;
-    }
-    setAdding(true); setAddError(null);
-    const r = await fetch("/api/admin/calls", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        dispatchDate: addForm.dispatchDate,
-        dispatchTime: addForm.dispatchTime,
-        eventNumber: addForm.eventNumber,
-        active: addForm.active,
-        structured,
-      }),
+  function addCall() {
+    return once(async () => {
+      const preview = previewDispatchNature(structured);
+      if (!preview) { setAddError("Pick at least a unit or category before saving."); return; }
+      if (structured.hemsRequested && !structured.hemsOutcome) {
+        setAddError("HEMS requested needs an outcome: Patient handoff or Disregarded.");
+        return;
+      }
+      if (structured.mutualAidReceived && !structured.mutualAidReceivedAgency) {
+        setAddError("Mutual aid received needs the assisting agency.");
+        return;
+      }
+      setAdding(true); setAddError(null);
+      const failure = await writeCall("/api/admin/calls", "POST", {
+          dispatchDate: addForm.dispatchDate,
+          dispatchTime: addForm.dispatchTime,
+          eventNumber: addForm.eventNumber,
+          active: addForm.active,
+          structured,
+        });
+      setAdding(false);
+      if (failure) { setAddError(failure); return; }
+      setShowAdd(false);
+      setAddForm({ dispatchDate: todayLocal(), dispatchTime: nowTimeLocal(), eventNumber: "", active: false });
+      setStructured(EMPTY_STRUCTURED);
+      await load();
     });
-    setAdding(false);
-    const d = await r.json().catch(() => ({}));
-    if (!r.ok) { setAddError(d?.error ?? "Could not save."); return; }
-    setShowAdd(false);
-    setAddForm({ dispatchDate: todayLocal(), dispatchTime: nowTimeLocal(), eventNumber: "", active: false });
-    setStructured(EMPTY_STRUCTURED);
-    await load();
   }
 
   const q = query.trim().toLowerCase();
@@ -335,7 +324,7 @@ export default function CallsAdmin() {
           <div>
             <h1 className="text-2xl sm:text-[1.7rem] font-semibold tracking-[-0.02em] text-white leading-tight">Live Call Ticker Editor</h1>
             <p className="text-slate-400 text-sm mt-1.5 leading-relaxed">
-              {new Intl.DateTimeFormat("en-US", { timeZone: "America/Chicago", year: "numeric" }).format(new Date())} — {calls.length} calls. Active calls show on the public top ticker; edits update within 30 seconds.
+              {new Intl.DateTimeFormat("en-US", { timeZone: "America/Chicago", year: "numeric" }).format(new Date())} — {failed || loading ? "Call count unavailable" : `${calls.length} calls`}. Active calls show on the public top ticker; edits update within 30 seconds.
             </p>
           </div>
           <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center xl:justify-end">
@@ -451,7 +440,8 @@ export default function CallsAdmin() {
         </div>
       )}
 
-      {loading ? <div className="text-slate-600 text-sm py-10">Loading…</div> : calls.length === 0 ? (
+      {writeError && <p role="alert" className="py-3 text-red-200">{writeError}</p>}
+      {failed && !loading ? <LoadError subject="the call log" retry={() => void load()} /> : loading ? <div className="text-slate-600 text-sm py-10">Loading…</div> : calls.length === 0 ? (
         <div className="text-center py-16 text-slate-600">No calls logged yet.</div>
       ) : (
         <div className="space-y-8">
@@ -703,7 +693,8 @@ function HoverFieldsPanel() {
       // Confirm what the server actually stored so the UI can't claim success
       // on a no-op.
       const data = await res.json().catch(() => null);
-      if (data?.settings) setCfg({ ...DEFAULT_HOVER_SETTINGS, ...data.settings });
+      if (data?.ok !== true || !data.settings) { setErr("Could not confirm the visibility settings. Try again."); return; }
+      setCfg({ ...DEFAULT_HOVER_SETTINGS, ...data.settings });
       setSaved(true);
     } catch {
       setErr("Save failed — network error. Not saved.");

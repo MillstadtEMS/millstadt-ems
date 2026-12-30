@@ -1,5 +1,6 @@
 "use client";
 
+import { usePendingWrite } from "@/components/admin/AdminData";
 import { useState } from "react";
 
 interface SuggestionAuthor { id: string; firstName: string; lastName: string }
@@ -24,37 +25,46 @@ export default function AdminHospitalSuggestions({
   initial: Suggestion[];
   hospitalNameById: Record<string, string>;
 }) {
+  const once = usePendingWrite();
+  const [error, setError] = useState("");
   const [items, setItems] = useState<Suggestion[]>(initial);
   const [filter, setFilter] = useState<"pending" | "all">("pending");
   const [busy, setBusy] = useState<string | null>(null);
 
   const visible = filter === "pending" ? items.filter((s) => s.status === "pending") : items;
 
-  async function decide(s: Suggestion, decision: "approved" | "rejected") {
-    const notes = prompt(`Notes for ${decision} (optional)`) ?? "";
-    setBusy(s.id);
-    try {
-      const res = await fetch(`/api/admin/hospital-suggestions/${s.id}`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ decision, adminNotes: notes || null }),
-      });
-      if (res.ok) {
-        setItems((arr) => arr.map((x) => x.id === s.id ? { ...x, status: decision, adminNotes: notes || null, decidedAt: new Date().toISOString() } : x));
-      } else {
-        const d = await res.json().catch(() => ({}));
-        alert(d.error || "Decision failed.");
-      }
-    } finally { setBusy(null); }
+  function decide(s: Suggestion, decision: "approved" | "rejected") {
+    return once(async () => {
+      const notes = prompt(`Notes for ${decision} (optional)`);
+      if (notes === null) return;
+      setError("");
+      setBusy(s.id);
+      try {
+        const res = await fetch(`/api/admin/hospital-suggestions/${s.id}`, {
+          method: "PATCH", signal: AbortSignal.timeout(20000),
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ decision, adminNotes: notes || null }),
+        });
+        const data = await res.json().catch(() => null);
+        if (res.ok && data?.ok === true) {
+          setItems((arr) => arr.map((x) => x.id === s.id ? { ...x, status: decision, adminNotes: notes || null, decidedAt: new Date().toISOString() } : x));
+        } else {
+          setError(data?.error || "Could not confirm the decision.");
+        }
+      } catch {
+        setError("Could not confirm the decision. Check the suggestion before trying again.");
+      } finally { setBusy(null); }
+    });
   }
 
   return (
     <div>
+      {error && <p role="alert">{error}</p>}
       <div style={{ display: "flex", gap: 10, marginBottom: 14 }}>
-        <button type="button" onClick={() => setFilter("pending")} style={chip(filter === "pending")}>
+        <button type="button" aria-pressed={filter === "pending"} onClick={() => setFilter("pending")} style={chip(filter === "pending")}>
           Pending ({items.filter((s) => s.status === "pending").length})
         </button>
-        <button type="button" onClick={() => setFilter("all")} style={chip(filter === "all")}>
+        <button type="button" aria-pressed={filter === "all"} onClick={() => setFilter("all")} style={chip(filter === "all")}>
           All ({items.length})
         </button>
       </div>
@@ -110,10 +120,10 @@ export default function AdminHospitalSuggestions({
 
                 {s.status === "pending" && (
                   <div style={{ display: "flex", gap: 8, marginTop: 12, flexWrap: "wrap" }}>
-                    <button type="button" disabled={busy === s.id} onClick={() => decide(s, "approved")} style={approveBtn}>
+                    <button type="button" disabled={busy !== null} onClick={() => decide(s, "approved")} style={approveBtn}>
                       {busy === s.id ? "Working…" : "Approve & Apply"}
                     </button>
-                    <button type="button" disabled={busy === s.id} onClick={() => decide(s, "rejected")} style={rejectBtn}>
+                    <button type="button" disabled={busy !== null} onClick={() => decide(s, "rejected")} style={rejectBtn}>
                       Reject
                     </button>
                   </div>

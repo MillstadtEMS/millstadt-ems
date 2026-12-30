@@ -2,6 +2,7 @@
 
 import { Suspense, useEffect, useState, useMemo } from "react";
 import Link from "next/link";
+import { LoadError } from "@/components/admin/AdminData";
 import { useSearchParams, useRouter } from "next/navigation";
 import { buildApplicationFlags } from "@/lib/application-flags";
 import type { ApplicantStatus } from "@/lib/applicant-workflow";
@@ -58,23 +59,36 @@ function nameOf(fields: Record<string, string | string[]>) {
 function ApplicantsContent() {
   const params = useSearchParams();
   const router = useRouter();
-  const activeStatus = (params.get("status") ?? "Applied") as ApplicantStatus;
+  const activeStatus = STATUSES.find(item => item.key === params.get("status"))?.key ?? "Applied";
 
   const [submissions, setSubmissions] = useState<Submission[]>([]);
   const [workflowMap, setWorkflowMap] = useState<Record<string, WorkflowSummary>>({});
   const [loading, setLoading] = useState(true);
 
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   useEffect(() => {
-    setLoading(true);
+    const controller = new AbortController();
+    const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(20000)]);
+    async function read(path: string) {
+      const response = await fetch(path, { cache: "no-store", signal });
+      if (!response.ok) throw Error("Hiring data unavailable");
+      return response.json();
+    }
     Promise.all([
-      fetch(`/api/admin/submissions?type=${encodeURIComponent("Employment Application")}`).then(r => r.json()),
-      fetch("/api/admin/applicants").then(r => r.json()),
+      read(`/api/admin/submissions?type=${encodeURIComponent("Employment Application")}`),
+      read("/api/admin/applicants"),
     ]).then(([subs, wf]) => {
-      setSubmissions(Array.isArray(subs) ? subs : []);
-      setWorkflowMap(wf?.byId ?? {});
+      if (controller.signal.aborted) return;
+      if (!Array.isArray(subs) || !wf?.byId || typeof wf.byId !== "object" || Array.isArray(wf.byId)) {
+        throw Error("Invalid hiring data");
+      }
+      setSubmissions(subs);
+      setWorkflowMap(wf.byId);
       setLoading(false);
-    }).catch(() => setLoading(false));
-  }, []);
+    }).catch(() => { if (!controller.signal.aborted) setFailed(true); });
+    return () => controller.abort();
+  }, [attempt]);
 
   // Live counts by status (treat missing workflow as "Applied")
   const counts = useMemo(() => {
@@ -101,6 +115,8 @@ function ApplicantsContent() {
     router.push(`/admin/applicants?status=${encodeURIComponent(s)}`);
   }
 
+  if (failed) return <LoadError subject="applicants" retry={() => { setFailed(false); setAttempt(n => n + 1); }} />;
+  if (loading) return <p role="status">Loading…</p>;
   const activeMeta = STATUSES.find(s => s.key === activeStatus)!;
   const activeTone = TONE_STYLES[activeMeta.tone];
 
@@ -129,6 +145,7 @@ function ApplicantsContent() {
             <button
               key={s.key}
               type="button"
+              aria-pressed={isActive}
               onClick={() => setStatus(s.key)}
               className={`text-left rounded-xl border-2 px-4 py-4 transition-all duration-150 cursor-pointer ${
                 isActive
@@ -154,9 +171,7 @@ function ApplicantsContent() {
       </div>
 
       {/* Applicant list */}
-      {loading ? (
-        <div className="text-slate-500 text-sm py-12 text-center">Loading…</div>
-      ) : filtered.length === 0 ? (
+      {filtered.length === 0 ? (
         <div className="rounded-2xl border-2 border-white/10 bg-[#101010] px-12 py-16 text-center">
           <div className="text-5xl mb-3 opacity-30">∅</div>
           <p className="text-slate-400 font-bold text-base">No applicants in this status.</p>
