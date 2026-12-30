@@ -44,7 +44,9 @@ export function chicagoDate(ms: number): { year: number; month: number; day: num
 }
 
 function validDate(year: number, month: number, day: number) {
-  return year >= 2000 && year <= 2100 && month >= 1 && month <= 12 && day >= 1 && day <= 31;
+  if (year < 2000 || year > 2100 || month < 1 || month > 12 || day < 1 || day > 31) return false;
+  // JavaScript rolls invalid dates such as February 30 into the next month.
+  return day <= new Date(Date.UTC(year, month, 0)).getUTCDate();
 }
 
 function to24(hour: number, meridiem: string | undefined): number | null {
