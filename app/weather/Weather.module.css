@@ -329,3 +329,18 @@
 .airLinks a { display: inline-flex; align-items: center; gap: .5rem; color: var(--gold); font-weight: 650; font-size: .9rem; }
 .airLinks a:hover { text-decoration: underline; }
 .airLinks a:first-child { color: var(--inset); background: var(--gold); padding: .7rem 1rem; border-radius: var(--radius-control); }
+
+.tileWarning {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  padding: 10px 16px;
+  font-size: .93rem;
+  line-height: 1.45;
+  background: #342b1b;
+  color: #fff2cb;
+  border-left: 4px solid #ffc640;
+}
+.tileWarning button { min-height: 44px; text-decoration: underline; font-weight: 700; }
