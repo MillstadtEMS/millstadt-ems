@@ -102,7 +102,7 @@ const EXPORT_FIELDS = [
   ["workflow", "Document workflow counts"],
 ] as const;
 
-export default function AnalyticsDashboard() {
+export default function AnalyticsDashboard({ queueEnabled }: { queueEnabled: boolean }) {
   const dates = useMemo(() => defaultDates(), []);
   const [from, setFrom] = useState(dates.from);
   const [to, setTo] = useState(dates.to);
@@ -291,7 +291,11 @@ export default function AnalyticsDashboard() {
               </tbody>
             </table>
           </div>
-          <p className={styles.method}><Link className={styles.link} href="/admin/financials">Open the protected financial review queue</Link></p>
+          <p className={styles.method}>
+            {queueEnabled
+              ? <Link className={styles.link} href="/admin/financials">Open the protected financial review queue</Link>
+              : "The protected financial review queue is disabled in this environment."}
+          </p>
         </Panel>
 
         <Panel title="Security summary">

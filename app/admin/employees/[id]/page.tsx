@@ -83,6 +83,8 @@ export default function EmployeeDetailPage() {
   const [empClassIds, setEmpClassIds] = useState<Set<string>>(new Set());
   const [empCerts, setEmpCerts] = useState<EmpCertDto[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
+  const activeLoad = useRef<AbortController | null>(null);
   const [saving, setSaving] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
   const showToast = useCallback((msg: string) => {
@@ -102,24 +104,58 @@ export default function EmployeeDetailPage() {
   }, [router]);
 
   const reload = useCallback(async () => {
-    const [er, fr, ec, cls, allcls] = await Promise.all([
-      fetch(`/api/admin/employees/${id}`),
-      fetch(`/api/admin/employees/${id}/files`),
-      fetch(`/api/admin/employees/${id}/certs-overview`),
-      fetch(`/api/admin/employees/${id}/classes`),
-      fetch(`/api/admin/classes`),
-    ]);
-    if (er.ok) setEmp((await er.json()).employee);
-    if (fr.ok) setFiles((await fr.json()).files);
-    if (ec.ok) setEmpCerts((await ec.json()).certs);
-    if (cls.ok) setEmpClassIds(new Set(((await cls.json()).classes as LoungeClass[]).map((c) => c.id)));
-    if (allcls.ok) setAllClasses((await allcls.json()).classes);
-    setLoading(false);
+    activeLoad.current?.abort();
+    const controller = new AbortController();
+    activeLoad.current = controller;
+    const { signal } = controller;
+    setLoadError("");
+    try {
+      const base = `/api/admin/employees/${id}`;
+      const [record, files, certs, memberships, classes] = await Promise.all(
+        [base, base + "/files", base + "/certs-overview", base + "/classes", "/api/admin/classes"]
+          .map(async path => {
+            const response = await fetch(path, { signal, cache: "no-store" });
+            if (!response.ok) throw new Error("Employee data unavailable");
+            return response.json();
+          }),
+      );
+      if (signal.aborted) return;
+      if (record.employee?.id !== id || ![files.files, certs.certs, memberships.classes, classes.classes].every(Array.isArray)) {
+        throw new Error("Incomplete employee data");
+      }
+      setEmp(record.employee);
+      setFiles(files.files);
+      setEmpCerts(certs.certs);
+      setEmpClassIds(new Set((memberships.classes as LoungeClass[]).map(c => c.id)));
+      setAllClasses(classes.classes);
+    } catch {
+      if (!signal.aborted) setLoadError("This employee record could not be loaded. Check your connection or return to the employee list.");
+    } finally {
+      if (!signal.aborted) setLoading(false);
+    }
   }, [id]);
 
   useEffect(() => {
-    if (me) reload();
+    if (me) void reload();
+    return () => activeLoad.current?.abort();
   }, [me, reload]);
+
+  useEffect(() => {
+    if (emp?.id !== id || loading || loadError) return;
+    function followSection() {
+      const hash = window.location.hash;
+      if (hash !== "#forms" && hash !== "#writeups") return;
+      const section = document.getElementById(hash.slice(1));
+      if (!section) return;
+      section.tabIndex = -1;
+      section.style.scrollMarginTop = "6rem";
+      section.focus({ preventScroll: true });
+      section.scrollIntoView({ block: "start" });
+    }
+    followSection();
+    window.addEventListener("hashchange", followSection);
+    return () => window.removeEventListener("hashchange", followSection);
+  }, [id, emp?.id, loading, loadError]);
 
   async function patch(body: Partial<EmpDto> & { ssn?: string | null }) {
     setSaving(true);
@@ -259,7 +295,20 @@ export default function EmployeeDetailPage() {
     alert(`SSN: ${data.ssn}\n\n(Logged for audit.)`);
   }
 
-  if (loading || !emp) {
+  if (loadError) {
+    return (
+      <div style={pageStyle}>
+        <Link href="/admin/employees" style={backLinkStyle}>← All Employees</Link>
+        <p role="alert" className="my-4 text-white">{loadError}</p>
+        <button type="button" className="min-h-11 rounded border px-4" onClick={() => {
+          setLoading(true);
+          void reload();
+        }}>Try again</button>
+      </div>
+    );
+  }
+
+  if (loading || !emp || emp.id !== id) {
     return (
       <div style={pageStyle}>
         <p style={{ color: "#ababab" }}>Loading…</p>
