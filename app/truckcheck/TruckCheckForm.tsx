@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { createContext, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import SignaturePad from "./SignaturePad";
 import { checkFrequencies, scheduledTemplate, type CheckFrequency } from "@/lib/truckcheck/schedule";
@@ -46,6 +46,10 @@ type ItemValue = {
 type ItemState = Record<string, ItemValue>;
 type CategoryComments = Record<string, string>;
 type RepeatableState = Record<string, { id: string; value: number | null; comment: string; checkedAt: string | null }[]>;
+
+const UploadPhotos = createContext<(
+  files: FileList, add: (url: string, filename: string) => void,
+) => Promise<void>>(async () => { throw new Error("Missing photo handler"); });
 
 interface PhotoEntry {
   url: string;
@@ -137,6 +141,8 @@ export default function TruckCheckForm({ employeeId, catalog, recent }: {
   // Photos
   const [photos, setPhotos] = useState<PhotoEntry[]>([]);
   const [uploadingPhoto, setUploadingPhoto] = useState(false);
+  const uploading = useRef(false);
+  const submittingRef = useRef(false);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   // Submit
@@ -206,32 +212,46 @@ export default function TruckCheckForm({ employeeId, catalog, recent }: {
   async function pickPhoto(useCamera: boolean) {
     const el = fileInputRef.current;
     if (!el) return;
-    el.capture = useCamera ? "environment" : "";
+    if (useCamera) el.setAttribute("capture", "environment");
+    else el.removeAttribute("capture");
     el.accept = "image/*";
     el.value = "";
     el.click();
   }
 
-  async function onFileChosen(files: FileList | null) {
-    if (!files || files.length === 0) return;
+  async function uploadPhotos(files: FileList, add: (url: string, filename: string) => void) {
+    if (!files.length || uploading.current || submittingRef.current) return;
+    uploading.current = true;
     setUploadingPhoto(true);
+    setError("");
     try {
       for (const f of Array.from(files)) {
         const form = new FormData();
         form.append("file", f);
         const r = await fetch("/api/truckcheck/photo", { method: "POST", body: form });
-        if (r.ok) {
-          const d = await r.json();
-          setPhotos((s) => [...s, { url: d.url, caption: f.name }]);
+        const data = await r.json().catch(() => null);
+        if (!r.ok || !data?.url) {
+          if (r.status === 401) setReauth(true);
+          setError(data?.error || "Photo upload failed. Review attached photos before continuing.");
+          return;
         }
+        add(data.url, f.name);
       }
+    } catch {
+      setError("Photo upload not confirmed. Check attached photos and try again.");
     } finally {
+      uploading.current = false;
       setUploadingPhoto(false);
     }
   }
 
+  async function onFileChosen(files: FileList | null) {
+    if (files) await uploadPhotos(files, (url, caption) => setPhotos(s => [...s, { url, caption }]));
+  }
+
   async function submit(e: React.FormEvent) {
     e.preventDefault();
+    if (submittingRef.current || uploading.current) return;
     setError("");
 
     if (!truckNumber.trim()) return setError("Truck number required.");
@@ -304,6 +324,7 @@ export default function TruckCheckForm({ employeeId, catalog, recent }: {
       };
     }
 
+    submittingRef.current = true;
     setSubmitting(true);
     let res: Response;
     try {
@@ -316,13 +337,15 @@ export default function TruckCheckForm({ employeeId, catalog, recent }: {
         body: submissionAttempt.current.requestBody,
       });
     } catch {
+      submittingRef.current = false;
       setSubmitting(false);
       setError("Submission could not be confirmed. Please retry.");
       return;
     }
-    setSubmitting(false);
     if (!res.ok) {
       const j = await res.json().catch(() => ({}));
+      submittingRef.current = false;
+      setSubmitting(false);
       if (res.status === 401) {
         setReauth(true);
         setError("Your session ended. Sign in again in a new tab, then return here to submit your check.");
@@ -402,7 +425,8 @@ export default function TruckCheckForm({ employeeId, catalog, recent }: {
                       const emp = roster.find((r) => r.id === e.target.value);
                       patchAttendant(i, {
                         id: emp?.id ?? null,
-                        name: emp ? `${emp.firstName} ${emp.lastName}` : a.name,
+                        name: emp ? `${emp.firstName} ${emp.lastName}` : "",
+                        signature: "",
                       });
                     }}
                     style={{ ...inp, maxWidth: 320, minWidth: 0 }}
@@ -417,7 +441,7 @@ export default function TruckCheckForm({ employeeId, catalog, recent }: {
                   </button>
                 </div>
                 {a.name ? (
-                  <SignaturePad label={`Signature — ${a.name}`} value={a.signature} onChange={(s) => patchAttendant(i, { signature: s })} />
+                  <SignaturePad key={a.id} label={`Signature — ${a.name}`} value={a.signature} onChange={(s) => patchAttendant(i, { signature: s })} />
                 ) : (
                   <p style={{ color: "#b9b9b9", fontSize: 12, margin: 0 }}>Pick a name to enable the signature pad.</p>
                 )}
@@ -426,6 +450,7 @@ export default function TruckCheckForm({ employeeId, catalog, recent }: {
           </div>
         </Card>
 
+        <UploadPhotos.Provider value={uploadPhotos}>
         {[cycleSection, ...template.slice(0, -1)].map((cat) => (
           <Category
             key={cat.category}
@@ -445,6 +470,7 @@ export default function TruckCheckForm({ employeeId, catalog, recent }: {
             onRemoveItemPhoto={removeItemPhoto}
           />
         ))}
+        </UploadPhotos.Provider>
 
         <Card title="Vehicle Equipment / Maintenance Refill Request">
           <p style={{ color: "#ababab", fontSize: 13, marginTop: 0, marginBottom: 10 }}>
@@ -523,7 +549,7 @@ export default function TruckCheckForm({ employeeId, catalog, recent }: {
             needs to be corrected, I agree to notify the organization as soon as reasonably possible.
           </p>
           <div style={{ display: "grid", gap: 22 }}>
-            <SignaturePad label="Attendant 1 (you)" value={attendantSignature} onChange={setAttendantSignature} />
+            <SignaturePad key={truckNumber} label="Attendant 1 (you)" value={attendantSignature} onChange={setAttendantSignature} />
             {attendants.filter((a) => a.name.trim().length > 0).length > 0 && (
               <div style={{ color: "#b9b9b9", fontSize: 12 }}>
                 Additional attendant signatures are captured above in the Crew section.
@@ -555,7 +581,7 @@ export default function TruckCheckForm({ employeeId, catalog, recent }: {
 
         <button
           type="submit"
-          disabled={submitting}
+          disabled={submitting || uploadingPhoto}
           style={{
             padding: "20px 24px",
             borderRadius: 6,
@@ -914,6 +940,7 @@ function RepeatableNumericRow({ item, entries, onAdd, onPatch, onRemove }: {
 function PhotoStrip({ photos, itemKey, onAdd, onRemove }: { photos: string[]; itemKey: string; onAdd: (itemKey: string, url: string) => void; onRemove: (itemKey: string, url: string) => void }) {
   const inputRef = useRef<HTMLInputElement | null>(null);
   const [uploading, setUploading] = useState(false);
+  const uploadPhotos = useContext(UploadPhotos);
 
   async function pick() {
     const el = inputRef.current;
@@ -925,15 +952,7 @@ function PhotoStrip({ photos, itemKey, onAdd, onRemove }: { photos: string[]; it
     if (!files || files.length === 0) return;
     setUploading(true);
     try {
-      for (const f of Array.from(files)) {
-        const form = new FormData();
-        form.append("file", f);
-        const r = await fetch("/api/truckcheck/photo", { method: "POST", body: form });
-        if (r.ok) {
-          const d = await r.json();
-          onAdd(itemKey, d.url);
-        }
-      }
+      await uploadPhotos(files, url => onAdd(itemKey, url));
     } finally {
       setUploading(false);
     }
