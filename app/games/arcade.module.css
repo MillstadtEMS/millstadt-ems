@@ -84,3 +84,13 @@
     height: auto;
   }
 }
+
+/* The same transparent artwork and alignment as the game's title screen. */
+.scene.slugfest { background: #101116; border-color: #45454a; }
+.slugfest figure { margin: 0; overflow: hidden; background: #030404; align-self: stretch; display: flex; align-items: center; }
+.slugfest figure > div { position: relative; width: 173%; flex: none; margin-left: -69%; }
+.slugfest figure img { display: block; width: 100%; height: auto; }
+.slugfest figure img:nth-child(2) { position: absolute; width: 20.94%; top: 32.8%; left: 58.07%; }
+.slugfest figure img:nth-child(3) { position: absolute; width: 6.1%; top: .55%; left: 64.82%; }
+.scene.slugfest span { background: #ffed00; color: #101116; box-shadow: 0 3px #aea518; }
+.scene.slugfest:hover span { background: white; }

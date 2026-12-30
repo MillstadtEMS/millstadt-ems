@@ -1,0 +1,14 @@
+{
+  "name": "code-3-ice-lan",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {"node": ">=22"},
+  "scripts": {
+    "start": "node server.mjs",
+    "test": "node --test test.mjs",
+    "pack": "node pack.mjs"
+  },
+  "dependencies": {"ws": "8.23.4"},
+  "devDependencies": {"fflate": "0.8.4"}
+}

@@ -1,10 +1,74 @@
 // Every block is laid out separately, read west to east and north to south.
 // Two digits per road control point (column / row). The letter at each search
-// position is its foreground cover: tree, crowd, booth, car, hedge, balloons.
+// position sets a foreground cover: tree, crowd, booth, car, hedge, balloons.
 // * = comparison vehicle, S_ = station and its occupied second lot.
 const Atlas = (() => {
  const worlds=['Station Open House','Downtown Millstadt','South Mulberry','Route 163','Town Festival','Theme Park','Winter Snow Day','Storm Response','Night Lights','Mega Mutual Aid Scene'];
  const pages=[];
+ // Closest fleet matches first, by cab, window placement, stripe geometry and markings.
+ // Keep the vehicle IDs literal so adding to RIGS cannot change these relationships.
+ function nearTwins(id){
+  const ranked={
+   __proto__:null,
+   'r-millstadt':'r-f550 d-ram d-mv d-teslamedic r-metrowest',
+   'r-f550':'r-millstadt d-ram d-durastar d-teslamd r-metrowest',
+   'r-transit':'r-reserve r-ofallon r-metrowest r-francois r-green',
+   'r-reserve':'r-transit r-metrowest r-ofallon r-francois r-gerald',
+   'r-braun':'r-green r-mascoutah r-gerald r-francois r-medic10',
+   'r-green':'r-braun r-transit r-gerald r-mascoutah r-medic10',
+   'r-columbia':'r-alton r-abbott r-christian r-ofallon r-gerald',
+   // Match the side stripe, window and cab roof before falling back to a similar color.
+   'r-dupo':'r-fenton r-troy r-creve r-granite r-mehlville',
+   'r-mascoutah':'r-gerald r-ofallon r-medstar r-medic10 r-francois',
+   'r-monroe':'r-mehlville r-edwardsville r-fenton r-granite r-troy',
+   'r-ofallon':'r-reserve r-gerald r-alton r-francois r-transit r-metrowest',
+   'r-abbott':'r-alton r-columbia r-francois r-ofallon r-medstar',
+   'r-medstar':'r-mascoutah r-cardinal r-francois r-medic10 r-gerald',
+   'r-mehlville':'r-monroe r-edwardsville r-highland r-medic2 r-creve',
+   'r-highland':'r-medic2 r-mehlville r-edwardsville r-creve r-robertson',
+   'r-granite':'r-fenton r-troy r-collinsville r-monroe r-dupo',
+   'r-creve':'r-dupo r-highland r-fenton r-medic2 r-blackjack',
+   'r-fenton':'r-troy r-granite r-dupo r-mehlville r-monroe',
+   'r-collinsville':'r-granite r-troy r-fenton r-robertson r-blackjack',
+   'r-edwardsville':'r-mehlville r-blackjack r-robertson r-medic2 r-monroe',
+   'r-university':'r-medic9 r-mehlville r-robertson r-edwardsville r-stcharles',
+   'r-stcharles':'r-robertson r-westcounty r-medic2 r-frontenac r-edwardsville',
+   'r-metrowest':'r-reserve r-transit r-ofallon r-francois r-f550',
+   'r-westcounty':'r-stcharles r-robertson r-blackjack r-mehlville r-granite',
+   'r-gerald':'r-mascoutah r-francois r-medic10 r-ofallon r-alton',
+   'r-medic10':'r-gerald r-mascoutah r-francois r-ofallon r-alton r-medic2',
+   'r-childrens':'r-christian r-frontenac r-columbia r-stcharles r-university',
+   'r-frontenac':'r-christian r-stcharles r-blackjack r-robertson r-childrens',
+   'r-blackjack':'r-robertson r-edwardsville r-westcounty r-medic2 r-frontenac',
+   'r-francois':'r-gerald r-ofallon r-reserve r-medic10 r-mascoutah r-transit',
+   'r-robertson':'r-stcharles r-blackjack r-westcounty r-edwardsville r-mehlville',
+   'r-troy':'r-fenton r-granite r-collinsville r-dupo r-mehlville',
+   'r-alton':'r-abbott r-ofallon r-columbia r-gerald r-medic10',
+   'r-christian':'r-childrens r-frontenac r-columbia r-stcharles r-robertson',
+   'r-cardinal':'r-medstar r-francois r-mascoutah r-medic10 sccad-ambubus',
+   'r-medic9':'r-university r-medic2 r-monroe r-fenton r-dupo',
+   'r-medic2':'r-mehlville r-highland r-blackjack r-medic9 r-medic10',
+   // The two SCCAD bodies share the heart, red wave and blue surround.
+   'sccad-medic':'sccad-ambubus r-abbott r-columbia r-christian r-francois',
+   'sccad-ambubus':'sccad-medic r-transit r-green r-cardinal',
+   // The International cabs cannot be distinguished reliably when partially hidden.
+   // Only one of them may occur in a match list, never opposite the other.
+   'd-m3935':'d-ram d-f550 d-mv d-teslamedic d-teslamd',
+   'd-m3925':'d-m3926 d-support d-training r-ofallon r-metrowest',
+   'd-m3926':'d-m3925 d-training d-support r-ofallon r-metrowest',
+   'd-f550':'d-ram d-mv d-teslamedic d-m3935 d-teslamd',
+   'd-ram':'d-f550 d-durastar d-teslamedic d-m3935 d-teslamd',
+   'd-mv':'d-f550 d-ram d-teslamedic d-teslamd d-m3935',
+   'd-durastar':'d-f550 d-ram d-teslamedic d-teslamd d-m3935',
+   'd-teslamedic':'d-teslamd d-f550 d-ram d-mv d-m3935',
+   'd-teslamd':'d-teslamedic d-durastar d-f550 d-ram d-m3935',
+   'd-arch':'d-air',
+   'd-air':'d-arch',
+   'd-training':'d-support d-m3926 d-m3925 sccad-medic',
+   'd-support':'d-training d-m3925 d-m3926 sccad-medic'
+  };
+  return ranked[id] ? ranked[id].split(' ') : [];
+ }
  function world(w,script){
   for(const line of script.trim().split('\n')){
    const [title,story,roads,layout,request]=line.split('|'),cells=layout.split(' ');
@@ -12,19 +76,50 @@ const Atlas = (() => {
    const n=pages.length+1, marks=[...cells.join('')].filter(c=>'abcdef'.includes(c));
    const ids=Object.keys(RIGS), wanted=request.split(' ').map(i=>ids[+i]);
    if(!marks.length||marks.length!==wanted.length||wanted.some(v=>!v)||new Set(wanted.map(identity)).size!==marks.length)throw Error('Check fleet '+title);
-   const choices=ids.filter(id=>!wanted.map(identity).includes(identity(id)));
-   const others=[];
-   for(let i=0;i<layout.split('*').length-1;i++){
-    const similar=choices.filter(id=>family(id)===family(wanted[i%wanted.length]));
-    const pool=similar.length?similar:choices;
-    const pick=pool[(n*7+i*13)%pool.length];
+   // Rigs from the same fleet can share a page only if a visible
+   // feature tells them apart. Two near-identical International bodies,
+   // or two renderings of the same unit, would make a guess unavoidable.
+   const all=cells.join(''), extras=[];
+   const room=[...all].flatMap((type,slot)=>'S_~L=U&abcdef*'.includes(type)?[]:[slot]);
+   const mix=k=>{let z=Math.imul(n*196613+k,0x45d9f3b);z=Math.imul(z^(z>>>16),0x45d9f3b);return(z^(z>>>16))>>>0};
+   room.sort((a,b)=>mix(a)-mix(b));
+   // Keep the original landmarks. These rigs tuck into the edge of the
+   // crowd, a stand or a shop instead of taking a whole lot of their own.
+   extras.push(...room.slice(0,17));
+   const choices=ids.filter(id=>!wanted.some(t=>identity(t)===identity(id)));
+   const others=[],count=all.split('*').length-1+extras.length;
+   function add(pick){
+    if(!pick)throw Error('Not enough distinct rigs on '+title);
     others.push(pick);
     for(let j=choices.length-1;j>=0;j--) if(identity(choices[j])===identity(pick))choices.splice(j,1);
    }
-   pages.push({n,w,title,story,roads:roads.split('/'),cells,wanted,others});
+   // Give every target first choice of its closest available counterpart.
+   // Then add second choices before filling the rest of the street.
+   for(let pass=0;pass<2;pass++)for(const id of wanted){
+    const twin=nearTwins(id).find(t=>choices.includes(t));
+    if(twin)add(twin);
+   }
+   while(others.length<count){
+    const i=others.length,match=family(wanted[i%wanted.length]);
+    const similar=choices.filter(id=>family(id)===match);
+    const pool=similar.length&&i<Math.max(8,wanted.length*3)?similar:choices;
+    add(pool[mix(301+i)%pool.length]);
+   }
+   // Distribute the close matches across the scene, away from a fixed row.
+   for(let j=others.length-1;j>0;j--){
+    const i=mix(1100+j)%(j+1);
+    [others[i],others[j]]=[others[j],others[i]];
+   }
+   // On the first visit, none of the old answers work. The next two
+   // searches use disjoint lots in this same hand-drawn neighborhood.
+   const sites=[...all].flatMap((type,i)=>type==='*'||extras.includes(i)?[i]:[]);
+   sites.sort((a,b)=>mix(a+741)-mix(b+741));
+   const spots=[0,1,2].map(r=>sites.slice(r*marks.length,(r+1)*marks.length));
+   pages.push({n,w,title,story,roads:roads.split('/'),cells,wanted,others,extras,marks,spots,round:0,hides:spots[0]});
+
   }
  }
- function identity(id){return RIGS[id].slice(0,2).join('/')}
+ function identity(id){return ['d-mv','d-durastar'].includes(id)?'International':RIGS[id].slice(0,2).join('/')}
  function family(id){
   if(id==='d-arch'||id==='d-air')return 'air';
   if(id.startsWith('d-')&&RIGS[id][2]==='#fff128'||['r-millstadt','r-f550','r-metrowest'].includes(id))return 'yellow';
@@ -33,16 +128,16 @@ const Atlas = (() => {
   return 'red';
  }
  world(0,`
-Welcome to the Bay|balloon|01 21 42 72/20 21 34 35/04 34 54 75|QTHS_TWH KM*PEVTX DTIXGaMN P*TEKVP* GMAXDTCE HGT*PXIT|0
-Pancake Breakfast|chef|00 12 33 34 65/03 23 42 51 70/44 64 74|TS_HTWQG *MEITPXV XGcT*KDM VMTPNTE* AXP*GTIC TDKEMVXT|2
-Wash Day|hose|02 12 43 73/40 41 43 65/14 34 52 71|HWTQTS_G TGIP*XMP DVTEC*GV MXPTKMTP *DHbT*NC XATVIPGT|3
-Puppy Parade|dog|20 22 14 05/02 22 41 71/43 52 55/14 34 53 73|WQTHGTBM S_PD*NTV KXT*DME* PGCITVGP MTDP*KAf *TLXVPHT|7
-Ladder Truck Picnic|fire|03 23 32 60/10 22 24 35/42 63 75/00 11 41 71|THPS_WTG *DCTTP*B VQ*NTMXP PIXTd*DG GMTPXV*I T*AHCEPT|1
-The Lost Lunchbox|icecream|00 21 41 53 55/02 23 43 72/60 52 34 15|S_GTQWMH KM*TMPVe XTDPG*NC T*PXETDM RCNT*PVI TDKX*XGT|4
-Junior Medic Day|medic|01 21 32 34 15/20 41 62 75/03 23 54 74|WBMHTS_T *VTDEP*M TPI*KaGT CXND*XTP T*PGEV*I MHTXKCDT|6
-Balloons on Breese|juggle|10 12 24 45/02 22 41 51 73/14 34 53 65|GTWS_QHB T*PDVI*G XaTMBHPE *KXN*TEV TPHbDC*M M*ITEGXP|39 8
-Sirens and Sundaes|camera|00 22 42 63 74/04 34 42 50/21 31 61 71|BGS_WHQM *ATVEP*T T*MCXGKd PMDT*VN* XGcTEMPI IV*DKTHX|40 9
-The Crew Photo|dancer|01 31 42 62 70/10 23 25/02 13 34 74/50 52 45|QMTHS_WT DP*AfTVM T*CKMP*V BXGT*DIN P*VXCTe* HMTIG*PE|41 10
+Welcome to the Bay|balloon|01 21 42 72/20 21 34 35/04 34 54 75|QTHS_TWH KM*PEVTX DTIXG*MN P*TEKVP* GMACDTCE HGc*PXIT|0
+Pancake Breakfast|chef|00 12 33 34 65/03 23 42 51 70/44 64 74|TS_HTWQG *MEITPXV XG*T*KDM VMTPNTEe AXP*GTIC TDKEMVXT|2
+Wash Day|hose|02 12 43 73/40 41 43 65/14 34 52 71|HWTQTS_G TGIP*XMP DVTECdGV MXPTKMTP *DH*T*NC XATVIPGT|3
+Puppy Parade|dog|20 22 14 05/02 22 41 71/43 52 55/14 34 53 73|WQTHGTBM S_PD*NTV KXT*DME* PGCITVGP MTDPbKA* *TLXVPHT|7
+Ladder Truck Picnic|fire|03 23 32 60/10 22 24 35/42 63 75/00 11 41 71|THPS_WTG *DCTTP*B VQfNTMXP PIXT**DG GMTPXV*I T*AHCEPT|1
+The Lost Lunchbox|icecream|00 21 41 53 55/02 23 43 72/60 52 34 15|S_GTQWMH KM*TMPV* XTDPG*NC TaPXETDM RCNT*PVI TDKX*XGT|4
+Junior Medic Day|medic|01 21 32 34 15/20 41 62 75/03 23 54 74|WBMHTS_T *VTDEP*M TPI*K*GT CXND*XTP T*PGEVcI MHTXKCDT|6
+Balloons on Breese|juggle|10 12 24 45/02 22 41 51 73/14 34 53 65|GTWS_QHB TdPDVI*G X*TMBHPE *KXNeTEV TPH*DC*M M*ITEGXP|39 8
+Sirens and Sundaes|camera|00 22 42 63 74/04 34 42 50/21 31 61 71|BGS_WHQM *ATVEP*T TaMCXGK* PMDT*VN* XG*TEMPI IVfDKTHX|40 9
+The Crew Photo|dancer|01 31 42 62 70/10 23 25/02 13 34 74/50 52 45|QMTHS_WT DP*A*TVM TbCKMP*V BXGT*DIN PdVXCT** HMTIG*PE|41 10
 `);
  world(1,`
 Jefferson and Washington|camera|01 31 51 71/30 32 34 35/04 24 44 74/60 63 65|3H30Q2W3 *VP*T*VK HfX3ME*G T1GBdPTI *NMV*KM* E3HTXGBC|35 34
@@ -155,5 +250,9 @@ Last Call for Ice Cream|icecream|00 11 31 50/02 22 43 63 75/10 22 24 45/40 52 61
 All Together in Millstadt|dancer|01 21 41 61 70/00 12 24 45/20 32 43 65/40 52 63 75/03 23 43 73/05 14 44 54 72|WS_*+*QT *a*N**d* P**V*b*! *c**P**G **!e**f* M*P**E*X|0 2 3 7 6 37
 `);
 
- return {worlds,pages,identity,family};
+ function variant(page,round=0){
+  const base=pages[page.n-1],i=Number.isInteger(round)&&round>=0?round%base.spots.length:0;
+  return i?{...base,hides:base.spots[i],round:i}:base;
+ }
+ return {worlds,pages,identity,family,variant,nearTwins};
 })();

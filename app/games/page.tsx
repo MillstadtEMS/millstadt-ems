@@ -14,7 +14,7 @@ import { fullTitle, title } from "@/lib/games/medic-munch/copy";
 
 export const metadata = {
   title: "Games",
-  description: "Play District 39: Emergency Response, Rig Vault, Find the Rig, Code 3 Knockout, Germ Invaders: Ambulance Defense, Rescue Roll, Station Bowl, First Responder Pinball, Medics vs Nurses, " + clearTitle + ", Millstadt Kart Rush, First Response Cup, Redline EMS, Escape the Ambulance, Code 3 Rush, Code Yellow: Millstadt Medic, Siren Run, " + GAME_NAME + ", " + titles["stand-clear"] + ", " + titles["scene-safe"] + " and " + fullTitle + ", try the Lead II by Ten Eight cardiac monitor simulator or visit Kids Club for 68 family games.",
+  description: "Play District 39: Emergency Response, Rig Vault, Find the Rig, Chief on Duty, Code 3 Knockout, Germ Invaders: Ambulance Defense, Rescue Roll, Station Bowl, First Responder Pinball, Medics vs Nurses, " + clearTitle + ", Millstadt Kart Rush, First Response Cup, Redline EMS, Escape the Ambulance, Code 3 Jam, Code 3 Ice, Code 3 Blitz, Code 3 SlugFest, Code 3 Rush, Code Yellow: Millstadt Medic, Siren Run, " + GAME_NAME + ", " + titles["stand-clear"] + ", " + titles["scene-safe"] + " and " + fullTitle + ", try the Lead II by Ten Eight cardiac monitor simulator or visit Kids Club for 68 family games.",
 };
 
 export default function GamesPage() {
@@ -57,6 +57,17 @@ export default function GamesPage() {
           <p>Can you spot the right ambulance among the look-alikes? Zoom in to check the stripes and unit numbers across 100 crowded scenes.</p>
           <span><Play size={19} aria-hidden /> Play Find the Rig</span>
           <small>Use a mouse or touch. Play with or without a timer. Stars save on this device.</small>
+        </div>
+      </a>
+      <a href="/games/chief-on-duty/index.html" data-snow-own-click="" aria-label="Play Chief on Duty" className={styles.scene}>
+        <Image src="/games/chief-on-duty/cover.webp" width={1440} height={810}
+          alt="The Chief and a little visitor outside the Millstadt EMS station with two ambulances"
+          sizes="(max-width: 719px) 100vw, 426px" unoptimized className="h-full w-full object-contain" />
+        <div>
+          <h2>Chief on Duty</h2>
+          <p>Medic 3935 just rolled out. Can you check the trucks, answer the radio and keep a curious kid from turning the kitchen into a snow globe?</p>
+          <span><Play size={19} aria-hidden /> Play Chief on Duty</span>
+          <small>Play solo or pair two devices on the same Wi-Fi. Use touch, a mouse or a keyboard.</small>
         </div>
       </a>
       <a href="/games/code-3-knockout/index.html" data-snow-own-click="" aria-label="Play Code 3 Knockout" className={styles.scene}>
@@ -183,6 +194,56 @@ export default function GamesPage() {
           <small>Play together with touch, mouse, keyboard or controller. Take your time and ask Patch for a hint anytime.</small>
         </div>
       </Link>
+      <a href="/games/code-3-jam/index.html" data-snow-own-click="" aria-label="Play Code 3 Jam" className={styles.scene}>
+        <Image src="/games/code-3-jam/cover.webp" width={1672} height={941}
+          alt="Number 39 slams a basketball through a shattering backboard"
+          sizes="(max-width: 719px) 100vw, 426px" unoptimized className="h-full w-full object-contain" />
+        <div>
+          <h2>Code 3 Jam</h2>
+          <p>Pick a local agency for two-on-two basketball. Throw alley-oops, shatter the glass and score three straight with one player to catch fire.</p>
+          <span><Play size={19} aria-hidden /> Play Code 3 Jam</span>
+          <small>One to four players on one screen or through a local Wi-Fi host. Four two-minute quarters.</small>
+        </div>
+      </a>
+      <a href="/games/code-3-ice/index.html" data-snow-own-click="" aria-label="Play Code 3 Ice" className={styles.scene}>
+        <Image src="/games/code-3-ice/cover.webp" width={1440} height={900}
+          alt="Number 39 skating through a spray of ice with the puck"
+          sizes="(max-width: 719px) 100vw, 426px" unoptimized className="h-full w-full object-contain" />
+        <div>
+          <h2>Code 3 Ice</h2>
+          <p>Pick a local crew for three-on-three hockey. Crash the boards, set up a one-timer and score three straight to catch fire.</p>
+          <span><Play size={19} aria-hidden /> Play Code 3 Ice</span>
+          <small>Play solo, share a screen with up to four players or host a match on your own network.</small>
+        </div>
+      </a>
+      <a href="/games/code-3-blitz/index.html" data-snow-own-click="" aria-label="Play Code 3 Blitz" className={styles.scene}>
+        <Image src="/games/code-3-blitz/cover.webp" width={1672} height={941}
+          alt="Millstadt EMS number 39 carries the ball under the stadium lights"
+          sizes="(max-width: 719px) 100vw, 426px" unoptimized className="h-full w-full object-contain" />
+        <div>
+          <h2>Code 3 Blitz</h2>
+          <p>Pick a local crew for seven-on-seven football. Run a reverse, hurdle a defender or throw deep for a 30-yard first down.</p>
+          <span><Play size={19} aria-hidden /> Play Code 3 Blitz</span>
+          <small>1–4 players. Play on one screen or host a game on your local network.</small>
+        </div>
+      </a>
+      <a href="/games/code-3-slugfest/index.html" data-snow-own-click="" aria-label="Play Code 3 SlugFest" className={`${styles.scene} ${styles.slugfest}`}>
+        <figure>
+          <div>
+            <Image src="/games/code-3-slugfest/cover.webp" width={1672} height={941}
+              alt="A Millstadt EMS batter in black and yellow holding a maple bat"
+              sizes="(max-width: 719px) 173vw, 740px" unoptimized />
+            <Image src="/assets/logos/slugfest-millstadt-ems.png" width={384} height={384} alt="" unoptimized />
+            <Image src="/assets/logos/slugfest-millstadt-ems.png" width={384} height={384} alt="" unoptimized />
+          </div>
+        </figure>
+        <div>
+          <h2>Code 3 SlugFest</h2>
+          <p>Play five innings at Tuffy Mueth Field or enter the Home Run Derby. Pick your pitch, time your swing and climb the fence to steal a home run.</p>
+          <span><Play size={19} aria-hidden /> Play SlugFest</span>
+          <small>One to four players with touch, keyboard, gamepads or arcade sticks.</small>
+        </div>
+      </a>
       <a href="/games/code-3-rush/index.html" data-snow-own-click="" aria-label="Play Code 3 Rush"
         className={styles.scene}>
         <Image src="/games/code-3-rush/cover.webp" width={1600} height={900}
