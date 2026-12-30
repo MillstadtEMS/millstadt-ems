@@ -150,10 +150,16 @@ export default function GamesPage() {
           <small>Play together with touch, mouse, keyboard or controller. Take your time and ask Patch for a hint anytime.</small>
         </div>
       </Link>
-      <a href="/games/code-3-slugfest/index.html" data-snow-own-click="" aria-label="Play Code 3 SlugFest" className={styles.scene}>
-        <Image src="/games/code-3-slugfest/cover.webp" width={1672} height={941}
-          alt="A batter in a red helmet sends a baseball over the fence"
-          sizes="(max-width: 719px) 100vw, 426px" unoptimized className="h-full w-full object-cover object-right" />
+      <a href="/games/code-3-slugfest/index.html" data-snow-own-click="" aria-label="Play Code 3 SlugFest" className={`${styles.scene} ${styles.slugfest}`}>
+        <figure>
+          <div>
+            <Image src="/games/code-3-slugfest/cover.webp" width={1672} height={941}
+              alt="A Millstadt EMS batter in black and yellow holding a maple bat"
+              sizes="(max-width: 719px) 173vw, 740px" unoptimized />
+            <Image src="/assets/logos/slugfest-millstadt-ems.png" width={384} height={384} alt="" unoptimized />
+            <Image src="/assets/logos/slugfest-millstadt-ems.png" width={384} height={384} alt="" unoptimized />
+          </div>
+        </figure>
         <div>
           <h2>Code 3 SlugFest</h2>
           <p>Play five innings at Tuffy Mueth Field. Pick a local agency, time your swing and climb the fence to steal a home run.</p>

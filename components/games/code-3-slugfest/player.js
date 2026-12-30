@@ -1,4 +1,5 @@
 import * as T from 'three';
+import { sew } from './uniform.js';
 
 const { PI, sin, cos, sqrt, max, min } = Math;
 const clamp = x => max(0, min(1, x));
@@ -6,28 +7,45 @@ const up = new T.Vector3(0, 1, 0);
 const skins = [0xc8774c, 0x874837, 0xffbc85, 0xa66148, 0xf7a16d, 0x71382a];
 const templates = [];
 
-// All parts use one draw call per athlete. Each vertex follows just one bone.
+// All parts use one draw call per athlete. The shirt blends chest and hips.
 // Share every buffer except the uniform colours across the entire lineup.
 function sculpt(distant) {
   const positions = [], indices = [], uvs = [], skin = [], weight = [], paint = [];
   const dark = 0x151728, brown = 0xa95829, cream = 0xfff8df, white = 0xffffff;
-  function vertex(b, c, x, y, z, u = .5, v = .02) {
+  function vertex(b, c, x, y, z, u = .875, v = .15) {
     positions.push(x, y, z);
-    skin.push(b, 0, 0, 0);
-    weight.push(1, 0, 0, 0);
+    const hip = b===0 ? clamp((.525-y)/.437) : 0;
+    skin.push(b, 19, 0, 0);
+    weight.push(1-hip, hip, 0, 0);
     uvs.push(u, v);
     paint.push(c);
   }
-  // Elliptical lathe. The decal sectors curve across the chest, back and crown.
-  function loft(b, c, rings, n = 12, patch = null) {
-    if (distant) n = Math.ceil(n*.48);
+  // Elliptical lathe. Keep the wrap seam at the side or behind the head.
+  // Correct the horizontal UVs for the varying arc length of the chest.
+  function loft(b, c, rings, n = 12, wrap = null) {
+    if (distant) n = Math.ceil(n/4)*2;
     for (let j = 0; j < rings.length; j++) {
       const [y, rx, rz, offset = 0] = rings[j];
       for (let k = 0; k <= n; k++) {
-        const a = patch ? patch[0] + (k / n - .5) * patch[1] : 2 * PI * k / n;
+        const a = 2 * PI * k/n - (wrap==='shirt' ? PI/2 : wrap==='cap' ? PI : 0);
         const i = paint.length;
-        if (patch) vertex(b, white, rx*sin(a), y, offset + rz*cos(a), .02 + patch[2]*.57 + k/n*.39, .04 + .92*j/(rings.length-1));
-        else vertex(b, c, rx*sin(a), y, offset + rz*cos(a));
+        let x = rx*sin(a), z = offset + rz*cos(a), h = y;
+        if (wrap==='shirt') {
+          // Diagonal wrinkles fan from each side of the tucked waist.
+          const gather=clamp((.35-y)/.206);
+          h+=gather*(.013*sin(a*3+11*y)+.007*cos(a*5-7*y));
+          const ripple=sin(9*a+7*y)*(.0018+.007*gather);
+          x+=ripple*sin(a); z+=ripple*cos(a);
+          vertex(b,white,x,h,z,(8+752*k/n+14*sin(2*a))/1024,1-(8+(.746-y)*542)/512);
+        } else if (wrap==='cap') {
+          const across=max(-1,min(1,a));
+          vertex(b,white,x,h,z,(896+114*across)/1024,1-(8+(.212-y)*805)/512);
+        } else if (wrap==='sleeve') {
+          const pleat=.0035*sin(7*a+y*6);
+          vertex(b,white,x+sin(a)*pleat,h,z+cos(a)*pleat,(1012-232*k/n)/1024,1-(186+(y+.28)*160)/512);
+        } else if (wrap==='pants') {
+          vertex(b,white,x,h,z,(8+752*k/n)/1024,1-(404+(y+.15)*76)/512);
+        } else vertex(b,c,x,h,z);
         if (k && j) indices.push(i-n-2, i-n-1, i, i-n-2, i, i-1);
       }
     }
@@ -57,26 +75,22 @@ function sculpt(distant) {
   // Uniform from the hips up. Slightly asymmetric folds above the belt,
   // contrasting collar, button placket and shoulder piping.
   oval(0,'pants',0,-.057,-.013,.217,.152,.17,0,14);
-  loft(0,'shirt',[[.05,.204,.148],[.102,.235,.16],[.122,.225,.161],[.144,.237,.155],
-    [.219,.222,.147],[.318,.218,.141],[.453,.241,.15],[.552,.277,.164],[.62,.29,.151],
-    [.676,.258,.127],[.712,.149,.118],[.735,.108,.097],[.742,0,0]],24);
-  loft(0,'cap',[[.013,.221,.174],[.078,.219,.17]],20);
+  loft(0,white,[[.063,.208,.157],[.097,.233,.167],[.119,.235,.17],[.136,.222,.155],
+    [.157,.241,.166],[.177,.238,.16],[.195,.226,.148],[.225,.231,.155],[.257,.222,.147],
+    [.319,.22,.146],[.387,.235,.149],[.453,.251,.155],[.502,.269,.163],[.552,.28,.167],
+    [.593,.291,.158],[.628,.294,.15],[.666,.274,.14],[.69,.242,.129],[.712,.171,.118],
+    [.725,.134,.106],[.741,.093,.095]],40,'shirt');
+  loft(0,'cap',[[.013,.222,.175],[.023,.225,.176],[.071,.224,.175],[.079,.218,.171]],24);
   oval(0,0xc7bcae,0,.046,.174,.041,.025,.006);
   oval(0,dark,0,.046,.18,.029,.015,.003);
-  loft(0,'trim',[[.704,.157,.121],[.73,.124,.109],[.733,.098,.099]]);
-  loft(0,'cap',[[.73,.132,.107],[.757,.102,.101]]);
+  loft(0,'trim',[[.722,.142,.112],[.736,.131,.109],[.742,.119,.103]],20);
+  loft(0,'cap',[[.737,.127,.107],[.755,.102,.101]],20);
   loft(0,'skin',[[.741,.1,.088],[.839,.093,.09],[.925,.107,.102]]);
-  for (let i=0;i<2;i++) loft(0,white,[[.226,.229,.153],[.321,.228,.149],[.419,.242,.155],[.515,.277,.171],[.612,.292,.159]],18,[i*PI,1.68,i]);
-  line(0,'trim',[0,.103,.163],[0,.23,.15],.004);
-  line(0,'trim',[0,.604,.154],[0,.682,.13],.004);
-  for (const y of [.153,.63]) oval(0,cream,0,y,.159,.01,.011,.004,0,6);
   for (const s of [-1,1]) {
-    line(0,'trim',[s*.147,.708,.04],[s*.29,.638,.062],.009);
-    line(0,'trim',[s*.143,.722,0],[s*.279,.661,.01],.008);
-    line(0,'shirtLight',[s*.058,.104,.16],[s*.194,.171,.086],.005);
-    line(0,'shirtDark',[s*.074,.204,-.149],[s*.186,.121,-.108],.005);
-    line(0,'shirtLight',[s*.194,.245,.075],[s*.213,.17,.06],.004);
-    for (const dir of [-1,1]) line(0,'pants',[s*.123,.002,dir*.147],[s*.124,.087,dir*.145],.014);
+    for (const angle of [.525,1.367,2.38]) {
+      const x=s*.226*sin(angle), z=.18*cos(angle);
+      line(0,'pants',[x,.005,z],[x,.084,z],.012);
+    }
   }
 
   // Chin to brow, with a recessed temple and a projecting jaw. The face
@@ -101,17 +115,25 @@ function sculpt(distant) {
     oval(1,'shadow',s*.045,-.117,.126,.018,.005,.004,s*-.31);
   }
   // Bill with separate underside, stitched crown panels and swappable ear guard.
-  loft(1,'cap',[[.017,.14,.169,-.009],[.065,.146,.178,-.009],[.125,.137,.164,-.011],
-    [.176,.107,.129,-.014],[.205,.059,.074,-.02],[.212,0,0]],24);
+  loft(1,white,[[.017,.14,.169,-.009],[.065,.146,.178,-.009],[.095,.144,.176,-.01],
+    [.125,.137,.165,-.011],[.157,.123,.146,-.013],[.176,.107,.129,-.014],
+    [.205,.059,.074,-.02],[.212,0,0]],32,'cap');
   loft(1,'trim',[[.016,.142,.171,-.009],[.026,.143,.172,-.009]],24);
   oval(1,'trim',0,.213,-.02,.016,.008,.016);
-  oval(1,'cap',0,.026,.176,.145,.011,.095,0,20);
-  oval(1,'trim',0,.021,.178,.143,.006,.095,0,20);
-  loft(1,white,[[.04,.148,.179,-.009],[.068,.15,.182,-.009],[.096,.146,.178,-.009],
-    [.124,.139,.169,-.011],[.152,.13,.154,-.014]],14,[0,.92,0]);
+  // Curve the visor down towards the temples.
+  const brimStart=paint.length;
+  oval(1,'cap',0,.043,.169,.142,.011,.118,0,24);
+  oval(1,'trim',0,.038,.174,.143,.006,.117,0,24);
+  for (let i=brimStart*3;i<positions.length;i+=3) positions[i+1]-=2.03*positions[i]**2;
   for (const s of [-1,1]) {
-    line(1,'seam',[s*.09,.035,.124],[s*.082,.124,.119],.0025);
-    line(1,'seam',[s*.082,.124,.119],[s*.008,.214,-.015],.0025);
+    line(1,'seam',[s*.106,.035,.108],[s*.104,.124,.102],.0025);
+    line(1,'seam',[s*.104,.124,.102],[s*.08,.175,.078],.0025);
+    line(1,'seam',[s*.08,.175,.078],[s*.008,.214,-.015],.0025);
+    line(1,'seam',[s*.142,.029,-.012],[s*.14,.123,-.012],.0025);
+    line(1,'seam',[s*.14,.123,-.012],[s*.099,.189,-.014],.0025);
+    line(1,'seam',[s*.099,.189,-.014],[s*.008,.214,-.015],.0025);
+    oval(1,'seam',s*.105,.169,.035,.012,.011,.011);
+    oval(1,dark,s*.112,.172,.036,.007,.006,.006);
     // Helmet shell wraps the nape. Each earpiece has a small vent.
     oval(16,'cap',s*.123,-.031,0,.027,.09,.065);
     oval(16,dark,s*.148,-.045,.013,.005,.016,.016);
@@ -123,10 +145,9 @@ function sculpt(distant) {
   // each segment. Joint overlaps keep the sleeves closed throughout a pitch.
   for (const b of [2,8]) {
     const s=b===2?-1:1;
-    loft(b,'pants',[[-.149,.046,.084],[.006,.126,.156],[.24,.124,.142],[.515,.117,.125],
-      [.74,.09,.105],[.818,.099,.103],[.872,.098,.091],[.921,.103,.111],[1.062,.094,.086],[1.148,0,0]],14);
-    line(b,'trim',[s*.124,0,0],[s*.118,.515,0],.008);
-    line(b,'trim',[s*.118,.515,0],[s*.096,.894,0],.008);
+    loft(b,white,[[-.149,.046,.084],[.006,.126,.156],[.16,.129,.151],[.24,.123,.149],
+      [.37,.121,.141],[.515,.115,.128],[.689,.102,.114],[.742,.093,.105],[.792,.105,.109],
+      [.823,.099,.105],[.878,.095,.094],[.921,.107,.112],[1.062,.094,.086],[1.148,0,0]],20,'pants');
     loft(b+1,'pants',[[-.096,.089,.1],[.115,.101,.103],[.15,.091,.097],[.214,.102,.108],[.248,.089,.09],[.252,.078,.088]]);
     loft(b+1,'cap',[[.21,.081,.091],[.316,.088,.095],[.48,.082,.091],[.777,.058,.062],[.995,.054,.054]]);
     loft(b+1,'trim',[[.304,.089,.096],[.369,.09,.096]]);
@@ -140,10 +161,10 @@ function sculpt(distant) {
       for (const k of [-.041,.184]) oval(b+2,dark,i*.045,-.133,k,.016,.015,.022,0,6);
     }
     for (let j=0;j<4;j++) line(b+2,cream,[-.043,.046-j*.013,.066+j*.031],[.043,.041-j*.013,.072+j*.031],.005);
-    loft(b+3,'shirt',[[-.22,0,0],[-.179,.076,.084],[.01,.111,.111],[.196,.117,.11],[.401,.098,.104],
-      [.548,.104,.098],[.604,.101,.099],[.609,.066,.071]],12);
-    loft(b+3,'trim',[[.477,.105,.104],[.555,.106,.104]]);
-    loft(b+3,'shirtLight',[[.591,.104,.103],[.609,.102,.101]]);
+    loft(b+3,white,[[-.28,0,0],[-.23,.067,.067],[-.179,.093,.093],[-.07,.113,.116],
+      [.015,.122,.121],[.114,.119,.12],[.216,.121,.115],[.285,.112,.109],[.343,.116,.111],
+      [.397,.106,.106],[.459,.111,.107],[.584,.114,.106],[.601,.109,.105],[.609,.066,.071]],16,'sleeve');
+    loft(b+3,'cap',[[.596,.094,.093],[.69,.084,.084],[.706,.08,.079]],12);
     loft(b+3,'skin',[[.56,.082,.083],[.711,.081,.077],[.95,.062,.064],[1.083,.068,.065],[1.14,0,0]]);
     loft(b+4,'skin',[[-.11,.054,.064],[.021,.067,.068],[.237,.078,.084],[.43,.072,.068],[.71,.047,.048],[1,.043,.046]]);
     loft(b+4,'cap',[[.622,.062,.061],[.86,.057,.055]]);
@@ -193,14 +214,14 @@ export function player(index=0, distant=false) {
   const colours = new T.BufferAttribute(new Float32Array(paint.length*3),3);
   geometry.setAttribute('color',colours);
   const canvas = document.createElement('canvas');
-  canvas.width = 512; canvas.height = 256;
+  canvas.width = distant ? 256 : 1024; canvas.height = canvas.width/2;
   const ctx = canvas.getContext('2d'), map = new T.CanvasTexture(canvas);
   map.colorSpace = T.SRGBColorSpace;
   map.anisotropy = 4;
-  const mesh = new T.SkinnedMesh(geometry,new T.MeshLambertMaterial({vertexColors:true,map,alphaTest:.4}));
+  const mesh = new T.SkinnedMesh(geometry,new T.MeshLambertMaterial({vertexColors:true,map}));
   const root = new T.Group();
   root.add(mesh);
-  const bones = Array.from({length:19},()=>new T.Bone());
+  const bones = Array.from({length:20},()=>new T.Bone());
   mesh.add(...bones);
   mesh.bind(new T.Skeleton(bones));
   mesh.boundingSphere = new T.Sphere(new T.Vector3(0,1.25,0),3.2);
@@ -211,13 +232,11 @@ export function player(index=0, distant=false) {
   root.kit = (uniform,logo,number) => {
     const w = logo?.naturalWidth ?? logo?.width;
     const h = logo?.naturalHeight ?? logo?.height;
-    const keys = [uniform.shirt,uniform.cap,uniform.pants,uniform.trim,uniform.ink,logo,w,h,number];
+    const keys = [uniform.shirt,uniform.cap,uniform.pants,uniform.trim,uniform.ink,uniform.style,uniform.name,uniform.short,uniform.accent,logo,w,h,number];
     if (previous && keys.every((v,i)=>v===previous[i])) return;
     previous = keys;
     const palette = { ...uniform, skin:skins[index%skins.length], hair:[0x271826,0x191424,0x63371e][index%3] };
     palette.shadow = new T.Color(palette.skin).multiplyScalar(.35);
-    palette.shirtDark = new T.Color(uniform.shirt).multiplyScalar(.74);
-    palette.shirtLight = new T.Color(uniform.shirt).multiplyScalar(1.16);
     palette.seam = new T.Color(uniform.cap).lerp(new T.Color(0xffffff),.052);
     const cache = new Map();
     for (let i=0; i<paint.length; i++) {
@@ -227,30 +246,7 @@ export function player(index=0, distant=false) {
       colours.setXYZ(i,c.r,c.g,c.b);
     }
     colours.needsUpdate = true;
-    ctx.clearRect(0,0,512,256);
-    // The white gutter is the shared texel for all non-decal surfaces.
-    ctx.fillStyle = '#fff';
-    ctx.fillRect(226,0,60,256);
-    ctx.lineWidth = 17;
-    ctx.lineJoin = 'round';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.font = '900 174px "Arial Black", Arial, sans-serif';
-    const ink = new T.Color(uniform.ink);
-    ctx.strokeStyle = ink.r + ink.g + ink.b > 1.2 ? '#0f1527' : '#fff';
-    ctx.fillStyle = uniform.ink;
-    for (let side=0;side<2;side++) {
-      const x = side*292 + 110;
-      if (!side && w && h) {
-        // Compensate for the cylindrical projection of the front patch.
-        const s = min(182*1.33/w,222/h), width = w*s/1.33, height = h*s;
-        ctx.save();ctx.fillStyle="#101a25";ctx.fillRect(x-98,12,196,232);ctx.restore()
-        ctx.drawImage(logo,x-width/2,128-height/2,width,height);
-      } else {
-        ctx.strokeText(String(number),x,139,174);
-        ctx.fillText(String(number),x,139,174);
-      }
-    }
+    sew(ctx,uniform,logo,number);
     map.needsUpdate = true;
   };
   root.dispose = () => {
@@ -278,6 +274,15 @@ export function player(index=0, distant=false) {
       lateral.crossVectors(dir.normalize(),front).normalize();
       front.crossVectors(lateral,dir).normalize();
       b.quaternion.setFromRotationMatrix(basis.makeBasis(lateral,dir,front));
+    } else if (b===bones[5] || b===bones[11]) {
+      // Anchor the sleeve's outer panel to the shoulder as the elbow bends.
+      // Local Y points down the arm, so the lettering also uses inverted U.
+      front.set(b===bones[5]?1:-1,0,-.14).applyQuaternion(body.quaternion);
+      lateral.crossVectors(dir.normalize(),front);
+      if (lateral.lengthSq()<.000001) lateral.crossVectors(dir,up);
+      lateral.normalize();
+      front.crossVectors(lateral,dir).normalize();
+      b.quaternion.setFromRotationMatrix(basis.makeBasis(lateral,dir,front));
     } else b.quaternion.setFromUnitVectors(up,dir.normalize());
   }
   function limb(b,a,z,length) {
@@ -293,19 +298,27 @@ export function player(index=0, distant=false) {
     const p = clamp(progress), batting = action==='bat', pitching = action==='pitch';
     const chasing = action==='chase', running = action==='run' || chasing, leading = action==='lead';
     const dive = action==='dive', climb = action==='climb';
-    const cheer = action==='cheer';
+    const cheer = action==='cheer', showcase = action==='showcase';
+    const breath=sin(seconds*2.55+index), weightShift=sin(seconds*1.28+index);
     const bob = sin(seconds*3+index)*.018, stride = sin(seconds*16), step = cos(seconds*16);
     const swing = .5-.5*cos(PI*clamp((p-.065)/.87)), wind = sin(PI*clamp(p/.6)), toss = .5-.5*cos(PI*clamp((p-.445)/.382));
     const reach = sin(p*PI/2), flurry = sin(progress*PI*2);
     const strideIn = clamp(p/.433), follow = clamp((p-.499)/.476);
     let yaw = 0, tilt = .391, height = 1.033+bob, shift = 0, nod = .028;
-    if (batting) {
-      yaw = 1.24 + 1.822*swing - .153*sin(strideIn*PI) + bob*2*(1-strideIn);
+    if (showcase) {
+      yaw = .043*weightShift;
+      height = 1.205+.004*breath;
+      tilt = .037+.009*breath;
+      nod = -.036+.02*weightShift;
+    } else if (batting) {
+      yaw = 1.24 + 1.822*swing - .139*(1-strideIn) - .153*sin(strideIn*PI) + bob*2*(1-strideIn);
       tilt = .178+.115*sin(swing*PI);
       height = 1.129+bob - .079*sin(PI*p);
       shift = .247*(.48-swing);
       const a = (swing-.5)*4.42-.055;
       grip.set(.362+.208*cos(a)-.39*follow,1.045+.69*(1-sin(swing*PI))+bob,-.47*sin(a)-.094*follow);
+      grip.y+=.108*(1-strideIn);
+      grip.z+=.08*(1-strideIn);
       const barrel = a+follow*1.714+bob*6*(1-strideIn);
       axis.set(cos(barrel),.05+1.117*(1-sin(swing*PI))-.816*follow,-sin(barrel)).normalize();
       bat.position.copy(grip);
@@ -332,10 +345,19 @@ export function player(index=0, distant=false) {
       tilt = -.137;
       nod = -.2;
     }
-    body.position.set(0,height,shift);
+    body.position.set(showcase?.022*weightShift:0,height,shift);
     body.rotation.set(tilt,yaw,running ? .073*stride : pitching ? -.143*wind : batting ? .079*sin(PI*p) : 0,'YXZ');
+    // Shoulder rotation leads the hips, stretching the side panels. The
+    // belt stays with the pelvis as the ribcage expands on the inhale.
+    const waist=bones[19];
+    const twist=running?-.427*stride:batting?.24-.47*swing:pitching?.33*wind-.18*toss:-.044*weightShift;
+    waist.position.copy(body.position);
+    waist.rotation.copy(body.rotation);
+    waist.rotation.y+=twist;
+    body.scale.set(1+.008*breath,1,1+.029*breath);
     head.position.set(0,.968,.064).applyQuaternion(body.quaternion).add(body.position);
     head.rotation.set(batting ? .083+.275*sin(PI*p) : nod,batting ? 2.628+.288*swing : yaw*.25,batting ? -.06 : 0,'YXZ');
+    if (showcase) head.rotation.y=.161*sin(seconds*.91+index);
     helmet.position.copy(head.position);
     helmet.quaternion.copy(head.quaternion);
     const offense = batting || action==='run' || leading;
@@ -348,7 +370,9 @@ export function player(index=0, distant=false) {
       const shoe = bones[b+2], hand = bones[b+5];
       shoe.rotation.set(0,s*.17,0);
       shoe.position.set(s*.384,.15,0);
-      if (batting) {
+      if (showcase) {
+        shoe.position.set(.205*s,.15,.073*s);
+      } else if (batting) {
         shoe.position.set(.035,.15+(s>0 ? .142*sin(PI*strideIn) : .107*swing),-s*.51-.127*(s>0?strideIn:0));
         shoe.rotation.y = PI/2 + s*.189+(s>0 ? .399*strideIn : .993*swing);
         if (s<0) shoe.rotation.x = .481*swing;
@@ -369,11 +393,13 @@ export function player(index=0, distant=false) {
       } else if (cheer) {
         shoe.position.x = s*.223;
       }
-      start.set(s*.11,0,0).applyQuaternion(body.quaternion).add(body.position);
+      start.set(s*.11,0,0).applyQuaternion(waist.quaternion).add(body.position);
       pole.set(s*.347,0,1).applyQuaternion(body.quaternion);
       limb(b,start,shoe.position,.548);
       start.set(s*.275,.582,0).applyQuaternion(body.quaternion).add(body.position);
-      if (batting) {
+      if (showcase) {
+        hand.position.set(s*(.349+.009*breath)+body.position.x,.961+.01*breath,.101+s*.031*weightShift);
+      } else if (batting) {
         hand.position.copy(grip).addScaledVector(axis,-s*.074);
       } else if (pitching && s<0) {
         const cock = clamp((p-.325)/.395), finish = clamp((p-.72)/.28), pull = sin(PI*cock);
@@ -390,7 +416,8 @@ export function player(index=0, distant=false) {
       } else if (cheer) {
         hand.position.set(s*(.708+.067*sin(seconds*8)),height+1.201+.083*sin(seconds*11+s),.074);
       } else hand.position.set(s*.309,.997+bob,.687);
-      if (batting) pole.set(.875*s,-1,s>0 ? .641 : -.471+.742*follow);
+      if (showcase) pole.set(s*.52,-.23,-.9);
+      else if (batting) pole.set(.875*s,-1,s>0 ? .641 : -.471+.742*follow);
       else if (pitching && s<0) pole.set(-1.3,-.91+.75*sin(PI*clamp((p-.43)/.442)),-.47);
       else pole.set(s*.72,-1,-.9);
       pole.applyQuaternion(body.quaternion);

@@ -26,8 +26,10 @@ function baseball(){
   })
   return new T.Mesh(new T.SphereGeometry(.065,20,16),new T.MeshStandardMaterial({map,roughness:.73}))
 }
-export function stadium(canvas){
-  const renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:false,powerPreference:'high-performance'})
+export function graphics(canvas){
+  return new T.WebGLRenderer({canvas,antialias:true,alpha:true,powerPreference:'high-performance'})
+}
+export function stadium(renderer){
   renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap
   const scene=new T.Scene(),cam=new T.PerspectiveCamera(39,1,.06,390)
   ballpark(scene)
@@ -59,7 +61,7 @@ export function stadium(canvas){
   const trail=Array.from({length:14},()=>{const o=new T.Mesh(ball.geometry,new T.MeshBasicMaterial({transparent:true,depthWrite:false}));scene.add(o);return o})
   let width,height
   function render(s,now,logos){
-    if(width!==innerWidth||height!==innerHeight){
+    if(width!==innerWidth||height!==innerHeight||renderer.domElement.width!==Math.floor(width*renderer.getPixelRatio())){
       width=innerWidth;height=innerHeight
       renderer.setPixelRatio(Math.max(.7,Math.min(1.6,devicePixelRatio,Math.sqrt(2100000/(width*height)))))
       renderer.setSize(width,height,false)
@@ -203,7 +205,7 @@ export function stadium(canvas){
   function dispose(){
     for(const {body} of actors)body.dispose()
     scene.traverse(o=>{o.geometry?.dispose();o.material?.map?.dispose();o.material?.dispose()})
-    renderer.dispose()
+
   }
-  return {render,dispose}
+  return {render,dispose,resize(){width=height=0}}
 }

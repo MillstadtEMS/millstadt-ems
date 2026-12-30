@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs'
 import { runInNewContext } from 'node:vm'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { WebSocket } from 'ws'
+import { teams } from './teams.js'
 import { startHost } from './host.mjs'
 
 const config = { teams: [0, 1], kits: [1, 0] }
@@ -52,10 +53,10 @@ test('LAN host injects the connector locally and limits HTTP and socket access',
   assert.equal(await (await fetch(origin + '/lan.js')).text(), connector)
   for (const path of ['/index.html', '/play.js', '/style.css', '/cover.webp',
     '/redline/barlow-condensed-latin-800-normal.woff2', '/redline/racing-sans-one-latin-400-normal.woff2',
-    '/assets/logos/slugfest-millstadt-ems.png']) {
+    ...teams.filter(t => t.logo).map(t => '/assets/logos/' + t.logo)]) {
     assert.equal((await fetch(origin + path, { method: 'HEAD' })).status, 200, path)
   }
-  for (const path of ['/host.mjs', '/.env', '/api', '/board', '/lounge', '/games', '/assets/logos/',
+  for (const path of ['/host.mjs', '/.env', '/api', '/board', '/lounge', '/games', '/assets/logos/', '/assets/logos/unknown.png',
     '/%2e%2e%2fpackage.json', '/play.js?file=package.json']) {
     assert.equal((await fetch(origin + path)).status, 404, path)
   }

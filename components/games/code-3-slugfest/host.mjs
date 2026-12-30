@@ -29,8 +29,13 @@ function assets() {
   add('/style.css', game + 'style.css', 'text/css')
   add('/cover.webp', game + 'cover.webp', 'image/webp')
   add('/lan.js', './lan.js', 'text/javascript')
-  const logo = 'assets/logos/slugfest-millstadt-ems.png'
-  add('/' + logo, root + logo, 'image/png')
+  for (const { logo } of teams) {
+    if (!logo) continue
+    if (!/^[a-z0-9-]+\.png$/.test(logo)) throw Error('Invalid SlugFest logo name')
+    const path = 'assets/logos/' + logo
+    try { add('/' + path, root + path, 'image/png') }
+    catch (error) { if (error.code !== 'ENOENT') throw error } // Missing crest uses player numbers.
+  }
   for (const font of ['barlow-condensed-latin-800-normal', 'racing-sans-one-latin-400-normal']) {
     const path = 'redline/' + font + '.woff2'
     add('/' + path, root + 'games/' + path, 'font/woff2')

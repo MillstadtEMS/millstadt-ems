@@ -4,10 +4,11 @@ import {labels} from './controls.js'
 const el=id=>document.getElementById(id)
 const cache=new Map()
 function set(id,text){
-  if(cache.get(id)!==text){el(id).innerHTML=text;cache.set(id,text)}
+  if(cache.get(id)!==text){el(id).innerHTML=text;cache.set(id,text);return true}
+  return false
 }
 function toggle(id,show){if(el(id).hidden===show)el(id).hidden=!show}
-export function scoreboard(s,localSeat,usingPad){
+export function scoreboard(s,localSeat,usingPad,logos){
   const {bat,pitch,field,run}=roles(s),p=s.play,a=batting(s),d=1-a
   const clubs=s.config.teams.map(i=>teams[i])
   const me=i=>s.humans[i]&&(localSeat==null||i===localSeat)
@@ -18,7 +19,15 @@ export function scoreboard(s,localSeat,usingPad){
     const key=usingPad?'ABX'[k]:labels[localSeat==null?i:0][k]
     buttons+='<button data-seat="'+i+'" data-key="'+'abx'[k]+'"><kbd>'+key+'</kbd>'+title+'</button>'
   }
-  set('board',clubs.map((club,i)=>'<div class="'+(i===a?'at':'')+'" style="--kit:'+club.kits[s.config.kits[i]].shirt+'"><span>'+club.short+'</span><small>'+(i===a?'Bat':'')+'</small><b>'+s.score[i]+'</b></div>').join(''))
+  // Use the same decoded crest as the uniform, only when a row changes.
+  const marks=clubs.map(club=>logos.get(club.logo))
+  const changed=set('board',clubs.map((club,i)=>'<div data-emblem="'+(marks[i]?club.id:'')+'" class="'+(i===a?'at':'')+'" style="--kit:'+club.kits[s.config.kits[i]].shirt+'"><span>'+club.short+'</span><small>'+(i===a?'Bat':'')+'</small><b>'+s.score[i]+'</b></div>').join(''))
+  if(changed)marks.forEach((mark,i)=>{
+    if(!mark)return
+    const icon=mark.cloneNode()
+    icon.alt=''
+    el('board').children[i].prepend(icon)
+  })
   set('inning',(a?'▼ B':'▲ T')+inning(s));set('count',s.strikes+' S　'+s.outs+' OUT')
   for(let i=0;i<3;i++)el('bases').children[i].classList.toggle('occupied',!!(s.bases&(4>>i)))
   const fire=[s.hot[a]>=3?'Bats on fire':'',s.heatK[d]>=3?'Arm on fire':''].filter(Boolean).join(' · ')

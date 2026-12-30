@@ -55,3 +55,17 @@ test('only local PNG files or number placeholders, with original Millstadt EMS a
   const ems = teams.find(t => t.name === 'Millstadt EMS')
   assert.deepEqual(local(root + ems.logo), local('../../../public/games/kart-rush/assets/brand.png'))
 })
+
+test('the 25 starting agencies each have their own registered artwork and three named variants', () => {
+  const logos = new Set(teams.map(team => team.logo))
+  assert.equal(logos.size, teams.length)
+  for (const team of teams) {
+    assert.equal(team.logo, 'slugfest-' + team.id + '.png')
+    assert.deepEqual(team.kits.map(kit => kit.style), ['home','away','alternate'])
+    for (const kit of team.kits) {
+      assert.equal(kit.name, team.name)
+      assert.equal(kit.short, team.short)
+      assert.match(kit.accent, /^#[a-f0-9]{6}$/i)
+    }
+  }
+})
