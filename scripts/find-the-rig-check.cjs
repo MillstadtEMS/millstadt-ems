@@ -11,6 +11,8 @@ const args = process.argv.slice(2);
 const url = args.find((a) => !a.startsWith('--')) || 'http://127.0.0.1:3000/games/find-the-rig/index.html';
 const out = process.env.OUT;
 const worldOne = args.includes('--world1');
+const round = Number(args.find((a) => a.startsWith('--round='))?.split('=')[1] || 0);
+assert([0, 1, 2].includes(round), 'Use --round=0, --round=1 or --round=2');
 const limit = worldOne ? 10 : 100;
 
 // Observe the actual frame, including its camera. This wrapper runs only in the
@@ -25,12 +27,12 @@ async function observe(route) {
       const pages = new WeakMap();
       Art.paint = async level => {
         const scene = await paint(level);
-        pages.set(scene, level.n);
+        pages.set(scene, level);
         return scene;
       };
       Art.draw = (ctx, scene) => {
         if (ctx.canvas.id === 'field') {
-          window.__observedFrame = {scene, level:pages.get(scene), camera:ctx.getTransform()};
+          window.__observedFrame = {scene, level:pages.get(scene).n, round:pages.get(scene).round, camera:ctx.getTransform()};
         }
         return draw(ctx, scene);
       };
@@ -40,11 +42,11 @@ async function observe(route) {
 }
 
 // Executed in Chromium, in the same classic-script context as the game.
-function measure(level) {
+function measure({ level, round }) {
   const { scene, camera } = window.__observedFrame;
   const canvas = document.getElementById('field');
   const bounds = canvas.getBoundingClientRect();
-  const page = Atlas.pages[level - 1];
+  const page = Atlas.variant(Atlas.pages[level - 1], round);
   const check = (condition, reason) => {
     if (!condition) throw new Error('Level ' + level + ' · ' + reason);
   };
@@ -63,7 +65,20 @@ function measure(level) {
     targets.length > 0 && targets.length <= 6 && requested(targets, page.wanted),
     'target list differs from the scene',
   );
-  check(decoys.length > 0 && requested(decoys, page.others), 'comparison list differs from the scene');
+  check(window.__observedFrame.round === round, 'wrong search round');
+  check(
+    page.spots.length === 3 && new Set(page.spots.flat()).size === 3 * targets.length,
+    'repeated hiding spots',
+  );
+  check(
+    targets.every((t, i) => t.slot === page.hides[i] && t.id === page.wanted[i]),
+    'misplaced target',
+  );
+  check(
+    targets.every((t) => Atlas.nearTwins(t.id).some((id) => decoys.some((d) => d.id === id))),
+    'missing close match',
+  );
+  check(decoys.length >= 20 && requested(decoys, page.others), 'comparison list differs from the scene');
   const cards = [...document.querySelectorAll('#targets .target img')];
   check(
     cards.length === targets.length &&
@@ -107,7 +122,7 @@ function measure(level) {
   });
   check(spot >= 0, 'comparison vehicle is invisible');
   const decoy = screenPoint(bait.x + (spot % bait.width) + 0.5, bait.y + Math.floor(spot / bait.width) + 0.5);
-  check(scene.trucks.length >= 14, 'sparse scene');
+
   const measured = scene.trucks.map((t) => {
     const { width: w, height: h, id } = t;
     check(t.x >= 0 && t.y >= 0 && t.x + w <= Art.W && t.y + h <= Art.H, id + ' outside scene');
@@ -146,6 +161,8 @@ function measure(level) {
           continue;
         }
         const visible = opacity[8 * (2 * j * w + i) + 3] < 96 && over[alpha] < 96;
+        if (id === 'r-f550' && i / w > 0.61 && i / w < 0.7 && j / h > 0.07 && j / h < 0.13)
+          check(visible, 'F-550 light bar covered');
         check(visible === (t.hit[p] === 1), 'covered artwork can be selected on ' + id);
         total++;
         if (visible) {
@@ -160,7 +177,7 @@ function measure(level) {
     const ratio = exposed / total,
       center = readable / core;
     check(
-      exposed >= 1000 && core >= 65 && ratio >= 0.28 && ratio <= 0.65 && center >= 0.88,
+      exposed >= 1000 && readable >= 100 && ratio >= 0.28 && ratio <= 0.57 && center >= 0.95,
       id + ' visible ' + ratio + ' core ' + center + ' covered ' + (total - exposed),
     );
 
@@ -235,6 +252,14 @@ async function run() {
       if (r.status() >= 400) errors.push(r.status() + ' ' + r.url());
     });
     await p.route(/\/art\.js(?:\?.*)?$/, observe);
+    if (round)
+      await p.addInitScript((round) => {
+        const rounds = Object.fromEntries(Array.from({ length: 100 }, (_, i) => [i + 1, round]));
+        localStorage.setItem(
+          'mems.findtherig.v1',
+          JSON.stringify({ level: 1, stars: {}, album: {}, timed: true, rounds }),
+        );
+      }, round);
     const response = await p.goto(url);
     assert(response.ok(), 'Could not load ' + url);
     assert.deepEqual(errors, []);
@@ -280,7 +305,7 @@ async function run() {
       await p.evaluate(
         () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve(true)))),
       );
-      const { targets, decoy } = await p.evaluate(measure, n);
+      const { targets, decoy } = await p.evaluate(measure, { level: n, round });
       const coords = JSON.stringify(targets.map((t) => t.anchor).sort());
       assert(!positions.has(coords), 'Reused target coordinates for level ' + n);
       positions.add(coords);
@@ -326,6 +351,7 @@ async function run() {
     assert.deepEqual(errors, []);
     const all = report.flatMap((row) => row.targets);
     const summary = {
+      round,
       levels: report.length,
       clicks: all.length,
       minimumVisible: Math.min(...all.map((t) => t.ratio)),
@@ -334,7 +360,7 @@ async function run() {
       minimumCore: Math.min(...all.map((t) => t.core)),
       uses: Object.fromEntries(uses),
     };
-    assert(summary.averageVisible < 0.57, 'Average rig is too exposed');
+    assert(summary.averageVisible < (worldOne ? 0.42 : 0.39), 'Average rig is too exposed');
     if (!worldOne) {
       const avg = (rows) =>
         rows.flatMap((r) => r.targets).reduce((s, t) => s + t.ratio, 0) / rows.flatMap((r) => r.targets).length;
