@@ -1,7 +1,8 @@
 import * as T from 'three';
 import { fitMark } from './kits.js';
+import { courts } from './courts.js';
+export { courts };
 const TAU = Math.PI * 2;
-export const courts = ['Station 39', 'Night watch', 'Heat wave'];
 export function texture(w, h, paint) {
   const canvas = document.createElement('canvas');
   canvas.width = w;

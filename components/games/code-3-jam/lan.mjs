@@ -10,6 +10,7 @@ import { WebSocketServer, WebSocket } from 'ws';
 import { newMatch, step } from './sim.js';
 import { teams, logoName } from './teams.js';
 import { looks, defaultLooks } from './looks.js';
+import { courts, defaultCourt } from './courts.js';
 
 const base = '/games/code-3-jam/';
 const publicRoot = new URL('../../../public/', import.meta.url);
@@ -57,13 +58,13 @@ function settingsFor(s) {
     !valid(s?.teams, 2, teams.length) ||
     !valid(s.kits, 2, 3) ||
     !valid(lineup, 4, looks.length) ||
-    !index(s.court, 3) ||
+    !index(s.court, courts.length) ||
     typeof s.big !== 'boolean'
   )
     return;
   return { teams: s.teams, kits: s.kits, looks: lineup, big: s.big, court: s.court };
 }
-const defaults = () => ({ teams: [0, 1], kits: [0, 0], looks: defaultLooks, big: false, court: 0 });
+const defaults = () => ({ teams: [0, 1], kits: [0, 0], looks: defaultLooks, big: false, court: defaultCourt });
 
 export async function startLan({ port = 3932, address = '0.0.0.0', tls } = {}) {
   const files = gameFiles(),

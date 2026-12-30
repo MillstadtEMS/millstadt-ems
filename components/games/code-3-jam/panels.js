@@ -19,7 +19,7 @@ export function buttons(...entries) {
     '</div>'
   );
 }
-function choices(id, title, options, selected, disabled = false) {
+function choices(id, title, options, selected, disabled = false, order = options.keys()) {
   return (
     '<label>' +
     title +
@@ -28,12 +28,17 @@ function choices(id, title, options, selected, disabled = false) {
     '" ' +
     (disabled ? 'disabled' : '') +
     '>' +
-    options
-      .map(
-        (name, i) =>
-          '<option value="' + i + '" ' + (selected === i ? 'selected' : '') + '>' + name + '</option>',
-      )
-      .join('') +
+    Array.from(
+      order,
+      (i) =>
+        '<option value="' +
+        i +
+        '" ' +
+        (selected === i ? 'selected' : '') +
+        '>' +
+        options[i] +
+        '</option>',
+    ).join('') +
     '</select></label>'
   );
 }
@@ -111,11 +116,15 @@ export function selections(cfg, assign, unlocked, room, seat) {
       'surface',
       'Court',
       courts.map((name, i) =>
-        unlocked[i] || cfg.court === i ? name : 'Locked · ' + (i === 1 ? 'Make a dunk' : 'Catch fire'),
+        unlocked[i] || cfg.court === i
+          ? name
+          : 'Locked · ' + (i === 1 ? 'Make a dunk' : 'Catch fire'),
       ),
       cfg.court,
       !host,
+      [3, 4, 5, 0, 1, 2],
     ) +
+    (room ? '' : '<button id="viewGyms">View gyms</button>') +
     '<button id="heads" aria-pressed="' +
     cfg.big +
     '" ' +

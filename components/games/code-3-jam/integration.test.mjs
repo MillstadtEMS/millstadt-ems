@@ -1,4 +1,4 @@
-import { jersey } from './panels.js';
+import { jersey, selections } from './panels.js';
 import { makePlayer } from './players.js';
 import { createHash } from 'node:crypto';
 import test from 'node:test';
@@ -9,6 +9,52 @@ import { kit, gameKit } from './kits.js';
 import { sample, poll } from './input.js';
 import { step, newMatch } from './sim.js';
 import { courts, hardwood } from './art.js';
+import { defaultCourt, isGym, unlockedCourts } from './courts.js';
+
+test('School gyms are open from the first game and both original unlocks keep their IDs', () => {
+  assert.equal(defaultCourt, 3);
+  assert.deepEqual(courts, [
+    'Station 39',
+    'Night watch',
+    'Heat wave',
+    'Millstadt Panthers',
+    'St. James',
+    'Belleville West',
+  ]);
+  assert.deepEqual(courts.map((_, i) => isGym(i)), [false, false, false, true, true, true]);
+  for (const id of [-1, 3.5, '3', 6, null, NaN]) assert.equal(isGym(id), false);
+  assert.deepEqual(unlockedCourts(), [true, false, false, true, true, true]);
+  for (const dunk of [false, true]) {
+    for (const fire of [false, true])
+      assert.deepEqual(unlockedCourts({ dunk, fire }), [true, dunk, fire, true, true, true]);
+  }
+  assert.deepEqual(unlockedCourts({ dunk: 1, fire: 'true' }), unlockedCourts());
+});
+
+test('The setup screen puts the three gyms first without renumbering LAN settings', (t) => {
+  globalThis.window = { JAM_LOGOS: {} };
+  t.after(() => { delete globalThis.window; });
+  const ids = [3, 4, 5, 0, 1, 2];
+  const settings = { teams: [0, 1], kits: [0, 0], big: false, looks: [0, 1, 2, 3] };
+  for (const court of ids) {
+    const html = selections({ ...settings, court }, [1, 0, 0, 0], unlockedCourts());
+    const options = html.match(/<select id="surface"[^>]*>(.*?)<\/select>/s)[1];
+    const entries = [...options.matchAll(/<option value="(\d+)" (selected)?>([^<]+)<\/option>/g)];
+    assert.deepEqual(entries.map((o) => Number(o[1])), ids);
+    assert.deepEqual(entries.filter((o) => o[2]).map((o) => o[3]), [courts[court]]);
+    if (court === defaultCourt)
+      assert.deepEqual(entries.map((o) => o[3]), [
+        ...courts.slice(3),
+        courts[0],
+        'Locked · Make a dunk',
+        'Locked · Catch fire',
+      ]);
+  }
+  const room = { host: 0, seats: [true, true, false, false] };
+  const guest = selections({ ...settings, court: 4 }, [], unlockedCourts(), room, 1);
+  assert.match(guest, /<select id="surface" disabled>/);
+  assert.match(guest, /<option value="4" selected>St\. James<\/option>/);
+});
 
 test('33 distinct verified entries, 3 uniforms each and no fabricated marks', () => {
   assert.equal(teams.length, 33);
@@ -22,7 +68,6 @@ test('33 distinct verified entries, 3 uniforms each and no fabricated marks', ()
     assert.equal(new Set(variants.map((k) => k.body)).size, 3);
     assert.ok(variants.every((k) => !k.logo && k.abbr === t.abbr));
   }
-  assert.equal(courts.length, 3);
   const read = (path) => readFileSync(new URL('../../../public/' + path, import.meta.url));
   assert.deepEqual(read('assets/logos/millstadt-ems.png'), read('images/millstadt-ems/logo.png'));
 });
