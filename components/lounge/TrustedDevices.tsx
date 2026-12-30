@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 interface Device {
   id: string;
@@ -26,31 +26,39 @@ function fmtCountdown(iso: string): string {
 
 export default function TrustedDevices() {
   const [devices, setDevices] = useState<Device[] | null>(null);
+  const pending = useRef(false);
+  const [loadError, setLoadError] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
   const [msg, setMsg] = useState<null | { kind: "ok" | "err"; text: string }>(null);
 
   const load = useCallback(async () => {
+    setLoadError(false);
     try {
       const r = await fetch("/api/lounge/trusted-devices", { cache: "no-store" });
-      if (!r.ok) { setDevices([]); return; }
+      if (!r.ok) throw new Error();
       const d = await r.json();
-      setDevices(Array.isArray(d.devices) ? d.devices : []);
+      if (!Array.isArray(d.devices)) throw new Error();
+      setDevices(d.devices);
     } catch {
-      setDevices([]);
+      setLoadError(true);
     }
   }, []);
 
   useEffect(() => { load(); }, [load]);
 
   async function revoke(d: Device) {
-    if (!confirm(`Stop trusting ${d.deviceLabel ?? "this device"}? Next sign-in there will require your 2FA code.`)) return;
+    if (pending.current || !confirm(`Stop trusting ${d.deviceLabel ?? "this device"}? Next sign-in there will require your 2FA code.`)) return;
+    pending.current = true;
     setBusy(d.id);
     try {
       const r = await fetch(`/api/lounge/trusted-devices?id=${encodeURIComponent(d.id)}`, { method: "DELETE" });
       if (!r.ok) { setMsg({ kind: "err", text: "Couldn't revoke that device. Try again." }); return; }
       setMsg({ kind: "ok", text: "Device removed." });
       await load();
+    } catch {
+      setMsg({ kind: "err", text: "Removal not confirmed. Check your connection and retry." });
     } finally {
+      pending.current = false;
       setBusy(null);
     }
   }
@@ -66,7 +74,9 @@ export default function TrustedDevices() {
         </p>
       </header>
 
-      {devices === null ? (
+      {loadError ? (
+        <div role="alert">Could not load trusted devices. <button type="button" style={revokeBtn} onClick={load}>Try again</button></div>
+      ) : devices === null ? (
         <div style={emptyMuted}>Loading…</div>
       ) : devices.length === 0 ? (
         <div style={emptyMuted}>No trusted devices. Check the box at the 2FA step on your next sign-in to add one.</div>
@@ -87,7 +97,7 @@ export default function TrustedDevices() {
               <button
                 type="button"
                 onClick={() => revoke(d)}
-                disabled={busy === d.id}
+                disabled={!!busy}
                 style={revokeBtn}
               >
                 Revoke

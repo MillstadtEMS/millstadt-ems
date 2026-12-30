@@ -1,9 +1,12 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { isInventoryQrToken } from "@/lib/inventory/mutation-security";
 import { useRouter } from "next/navigation";
 
 function safeNext(raw: string | null): string {
+  const scanPrefix = "/inventory/scan/";
+  if (raw?.startsWith(scanPrefix) && isInventoryQrToken(raw.slice(scanPrefix.length))) return raw;
   if (!raw || !raw.startsWith("/") || raw.startsWith("//")) return "/lounge";
   if (!raw.startsWith("/lounge") && raw !== "/admin" && !raw.startsWith("/admin/")) {
     return "/lounge";
@@ -13,6 +16,7 @@ function safeNext(raw: string | null): string {
 
 export default function ChangePassword() {
   const router = useRouter();
+  const submitting = useRef(false);
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [confirm, setConfirm] = useState("");
@@ -41,7 +45,7 @@ export default function ChangePassword() {
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    if (loading) return;
+    if (loading || submitting.current) return;
     setError("");
     if (newPassword !== confirm) {
       setError("New passwords don't match");
@@ -59,6 +63,7 @@ export default function ChangePassword() {
       setError("New password must be at least 12 characters");
       return;
     }
+    submitting.current = true;
     setLoading(true);
     try {
       const res = await fetch("/api/lounge/change-password", {
@@ -79,7 +84,7 @@ export default function ChangePassword() {
     } catch {
       setError("Connection error");
       setLoading(false);
-    }
+    } finally { submitting.current = false; }
   }
 
   if (!me) {

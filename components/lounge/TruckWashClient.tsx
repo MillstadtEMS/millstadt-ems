@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import SignaturePad from "./SignaturePad";
 import LoungePageHeader from "./LoungePageHeader";
 
@@ -118,8 +118,14 @@ export default function TruckWashClient({ currentUser }: { currentUser: CurrentU
     return truckExteriorWashed && interiorFloorsMopped;
   })();
 
+  const pending = useRef(false);
   async function submit() {
-    if (!canSubmit) return;
+    if (!canSubmit || pending.current) return;
+    if (!date || !time) {
+      setStatus({ kind: "err", msg: "Enter the wash date and time." });
+      return;
+    }
+    pending.current = true;
     setSubmitting(true);
     setStatus(null);
     try {
@@ -157,6 +163,7 @@ export default function TruckWashClient({ currentUser }: { currentUser: CurrentU
     } catch {
       setStatus({ kind: "err", msg: "Could not submit. Try again." });
     } finally {
+      pending.current = false;
       setSubmitting(false);
     }
   }

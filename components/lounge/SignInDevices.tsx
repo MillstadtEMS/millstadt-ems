@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { startRegistration as browserStartRegistration } from "@simplewebauthn/browser";
 import { markPasskeyEnrolledOnThisDevice } from "./PasskeyPrompt";
 
@@ -30,6 +30,7 @@ function fmtDate(iso: string | null): string {
 
 export default function SignInDevices() {
   const [creds, setCreds] = useState<Credential[] | null>(null);
+  const pending = useRef(false);
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState<null | { kind: "ok" | "err"; msg: string }>(null);
   const [deviceLabel, setDeviceLabel] = useState("This device");
@@ -55,6 +56,8 @@ export default function SignInDevices() {
   }, [load]);
 
   async function add() {
+    if (pending.current) return;
+    pending.current = true;
     setBusy(true);
     setStatus(null);
     try {
@@ -83,15 +86,16 @@ export default function SignInDevices() {
       await load();
     } catch (e) {
       const msg = e instanceof Error ? e.message : "Cancelled.";
-      // Browser cancellation isn't an error worth surfacing.
-      if (!/NotAllowed|cancel/i.test(msg)) setStatus({ kind: "err", msg });
+      setStatus({ kind: "err", msg: /NotAllowed|cancel/i.test(msg) ? "Passkey setup canceled." : msg });
     } finally {
+      pending.current = false;
       setBusy(false);
     }
   }
 
   async function remove(id: string, label: string) {
-    if (busy || !confirm(`Remove ${label}? You'll need to sign in with your password + 2FA on that device next time.`)) return;
+    if (pending.current || !confirm(`Remove ${label}? You'll need to sign in with your password + 2FA on that device next time.`)) return;
+    pending.current = true;
     setBusy(true);
     try {
       const r = await fetch(`/api/lounge/webauthn/credentials?id=${encodeURIComponent(id)}`, { method: "DELETE" });
@@ -100,7 +104,7 @@ export default function SignInDevices() {
       await load();
     } catch {
       setStatus({ kind: "err", msg: "Could not confirm removal. Refresh your devices before trying again." });
-    } finally { setBusy(false); }
+    } finally { pending.current = false; setBusy(false); }
   }
 
   return (

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { isInventoryQrToken } from "@/lib/inventory/mutation-security";
 import { useRouter } from "next/navigation";
 
 /**
@@ -9,6 +10,8 @@ import { useRouter } from "next/navigation";
  * host via the login screen).
  */
 function safeNext(raw: string | null): string {
+  const scanPrefix = "/inventory/scan/";
+  if (raw?.startsWith(scanPrefix) && isInventoryQrToken(raw.slice(scanPrefix.length))) return raw;
   if (!raw) return "/lounge";
   if (raw === "/api/lounge/sso/truckcheck" || raw === "/api/lounge/sso/inventory") return raw;
   if (!raw.startsWith("/") || raw.startsWith("//")) return "/lounge";
@@ -130,7 +133,8 @@ export default function LoungeLogin() {
   }
 
   async function resendSms() {
-    if (loading || resending) return;
+    if (loading || resending || submitting.current) return;
+    submitting.current = true;
     setResending(true);
     setError("");
     try {
@@ -139,11 +143,12 @@ export default function LoungeLogin() {
       if (!r.ok) { setError(d.error || "Could not send code."); return; }
       setPhoneTail(d.phoneTail ?? phoneTail);
       setDevCode(d.devCode ?? null);
-    } catch { setError("Couldn’t request another code. Check your connection."); } finally { setResending(false); }
+    } catch { setError("Couldn’t request another code. Check your connection."); } finally { submitting.current = false; setResending(false); }
   }
 
   async function useTotpInstead() {
-    if (loading || resending) return;
+    if (loading || resending || submitting.current) return;
+    submitting.current = true;
     setLoading(true);
     setError("");
     try {
@@ -162,12 +167,14 @@ export default function LoungeLogin() {
     } catch {
       setError("Couldn’t switch to the authenticator. Check your connection.");
     } finally {
+      submitting.current = false;
       setLoading(false);
     }
   }
 
   async function submitCode(endpoint: string) {
-    if (loading || resending || handingOff || code.length !== 6) return;
+    if (submitting.current || loading || resending || handingOff || code.length !== 6) return;
+    submitting.current = true;
     setError("");
     setLoading(true);
     try {
@@ -189,7 +196,7 @@ export default function LoungeLogin() {
     } catch {
       setError("Connection error");
       setLoading(false);
-    }
+    } finally { submitting.current = false; }
   }
 
   return (
@@ -268,6 +275,13 @@ export default function LoungeLogin() {
             </button>
 
             <BiometricSignIn
+              begin={() => {
+                if (submitting.current) return false;
+                submitting.current = true;
+                return true;
+              }}
+              end={() => { submitting.current = false; }}
+              disabled={loading || handingOff}
               router={router}
               setError={setError}
               username={username}
@@ -610,11 +624,15 @@ const authGuideLink: React.CSSProperties = {
 };
 
 function BiometricSignIn({
+  begin, end, disabled,
   router,
   setError,
   username,
   next,
 }: {
+  begin: () => boolean;
+  end: () => void;
+  disabled: boolean;
   router: ReturnType<typeof useRouter>;
   setError: (msg: string) => void;
   username: string;
@@ -630,7 +648,7 @@ function BiometricSignIn({
   }, []);
 
   async function go() {
-    if (busy) return;
+    if (disabled || busy || !begin()) return;
     setBusy(true);
     setError("");
     try {
@@ -651,8 +669,8 @@ function BiometricSignIn({
         body: JSON.stringify({ response: asserted }),
       });
       const data = await finishRes.json().catch(() => ({}));
-      if (!finishRes.ok) {
-        setError(data.error || "Biometric sign-in failed.");
+      if (!finishRes.ok || data?.ok !== true) {
+        setError(data?.error || "Biometric sign-in failed.");
         return;
       }
       try { sessionStorage.setItem("lounge:welcome", "1"); } catch {}
@@ -662,6 +680,7 @@ function BiometricSignIn({
       const msg = e instanceof Error ? e.message : "Biometric sign-in cancelled.";
       setError(/NotAllowed|cancel/i.test(msg) ? "Passkey sign-in canceled." : msg);
     } finally {
+      end();
       setBusy(false);
     }
   }
@@ -671,7 +690,7 @@ function BiometricSignIn({
     <button
       type="button"
       onClick={go}
-      disabled={busy}
+      disabled={busy || disabled}
       style={{
         marginTop: 4,
         width: "100%",

@@ -51,7 +51,10 @@ export default function RequestProfileChange({ fields }: { fields: FieldOption[]
     setMsg(null);
   }
 
+  const submitting = useRef(false);
   async function submit() {
+    if (submitting.current) return;
+    submitting.current = true;
     setBusy(true);
     setMsg(null);
     try {
@@ -66,13 +69,14 @@ export default function RequestProfileChange({ fields }: { fields: FieldOption[]
         setMsg({ kind: "err", text: d?.error ?? "Could not submit your request." });
         return;
       }
-      setMsg({ kind: "ok", text: "Submitted. Leadership has been notified and you'll get an email confirmation shortly." });
       reset();
+      setMsg({ kind: "ok", text: "Request submitted for review." });
       setOpen(false);
       await loadHistory();
     } catch {
       setMsg({ kind: "err", text: "Could not submit your request." });
     } finally {
+      submitting.current = false;
       setBusy(false);
     }
   }
@@ -136,9 +140,9 @@ export default function RequestProfileChange({ fields }: { fields: FieldOption[]
           </div>
 
           <div>
-            <label style={fieldLabel}>Attachment (optional, up to 10MB)</label>
+            <label htmlFor="pcr-file" style={fieldLabel}>Attachment (optional, up to 10MB)</label>
             <input
-              ref={fileRef}
+              id="pcr-file" ref={fileRef}
               type="file"
               accept="image/*,application/pdf"
               onChange={(e) => setFile(e.target.files?.[0] ?? null)}
@@ -163,7 +167,7 @@ export default function RequestProfileChange({ fields }: { fields: FieldOption[]
       )}
 
       {msg && (
-        <div style={{ ...statusBox, color: msg.kind === "ok" ? "#86efac" : "#fca5a5" }}>
+        <div role="status" style={{ ...statusBox, color: msg.kind === "ok" ? "#86efac" : "#fca5a5" }}>
           {msg.text}
         </div>
       )}
