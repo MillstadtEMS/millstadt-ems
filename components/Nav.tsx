@@ -115,7 +115,13 @@ function WeatherTicker({ pathname, winter, menuOpen, weather }: {
   const eventLabel = current.text.split(" — ")[0];
   const color = levelColor(current.level);
 
-  if (!winter && !alerts.length) return null;
+  if (!winter && !alerts.length) {
+    return (
+      <span role="status" className="text-center text-xs font-semibold leading-tight text-slate-200">
+        {unavailable ? "Weather alerts unavailable" : "Checking alerts…"}
+      </span>
+    );
+  }
   return (
     <WeatherDisclosure key={`${pathname}-${realAlerts.length > 0}`} alerts={realAlerts}
       ribbon={Boolean(winter)} menuOpen={menuOpen}>

@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { usePageVisible } from "@/lib/motion";
 
 interface NWSAlert {
-  properties: { event: string; headline: string; description: string; severity: string };
+  properties: { event: string; headline?: string | null; description?: string | null; severity: string };
 }
 export interface ProcessedAlert {
   text: string;
@@ -83,31 +83,42 @@ export function useNavWeather() {
   }, [alerts.length, visible]);
 
   useEffect(() => {
+    const controller = new AbortController();
     function processAlerts(raw: NWSAlert[]): ProcessedAlert[] {
+      // A missing or malformed feed is not a verified all-clear.
+      if (!Array.isArray(raw)) throw new Error("Weather alerts unavailable");
       if (raw.length === 0) return [WEATHER_CLEAR];
       return raw.map(a => {
-        const desc = (a.properties.description ?? "").trim();
-        const h = (a.properties.headline + " " + desc).toLowerCase();
-        const e = a.properties.event.toLowerCase();
-        const level = getAlertLevel(a.properties.event, a.properties.severity, a.properties.headline, a.properties.description);
-        const rank = getAlertRank(a.properties.event, a.properties.severity, a.properties.headline, a.properties.description);
-        let label = a.properties.event.toUpperCase();
+        const { event, severity } = a.properties;
+        if (typeof event !== "string" || !event.trim()) throw new Error("Missing weather event");
+        const headline = a.properties.headline?.trim() || event;
+        const desc = a.properties.description?.trim() ?? "";
+        const h = (headline + " " + desc).toLowerCase();
+        const e = event.toLowerCase();
+        const level = getAlertLevel(event, severity, headline, desc);
+        const rank = getAlertRank(event, severity, headline, desc);
+        let label = event.toUpperCase();
         if (e.includes("warning") && h.includes("tornado emergency")) label = "⚠ TORNADO EMERGENCY";
-        else if (e.includes("watch") && (h.includes("particularly dangerous situation") || h.includes("pds"))) label = "⚠ PDS TORNADO WATCH";
-        return { text: `${label} — ${a.properties.headline.toUpperCase()}`, level, rank, headline: a.properties.headline, description: desc };
+        else if (e.includes("tornado watch") && (h.includes("particularly dangerous situation") || h.includes("pds"))) label = "⚠ PDS TORNADO WATCH";
+        return { text: `${label} — ${headline.toUpperCase()}`, level, rank, headline, description: desc };
       })
       // Most life-threatening first → leads the rotation and tops the list.
       .sort((x, y) => y.rank - x.rank);
     }
     async function fetchAlerts() {
       try {
-        const res  = await fetch("https://api.weather.gov/alerts/active?zone=ILC163", { headers: { "User-Agent": "(millstadtems.org, millstadtems@gmail.com)", Accept: "application/geo+json" } });
+        const res = await fetch("https://api.weather.gov/alerts/active?zone=ILC163", {
+          headers: { "User-Agent": "(millstadtems.org, millstadtems@gmail.com)", Accept: "application/geo+json" },
+          signal: AbortSignal.any([controller.signal, AbortSignal.timeout(15_000)]),
+        });
         if (!res.ok) throw new Error(`Weather source returned ${res.status}`);
         const data = await res.json();
+        if (controller.signal.aborted) return;
+        setAlerts(processAlerts(data.features));
         setUnavailable(false);
-        setAlerts(processAlerts(data.features ?? []));
         setIdx(0);
       } catch {
+        if (controller.signal.aborted) return;
         setUnavailable(true);
         setAlerts([]);
         setIdx(0);
@@ -128,9 +139,9 @@ export function useNavWeather() {
       ],
       clear: [],
     };
-    function handleTest(e: Event) { const s = (e as CustomEvent<string>).detail; setAlerts(processAlerts(MOCK[s] ?? [])); setIdx(0); }
+    function handleTest(e: Event) { const s = (e as CustomEvent<string>).detail; setAlerts(processAlerts(MOCK[s] ?? [])); setUnavailable(false); setIdx(0); }
     window.addEventListener("weather-test-scenario", handleTest);
-    return () => { clearInterval(id); window.removeEventListener("weather-test-scenario", handleTest); };
+    return () => { controller.abort(); clearInterval(id); window.removeEventListener("weather-test-scenario", handleTest); };
   }, []);
 
   const current = alerts[idx] ?? WEATHER_CLEAR;
