@@ -273,6 +273,7 @@ export default function ApplicationForm() {
     }
 
     if (!securityCheckToken) {
+      e.currentTarget.querySelector<HTMLInputElement>('[aria-label="Security check"] input[type="checkbox"]')?.focus();
       setErrorMsg("Please select “I’m not a robot” before submitting.");
       setStatus("error");
       return;
@@ -314,6 +315,7 @@ export default function ApplicationForm() {
     }
 
     if (!signature) {
+      e.currentTarget.querySelector("canvas")?.focus();
       setErrorMsg("Please sign at the bottom of the form before submitting.");
       setStatus("error");
       return;
@@ -349,9 +351,9 @@ export default function ApplicationForm() {
   if (status === "sent") {
     return (
       <div className="min-h-[60vh] flex items-center justify-center bg-[#0A0A0A] py-16">
-        <div className="wrap text-center max-w-lg">
-          <div className="text-6xl mb-6">🚑</div>
-          <h1 className="text-white uppercase mb-4 font-black text-3xl sm:text-4xl tracking-wide">Application Received</h1>
+        <div role="status" tabIndex={-1} data-form-receipt="" ref={element => { element?.focus(); }}
+          className="wrap max-w-lg">
+          <h2 className="text-white mb-4 font-bold text-3xl sm:text-4xl">Application Received</h2>
           <p className="text-slate-400 mb-8 leading-relaxed">
             Thank you for your interest in serving with Millstadt Ambulance Service.
             Your application has been securely received by our department.
@@ -368,7 +370,7 @@ export default function ApplicationForm() {
   return (
     <div className="bg-[#0A0A0A] py-12 sm:py-16">
       <div className="wrap" style={{ maxWidth: "920px" }}>
-        <form ref={formRef} onSubmit={handleSubmit} encType="multipart/form-data" noValidate>
+        <form ref={formRef} aria-label="Employment application" aria-busy={status === "sending"} onSubmit={handleSubmit} encType="multipart/form-data" noValidate>
           <div aria-hidden="true" className="absolute -left-[10000px] h-px w-px overflow-hidden">
             <label htmlFor="application-website">Website</label>
             <input
@@ -858,9 +860,10 @@ export default function ApplicationForm() {
                 value={signature}
                 onChange={setSignature}
                 label="Sign here"
+                disabled={status === "sending"}
                 height={170}
               />
-              <p className="mt-3 text-slate-600 text-xs">
+              <p className="mt-3 text-slate-600 text-xs" role="status">
                 {signature ? "Signature captured. Select Clear to sign again." : "A signature is required to submit."}
               </p>
             </div>
@@ -876,6 +879,7 @@ export default function ApplicationForm() {
           <div className="mt-8 flex flex-col sm:flex-row gap-3">
             <button
               type="submit"
+              aria-live="polite"
               disabled={status === "sending"}
               title={!signature ? "Add your signature above before submitting." : undefined}
               className="bg-[#f0b429] text-[#040d1a] font-black uppercase tracking-wider px-8 py-4 hover:bg-[#f7c847] transition-colors disabled:opacity-60 disabled:cursor-not-allowed text-sm sm:text-base"
@@ -888,7 +892,7 @@ export default function ApplicationForm() {
           </div>
 
           {errorMsg && errorMsg.startsWith("__TOO_LARGE__") && (
-            <div className="mt-6 p-6 bg-amber-950/30 border-2 border-amber-500/40">
+            <div role="alert" className="mt-6 p-6 bg-amber-950/30 border-2 border-amber-500/40">
               <div className="flex items-start gap-3 mb-3">
                 <svg viewBox="0 0 24 24" className="w-6 h-6 fill-current text-amber-400 shrink-0 mt-0.5">
                   <path d="M1 21h22L12 2 1 21zm12-3h-2v-2h2v2zm0-4h-2v-4h2v4z"/>

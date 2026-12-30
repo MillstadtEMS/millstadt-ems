@@ -60,6 +60,7 @@ export default function ContactFormWrapper({
     }
     if (!securityCheckToken) {
       setFallbackFields(null);
+      form.querySelector<HTMLInputElement>('[aria-label="Security check"] input[type="checkbox"]')?.focus();
       setErrorMessage("Please select “I’m not a robot” before submitting.");
       setStatus("error");
       return;
@@ -96,22 +97,9 @@ export default function ContactFormWrapper({
 
   if (status === "done") {
     return (
-      <div
-        className="p-8 sm:p-12 text-center rounded-[1.35rem]"
-        style={{
-          background:
-            "radial-gradient(circle at 50% 0%, rgba(52,211,153,0.14), transparent 18rem), linear-gradient(145deg, rgba(14,31,59,0.96), rgba(3,9,20,0.98))",
-          border: "1px solid rgba(52,211,153,0.24)",
-          boxShadow: "0 28px 84px rgba(0,0,0,0.30), inset 0 1px 0 rgba(255,255,255,0.08)",
-        }}
-      >
-        <div
-          className="mx-auto mb-5 flex h-16 w-16 items-center justify-center rounded-2xl text-[#052e1a] text-4xl font-black"
-          style={{ background: "linear-gradient(135deg, #a7f3d0, #34d399)", boxShadow: "0 18px 42px rgba(52,211,153,0.20)" }}
-        >
-          ✓
-        </div>
-        <h3 className="text-white font-black text-2xl uppercase tracking-wide mb-3">Submitted Successfully</h3>
+      <div role="status" tabIndex={-1} data-form-receipt="" ref={element => { element?.focus(); }}
+        className="p-8 sm:p-12 bg-[#101c27] text-white">
+        <h2 className="text-white font-bold text-2xl mb-3">Submitted Successfully</h2>
         <p className="text-slate-400 text-base leading-relaxed mb-8">
           We received your request and will reach out soon.
         </p>
@@ -126,7 +114,7 @@ export default function ContactFormWrapper({
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-2" noValidate>
+    <form onSubmit={handleSubmit} className="space-y-2" aria-label={formType} aria-busy={status === "sending"} noValidate>
       <div aria-hidden="true" className="absolute -left-[10000px] h-px w-px overflow-hidden">
         <label htmlFor={`website-${formType.replace(/\s+/g, "-").toLowerCase()}`}>Website</label>
         <input
@@ -159,6 +147,7 @@ export default function ContactFormWrapper({
 
       <button
         type="submit"
+        aria-live="polite"
         disabled={status === "sending"}
         className="block w-full rounded-2xl py-5 mt-10 bg-[#f0b429] hover:bg-[#d9a320] disabled:opacity-60 text-[#040d1a] font-black text-base uppercase tracking-widest transition-all"
         style={{
