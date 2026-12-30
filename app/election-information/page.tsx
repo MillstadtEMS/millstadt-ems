@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import ElectionNightIllustration from "./ElectionNightIllustration";
-import { connection } from "next/server";
+import { redirect } from "next/navigation";
+import { hasElectionReviewSession } from "@/lib/election-review";
+import LockElectionReview from "@/components/LockElectionReview";
 import { ArrowUpRight, CheckCheck, ChevronDown } from "lucide-react";
 import { getElectionReport } from "@/lib/election-results/report";
 import { sources, type VoteRow } from "@/lib/election-results/county";
@@ -8,10 +10,14 @@ import { canvassIndex } from "@/lib/election-results/canvass";
 import RefreshResults from "./RefreshResults";
 import styles from "./Results.module.css";
 
-export const metadata: Metadata = {
-  title: "Election Results",
-  description: "Follow St. Clair County’s returns for the November 3, 2026 Millstadt EMS ESD referendum. Explore results by precinct, township, and voting type.",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  return {
+    title: await hasElectionReviewSession() ? "Election Results" : "Millstadt EMS",
+    robots: { index: false, follow: false },
+    openGraph: null,
+    twitter: null,
+  };
+}
 const numbers = new Intl.NumberFormat("en-US");
 const format = (n: number) => numbers.format(n);
 const checkedTime = new Intl.DateTimeFormat("en-US", {
@@ -52,7 +58,7 @@ function Breakdown({ title, column, rows, source, open = false }: {
 }
 
 export default async function ElectionResultsPage() {
-  await connection();
+  if (!await hasElectionReviewSession()) redirect("/");
   const report = await getElectionReport();
   const total = report.yes + report.no;
   const percent = (votes: number) => total ? (100 * votes / total).toFixed(2) + "%" : "—";
@@ -70,6 +76,7 @@ export default async function ElectionResultsPage() {
   };
   const canvassHref = report.certifiedPage ? report.canvassUrl + "#page=" + report.certifiedPage : report.canvassUrl;
   return <article className={styles.page} data-lead={lead}>
+    <LockElectionReview privateReview />
     <RefreshResults />
     <div className={styles.wrap}>
       <header className={styles.mast}>

@@ -8,7 +8,7 @@ import { test } from "node:test";
 
 const paths = [
   "/", "/about", "/leadership", "/financials-information-hub", "/statistics",
-  "/kids-club", "/election-information", "/forms", "/offline", "/station/login", "/board/login", "/lounge/login",
+  "/kids-club", "/donate", "/forms", "/offline", "/station/login", "/board/login", "/lounge/login",
 ];
 const cases = [
   ["2026-12-29T05:59:59Z", "winter"],

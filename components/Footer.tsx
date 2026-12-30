@@ -23,7 +23,6 @@ const footerNav = {
     { href: "/health-alerts", label: "Recalls & Public Health" },
     { href: "/billing", label: "Billing Information" },
     { href: "/financials-information-hub", label: "Financial & Information Transparency" },
-    { href: "/election-information", label: "Election Results" },
     { href: "/donate", label: "Donate" },
     { href: "/forms", label: "Forms" },
     { href: "/contact", label: "Contact Us" },

@@ -78,7 +78,7 @@ const known = {
   "what-s-happening": ["/events", "/games", "/epi-route", "/kids-club", "/kids-club/games", "/senior-center",
     "/commercial-club", "/bulletin", "/news", "/board-minutes"],
   "help-resources": ["/weather", "/traffic", "/health-alerts", "/donate", "/billing", "/financials-information-hub",
-    "/election-information", "/forms", "/links", "/movies", "/contact"],
+    "/forms", "/links", "/movies", "/contact"],
 };
 function verify(ok, task, target = "") {
   const row = { role: "guest", screen: w.innerWidth, route, task, target, pass: Boolean(ok) };

@@ -14,6 +14,12 @@ for (const host of ["localhost", "127.0.0.1"]) {
       headers: { Origin: origin, "Content-Type": "application/x-www-form-urlencoded", "X-Forwarded-For": "192.0.2.147" },
       body: new URLSearchParams({ password: value, next }),
     });
+    for (const path of ["/election-information", "/election-information?review=1"]) {
+      const retired = await fetch(origin + path, { redirect: "manual" });
+      assert.equal(retired.status, 307);
+      assert.equal(new URL(retired.headers.get("location"), origin).href, origin + "/");
+      assert.ok(!/election results|esd referendum|election-heading/i.test(await retired.text()));
+    }
     const denied = await login("incorrect-test-password", "/election-information");
     assert.equal(denied.status, 303);
     assert.ok(denied.headers.get("location").startsWith("/election-review?error=password"));
@@ -33,7 +39,7 @@ for (const host of ["localhost", "127.0.0.1"]) {
     assert.equal(page.status, 200);
     assert.ok((await page.text()).includes("Millstadt EMS ESD referendum"));
     const entry = await fetch(`${origin}/election-information`, { headers: { Cookie: cookie.split(";")[0] } });
-    assert.ok((await entry.text()).includes("Millstadt EMS ESD referendum"), "the main election entry must show public results");
+    assert.ok((await entry.text()).includes("Millstadt EMS ESD referendum"), "a signed-in reviewer can open archived results");
     const again = await fetch(`${origin}/election-review`, { headers: { Cookie: cookie.split(";")[0] }, redirect: "manual" });
     assert.equal(again.status, 200);
     assert.ok((await again.text()).includes('name="password"'), "review entry must ask for the password again");

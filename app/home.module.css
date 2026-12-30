@@ -98,7 +98,7 @@
 
 .shortcuts { background-color: var(--surface); border-block: 1px solid var(--rule); }
 .shortcuts > div, .facts { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); }
-.shortcuts a, .directory a, .textLinks a, .publicInfo a:last-child {
+.shortcuts a, .directory a, .textLinks a {
   display: flex;
   align-items: center;
   gap: clamp(8px,1vw,16px);
@@ -112,10 +112,10 @@
 .shortcuts a:first-child { padding-left: 0; }
 .shortcuts a:last-child { padding-right: 0; }
 .shortcuts a + a, .facts > div + div { border-left: 1px solid var(--rule); }
-.shortcuts svg, .directory svg, .textLinks svg, .publicInfo svg, .kids svg { flex: none; color: var(--accent); }
+.shortcuts svg, .directory svg, .textLinks svg, .kids svg { flex: none; color: var(--accent); }
 .shortcuts svg:last-child, .directory svg:last-child { margin-left: auto; }
 .shortcuts svg:last-child { color: var(--muted); }
-.shortcuts a:hover, .directory a:hover,.textLinks a:hover, .publicInfo a:hover, .kids:hover { color: var(--accent); }
+.shortcuts a:hover, .directory a:hover,.textLinks a:hover, .kids:hover { color: var(--accent); }
 .numbers { padding-block: clamp(36px,4.5vw,66px) 10px; }
 .facts > div { text-align:center; padding: 5px 10px; }
 .facts > div > div:first-child { font-size: clamp(1.4rem,2.35vw,2.25rem); color: var(--paper); letter-spacing: -.04em; font-weight: 760; }
@@ -128,11 +128,13 @@
 .spread, .support { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: clamp(30px,6vw,90px); align-items: center; padding-block:var(--spacing-section); }
 .portrait { position: relative; aspect-ratio: 1.35; overflow: hidden; border-radius: var(--radius-panel); }
 .portrait img { object-fit: cover; }
+.support { grid-template-columns: minmax(0, 1fr) auto; }
+.support .copy { max-width: 42rem; }
 .copy h2 { font-size: var(--text-title); letter-spacing: -.05em; line-height: 1.04; font-weight: 800; margin: 16px 0; }
 .copy p, .kids p { color: var(--muted); font-size: var(--text-copy); line-height: 1.65; }
-.textLinks { column-gap: 28px; margin-top: 1rem; }
+.textLinks { column-gap: 28px; }
 .textLinks a { border-bottom: 1px solid var(--accent); }
-.textLinks svg, .directory svg, .publicInfo svg { width: 19px; height: 19px; }
+.textLinks svg, .directory svg { width: 19px; height: 19px; }
 .directory { margin-top: 28px; border-top: 1px solid var(--rule); }
 .directory a { min-height: 60px; border-bottom: 1px solid var(--rule); }
 .community { background: var(--surface); padding-bottom: 30px; }
@@ -140,8 +142,6 @@
 .kids h3 { font-size: clamp(1.25rem,2vw,1.7rem); font-weight: 750; letter-spacing:-.03em; }
 .kids img { width: clamp(52px,7vw,86px); height:auto; }
 .kids svg { margin-left: auto; }
-.publicInfo { display: flex; flex-direction: column; align-items: center; gap: .8rem; border-left: 1px solid var(--rule); }
-.publicInfo a:first-child { margin: 0; font-size: var(--text-copy); }
 /* Keep the branded link in the same reading order and hit area as its caption. */
 .transparency {
   --badge: 4.75rem;
@@ -229,7 +229,6 @@
   .community .portrait { grid-row:1; }
   .portrait { aspect-ratio: 1.55; }
   .kids p { font-size:.9rem; }
-  .publicInfo { border-left: 0; border-top: 1px solid var(--rule); padding-top: 20px; }
 }
 
 /* Leave the contact routes, photo controls and bottom tabs their own rows. */
