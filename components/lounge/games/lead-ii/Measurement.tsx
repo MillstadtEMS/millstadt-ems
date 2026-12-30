@@ -1,7 +1,9 @@
 "use client";
 
+import { useStationCommit } from "./useStationCommit";
 import { answerFeedback, Verdict } from "./AnswerFeedback";
-import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useStripReplay } from "./useStripReplay";
+import { useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { ArrowLeft, ArrowRight, Check, ChevronRight, ExternalLink, Repeat2, Ruler, ScanLine, Search } from "lucide-react";
 import { msToMm, ECG_GRID_STANDARD as grid } from "@/lib/lounge/games/lead-ii/ecg/ecgMeasurementStandards";
 import { paperProblems, paperSources, paperTolerance as tol, type Problem } from "@/lib/lounge/games/lead-ii/measurementClinical";
@@ -68,7 +70,6 @@ export function Worksheet({problem,paused,back,again,next,last,save}:SheetProps)
   const [submitted,submit] = useState(false);
   const [compare,show] = useState(true);
   const [zoom,magnify] = useState(false);
-  const [playing,play] = useState(false);
   const [scale,setScale] = useState(6);
   const sheet = useRef<HTMLDivElement>(null);
   const marker = useRef<SVGLineElement>(null);
@@ -78,6 +79,7 @@ export function Worksheet({problem,paused,back,again,next,last,save}:SheetProps)
   const {duration} = strip;
   const width = msToMm(duration);
   const revealed = example || submitted;
+  const claim = useStationCommit(revealed, paused);
   const displayed = revealed && compare ? solution : marks;
   const values = readings(displayed);
   const projection = march ? projectedTicks(displayed,duration) : [];
@@ -105,38 +107,32 @@ export function Worksheet({problem,paused,back,again,next,last,save}:SheetProps)
     return ()=>observer.disconnect();
   },[width,zoom]);
 
-  // Replay moves a single time cursor over the same frozen samples. It does
-  // not generate new observations or catch up after an interruption.
-  useEffect(()=>{
-    if (!playing || paused) return;
-    const el = sheet.current!, line = marker.current!;
-    const pref = matchMedia("(prefers-reduced-motion: reduce)");
-    let raf = 0;
-    const stop = ()=>{cancelAnimationFrame(raf);play(false);};
-    const start = performance.now();
-    const tick = (at:number)=>{
-      if (document.hidden || pref.matches) {stop();return;}
-      const x = msToMm(Math.max(0,at-start));
-      line.setAttribute("transform","translate("+x+" 0)");
-      el.scrollLeft = Math.max(0,x*scale-el.clientWidth/2);
-      if (x<width) raf=requestAnimationFrame(tick);
-      else stop();
-    };
-    raf=requestAnimationFrame(tick);
-    document.addEventListener("visibilitychange",stop);
-    window.addEventListener("pagehide",stop);
-    window.addEventListener("blur",stop);
-    return ()=>{
-      cancelAnimationFrame(raf);
-      document.removeEventListener("visibilitychange",stop);
-      window.removeEventListener("pagehide",stop);
-      window.removeEventListener("blur",stop);
-    };
-  },[playing,paused,scale,width]);
+  const [playing, play] = useStripReplay(duration, paused, (elapsed, reduced) => {
+    const el = sheet.current, line = marker.current;
+    if (!el || !line || !el.clientWidth) return;
+    const x = msToMm(elapsed);
+    line.setAttribute("visibility", reduced ? "hidden" : "visible");
+    line.setAttribute("transform", "translate("+x+" 0)");
+    const pos = x * scale;
+    el.scrollLeft = reduced ? Math.floor(pos/el.clientWidth)*el.clientWidth : Math.max(0,pos-el.clientWidth/2);
+  });
 
   function center(value:Mark) {
     const el = sheet.current;
     if (el && value!=null) el.scrollLeft=msToMm(value)*scale-el.clientWidth/2;
+  }
+  // Several keyboard or touch increments can be delivered before a render.
+  // Add each to the previous queued mark and pan once after the commit.
+  const adjusting = useRef(false);
+  useLayoutEffect(()=>{
+    if (!adjusting.current) return;
+    adjusting.current=false;
+    if (sheet.current && current!=null) sheet.current.scrollLeft=msToMm(current)*scale-sheet.current.clientWidth/2;
+  },[current,scale]);
+  function nudge(direction:-1|1) {
+    if (revealed || paused || playing) return;
+    adjusting.current=true;
+    mark(previous=>previous.map((v,i)=>i===active ? roundMark((v??0)+direction*tol.step,duration) : v));
   }
   function set(value:number,fromPaper=false) {
     if (revealed || paused || playing) return;
@@ -150,7 +146,7 @@ export function Worksheet({problem,paused,back,again,next,last,save}:SheetProps)
       <button aria-label="All workshops" onClick={back}><ArrowLeft size={18} aria-hidden/></button>
       <h1>{title}<small>{problem.stage} · {group.indexOf(problem)+1}/{group.length}</small></h1>
       <button aria-pressed={zoom} onClick={()=>{play(false);magnify(!zoom);}}>{zoom?"Zoom out":"Zoom in"}</button>
-      <button onClick={()=>{center(0);play(!playing);}}><Repeat2 aria-hidden size={16}/>{playing?"Stop":"Replay"}</button>
+      <button onClick={()=>{if(!playing)center(0);play(!playing);}} disabled={paused}><Repeat2 aria-hidden size={16}/>{playing?"Stop":"Replay"}</button>
     </div>
     <section className={s.left} aria-label="ECG paper and marker controls">
       <div className={s.scale}>II · {grid.paperSpeedMmPerSec} mm/s · {grid.voltageGainMmPerMv} mm/mV · 1 mm = {grid.smallBoxTimeSec*1000} ms × 0.1 mV · 5 mm = 200 ms × 0.5 mV</div>
@@ -185,12 +181,12 @@ export function Worksheet({problem,paused,back,again,next,last,save}:SheetProps)
           <span>{i+1}. {label}</span><b>{fmt(displayed[i])}</b>
         </button>)}</div>
       {!revealed && <div className={s.fine}>
-        <button aria-label="Earlier by 10 ms" disabled={playing || current===0} onClick={()=>set((current??tol.step)-tol.step)}>−</button>
+        <button aria-label="Earlier by 10 ms" disabled={paused || playing || current===0} onClick={()=>nudge(-1)}>−</button>
         <label>{label} · {fmt(current)}
           <input aria-label={label+" in milliseconds"} aria-valuetext={current==null?"Unset":fmt(current)} type="range"
-            disabled={playing} min={0} max={duration} step={tol.step} value={current??0} onChange={e=>set(+e.target.value)}/>
+            disabled={paused || playing} min={0} max={duration} step={tol.step} value={current??0} onChange={e=>set(+e.target.value)}/>
         </label>
-        <button aria-label="Later by 10 ms" disabled={playing || current===duration} onClick={()=>set((current??0)+tol.step)}>+</button>
+        <button aria-label="Later by 10 ms" disabled={paused || playing || current===duration} onClick={()=>nudge(1)}>+</button>
       </div>}
       {caliper && <div className={s.values} aria-live="polite">
         <span>R–R {fmt(values.rr)}</span><span>PR {fmt(values.pr)}</span><span>QRS {fmt(values.qrs)}</span>
@@ -228,7 +224,7 @@ export function Worksheet({problem,paused,back,again,next,last,save}:SheetProps)
             onClick={()=>choose(option)}>{answer===option && <Check size={18} aria-hidden/>}{option}</button>)}
         </>}
         <button className={panel.go} disabled={!ready || paused} onClick={()=>{
-          if (revealed || document.hidden) return;
+          if (!claim()) return;
           const passed = reviewPaper(problem,marks,answer).passed;
           answerFeedback(passed,{inline:true});
           play(false);submit(true);save(passed);

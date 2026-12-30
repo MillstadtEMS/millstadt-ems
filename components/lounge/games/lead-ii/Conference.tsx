@@ -1,5 +1,7 @@
+import { useStationCommit } from "./useStationCommit";
 import { answerFeedback, Verdict } from "./AnswerFeedback";
-import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useStripReplay } from "./useStripReplay";
+import { useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { ArrowLeft, ArrowRight, Check, ChevronRight, RefreshCcw } from "lucide-react";
 import { PAPER_GAIN_MM_PER_MV as gain, PAPER_SPEED_MM_PER_S as speed } from "@/lib/lounge/games/lead-ii/ecg/constants";
 import { ECG_PAPER_PX_PER_MM as mm } from "@/lib/lounge/games/lead-ii/ecg/liveMonitorTiming";
@@ -111,7 +113,6 @@ function rateCaption(card:Case, sheet:ReturnType<typeof drawSheet>) {
 const x=(ms:number)=>ms*speed*mm/1000;
 function Strip({card,mark,paused}:{card:Case; mark?:Mark; paused:boolean}) {
   const sheet=useMemo(()=>drawSheet(card),[card]);
-  const [playing,play]=useState(false);
   const [intervals,toggle]=useState(false);
   const [pin,select]=useState<number>();
   const paper=useRef<HTMLDivElement>(null);
@@ -121,25 +122,14 @@ function Strip({card,mark,paused}:{card:Case; mark?:Mark; paused:boolean}) {
   const width=x(sheet.ms),height=rowHeight*sheet.rows.length;
   const paths=useMemo(()=>sheet.rows.map(({points},n)=>points.map(({t,mv},i)=>
     (i?"L":"M")+x(t*1000).toFixed(1)+" "+((n+.5)*rowHeight-mv*gain*mm).toFixed(2)).join("")),[sheet]);
-  useEffect(()=>{
-    if(!playing || paused) return;
-    let frame=0, last=performance.now(), elapsed=0;
-    const p=paper.current!, line=cursor.current!;
-    const reduced=matchMedia("(prefers-reduced-motion: reduce)").matches;
-    function step(now:number) {
-      elapsed+=Math.max(0,Math.min(now-last,100));
-      last=now;
-      if(document.hidden || elapsed>=sheet.ms) {play(false);return;}
-      const pos=x(elapsed);
-      if(!reduced) {
-        line.style.transform="translateX("+pos+"px)";
-        p.scrollLeft=Math.max(0,pos-p.clientWidth*.55);
-      } else p.scrollLeft=Math.floor(pos/p.clientWidth)*p.clientWidth;
-      frame=requestAnimationFrame(step);
-    }
-    frame=requestAnimationFrame(step);
-    return ()=>cancelAnimationFrame(frame);
-  },[playing,paused,sheet.ms]);
+  const [playing,play] = useStripReplay(sheet.ms, paused, (elapsed, reduced) => {
+    const p = paper.current, line = cursor.current;
+    if (!p || !line || !p.clientWidth) return;
+    const pos = x(elapsed);
+    line.style.visibility = reduced ? "hidden" : "";
+    line.style.transform = "translateX("+pos+"px)";
+    p.scrollLeft = reduced ? Math.floor(pos/p.clientWidth)*p.clientWidth : Math.max(0,pos-p.clientWidth*.55);
+  });
   function seek(ms:number){
     play(false);
     const p=paper.current!;
@@ -155,7 +145,7 @@ function Strip({card,mark,paused}:{card:Case; mark?:Mark; paused:boolean}) {
   return <div className={s.scope}>
     <div className={s.row}><strong>{sheet.ms/1000} s</strong>
       <span>{speed} mm/s · {gain} mm/mV</span>
-      <button onClick={()=>{if(!playing) seek(0);play(!playing);}}>{playing?"Stop":"Replay"}</button>
+      <button disabled={paused} onClick={()=>{if(!playing) seek(0);play(!playing);}}>{playing?"Stop":"Replay"}</button>
     </div>
     <small>{rateCaption(card,sheet)}</small>
     <div className={s.paper} ref={paper} role="region" tabIndex={0} aria-label="ECG paper. Scroll horizontally for the full recording."
@@ -218,14 +208,14 @@ function Strip({card,mark,paused}:{card:Case; mark?:Mark; paused:boolean}) {
   </div>;
 }
 
-function Ladder({stage,events,change}:{stage:Stage;events:string[];change?(v:string[]):void}){
+function Ladder({stage,events,change}:{stage:Stage;events:string[];change?(code:string):void}){
   const model=ladder(stage);
   const last=model.events.at(-1)!.time;
   return <div className={s.ladder}>
     <h3>Mark {model.interval} in the first cycle</h3>
     <p>Event diagram in milliseconds. Choose two activations in order. A third tap starts a new pair.</p>
     <div role="group" aria-label="Simulated atrial, His and ventricular activation times">
-      {model.events.map(({time,code,row})=><button key={code} onClick={()=>change?.(events.length===2?[code]:[...events,code])} disabled={!change}
+      {model.events.map(({time,code,row})=><button key={code} onClick={()=>change?.(code)} disabled={!change}
         aria-label={code+" at "+time+" milliseconds"} aria-pressed={events.includes(code)}
         style={{left:"calc("+100*time/last+"% - "+52*time/last+"px)",top:row*58}}>
         {code}<small>{time}</small>
@@ -270,6 +260,7 @@ function Round({card,paused,nextLabel,save,back,next,retry,masked,switchMask}:Ex
   const [attempt,set]=useState<Attempt>({choices:[],events:worked?[...ladder(card.stage).path]:[],mark:worked?rule?.target??"unclear":undefined});
   const [review,show]=useState(worked);
   const [report,reveal]=useState(card.station!==7 || worked);
+  const claim=useStationCommit(review,paused);
   const {choices,mark,events}=attempt;
   const feedback=useRef<HTMLElement>(null);
   const ready=report && card.questions.every((q,i)=>q.labels[choices[i]]) && (!rule || mark!==undefined) && (card.station!==4||events.length===2);
@@ -295,7 +286,11 @@ function Round({card,paused,nextLabel,save,back,next,retry,masked,switchMask}:Ex
             </label>
             <button aria-pressed={mark==="unclear"} onClick={()=>set({...attempt,mark:"unclear"})}>Cannot measure</button>
           </div>}
-          {card.station===4 && <Ladder stage={card.stage} events={events} change={review?undefined:v=>set({...attempt,events:v})}/>}
+          {card.station===4 && <Ladder stage={card.stage} events={events} change={review||paused?undefined:code=>set(previous=>{
+            const pair=previous.events;
+            if (pair.length===1 && pair[0]===code) return previous;
+            return {...previous,events:pair.length===2?[code]:[...pair,code]};
+          })}/>}
         </div>
         <div className={s.notes}>
           {report ? <div><h3>{card.findingsLabel}</h3><p>{card.findings}</p></div> :
@@ -310,14 +305,18 @@ function Round({card,paused,nextLabel,save,back,next,retry,masked,switchMask}:Ex
             {card.questions.slice(0,report?undefined:1).map((q,i)=><div role="group" key={q.prompt} aria-label={q.prompt}>
               <h3>{q.prompt}</h3>
               <div className={s.options}>{q.labels.map((label,n)=><button key={label} aria-pressed={choices[i]===n}
-                onClick={()=>{const updated=choices.slice(); updated[i]=n; set({...attempt, choices:updated});}}>
+                onClick={()=>set(previous=>{
+                  const updated=previous.choices.slice();
+                  updated[i]=n;
+                  return {...previous,choices:updated};
+                })}>
                 {choices[i]===n && <Check size={15} aria-hidden/>}{label}
               </button>)}</div>
             </div>)}
             {!report && <button disabled={choices[0]===undefined} onClick={()=>reveal(true)}>Open EP report</button>}
             {report && !ready && <p>{rule && mark===undefined?"Complete the interval task above.":card.station===4 && events.length!==2?"Select two activations above.":"Select one answer in each group."}</p>}
             <button className={s.primary} disabled={!ready || paused} onClick={()=>{
-              if (review || document.hidden) return;
+              if (!claim()) return;
               const passed = grade(card,attempt,report).ok;
               answerFeedback(passed,{inline:true});
               if (!masked) save(passed);

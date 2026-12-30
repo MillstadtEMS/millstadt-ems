@@ -1,3 +1,4 @@
+import { useStationCommit } from "./useStationCommit";
 import { useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { ArrowLeft, Pause, Play, RotateCcw } from "lucide-react";
 import { drugObservation, drugStrip, drugRounds, gradeDrugRound, measuredRate, sampleDrugRound, type DrugRound } from "@/lib/lounge/games/lead-ii/drugRounds";
@@ -187,6 +188,13 @@ export function Compare({card,selected,paused,retry,next}:Answer){
     return ()=>cancelAnimationFrame(frame);
   },[card.duration,playing,paused,done,fast,pace]);
   function move(t:number) {play(false);seek(Math.max(-1,Math.min(card.duration,t)));}
+  function step(direction:-1|1) {
+    play(false);
+    seek(previous=>{
+      if (direction<0 && previous<=0) return -1;
+      return Math.max(0, Math.min(card.duration,Math.round(previous*100+direction*100)/100));
+    });
+  }
   function course(at?:number|null) {play(false);interrupt(at);}
   return <div ref={ref} tabIndex={-1} className={s.result}>
     <div className={s.verdict} role="status"><Verdict passed={correct}>{correct?"Correct":"Review this pair"}</Verdict></div>
@@ -210,9 +218,9 @@ export function Compare({card,selected,paused,retry,next}:Answer){
         aria-valuetext={format(time)} value={Math.floor(time)} onChange={e=>move(Number(e.target.value))}/>
       <div className={s.steps}>
         <button onClick={()=>move(-1)}><RotateCcw size={14} aria-hidden/>Before</button>
-        <button onClick={()=>move(time>0?Math.max(0,Math.round(time*100-100)/100):-1)} disabled={time<0}>−1 s</button>
+        <button onClick={()=>step(-1)} disabled={paused||time<0}>−1 s</button>
         <button onClick={()=>move(0)}>Decision</button>
-        <button onClick={()=>move(Math.round(time*100+100)/100)} disabled={done}>+1 s</button>
+        <button onClick={()=>step(1)} disabled={paused||done}>+1 s</button>
         <button onClick={()=>move(card.duration)}>End</button>
       </div>
     </div>
@@ -238,6 +246,7 @@ export function Compare({card,selected,paused,retry,next}:Answer){
 }
 
 export function Prediction({card,paused,submit}:{card:DrugRound;paused:boolean;submit:(index:number)=>void}) {
+  const claim=useStationCommit(false,paused);
   return <>
     <div className={s.pair}>{card.lanes.map(lane=>
       <section className={s.lane} key={lane.label}><h2>Patient {lane.label}</h2><p>{lane.history}</p><p>{lane.meds}</p><p><b>Proposal</b> · {lane.plan}</p></section>
@@ -245,7 +254,7 @@ export function Prediction({card,paused,submit}:{card:DrugRound;paused:boolean;s
     <h2>{card.question}</h2>
     <div className={s.options} role="group" aria-label="Predict the response">
       {card.choices.map((label,i)=><button disabled={paused} key={label} onClick={()=>{
-        if(!paused&&!document.hidden)submit(i);
+        if(claim())submit(i);
       }}>{label}</button>)}
     </div>
   </>;

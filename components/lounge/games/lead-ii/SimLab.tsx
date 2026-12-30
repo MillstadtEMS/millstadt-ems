@@ -1,5 +1,6 @@
 "use client";
 
+import { useStationCommit } from "./useStationCommit";
 import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { ArrowLeft, ArrowRight, Check, ChevronRight, ClipboardList, Clock3, HeartPulse, Lightbulb, Radio, RotateCcw, Stethoscope } from "lucide-react";
 import type { Patient } from "@/lib/lounge/games/lead-ii/patient";
@@ -16,6 +17,7 @@ function stamp(seconds: number) {
 }
 
 export function SimLabMenu({ back, launch }: { back(): void; launch(id: string): void }) {
+  const claim = useStationCommit(false);
   return <main className={s.frame}>
     <div className={s.page}>
       <div className={s.nav}>
@@ -28,7 +30,7 @@ export function SimLabMenu({ back, launch }: { back(): void; launch(id: string):
         <p>Take the call, examine your patient and choose care on the monitor. Open <strong>Chart</strong> for findings, hints and handoff. Reassess as the patient changes.</p>
       </header>
       <div className={s.calls}>
-        {SIM_LAB.map((c, i) => <button key={c.id} onClick={() => launch(c.id)}>
+        {SIM_LAB.map((c, i) => <button key={c.id} onClick={() => { if (claim()) launch(c.id); }}>
           <span className={s.label}>Case {String(i + 1).padStart(2, "0")}</span>
           <strong>{c.title}</strong>
           <span>{c.dispatch}</span>
@@ -100,6 +102,8 @@ type ChartProps = { p: Patient; close(): void; finish(): void };
 export function SimLabAssessment({ p, close, finish }: ChartProps) {
   const c = simCase(p);
   const [leaving, setLeaving] = useState(false);
+  const claim = useStationCommit(false);
+  const complete = () => { if (claim()) finish(); };
   if (!c) return <button onClick={close}>Return to monitor</button>;
   const ready = simReady(p);
   const busy = !!p.effect || p.charge !== "off";
@@ -128,13 +132,13 @@ export function SimLabAssessment({ p, close, finish }: ChartProps) {
           : "Check your findings and repeat the assessment, pulse and pressure after care."}</p>
         <div className={s.actions}>
           <button onClick={close}>Return to monitor</button>
-          {ready && !busy && <button className={s.primary} onClick={finish}>Start handoff <ChevronRight size={18} aria-hidden/></button>}
+          {ready && !busy && <button className={s.primary} onClick={complete}>Start handoff <ChevronRight size={18} aria-hidden/></button>}
           {!ready && !busy && !leaving && <button onClick={() => setLeaving(true)}>Review incomplete case</button>}
         </div>
         {!ready && !busy && leaving && <div className={s.stack}>
           <p role="alert" className={s.pending}>Reviewing now ends this attempt. You can retry from the beginning.</p>
           <div className={s.actions}><button onClick={() => setLeaving(false)}>Keep working</button>
-            <button className={s.stop} onClick={finish}>End incomplete attempt</button></div>
+            <button className={s.stop} onClick={complete}>End incomplete attempt</button></div>
         </div>}
       </section>
     </div>
@@ -152,6 +156,7 @@ export function SimLabReview(props: ReviewProps) {
 function Handoff({ c, p, back, retry, children }: ReviewProps & { c: SimCase }) {
   const [choice, select] = useState<number>();
   const [submitted, submit] = useState(false);
+  const claim = useStationCommit(submitted);
   const title = useRef<HTMLHeadingElement>(null);
   useLayoutEffect(() => {
     if (submitted && title.current) {
@@ -162,7 +167,7 @@ function Handoff({ c, p, back, retry, children }: ReviewProps & { c: SimCase }) 
   const result = submitted && choice != null ? simDebrief(p, choice) : undefined;
   const correct = choice === c.answer;
   function handoff() {
-    if (submitted || choice == null) return;
+    if (choice == null || !claim()) return;
     answerFeedback(correct, { inline: true });
     submit(true);
   }
