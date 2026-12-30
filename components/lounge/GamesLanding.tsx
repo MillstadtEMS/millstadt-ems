@@ -36,13 +36,13 @@ const GAMES: GameDef[] = [
   {
     key: "lead-ii",
     href: "/lounge/games/lead-ii",
-    title: "Lead II",
+    title: "Lead II by Ten Eight",
     iconSrc: "/lounge/games/lead-ii-pads.png",
-    alt: "Lead II",
+    alt: "Lead II by Ten Eight",
     apiBase: "/api/lounge/games/lead-ii",
-    borderColor: "rgba(47,245,135,0.40)",
-    shadow: "0 18px 40px rgba(47,245,135,0.18)",
-    captionColor: "#8adf9d",
+    borderColor: "rgba(161,196,249,0.40)",
+    shadow: "0 18px 40px rgba(161,196,249,0.18)",
+    captionColor: "#a1c4f9",
   },
   {
     key: "abg-sim",

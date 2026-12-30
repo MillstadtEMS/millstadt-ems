@@ -164,7 +164,7 @@ export default function LeadIIApp({ playerName, initialLevel, playerKey = player
   const more = shift && result?.patient.outcome === "won";
   const patient = run?.patient ?? free;
 
-  return <dialog aria-label="Lead II training" className={s.app} ref={root}
+  return <dialog aria-label="Lead II by Ten Eight training" className={s.app} ref={root}
     onCancel={e => { e.preventDefault(); if (live) suspend(); else home(); }}>
     {screen === "intro" ? <TitleSequence enter={home}/> : <>
       <header className={s.header}>
@@ -187,7 +187,7 @@ export default function LeadIIApp({ playerName, initialLevel, playerKey = player
         <div className={m.mast}>
           <h1 tabIndex={-1} data-focus className={m.wordmark}>
             <Image src="/lounge/games/lead-ii-pads.png" width={1536} height={1024}
-              alt="Millstadt EMS Lead II" unoptimized/>
+              alt="Lead II by Ten Eight · Millstadt EMS" unoptimized/>
           </h1>
           <RecordPanel history={history}/>
         </div>
@@ -202,8 +202,8 @@ export default function LeadIIApp({ playerName, initialLevel, playerKey = player
         <div className={m.tiles}>
           <button onClick={() => {unlockAudio(); navigate("learn");}}>
             <MonitorPlay/><b>Learn Rhythms</b><span>Watch one strip at a time</span></button>
-          <button onClick={() => {unlockAudio(); setFree(advance(createPatient(defaultSeed()),12)); navigate("play");}}>
-            <HeartPulse/><b>Free Monitor</b><span>Try all 81 rhythms</span></button>
+          <button className={m.monitorLaunch} onClick={() => {unlockAudio(); setFree(advance(createPatient(defaultSeed()),12)); navigate("play");}}>
+            <HeartPulse/><b>Free Monitor</b><span>Live ECG, pleth and capnography</span></button>
           <button onClick={() => prepare("shift")}><Timer/><b>Shift</b><span>{history.longestShift ? "Longest run · "+history.longestShift+(history.longestShift===1 ? " call" : " calls") : "How many calls can you clear?"}</span></button>
           <button onClick={() => { unlockAudio(); navigate("quiz"); }}><GraduationCap/><b>Rhythm Quiz</b><span>Practice or beat the clock</span></button>
           <button onClick={() => navigate("basics")}><BookOpen/><b>ECG Basics</b><span>27 lessons · 18 questions</span></button>

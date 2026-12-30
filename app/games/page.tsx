@@ -14,7 +14,7 @@ import { fullTitle, title } from "@/lib/games/medic-munch/copy";
 
 export const metadata = {
   title: "Games",
-  description: "Play District 39: Emergency Response, Medics vs Nurses, " + clearTitle + ", Millstadt Kart Rush, Redline EMS, Escape the Ambulance, Siren Run, " + GAME_NAME + ", " + titles["stand-clear"] + ", " + titles["scene-safe"] + " and " + fullTitle + ", try the Lead II cardiac monitor simulator or visit Kids Club for 68 family games.",
+  description: "Play District 39: Emergency Response, Medics vs Nurses, " + clearTitle + ", Millstadt Kart Rush, Redline EMS, Escape the Ambulance, Siren Run, " + GAME_NAME + ", " + titles["stand-clear"] + ", " + titles["scene-safe"] + " and " + fullTitle + ", try the Lead II by Ten Eight cardiac monitor simulator or visit Kids Club for 68 family games.",
 };
 
 export default function GamesPage() {
@@ -158,13 +158,13 @@ export default function GamesPage() {
           <p className="order-3 mt-4 text-sm text-slate-300">Use arrows, WASD, swipes, a controller or a remote. Scores stay on this device.</p>
         </div>
       </Link>
-      <Link data-snow-own-click="" href="/games/lead-ii" prefetch={false} aria-label="Play Lead II"
+      <Link data-snow-own-click="" href="/games/lead-ii" prefetch={false} aria-label="Play Lead II by Ten Eight"
         className="group mt-6 grid items-center overflow-hidden rounded-3xl border border-emerald-300/25 bg-[#031513] shadow-xl outline-offset-4 transition-colors hover:border-emerald-300 focus-visible:outline-emerald-300 sm:grid-cols-[44%_1fr]">
-        <Image src="/lounge/games/lead-ii-pads.png" alt="Millstadt EMS Lead II" width={1536} height={1024}
+        <Image src="/lounge/games/lead-ii-pads.png" alt="Lead II by Ten Eight · Millstadt EMS" width={1536} height={1024}
           sizes="(min-width: 1024px) 424px, (min-width: 640px) 44vw, 100vw"
           className="mx-auto w-full bg-black object-contain sm:h-full" />
         <div className="flex flex-col items-center px-6 py-7 text-center sm:items-start sm:p-8 sm:text-left lg:p-12">
-          <h2 className="sr-only sm:not-sr-only sm:text-4xl sm:font-black sm:text-white">Lead II</h2>
+          <h2 className="sr-only sm:not-sr-only sm:text-4xl sm:font-black sm:text-white">Lead II <span className="text-base font-semibold text-[#a1c4f9]">by Ten Eight</span></h2>
           <p className="mt-3 text-base leading-relaxed text-slate-200 sm:text-lg">
             Read a rhythm, run a call or take a full shift on the monitor. See how your score stacks up on the public leaderboard.
           </p>

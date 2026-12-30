@@ -166,10 +166,11 @@ export default function TitleSequence({ enter }: { enter(): void }) {
   }, [take]);
 
   const revealed = phase === "shock" || phase === "return" || phase === "hold";
-  return <section className={s.scene} data-revealed={revealed} data-phase={phase} aria-label="Lead II opening">
+  return <section className={s.scene} data-revealed={revealed} data-phase={phase} aria-label="Lead II by Ten Eight opening">
+    <div className={s.byline}>Lead II <span>by Ten Eight</span></div>
     <div className={s.top}>{revealed && <Crest/>}<Sound/><button onClick={enter}>Skip</button></div>
     <div className={s.art} aria-hidden={revealed}>
-      <div className={s.credit}>Exclusively created by</div>
+      <div className={s.credit}>Millstadt EMS presents</div>
       <div className={s.brand}>
         <Image src="/images/millstadt-ems/logo.png" alt="Millstadt EMS" width={1417} height={1417} unoptimized priority/>
       </div>
@@ -182,7 +183,7 @@ export default function TitleSequence({ enter }: { enter(): void }) {
     </div>
     <div className={s.poster} aria-hidden={!revealed}>
       <Image ref={artwork} onLoad={() => setLoaded(true)} onError={() => setFailed(true)} src="/lounge/games/lead-ii-pads.png"
-        width={1536} height={1024} unoptimized priority alt="Millstadt EMS Lead II"/>
+        width={1536} height={1024} unoptimized priority alt="Lead II by Ten Eight · Millstadt EMS"/>
     </div>
     <div className={s.flash} aria-hidden="true"/>
     <div className={s.launch}>

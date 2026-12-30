@@ -48,7 +48,7 @@ export function receiveAnswers(show:(result:Result)=>void) {
 }
 
 export default function AnswerFeedback({paused}:{paused:boolean}) {
-  return <strong className={s.brand}>Lead II{!paused && <Indicator/>}</strong>;
+  return <strong className={s.brand}>Lead II <small>by Ten Eight</small>{!paused && <Indicator/>}</strong>;
 }
 
 function Indicator() {

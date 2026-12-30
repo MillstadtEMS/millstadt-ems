@@ -2,7 +2,7 @@ import type { Metadata, Viewport } from "next";
 import LeadIIApp from "@/components/lounge/games/lead-ii/LeadIIApp";
 
 export const metadata: Metadata = {
-  title: "Lead II | Cardiac monitor simulator",
+  title: "Lead II by Ten Eight | Cardiac monitor simulator",
   description: "Practice adult ECG recognition and fictional emergency calls. Training simulation only. Draft awaiting clinical review.",
 };
 
@@ -10,7 +10,7 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
-  themeColor: "#050b10",
+  themeColor: "#0b1016",
 };
 
 // Guests never receive an employee identity, even with an active lounge cookie.

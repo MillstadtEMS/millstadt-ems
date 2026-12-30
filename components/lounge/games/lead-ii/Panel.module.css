@@ -1,5 +1,5 @@
 .app {
-  --ink:#e8f2f8; --muted:#a6bdc9; --line:#2a3b47; --plate:#13222e; --green:#51f598; --cyan:#40dffa; --amber:#ffcf59;
+  --ink:#f3f5f7; --muted:#b0bfca; --line:#303d4a; --plate:#141c25; --accent:#a1c4f9; --green:#52f68e; --cyan:#46deff; --amber:#ffca56;
   /* A fixed top-layer dialog owns the safe viewport. Everything below
      adapts to its content box, including split windows and zoomed tabs. */
   container: simulator / size;
@@ -7,13 +7,13 @@
   font: 500 15px/1.4 system-ui, -apple-system, sans-serif;
   font-variant-numeric: tabular-nums;
   color:var(--ink);
-  background:#050b10;
+  background:#0b1016;
   position:fixed; inset:0; margin:0; width:100%; max-width:none; height:100vh; height:100dvh; max-height:none;
   overflow:hidden; border:0;
   padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
 }
 .app[open] { display:flex; flex-direction:column; }
-.app::backdrop { background:#050b10; }
+.app::backdrop { background:#0b1016; }
 .app *, .app {box-sizing:border-box}
 .app :where(h1,h2,h3,p){margin:0}
 .app :where(button, select, a) {
@@ -35,39 +35,72 @@
 .app .shock { color:#ff9886; border-color:#ff7253}
 .app .shock:enabled {background:#ff755d; color:#2c0604}
 .header, .status, .modalTop {display:flex; align-items:center; flex:none; padding:3px 14px; gap:8px; border-bottom:1px solid var(--line)}
-.header { background:#0e1922; }
+.header { background:#141c25; border-bottom:1px solid #39434c; }
 .header > svg { color:var(--green) }
 .header strong {font-size:19px; letter-spacing:-.04em; white-space:nowrap}
 .header span {color:var(--muted); font-size:12px; margin-right:auto; line-height:1.2}
 .header button, .header a, .modalTop button, .status button {background:transparent; border-color:transparent; color:#c9dce6; padding:4px 9px;}
 .header button:last-child, .header a {border-color:var(--line)}
-.console {flex:1; min-height:0; display:grid; grid-template-rows:auto minmax(0,1fr) auto auto;}
-.status {background:#08131b; gap:16px; padding-block:0; font-size:13px; font-weight:700;}
-.status time {font:600 15px ui-monospace,monospace; color:#dbeaf5}
-.status strong {color:var(--green); text-transform:uppercase; letter-spacing:.045em; }
-.status strong[data-alert=true] {color:var(--amber)}
-.status > span {color:var(--amber); line-height:1.2;}
+.console {
+  --trace:#020708;
+  --edge:#354049;
+  --rail:clamp(192px,21cqw,340px);
+  flex:1; min-height:0; display:grid; grid-template-rows:auto minmax(0,1fr) auto auto;
+  background:var(--trace);
+}
+.status {
+  background:#10161b; gap:14px; padding-block:0; font-size:13px; font-weight:700;
+  border-color:#2d383f;
+}
+.status time {display:flex; align-items:center; gap:9px; font:650 15px ui-monospace,monospace; color:#edf3f7}
+.status time b {font:800 11px/1.4 system-ui; color:#d6e1e9; letter-spacing:.12em; border:1px solid #62707a; padding:1px 5px; border-radius:4px}
+.status strong {color:var(--green); text-transform:uppercase; letter-spacing:.05em; line-height:1.2; display:flex; align-items:center; gap:8px}
+.status strong::before {content:""; width:7px; height:7px; background:currentColor; border-radius:50%; flex:none}
+.status strong[data-level] {color:var(--amber)}
+.status strong[data-level=critical] {background:#b82029;color:white;padding:5px 9px;border-radius:4px}
+.status > span {color:var(--amber); line-height:1.2}
 .status button {margin-left:auto}
-.status button[aria-pressed=true] {color:var(--amber)}
-.display {min-height:0; display:grid; grid-template-columns:minmax(0,1fr) clamp(175px,20cqw,295px); background:#030b0e}
+.app .status button[aria-pressed=true] {color:var(--amber);border-color:#cea042;background:#2a2414}
+.display {min-height:0; display:grid; grid-template-columns:minmax(0,1fr) var(--rail); background:var(--trace)}
 .scope {min-height:0; position:relative; min-width:0}
-.disconnected {position:absolute; inset:0; display:grid; place-items:center;}
-.vitals {display:grid; min-height:0; grid-template-rows:repeat(5,minmax(0,1fr)); border-left:1px solid #22343b; font-weight:700}
-.vitals div {border-bottom:1px solid #14232c; display:flex; align-items:center; justify-content:space-between; padding:0 8%; gap:3px; line-height:1.06; min-width:0;}
+.display[data-frozen=true] .scope::after {content:"";position:absolute;inset:0;pointer-events:none;box-shadow:inset 0 0 0 2px var(--amber)}
+.disconnected {position:absolute; inset:0; display:grid; place-items:center}
+.vitals {display:grid; min-height:0; grid-template-rows:1.22fr 1fr 1fr 1fr 1fr; border-left:1px solid #334047; font-weight:700}
+.vitals div {
+  display:grid; grid-template-columns:auto minmax(0,1fr); grid-template-rows:1fr auto;
+  align-items:center; border-bottom:1px solid #202a30; padding:3px 6% 6px; gap:0 4px; line-height:1.06; min-width:0; min-height:0;
+}
 .vitals div:nth-child(1) {color:var(--green)}
 .vitals div:nth-child(2) {color:var(--cyan)}
 .vitals div:nth-child(3), .vitals div:nth-child(4) {color:var(--amber)}
-.vitals span {font-size:clamp(13px,1.35cqw,20px)}
-.vitals small {display:block; font-size:11px; font-weight:550; opacity:.85; margin-top:3px}
-.vitals b {font-size:clamp(28px,min(7cqh,5.45cqw),92px); line-height:1; letter-spacing:-.045em; font-weight:620}
-.vitals div:last-child b {font-size:clamp(22px,3cqw,42px)}
+.vitals div:last-child {color:#f4f7fa}
+.vitals span {font-size:clamp(14px,1.35cqw,20px); font-weight:750}
+.vitals small {display:block; font-size:11px; font-weight:550; margin-top:3px}
+.vitals em {grid-column:1/-1; font:600 clamp(10px,.84cqw,15px)/1.1 system-ui; letter-spacing:.03em; color:#a3b5bf}
+.vitals div[data-warning=true] em {color:var(--amber)}
+.vitals b {font-size:clamp(26px,min(7cqh,5.45cqw),92px); line-height:1; letter-spacing:-.05em; font-weight:660; text-align:right}
+.vitals div:first-child b {font-size:clamp(28px,min(8.6cqh,6.25cqw),104px)}
+.vitals div:last-child b {font-size:clamp(22px,min(5cqh,3.1cqw),49px)}
 .report {display:flex; align-items:center; justify-content:space-between; gap:12px; padding:8px 16px; font-size:15px; line-height:1.32; background:#10232e; border-block:1px solid #28404d; min-height:44px}
 .report strong {color:var(--cyan); font-weight:600}
-.dock {background:#0b151e; padding:6px max(12px,calc((100% - 1200px)/2)) 12px}
-.tabs {display:flex; gap:4px; margin-bottom:8px;}
-.tabs button {flex:1; background:transparent; color:#9bb4c4; border:0; border-bottom:2px solid #223340; border-radius:0;}
-.app button[aria-pressed=true] {color:var(--green); border-color:var(--green); background:#112e2a}
+.dock {
+  background:linear-gradient(#1d2732,#141c25);
+  border-top:1px solid #48535d; box-shadow:inset 0 1px #303a44;
+  padding:8px 12px 12px;
+}
+.tabs {display:flex; gap:5px; margin-bottom:8px}
+.tabs button {
+  flex:1; color:#c5d2d9; border-radius:6px; border:1px solid #414d56; font-weight:650;
+  background:#101923; box-shadow:inset 0 -2px #090d10; padding:4px;
+}
+.tabs svg {width:17px; height:17px; flex:none}
+.tabs kbd {margin-left:4px; font:600 11px ui-monospace,monospace; opacity:.75}
+.app button[aria-pressed=true] {color:var(--accent); border-color:var(--accent); background:#1b2b40}
+.app .tabs button[aria-pressed=true] {background:var(--accent); color:#0b192a; border-color:var(--accent); box-shadow:inset 0 -3px #7295c9}
 .buttons {display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:8px; min-height:74px; align-content:stretch}
+.buttons :is(button,select) {border-radius:7px; box-shadow:0 1px 2px #0009,inset 0 -3px #0003,inset 0 1px #fff2}
+.buttons :is(button,select):not(.go,.warn,.shock,[aria-pressed=true]) {border-color:#52606a;background:linear-gradient(#323f4e,#243242)}
+.buttons button:active:enabled {box-shadow:inset 0 2px 4px #0006}
 .buttons > * {min-height:56px; width:100%; font-size:clamp(13px,1.25cqw,17px); padding-inline:6px;}
 .buttons[data-bank=Source] {grid-template-columns:1.55fr 1.6fr 1fr 1fr;}
 .buttons[data-bank=Pacer] {grid-template-columns:1.6fr 1.6fr repeat(3,1fr)}
@@ -105,12 +138,24 @@
  .buttons[data-bank=Source],.buttons[data-bank=Pacer] {grid-template-columns:repeat(6,minmax(0,1fr))}
  .buttons[data-bank=Source] > *, .buttons[data-bank=Pacer] .step {grid-column:span 3}
  .buttons[data-bank=Pacer] button {grid-column:span 2}
- .vitals div {padding-inline:7%}
+ .vitals div {padding-inline:5%}
+ .tabs kbd {display:none}
 }
 @container simulator (max-width:680px) {
  .display {grid-template-columns:1fr; grid-template-rows:minmax(0,1fr) 76px}
  .vitals {grid-template-rows:1fr; grid-template-columns:.9fr 1fr 1fr .8fr 1.45fr; border-top:1px solid #203540; border-left:none}
- .vitals div {flex-direction:column; justify-content:center; align-items:center; padding:0; gap:5px;}
+ .vitals div {display:flex; flex-direction:column; justify-content:center; align-items:center; padding:0; gap:3px; border-inline-end:1px solid #273138}
+ .vitals em {font-size:9px; letter-spacing:0}
+ .vitals div:first-child b {font-size:clamp(25px,8cqw,42px)}
+ .vitals div:not(:last-child) em {display:none}
+ .tabs svg {display:none}
+ .status time {gap:4px}
+ .status time b {font-size:10px; padding:1px 3px}
+ .status strong {gap:4px}
+ .status strong::before {width:5px;height:5px}
+ .status strong[data-level=critical] {padding:4px}
+ .app .status button[aria-pressed=true] span {display:inline}
+ .app .status button[aria-pressed=true] {padding:2px;gap:2px;font-size:11px}
  .vitals span {font-size:11px}
  .vitals small {display:inline; font-size:9px}
  .vitals b {font-size:clamp(25px,8cqw,42px)}
@@ -156,7 +201,11 @@
  .step label {font-size:11px}
  .step strong {font-size:13px}
  .vitals {grid-template-rows:repeat(5,minmax(0,1fr)); grid-template-columns:1fr; border:0; border-left:1px solid #22343b}
- .vitals div {flex-direction:row; justify-content:space-between; padding-inline:5px; gap:2px}
+ .vitals div {display:flex;flex-direction:row; justify-content:space-between; padding:0 5px; gap:2px}
+ .vitals div:first-child b {font-size:clamp(20px,6.4cqh,30px)}
+ .vitals em, .tabs svg, .tabs kbd {display:none}
+ .status time {gap:4px}
+ .status time b {font-size:10px;padding:0 2px}
  .vitals small {display:block}
  .report {flex-direction:row; align-items:center; justify-content:space-between}
  .vitals span {font-size:11px}
@@ -213,9 +262,9 @@
  .vitals span {font-size:clamp(17px,1.25cqw,30px)}
  .vitals small {font-size:clamp(12px,.86cqw,20px)}
 }
-.logline {display:flex; background:#10232e; align-items:center;}
-.logline .report {flex:1; border:0}
-.logline > button {border-color:#365766; color:#c6e7f9; margin-right:5px; background:#132e3e;}
+.logline {display:flex; background:#121c23; align-items:center; border-top:1px solid var(--edge)}
+.logline .report {flex:1; border:0; background:transparent}
+.logline > button {border-color:transparent; color:var(--accent); margin-right:5px; background:transparent}
 @container simulator (max-width:680px) or (max-height:520px) {
   .logline > button {font-size:12px; padding:5px}
 }
@@ -232,8 +281,7 @@
 .logline .report {min-width:0; max-height:clamp(60px,13cqh,130px); overflow:auto; overscroll-behavior:contain}
 .report > * {min-width:0; overflow-wrap:anywhere; flex-shrink:1}
 .logline > button {flex:none}
-.tabs button[aria-pressed=true] {box-shadow:inset 0 -3px currentColor}
-.tabs button[aria-pressed=true]::before {content:""; width:5px; height:5px; border-radius:50%; background:currentColor; flex:none}
+
 .buttons {min-width:0}
 .buttons button, .lock {overflow-wrap:anywhere}
 .buttons select {width:100%; max-width:100%}
@@ -261,10 +309,9 @@
   .buttons select {padding-inline:3px}
 }
 @container simulator (max-width:380px) {
-  .tabs button[aria-pressed=true]::before {display:none}
   .display {grid-template-rows:minmax(0,1fr) 57px; min-height:235px}
-  .vitals small {display:none}
-  .vitals b {font-size:22px}
+  .vitals small {font-size:8px}
+  .vitals b, .vitals div:first-child b {font-size:22px}
   .vitals div:last-child b {font-size:17px}
   .header button {padding-inline:4px}
   .buttons > *, .buttons[data-bank=Monitor] > * {font-size:12px; gap:2px; padding-inline:3px}
@@ -299,7 +346,7 @@
   .vitals div {padding-inline:3px}
   .vitals b {font-size:21px}
   .vitals div:last-child b {font-size:15px}
-  .tabs button[aria-pressed=true]::before {display:none}
+ .vitals div:first-child b {font-size:21px}
   .status {font-size:10px}
   .status strong {max-width:32%}
   .logline .report {display:block}
@@ -326,11 +373,23 @@
 .stack select {width:100%}
 .tabs[data-free=true] button {padding-inline:2px}
 @container simulator (max-width:425px) {
-  .tabs[data-free=true] {gap:0;margin-inline:-6px}
+  .tabs[data-free=true] {gap:1px;margin-inline:-5px}
   .tabs[data-free=true] button {padding:0;font-size:11px}
-  .tabs[data-free=true] button::before {display:none!important}
 }
 @container simulator (min-width:540px) and (max-height:520px) {
   .tabs[data-free=true] {grid-template-columns:repeat(4,minmax(0,1fr))}
-  .tabs[data-free=true] button::before {display:none!important}
+}
+
+
+@container simulator (max-height:700px) and (min-width:681px) {
+  .vitals div {display:flex;justify-content:space-between;gap:3px;padding-block:0}
+  .vitals em {display:none}
+}
+@container simulator (max-width:840px) {
+  .tabs svg {display:none}
+}
+@container simulator (max-width:380px) and (min-height:521px) {
+  .vitals span {display:flex;flex-direction:column;align-items:center;gap:1px}
+  .vitals small {margin-top:0;font-size:9px}
+  .vitals div:last-child span {flex-direction:row;gap:2px}
 }

@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { disarmOnPause } from "./interruption";
-import { Bell, BellOff, CirclePause, Printer, Settings2, Zap } from "lucide-react";
+import { Activity, Monitor, Settings2, SlidersHorizontal, Syringe, UserRound, Zap, Droplet, Bell, BellOff, CirclePause, Printer } from "lucide-react";
 import { act, advance, createPatient, requireVascularAccess, controls, guide, IMPRESSIONS, SETTINGS, type Action, type Patient } from "@/lib/lounge/games/lead-ii/patient";
 import { defaultSeed } from "@/lib/lounge/games/lead-ii/quiz/rng";
 import { medicationStatus, medicationWarning, calciumOrderAvailable, calciumOrderText } from "@/lib/lounge/games/lead-ii/medications";
@@ -20,6 +20,10 @@ import Layer from "./Layer";
 import s from "./Panel.module.css";
 
 const catalog = listLiveMonitorRhythms().sort((a,b) => a.displayName.localeCompare(b.displayName));
+const bankIcons = {
+  Patient: UserRound, Defib: Zap, Pacer: Activity, Drugs: Syringe,
+  Monitor, Source: SlidersHorizontal, "IV/IO": Droplet,
+};
 const freePanels = ["Patient","Defib","Pacer","Drugs","Monitor","Source","IV/IO"] as const;
 export const callPanels = freePanels.filter(panel => panel !== "Source");
 type Bank = typeof freePanels[number];
@@ -62,6 +66,7 @@ export default function Console({initial, paused, guided, finish, quit}: {
   });
   const [hr, measure] = useState<number|null>(null);
   const [lastPaper, remember] = useState<PaperSheet>();
+  const [alertLevel, setAlertLevel] = useState<AlarmSeverity|null>(null);
   const [notice, inform] = useState("");
   const [pending, queue] = useState<Action|null>(null);
   const finished = useRef(false);
@@ -120,6 +125,7 @@ export default function Console({initial, paused, guided, finish, quit}: {
           artifactActive:next.connected && (next.motion || next.cpr),
           lastFiredMs:lastFiredMs.current, nowMs:next.time*1000 });
         inform(decision.message ?? "");
+        setAlertLevel(decision.severity);
         if (next.time >= quiet && decision.shouldFireTone && decision.severity) {
           alarm(decision.severity);
           lastFiredMs.current[decision.severity] = next.time*1000;
@@ -237,39 +243,48 @@ export default function Console({initial, paused, guided, finish, quit}: {
   const wait = p.charge === "pending";
   const instruction = p.outcome !== "playing" ? p.reason : guided ? guide(p) : "";
   const state = [
+    frozen && "TRACE FROZEN · VITALS LIVE",
     p.support.norepiLevel>0 && "NOREPI "+p.support.norepiLevel,
     p.support.fluidAt!=null && "IV fluid", p.support.patent && p.support.access.toUpperCase(),
-    frozen && "TRACE FROZEN", p.cpr && ("CPR " + clock(Math.ceil(p.cycleLeft))), p.sync && "SYNC",
+    p.cpr && ("CPR " + clock(Math.ceil(p.cycleLeft))), p.sync && "SYNC",
     p.pacing && ("PACE " + p.pacerRate + "/" + p.current + " mA"), p.oxygen && "O₂",
     running && ("Charging " + count(p.chargeAt)), armed && ("READY " + p.energy + " J"),
     wait && "Stand clear", p.twelveAt > 0 && ("12-lead " + count(p.twelveAt)),
   ].filter(Boolean).join(" · ");
 
-  function read(label: string, value: number|string|null, unit: string) {
-    return <div><span>{label} <small>{unit}</small></span><b>{off || value == null ? "—" : value}</b></div>;
+  const severity = off ? "advisory" : alertLevel;
+  const cuffAge = p.nibpAt != null && !p.bpAt ? clock(p.time - p.nibpAt) : "";
+  const repeat = p.nibpStale && !p.bpAt;
+  function read(label: string, value: number|string|null, unit: string, detail: string, warning = false) {
+    return <div data-warning={warning}>
+      <span>{label} <small>{unit}</small></span>
+      <b>{off || value == null ? "—" : value}</b>
+      <em>{off ? "Offline" : detail}</em>
+    </div>;
   }
 
   return <main className={s.console} aria-label="Patient monitor" data-focus tabIndex={-1}>
     <div className={s.status}>
-      <time>{clock(p.time - initial.time)}</time>
-      <strong role="status" data-alert={!!notice}>{off ? "Leads off" : notice || "Monitoring"}</strong>
+      <time aria-label="Simulation time"><b>SIM</b>{clock(p.time - initial.time)}</time>
+      <strong role="status" data-level={severity}>{off ? "Leads off" : notice || "Monitoring"}</strong>
       <span>{state}</span>
       <button onClick={() => { cancelSound("alarm"); silence(silenced ? 0 : p.time + presets.silenceSec); }}
         aria-label={silenced ? "Restore alarms" : "Silence alarms"} aria-pressed={silenced}>
         {silenced ? <BellOff size={17}/> : <Bell size={17}/>}<span>{silenced ? count(quiet) : "Silence"}</span>
       </button>
     </div>
-    <div className={s.display}>
+    <div className={s.display} data-frozen={frozen}>
       <div className={s.scope}>
         <Sweep ref={scope}/>
         {off && <div className={s.disconnected}>{key("connect",undefined,s.go)}</div>}
       </div>
-      <div className={s.vitals}>
-        {read("HR", hr, "bpm")}
-        {read("SpO₂", p.pulse && p.spo2 ? p.spo2 : null, "%")}
-        {read("EtCO₂", p.etco2, "mmHg")}
-        {read("RR", p.rr, "/min")}
-        {read(p.nibpStale && !p.bpAt ? "NIBP*" : "NIBP", p.bpAt ? count(p.bpAt) : p.nibp, p.nibpAt!=null && !p.bpAt ? (p.nibpStale?"Repeat":"mmHg")+" · "+clock(p.time-p.nibpAt) : "mmHg")}
+      <div className={s.vitals} role="group" aria-label="Live measurements">
+        {read("HR", hr, "bpm", hr == null ? "Acquiring" : "ECG " + lead + " · " + limits.hrLow + "–" + limits.hrHigh)}
+        {read("SpO₂", p.pulse && p.spo2 ? p.spo2 : null, "%", p.pulse && p.spo2 ? "Low " + limits.spo2Low + "%" : "No signal")}
+        {read("EtCO₂", p.etco2, "mmHg", "Capnography")}
+        {read("RR", p.rr, "/min", "Respiration")}
+        {read(repeat ? "NIBP*" : "NIBP", p.bpAt ? count(p.bpAt) : p.nibp, "mmHg",
+          p.bpAt ? "Measuring" : repeat ? "Repeat " + cuffAge : cuffAge ? cuffAge + " ago" : p.nibp === "Failed" ? "Retry" : "Standby", !!repeat)}
       </div>
     </div>
     <div className={s.logline}><div className={s.report} role="status" aria-label="Patient updates" tabIndex={0}>
@@ -282,8 +297,12 @@ export default function Console({initial, paused, guided, finish, quit}: {
     </div>
     <div className={s.dock}>
       <div className={s.tabs} data-free={free} role="group" aria-label="Monitor panels">
-        {panels.map((b,i) =>
-          <button key={b} aria-keyshortcuts={String(i+1)} title={b+" ("+(i+1)+")"} aria-pressed={bank === b} onClick={() => selectBank(b)}>{b}</button>)}
+        {panels.map((b,i) => {
+          const Icon = bankIcons[b];
+          return <button key={b} aria-keyshortcuts={String(i+1)} title={b+" ("+(i+1)+")"} aria-pressed={bank === b} onClick={() => selectBank(b)}>
+            <Icon size={18} aria-hidden/>{b}<kbd aria-hidden>{i+1}</kbd>
+          </button>;
+        })}
       </div>
       <div className={s.buttons} data-bank={bank} role="group" aria-label={bank + " controls"}>
         {bank === "Source" && free && <>

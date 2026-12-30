@@ -145,8 +145,10 @@ test("IV/IO keyboard shortcuts follow the visible panels in calls and Free Monit
         initial, guided:false, paused:false, finish:()=>{}, quit:()=>{},
       }));
       const panels = initial.caseId ? callPanels : [...common, "Source", "IV/IO"];
-      const shortcuts = Array.from(html.matchAll(/aria-keyshortcuts="(\d+)"[^>]*>([^<]+)<\/button>/g), match => [match[1], match[2]]);
-      assert.deepEqual(shortcuts, panels.map((panel,i) => [String(i+1), panel]));
+      // Check the printed key, the accessible shortcut and the panel name together.
+      const shortcuts = Array.from(html.matchAll(/aria-keyshortcuts="(\d+)"[^>]*><svg\b[^>]*aria-hidden="true"[^>]*>.*?<\/svg>([^<]+)<kbd aria-hidden="true">(\d+)<\/kbd><\/button>/g),
+        match => [match[1], match[2], match[3]]);
+      assert.deepEqual(shortcuts, panels.map((panel,i) => [String(i+1), panel, String(i+1)]));
     }
   } finally {
     if (previous) load.extensions[".css"] = previous;
