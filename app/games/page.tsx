@@ -61,11 +61,11 @@ export default function GamesPage() {
       </a>
       <a href="/games/chief-on-duty/index.html" data-snow-own-click="" aria-label="Play Chief on Duty" className={styles.scene}>
         <Image src="/games/chief-on-duty/cover.webp" width={1440} height={810}
-          alt="The Chief, a kid and Biscuit the Dalmatian outside the Millstadt EMS station with two ambulances"
+          alt="The Chief, a kid and Biscuit the Dalmatian outside the station with Millstadt’s Tin Man water tower and two ambulances"
           sizes="(max-width: 719px) 100vw, 426px" unoptimized className="h-full w-full object-contain" />
         <div>
           <h2>Chief on Duty</h2>
-          <p>Run the station as Chief or play pranks as the kid. Call Biscuit for backup, chase flying socks and take on a giant rubber duck!</p>
+          <p>Roam the Millstadt base as the Chief or the kid. Play together on Wi-Fi, call Biscuit for backup or race toy Medic 3935 to the Tin Man water tower.</p>
           <span><Play size={19} aria-hidden /> Play Chief on Duty</span>
           <small>Play solo or pair two devices on the same Wi-Fi. Use touch, a mouse or a keyboard.</small>
         </div>
