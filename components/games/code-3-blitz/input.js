@@ -1,6 +1,16 @@
 const mappings = [
   ['KeyA', 'KeyD', 'KeyW', 'KeyS', 'ShiftLeft', 'KeyJ', 'KeyK', 'KeyL', 'KeyI'],
-  ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'ShiftRight', 'Numpad1', 'Numpad2', 'Numpad3', 'Numpad5'],
+  [
+    'ArrowLeft',
+    'ArrowRight',
+    'ArrowUp',
+    'ArrowDown',
+    'ShiftRight',
+    'Numpad1',
+    'Numpad2',
+    'Numpad3',
+    'Numpad5',
+  ],
   ['KeyF', 'KeyH', 'KeyT', 'KeyG', 'KeyR', 'KeyV', 'KeyB', 'KeyN', 'KeyY'],
   ['Digit7', 'Digit9', 'Digit8', 'Digit0', 'Minus', 'KeyU', 'KeyO', 'KeyP', 'BracketLeft'],
 ];
@@ -12,9 +22,11 @@ export function input(menu) {
     previous = new Map();
   let touch = neutral(),
     pads = [],
-    offset = 0;
+    offset = 0,
+    slots = 4;
   function clear() {
     held.clear();
+    pointers.clear();
     touch = neutral();
     pending.forEach((v, i) => (pending[i] = {}));
   }
@@ -55,7 +67,7 @@ export function input(menu) {
     } catch {
       pads = [];
     }
-    for (let i = 0; i < pads.length; i++) {
+    for (let i = 0; i < Math.min(slots, pads.length); i++) {
       const p = pads[i],
         a = p.axes,
         states = p.buttons.map((k) => !!k?.pressed || k?.value > 0.5);
@@ -66,7 +78,7 @@ export function input(menu) {
       const prev = previous.get(p.index) || [];
       states.forEach((on, k) => {
         if (!on || prev[k]) return;
-        const seat = (i + offset) % 4;
+        const seat = (i + offset) % slots;
         const key = { 0: 'ok', 1: 'back', 9: 'start', 12: 'up', 13: 'down', 14: 'left', 15: 'right' }[k];
         if (key) menu(key, seat);
         press(seat, k);
@@ -77,7 +89,7 @@ export function input(menu) {
   }
   function read(i) {
     const f = mappings[i],
-      p = pads[(i + 4 - offset) % 4],
+      p = pads[(i + slots - offset) % slots],
       b = (j) => +(!!p?.buttons[j]?.pressed || p?.buttons[j]?.value > 0.5);
     const k = (j) => +held.has(f[j]),
       axis = (j) => (Math.abs(p?.axes[j] || 0) > 0.19 ? p.axes[j] : 0);
@@ -134,8 +146,9 @@ export function input(menu) {
     poll,
     read,
     clear,
-    setFirstPad(slot) {
+    setFirstPad(slot, count = 4) {
       offset = slot;
+      slots = count;
     },
     get count() {
       return pads.length;

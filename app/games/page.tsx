@@ -14,7 +14,7 @@ import { fullTitle, title } from "@/lib/games/medic-munch/copy";
 
 export const metadata = {
   title: "Games",
-  description: "Play District 39: Emergency Response, Rig Vault, Find the Rig, Chief on Duty, Code 3 Knockout, Germ Invaders: Ambulance Defense, Rescue Roll, Station Bowl, First Responder Pinball, Medics vs Nurses, " + clearTitle + ", Millstadt Kart Rush, First Response Cup, Redline EMS, Escape the Ambulance, Code 3 Jam, Code 3 Ice, Code 3 Blitz, Code 3 SlugFest, Code 3 Rush, Code Yellow: Millstadt Medic, Siren Run, " + GAME_NAME + ", " + titles["stand-clear"] + ", " + titles["scene-safe"] + " and " + fullTitle + ", try the Lead II by Ten Eight cardiac monitor simulator or visit Kids Club for 68 family games.",
+  description: "Play District 39: Emergency Response, Rig Vault, Find the Rig, Chief on Duty, Code 3 Knockout, Germ Invaders: Ambulance Defense, Rescue Roll, Station Bowl, First Responder Pinball, Medics vs Nurses, " + clearTitle + ", Millstadt Kart Rush, First Response Cup, Redline EMS, Escape the Ambulance, Code 3 Jam, Code 3 Ice, Code 3 Blitz, Code 3 SlugFest, Metro East First Responder Golf, Code 3 Rush, Code Yellow: Millstadt Medic, Siren Run, " + GAME_NAME + ", " + titles["stand-clear"] + ", " + titles["scene-safe"] + " and " + fullTitle + ", try the Lead II by Ten Eight cardiac monitor simulator or visit Kids Club for 68 family games.",
 };
 
 export default function GamesPage() {
@@ -61,11 +61,11 @@ export default function GamesPage() {
       </a>
       <a href="/games/chief-on-duty/index.html" data-snow-own-click="" aria-label="Play Chief on Duty" className={styles.scene}>
         <Image src="/games/chief-on-duty/cover.webp" width={1440} height={810}
-          alt="The Chief and a little visitor outside the Millstadt EMS station with two ambulances"
+          alt="The Chief, a kid and Biscuit the Dalmatian outside the station with Millstadt’s Tin Man water tower and two ambulances"
           sizes="(max-width: 719px) 100vw, 426px" unoptimized className="h-full w-full object-contain" />
         <div>
           <h2>Chief on Duty</h2>
-          <p>Medic 3935 just rolled out. Can you check the trucks, answer the radio and keep a curious kid from turning the kitchen into a snow globe?</p>
+          <p>Roam the Millstadt base as the Chief or the kid. Play together on Wi-Fi, call Biscuit for backup or race toy Medic 3935 to the Tin Man water tower.</p>
           <span><Play size={19} aria-hidden /> Play Chief on Duty</span>
           <small>Play solo or pair two devices on the same Wi-Fi. Use touch, a mouse or a keyboard.</small>
         </div>
@@ -222,9 +222,9 @@ export default function GamesPage() {
           sizes="(max-width: 719px) 100vw, 426px" unoptimized className="h-full w-full object-contain" />
         <div>
           <h2>Code 3 Blitz</h2>
-          <p>Pick a local crew for seven-on-seven football. Run a reverse, hurdle a defender or throw deep for a 30-yard first down.</p>
+          <p>Play seven-on-seven football under Millstadt’s Tin Man water tower, or take turns chasing touchdowns in Tower Rush.</p>
           <span><Play size={19} aria-hidden /> Play Code 3 Blitz</span>
-          <small>1–4 players. Play on one screen or host a game on your local network.</small>
+          <small>1–4 players. Share one screen or host a game on your local network.</small>
         </div>
       </a>
       <a href="/games/code-3-slugfest/index.html" data-snow-own-click="" aria-label="Play Code 3 SlugFest" className={`${styles.scene} ${styles.slugfest}`}>
@@ -242,6 +242,17 @@ export default function GamesPage() {
           <p>Play five innings at Tuffy Mueth Field or enter the Home Run Derby. Pick your pitch, time your swing and climb the fence to steal a home run.</p>
           <span><Play size={19} aria-hidden /> Play SlugFest</span>
           <small>One to four players with touch, keyboard, gamepads or arcade sticks.</small>
+        </div>
+      </a>
+      <a href="/games/metro-east-golf/index.html" data-snow-own-click="" aria-label="Play Metro East First Responder Golf" className={styles.scene}>
+        <Image src="/games/metro-east-golf/cover.webp" width={1152} height={648}
+          alt="A Millstadt EMS golfer lines up a shot over the lake at Triple Lakes"
+          sizes="(max-width: 719px) 100vw, 426px" unoptimized className="h-full w-full object-contain" />
+        <div>
+          <h2>Metro East First Responder Golf</h2>
+          <p>Pick one of seven local crews and face the computer on Hole 3 at Triple Lakes. Aim for all 15 rings in Ring Rush or try to sink five straight putts.</p>
+          <span><Play size={19} aria-hidden /> Play Golf</span>
+          <small>One hole in Millstadt. Play with touch, a keyboard or a controller.</small>
         </div>
       </a>
       <a href="/games/code-3-rush/index.html" data-snow-own-click="" aria-label="Play Code 3 Rush"

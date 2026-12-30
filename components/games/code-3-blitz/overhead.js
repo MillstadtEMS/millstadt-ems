@@ -1,5 +1,6 @@
 // Independent Canvas 2D path for browsers and WebViews without WebGL2.
 // Shares the exact field art, simulation snapshots and controller semantics.
+import { villageName } from './village.js';
 import { edge, turf } from './stadium.js';
 
 const dark = '#111519',
@@ -202,7 +203,101 @@ export function overhead(canvas) {
     oval(x, y, r, r, color, r * 0.174);
     text(tag, x, y + 1, r * 1.29, r * 1.48, dark);
   }
-  function render(s, kits, dt, replay = false) {
+  // The 2D fallback shares the same Tin Man lettering. Cache the scene once
+  // for the brief introduction, then release it on the first field frame.
+  let skyline, skyLogo;
+  function openingView(logo, t) {
+    if (!skyline || skyLogo !== logo) {
+      skyLogo = logo;
+      skyline = document.createElement('canvas');
+      skyline.width = 1800;
+      skyline.height = 900;
+      const g = skyline.getContext('2d');
+      function rect(x, y, width, height, color) {
+        g.fillStyle = color;
+        g.fillRect(x, y, width, height);
+      }
+      function line(x, y, b, d, size, color) {
+        g.beginPath();
+        g.moveTo(x, y);
+        g.lineTo(b, d);
+        g.strokeStyle = color;
+        g.lineWidth = size;
+        g.stroke();
+      }
+      const dusk = g.createLinearGradient(0, 0, 0, 680);
+      dusk.addColorStop(0, '#374e71');
+      dusk.addColorStop(0.58, '#f49771');
+      dusk.addColorStop(1, '#ffe78c');
+      rect(0, 0, 1800, 900, dusk);
+      for (let i = 0; i < 90; i++) {
+        g.fillStyle = '#374049';
+        g.beginPath();
+        g.arc(20 * i, 540 + 29 * Math.sin(i * 0.37), 65 + (i % 5) * 5, 0, Math.PI * 2);
+        g.fill();
+      }
+      rect(0, 548, 1800, 352, '#232635');
+      for (let i = 0; i < 18; i++) {
+        const x = i * 100,
+          y = 498 + ((i * 23) % 96);
+        rect(x, y, 100, 266, i % 2 ? '#954336' : '#79372c');
+        rect(x, y, 100, 7, '#ffdbab');
+        for (let j = 0; j < 3; j++) rect(x + 8 + j * 34, y + 23, 18, 37, '#ffa466');
+      }
+      const metal = '#cdd8da';
+      for (const sign of [-1, 1]) {
+        line(1160 + 99 * sign, 329, 1160 + 145 * sign, 716, 11, metal);
+        for (let j = 0; j < 3; j++) {
+          const y = 373 + 103 * j,
+            d = 106 + j * 12;
+          line(1160 + d * sign, y, 1160 - (d + 12) * sign, y + 103, 5, metal);
+          line(1160 - d, y, 1160 + d, y, 4, metal);
+        }
+      }
+      rect(1149, 342, 22, 363, '#90a1a6');
+      g.fillStyle = '#879aa9';
+      g.beginPath();
+      g.arc(1160, 330, 109, 0, Math.PI);
+      g.fill();
+      const silver = g.createLinearGradient(1049, 0, 1271, 0);
+      silver.addColorStop(0, '#8291a3');
+      silver.addColorStop(0.82, '#fcf8ec');
+      silver.addColorStop(1, '#b8c9cc');
+      rect(1049, 75, 222, 265, silver);
+      g.beginPath();
+      g.moveTo(1037, 75);
+      g.lineTo(1160, 24);
+      g.lineTo(1283, 75);
+      g.fillStyle = '#b3c3cd';
+      g.fill();
+      rect(1038, 74, 245, 8, '#72808f');
+      rect(1036, 335, 248, 8, '#5a6971');
+      rect(1036, 302, 248, 3, '#90979b');
+      for (let i = -4; i <= 4; i++) rect(1158 + 30 * i, 302, 4, 33, '#818b96');
+      g.save();
+      g.translate(1160 - 1024 * 0.248, 73);
+      g.scale(0.248, 0.361);
+      villageName(g, logo);
+      g.restore();
+      for (const x of [500, 865]) rect(x, 391, 19, 321, '#171924');
+      rect(451, 225, 492, 218, '#101721');
+      rect(459, 233, 476, 62, yellow);
+      g.textAlign = 'center';
+      g.textBaseline = 'middle';
+      g.font = '900 46px Arial,sans-serif';
+      g.fillStyle = dark;
+      g.fillText('MILLSTADT EMS', 697, 268, 442);
+      g.font = '900 75px Arial,sans-serif';
+      g.fillStyle = cream;
+      g.fillText('TIN MAN FIELD', 697, 367, 442);
+      rect(0, 708, 1800, 192, '#106c4a');
+      rect(0, 700, 1800, 12, cream);
+    }
+    const r = Math.max(w / 1800, h / 900) * (1 + 0.048 * t);
+    const crop = Math.max(w - 1800 * r, w / 2 - (w < h ? 1150 : 850) * r);
+    c.drawImage(skyline, Math.min(0, crop), 0, 1800 * r, 900 * r);
+  }
+  function render(s, kits, dt, replay = false, opening = null) {
     w = canvas.clientWidth || innerWidth;
     h = canvas.clientHeight || innerHeight;
     const ratio = Math.min(1.8, window.devicePixelRatio || 1, Math.sqrt(2100000 / (w * h)));
@@ -213,6 +308,8 @@ export function overhead(canvas) {
       canvas.height = height;
     }
     c.setTransform(ratio, 0, 0, ratio, 0, 0);
+    if (opening !== null) return openingView(kits[0].hostLogo, opening);
+    skyline = null;
     const cut = prevT < 0 || prevT > s.playTime || replay !== wasReplay || s.phase === 'pick';
     prevT = s.playTime;
     wasReplay = replay;

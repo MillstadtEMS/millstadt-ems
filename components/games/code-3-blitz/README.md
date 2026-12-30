@@ -15,6 +15,10 @@ npm run lan
 
 On the host Mac, open [the local game](http://127.0.0.1:3939/). For a shared screen, choose **Play game**, set 1–4 players, tap each player to change sides, pick jerseys and kick off. Open positions use the CPU. The offense always goes up the screen. Earn 30 yards in four downs or reach the end zone. A touchdown awards seven, a safety two. Each of four 120-second quarters starts on its first snap. The clock runs between plays and holds the last second for a live snap. The visitors receive the second half. A level score after the fourth is a tie.
 
+**Tower Rush** gives one to four players three short drives each. Pass one controller, keyboard (P1 keys) or screen to the next player. Everyone gets the same starting defense and field position each round. There is no play-pick timer. Gain 10 points per yard and 40 per successful dodge. A touchdown earns 250 more, plus 50 for each down left. The best total lasts until the page closes or reloads.
+
+**Run assist** moves a runner upfield when you release the stick or movement keys. It starts on for Tower Rush and off for a regular local game. Toggle it before kickoff or during a timeout. Tap Hit while a pass is in the air to jump for it.
+
 Press 1–6, tap a diagram or use directions and confirm to call a play. The caller rotates between teammates each snap. After 20 seconds the CPU selects any missing play. The camera switches to a 40% speed replay after the first whistle and on highlights. Press Enter or A to skip.
 
 | Action | Keyboard P1 | Controller |
@@ -66,6 +70,6 @@ Edit `teams.js` for all agencies, abbreviations, colors, PNG filenames and verif
 
 ## District 39
 
-Use the matching `games/code-3-blitz` branch of `MillstadtEMS/district-39-source` with `DISTRICT39_SITE` set to this website checkout. All six world cabinets use the same additional cartridge. District packages the offline script, local artwork and lifecycle controls. Its iframe blocks network connections. The website entry works separately.
+Use the matching release of `MillstadtEMS/district-39-source` with `DISTRICT39_SITE` set to this website checkout. All six world cabinets use the same additional cartridge. District packages the offline script, local artwork and lifecycle controls. Its iframe blocks network connections. The website entry works separately.
 
 Review and update the generated play.js SHA-256 in the website’s `eslint.config.mjs` after rebuilding. When adding agency images, add the new approved filenames to the District cartridge inventory. Review both cabinet editions with `node native/arcade/review-code-3-blitz.mjs /path/to/website` from the District repo, inspect the pin changes, then run the cabinet checks. Neither checkout should be merged or published by these commands.

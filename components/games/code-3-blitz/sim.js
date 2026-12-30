@@ -46,7 +46,39 @@ const defense = [
 ];
 const cut = (n, dt) => Math.max(0, n - dt);
 
-export function createGame(seats = [0], seed = 1) {
+function totals() {
+  return {
+    yards: 0,
+    firstDowns: 0,
+    catches: 0,
+    touchdowns: 0,
+    sacks: 0,
+    picks: 0,
+    bigHits: 0,
+    escapes: 0,
+    spins: 0,
+    hurdles: 0,
+    longest: 0,
+    fireUps: 0,
+  };
+}
+
+// Replay frames hold references to these two objects. Only replace the
+// affected team on a scoring event, never mutate an earlier frame's totals.
+function credit(s, team, increments) {
+  const stats = { ...s.stats[team] };
+  for (const [field, amount] of Object.entries(increments)) stats[field] += amount;
+  stats.longest = Math.max(stats.longest, increments.yards || 0);
+  s.stats = s.stats.slice();
+  s.stats[team] = stats;
+}
+
+function skill(s, kind, p) {
+  s.skill = { kind, team: p.team, id: p.id, at: s.playTime };
+}
+
+export function createGame(seats = [0], seed = 1, startYard = 20) {
+  const los = spot(startYard);
   const s = {
     seats: [...seats],
     seed,
@@ -54,14 +86,15 @@ export function createGame(seats = [0], seed = 1) {
     quarter: 1,
     clock: 120,
     score: [0, 0],
+    stats: [totals(), totals()],
     event: 0,
     call: '',
     callType: '',
     commentary: { seed: seed >>> 0, counts: {} },
     result: '',
-    los: 20,
+    los,
     down: 1,
-    target: 50,
+    target: Math.min(100, los + 30),
     streak: 0,
     receiver: -1,
     sacks: 0,
@@ -73,6 +106,8 @@ export function createGame(seats = [0], seed = 1) {
 function lineUp(s) {
   delete s.attack;
   delete s.cover;
+  delete s.read;
+  delete s.hesitate;
   const o = s.off * 7,
     d = 7 - o;
   Object.assign(s, {
@@ -86,6 +121,10 @@ function lineUp(s) {
     end: null,
     exchange: 0,
     caught: false,
+    escapes: 0,
+    skill: null,
+    buffered: null,
+    stride: 0,
     result: '',
     grace: 0,
     passPlay: true,
@@ -115,6 +154,8 @@ function lineUp(s) {
       dive: 0,
       cool: 0,
       boost: false,
+      burst: 0,
+      gassed: false,
       turbo: 1,
       fire: team === s.off ? s.streak >= 2 && s.receiver === id : s.sacks >= 2,
     });
@@ -129,10 +170,10 @@ export function snap(s, offIndex, defIndex) {
   s.passPlay = s.attack !== 3 && s.attack !== 5;
   s.canPass = s.passPlay && s.attack !== 4;
   s.exchange = s.attack === 5 ? 2 : [3, 4].includes(s.attack) ? 1 : 0;
-  s.read = 1.18 + random(s) * 1.43;
+  s.read = 0.81 + random(s) * 1.37;
   s.hesitate = random(s) < 0.36;
   if (s.attack === 2) s.read = 1.92;
-  if (s.attack === 4) s.read += 0.42;
+  if (s.attack === 4) s.read += 0.21;
   s.call = '';
   s.callType = '';
 }
@@ -193,9 +234,16 @@ export function advance(s) {
   lineUp(s);
 }
 
-function whistle(s, kind, pos) {
+function whistle(s, kind, pos, stop) {
   const y = kind === 'incomplete' ? s.los : pos < s.target ? Math.min(spot(pos), s.target - 1) : spot(pos);
-  s.end = { kind, y, elapsed: 0 };
+  const gain =
+    kind === 'touchdown' ? 100 - s.los : kind === 'safety' ? -s.los : kind === 'pick' ? 0 : y - s.los;
+  s.end = { kind, y, gain, elapsed: 0 };
+  credit(s, s.off, {
+    yards: gain,
+    firstDowns: +(y >= s.target && kind !== 'pick' && kind !== 'touchdown'),
+    touchdowns: +(kind === 'touchdown'),
+  });
   s.canPass = false;
   if (!s.caught) {
     s.streak = 0;
@@ -205,10 +253,21 @@ function whistle(s, kind, pos) {
     s.sacks++;
     if (s.sacks >= 2) for (const p of s.players) if (p.team !== s.off) p.fire = true;
   } else s.sacks = 0;
-  const gain = y - s.los;
+  if (stop) {
+    credit(s, stop.team, {
+      bigHits: +!!s.hit?.big,
+      sacks: +(kind === 'sack'),
+      picks: +(kind === 'pick'),
+      fireUps: +(s.sacks === 2),
+    });
+    if (kind === 'pick') skill(s, 'interception', stop);
+    else if (kind === 'sack') skill(s, s.sacks === 2 ? 'fire' : 'sack', stop);
+    else if (s.hit?.big) skill(s, 'bigHit', stop);
+  }
   const yards = (gain > 0 ? '+' : '') + gain + ' YD';
   const fire = s.sacks >= 2;
   if (kind === 'touchdown') {
+    skill(s, 'touchdown', s.players[s.carrier]);
     const deficit = s.score[1 - s.off] - s.score[s.off];
     s.score[s.off] += 7;
     s.result = 'TOUCHDOWN +7';
@@ -249,14 +308,20 @@ function transfer(s, id) {
   if (seat >= 0 && !s.controls.includes(id)) s.controls[seat] = id;
   s.carrier = id;
   s.canPass = false;
-  s.grace = 0.16;
+  s.grace = 0.22;
+  s.stride = 0.44;
 }
 
 function move(p, x, y, speed, dt, boost = false) {
   const n = Math.max(1, Math.hypot(x, y));
-  p.boost = !!boost && p.turbo > 0 && (x !== 0 || y !== 0);
-  p.turbo = clamp(p.turbo + (p.boost ? -0.36 : 0.15) * dt, 0, 1);
-  speed *= (p.fire ? 1.19 : 1) * (p.boost ? 1.37 : 1) * (p.spin > 0 ? 1.12 : 1);
+  // A depleted gauge has to recover a segment. Holding turbo no longer
+  // flickers between full-speed trails and coasting on alternate frames.
+  if (p.turbo >= 0.22) p.gassed = false;
+  const using = !!boost && !p.gassed && p.turbo > 0 && (x !== 0 || y !== 0);
+  p.boost = using || p.burst > 0;
+  p.turbo = clamp(p.turbo + (using && !p.burst ? -0.36 : 0.17) * dt, 0, 1);
+  if (!p.turbo) p.gassed = true;
+  speed *= (p.fire ? 1.19 : 1) * (p.burst ? 1.48 : using ? 1.37 : 1) * (p.spin > 0 ? 1.12 : 1);
   const acc = Math.min(1, dt * (p.jump > 0 ? 6 : 14));
   p.vx += ((x * speed) / n - p.vx) * acc;
   p.vy += ((y * speed) / n - p.vy) * acc;
@@ -275,7 +340,7 @@ function route(s, p) {
   const role = p.id % 7,
     lane = role === 1 ? -1 : 1;
   const t = s.playTime;
-  if (s.attack === 5 && role === 1 && s.exchange) return [Math.min(17, -15 + 13.5 * t), s.los - 3.4];
+  if (s.attack === 5 && role === 1 && s.exchange) return [0, s.los - 3.4];
   if (role === 3) {
     if (s.attack === 4) return [19, s.los - 2 + Math.max(0, t - 1.15) * 10];
     return [s.attack === 1 ? Math.min(20, t * 6) : 0, s.los + 10 * t];
@@ -295,7 +360,8 @@ function route(s, p) {
 function launch(s, role) {
   const qb = s.players[s.carrier],
     target = s.players[s.off * 7 + role];
-  const duration = clamp(dist(qb, target) / 38, 0.29, 1.14);
+  // Lead the receiver on vertical routes. A hard cross needs less hang time.
+  const duration = clamp(dist(qb, target) / (41 - Math.max(0, target.vy) * 0.42), 0.32, 1.2);
   s.flight = { id: target.id, x: qb.x, y: qb.y, elapsed: 0, duration };
   s.canPass = false;
   s.passPlay = false;
@@ -305,7 +371,7 @@ function nearest(s, p, team, ignoreControlled = false) {
   let best = null,
     range = Infinity;
   for (const q of s.players) {
-    if (q.team !== team || q.down || (ignoreControlled && s.controls.includes(q.id))) continue;
+    if (q.team !== team || q.down || (ignoreControlled && (q.dive || s.controls.includes(q.id)))) continue;
     const d = dist(q, p);
     if (d < range) {
       range = d;
@@ -329,12 +395,33 @@ function pass(s, dt) {
   s.flight = null;
   const defender = nearest(s, receiver, 1 - s.off);
   const gap = defender ? dist(receiver, defender) : 100;
+  const jump = s.buffered?.move === 'b' && s.buffered.until >= s.playTime;
+  // A timed defensive jump can beat even a closer, grounded teammate.
+  let challenger = null,
+    reach = 2.5;
+  for (const p of s.players) {
+    if (p.team === s.off || p.down || p.z < 0.45 || p.y >= 100) continue;
+    const d = dist(receiver, p);
+    if (d < reach) {
+      challenger = p;
+      reach = d;
+    }
+  }
   if (Math.abs(receiver.x) >= width || receiver.y < 0 || receiver.y >= 108) {
     whistle(s, 'incomplete', s.los);
-  } else if (gap < 1.15 && !receiver.fire && random(s) < 0.18 && defender.y < 100) {
+  } else if (challenger) {
+    if (reach < 1.4 && !jump && !receiver.fire) {
+      s.carrier = challenger.id;
+      whistle(s, 'pick', challenger.y, challenger);
+    } else {
+      skill(s, 'swat', challenger);
+      whistle(s, 'incomplete', s.los);
+    }
+  } else if (gap < 1.1 && !receiver.fire && !jump && random(s) < 0.16 && defender.y < 100) {
     s.carrier = defender.id;
-    whistle(s, 'pick', defender.y);
-  } else if (gap < 1.9 && random(s) < (receiver.fire ? 0.14 : 0.4)) {
+    whistle(s, 'pick', defender.y, defender);
+  } else if (gap < 1.8 && random(s) < (receiver.fire || jump ? 0.08 : 0.36)) {
+    skill(s, 'swat', defender);
     whistle(s, 'incomplete', s.los);
   } else {
     transfer(s, receiver.id);
@@ -343,6 +430,9 @@ function pass(s, dt) {
     s.receiver = receiver.id;
     s.sacks = 0;
     receiver.fire = s.streak >= 2;
+    credit(s, s.off, { catches: 1, fireUps: +(s.streak === 2) });
+    skill(s, s.streak === 2 ? 'fire' : 'catch', receiver);
+    applyBuffered(s, receiver);
     for (const p of s.players) if (p.id !== s.receiver) p.fire = false;
     announce(s, receiver.fire ? 'fireCatch' : 'catch');
   }
@@ -363,6 +453,22 @@ function dodge(p, c) {
     p.cool = 1.12;
   } else return;
   p.turbo -= 0.14;
+  p.escaped = false;
+}
+
+// The same controller can become a runner between two display frames. Keep
+// one button edge through the handoff or catch, with priority to the receiver
+// if a second player already owns that athlete.
+function bufferMove(s, inputs, target) {
+  const owner = s.controls.indexOf(target);
+  const c = inputs[owner < 0 ? s.controls.indexOf(s.carrier) : owner];
+  if (!c) return;
+  const move = c.a ? 'a' : c.b ? 'b' : null;
+  if (move) s.buffered = { move, until: s.playTime + 0.32 };
+}
+function applyBuffered(s, p) {
+  if (s.buffered && s.buffered.until >= s.playTime) dodge(p, { [s.buffered.move]: true });
+  s.buffered = null;
 }
 
 function runCPU(s, p) {
@@ -371,8 +477,8 @@ function runCPU(s, p) {
   let x = 0;
   if (Math.abs(p.x) > 20) x = -Math.sign(p.x) * 0.8;
   else if (gap < 8 && defender.y >= p.y) x = p.x >= defender.x ? 0.65 : -0.65;
-  const evade = gap < 3.1 && p.cool <= 0 && random(s) < 0.025;
-  return { x, y: 1, turbo: (gap < 5 && p.turbo > 0.33) || p.y > 80, a: evade && p.x >= 0, b: evade };
+  const evade = gap < 3.1 && p.cool <= 0 && random(s) < 0.014;
+  return { x, y: 1, turbo: (gap < 4 && p.turbo > 0.42) || p.y > 85, a: evade && p.x >= 0, b: evade };
 }
 
 function quarterback(s, p, input, dt) {
@@ -380,7 +486,10 @@ function quarterback(s, p, input, dt) {
     if (input.d) {
       s.canPass = s.passPlay = false;
     } else if (input.a || input.b || input.c) launch(s, input.a ? 1 : input.b ? 2 : 3);
-    move(p, input.x || 0, input.y || 0, 9.1, dt, input.turbo);
+    // Step up in the pocket without crossing the line before a first pass
+    // press. Scramble releases the full forward stride immediately.
+    const forward = s.canPass && input.y > 0 ? input.y * 0.5 : input.y || 0;
+    move(p, input.x || 0, forward, 9.1, dt, input.turbo);
   } else {
     const danger = nearest(s, p, 1 - s.off);
     const panic = !s.hesitate && danger && dist(p, danger) < 2.75;
@@ -392,7 +501,7 @@ function quarterback(s, p, input, dt) {
         const marker = nearest(s, target, 1 - s.off);
         const open = marker ? dist(target, marker) : 10;
         const value =
-          Math.min(open, 6) + Math.min(25, target.y - s.los) * 0.18 + random(s) * 4 + (target.fire ? 2 : 0);
+          Math.min(open, 5) + Math.min(25, target.y - s.los) * 0.13 + random(s) * 5 + (target.fire ? 2 : 0);
         if (value > best) {
           choice = role;
           best = value;
@@ -418,16 +527,27 @@ function exchange(s, dt) {
       if (s.attack === 4) {
         s.exchange = 0;
         s.canPass = true;
+        if (s.buffered) {
+          const key = s.buffered.move;
+          if (key === 'd') s.canPass = s.passPlay = false;
+          else launch(s, 'abc'.indexOf(key) + 1);
+          s.buffered = null;
+        }
       } else {
         transfer(s, back.id);
         s.exchange--;
+        if (!s.exchange) applyBuffered(s, back);
       }
     }
   } else {
-    move(back, 1, s.los - 3.4 - back.y, 5, dt);
-    if (dist(back, wing) < 1.55 || s.playTime > 2.8) {
+    // Cross face to face. The old backs ran in the same direction straight
+    // at the waiting defense, sometimes transferring from several yards away.
+    move(back, -1, s.los - 3.4 - back.y, 6.2, dt);
+    if (dist(back, wing) < 1.55) {
       transfer(s, wing.id);
       s.exchange = 0;
+      s.stride = 0.7;
+      applyBuffered(s, wing);
     }
   }
 }
@@ -435,6 +555,12 @@ function offenseStep(s, inputs, dt) {
   const o = s.off * 7,
     holder = s.players[s.carrier];
   const hand = s.exchange;
+  if (s.flight) bufferMove(s, inputs, s.flight.id);
+  if (hand && s.attack === 4) {
+    const input = inputs[s.controls.indexOf(holder.id)];
+    const key = input && ['a', 'b', 'c', 'd'].find((k) => input[k]);
+    if (key) s.buffered = { move: key };
+  } else if (hand) bufferMove(s, inputs, o + (s.attack === 5 ? 1 : 3));
   if (hand) exchange(s, dt);
   for (let i = 0; i < 7; i++) {
     const p = s.players[o + i];
@@ -449,20 +575,26 @@ function offenseStep(s, inputs, dt) {
       else {
         const c = input || runCPU(s, p);
         dodge(p, c);
-        move(p, c.x || 0, c.y || 0, 9.8, dt, c.turbo);
+        // Keep a catch or exchange in stride until the player can steer.
+        const follow = !c.x && !c.y && s.stride > 0;
+        // Keep the wing arcing around the pull block unless steered away.
+        const sweep = s.attack === 5 && s.stride > 0 && (!input || (!c.x && !(c.y < 0)));
+        const x = sweep ? Math.min(2.2, s.stride * 4.9) : c.x || 0;
+        move(p, x, follow ? 1 : c.y || 0, 10, dt, c.turbo);
       }
     } else if (i > 0 && i < 4) {
       const [x, y] = route(s, p);
       const reverse = hand && s.attack === 5 && i === 1;
       if (!reverse && input && (input.x || input.y)) move(p, input.x || 0, input.y || 0, 10, dt, input.turbo);
       else move(p, x - p.x, Math.min(y, 105) - p.y, reverse ? 14 : 10.2, dt);
-    } else if (i === 0) move(p, 0, 0, 0, dt);
+    } else if (i === 0) move(p, input?.x || 0, input?.y || 0, 9.1, dt, input?.turbo);
     else {
       const lane = 3 * (i - 5),
         drive = !s.passPlay && !s.flight;
-      const x = drive ? holder.x + lane : lane;
-      const y = drive ? holder.y + 5 : s.los + 0.45;
-      move(p, x - p.x, y - p.y, 7.6, dt);
+      const reverse = s.attack === 5 && s.playTime < 1.52;
+      const x = reverse ? lane + 0.6 : drive ? holder.x + lane : s.cover === 0 ? lane * 1.37 : lane;
+      const y = reverse ? s.los + (s.exchange ? 1.2 : 4) : drive ? holder.y + 5 : s.los + 0.45;
+      move(p, x - p.x, y - p.y, drive ? 8.6 : 7.6, dt);
     }
   }
 }
@@ -470,13 +602,23 @@ function offenseStep(s, inputs, dt) {
 function assignment(s, p, runner) {
   const role = p.id % 7,
     o = s.off * 7;
-  if (s.exchange && s.attack === 5 && role < 3) return [4, s.los + 0.2];
+  if (s.attack === 5 && (s.exchange || s.playTime < 1.33) && (role < 3 || role === 5))
+    return [role === 5 ? -9 : -8 + role * 2, s.los + (role === 5 ? 3 : 1)];
   if (s.flight) {
     const r = s.players[s.flight.id];
     return [r.x + r.vx * 0.18, r.y + r.vy * 0.21];
   }
-  if (!s.passPlay && !s.exchange) return [runner.x + runner.vx * 0.15, runner.y + runner.vy * 0.35];
-  if (s.exchange && s.attack === 4 && role > 2) return [12, s.los - 1];
+  // Safeties should pursue from depth. Commit to the blocker's side of a
+  // run for a moment so a cutback, or a single fake, can earn real space.
+  if (!s.passPlay && !s.exchange) {
+    if (s.attack === 3 && role >= 3 && s.playTime < [0.3, 0.63, 0.86, 0.32, 0.75, 0.38][s.cover]) {
+      const side = role === 3 || role === 5 ? -1 : 1;
+      return [side * (role < 5 ? 11 : 5), s.los + (role < 5 ? 5 : 9)];
+    }
+    const lead = role < 3 ? 0.12 : role < 5 ? 0.21 : 0.36;
+    return [runner.x + runner.vx * lead, runner.y + runner.vy * lead];
+  }
+  if (s.attack === 4 && s.playTime < 0.75 && role === 5) return [9, s.los - 1];
   if (role < 3) {
     if (s.cover === 0 && role !== 1 && s.playTime < 0.55) return [role === 0 ? -5 : 5, s.los - 1];
     return [runner.x, runner.y];
@@ -488,9 +630,9 @@ function assignment(s, p, runner) {
     const x = role === 6 ? 0 : lane * 16;
     return [x, s.los + Math.max(18, s.playTime * 9.6)];
   }
-  if (s.cover === 4 && role <= 4) return [lane * 19, s.los + 9];
+  if (s.cover === 4 && role <= 4) return [lane * 19, s.los + Math.max(9, (s.playTime - 0.56) * 9.9)];
   if (s.cover === 5 && role === 5) return [runner.x, Math.max(s.los + 1, runner.y + 3)];
-  if (role === 6) return [runner.x * 0.3, s.los + 17];
+  if (role === 6) return [runner.x * 0.3, s.los + Math.max(17, s.playTime * 10.5 + 4)];
   const receiver = s.players[o + role - 2];
   return [receiver.x, receiver.y + 2.4];
 }
@@ -498,8 +640,15 @@ function assignment(s, p, runner) {
 function defenseStep(s, inputs, dt) {
   const runner = s.players[s.carrier];
   for (let seat = 0; seat < s.seats.length; seat++) {
-    if (s.seats[seat] === s.off || !inputs[seat]?.b) continue;
-    const pick = nearest(s, s.flight ? s.players[s.flight.id] : runner, 1 - s.off, true);
+    if (s.seats[seat] !== 1 - s.off || !inputs[seat]?.b) continue;
+    const target = s.flight ? s.players[s.flight.id] : runner;
+    const lead = s.flight ? Math.min(0.45, s.flight.duration - s.flight.elapsed) : 0.22;
+    const pick = nearest(
+      s,
+      { x: target.x + target.vx * lead, y: target.y + target.vy * lead },
+      1 - s.off,
+      true,
+    );
     if (pick) s.controls[seat] = pick.id;
   }
   for (const p of s.players) {
@@ -512,12 +661,20 @@ function defenseStep(s, inputs, dt) {
       input = inputs[s.controls.indexOf(p.id)];
     const [x, y] = assignment(s, p, runner);
     const manual = input && (input.x || input.y);
-    if (input?.a && p.cool <= 0 && !s.flight) {
-      const d = Math.max(0.1, dist(p, runner));
-      p.vx = ((runner.x - p.x) * 19) / d;
-      p.vy = ((runner.y - p.y) * 19) / d;
-      p.dive = 0.32;
-      p.cool = 1.08;
+    if (input?.a && p.cool <= 0) {
+      if (s.flight) {
+        p.jump = 0.66;
+        p.cool = 1.06;
+      } else {
+        const lead = Math.min(0.23, dist(p, runner) / 22);
+        const dx = runner.x + runner.vx * lead - p.x,
+          dy = runner.y + runner.vy * lead - p.y;
+        const d = Math.max(0.1, Math.hypot(dx, dy));
+        p.vx = (dx * 19) / d;
+        p.vy = (dy * 19) / d;
+        p.dive = 0.32;
+        p.cool = 1.08;
+      }
     }
     if (p.dive > 0) {
       p.x += p.vx * dt;
@@ -526,16 +683,36 @@ function defenseStep(s, inputs, dt) {
     } else {
       const chase = !s.passPlay && !s.exchange && !s.flight && role >= 3;
       const closing = chase && runner.y - p.y > -0.5 && dist(p, runner) < 14;
-      const speed = role < 3 ? (s.cover === 3 ? 9.6 : 8.45) : chase ? 10.45 : 9.6;
-      move(p, manual ? input.x : x - p.x, manual ? input.y : y - p.y, speed, dt, input ? input.turbo : closing);
+      const speed = role < 3 ? (s.cover === 3 ? 9.6 : 8.45) : chase ? 10.95 : 9.6;
+      // A corner who bit on a route must turn before closing on the pass.
+      if (!input && s.flight && s.flight.elapsed < (s.cover === 1 ? 0.06 : 0.13)) {
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+      } else
+        move(
+          p,
+          manual ? input.x || 0 : x - p.x,
+          manual ? input.y || 0 : y - p.y,
+          speed,
+          dt,
+          input?.turbo || (!manual && closing),
+        );
     }
     // The pass rush can work around a blocker, who tires on a long dropback.
-    const blockTime = [1.85, 2.05, 2.45, 1.12, 2.18, 1.95][s.cover];
+    const blockTime = [1.16, 2.05, 2.45, 1.31, 2.18, 1.95][s.cover];
     if (!s.flight && s.playTime < blockTime && !p.dive) {
       for (let i = s.off * 7 + 4; i < s.off * 7 + 7; i++) {
         const blocker = s.players[i];
-        const gap = dist(p, blocker);
+        let gap = dist(p, blocker);
         if (gap >= 1.75 || blocker.y < runner.y) continue;
+        if (!manual && !s.passPlay && p.y > blocker.y && s.playTime < (s.cover === 3 ? 0.62 : 1.06)) {
+          // Drive the front out of the crease. A user can shed this block
+          // by steering around the lineman or diving through the opening.
+          p.y = Math.max(p.y, blocker.y + 1.32);
+          p.vy = Math.max(p.vy, blocker.vy * 0.65);
+          gap = dist(p, blocker);
+          if (gap >= 1.75) continue;
+        }
         const n = (1.75 - gap) / Math.max(gap, 0.01);
         p.x += (p.x - blocker.x) * n;
         p.y += (p.y - blocker.y) * n;
@@ -556,7 +733,16 @@ function tackle(s) {
       q.dive = 0;
       q.vx = (p.x >= q.x ? -1 : 1) * 9;
       q.vy = -4;
-      announce(s, p.spin > 0 ? 'spin' : 'hurdle');
+      if (!p.escaped) {
+        p.escaped = true;
+        s.escapes++;
+        const move = p.spin > 0 ? 'spin' : 'hurdle';
+        credit(s, s.off, { escapes: 1, [move + 's']: 1 });
+        skill(s, move, p);
+        p.turbo = Math.min(1, p.turbo + 0.24);
+        p.burst = 0.38;
+        announce(s, move);
+      }
       continue;
     }
     const kind = p.y <= 0 ? 'safety' : s.passPlay && p.y < s.los ? 'sack' : 'tackle';
@@ -570,7 +756,7 @@ function tackle(s) {
     q.vx *= 0.32;
     q.vy *= 0.32;
     q.down = 0.65;
-    whistle(s, kind, p.y);
+    whistle(s, kind, p.y, q);
     return;
   }
 }
@@ -594,12 +780,14 @@ function tick(s, inputs, dt) {
   }
   s.clock = cut(s.clock, dt);
   s.grace = cut(s.grace, dt);
+  s.stride = cut(s.stride, dt);
   for (const p of s.players) {
     p.down = cut(p.down, dt);
     p.spin = cut(p.spin, dt);
     p.cool = cut(p.cool, dt);
     p.jump = cut(p.jump, dt);
     p.dive = cut(p.dive, dt);
+    p.burst = cut(p.burst, dt);
     p.z = Math.sin((Math.PI * p.jump) / 0.66) * 1.8;
   }
   offenseStep(s, inputs, dt);

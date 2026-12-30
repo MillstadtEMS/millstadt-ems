@@ -44,30 +44,78 @@ function overlay() {
     return marker;
   }
   const players = seatColors.map((c, i) => badge('P' + (i + 1), c, true));
+  const arrows = ['A', 'B', 'C'].map((t) => {
+    const directions = [-1, 1].map((sign) => {
+      const m = badge(t, '#fff8de');
+      const map = m.material.map,
+        c = map.image.getContext('2d');
+      c.fillStyle = ink;
+      c.beginPath();
+      c.moveTo(64 + sign * 33, 45);
+      c.lineTo(64 + sign * 48, 64);
+      c.lineTo(64 + sign * 33, 83);
+      c.fill();
+      map.needsUpdate = true;
+      return m;
+    });
+    return directions;
+  });
   const targets = ['A', 'B', 'C'].map((t) => badge(t, '#fff8de'));
   const v = new T.Vector3();
   function update(s, lens, h, quiet) {
     const scale = clamp(36 / h, 0.047, 0.085),
       aspect = lens.aspect;
     const occupied = [];
-    function place(marker, p, above, size) {
+    function place(marker, p, above, size, pair) {
       v.set(p.x, above ? p.z + 3.35 : 0.16, -p.y).project(lens);
+      if (pair) {
+        pair[0].visible = pair[1].visible = false;
+        if (Math.abs(v.x) > 1 - (size * 2) / aspect) {
+          marker.visible = false;
+          marker = pair[+(v.x > 0)];
+          marker.visible = true;
+        }
+      }
       const below = v.z > 1 || v.z < 0;
       const w = size / aspect;
       const x = clamp(v.x, -0.975 + w, 0.975 - w);
-      let y = clamp(below ? -0.65 : v.y + (above ? 0.65 : -1.85) * size, -0.676, 0.67);
+      const ceiling = (x) => (Math.abs(x) < 0.28 ? Math.min(0.67, 1 - 158 / h) : 0.67);
+      let y = clamp(below ? -0.65 : v.y + (above ? 0.65 : -1.85) * size, -0.676, ceiling(x));
       marker.material.opacity = below || Math.abs(v.x) > 0.994 || v.y > 0.92 ? 0.65 : 1;
-      for (const prev of occupied) {
-        if (Math.abs(prev.x - x) < w * 1.6 && Math.abs(prev.y - y) < size * 1.66)
-          y += y > 0 ? -size * 1.8 : size * 1.8;
+      const free = (xx, yy) =>
+        occupied.every((prev) => Math.abs(prev.x - xx) > w * 1.83 || Math.abs(prev.y - yy) > size * 1.88);
+      let dx = x;
+      if (!free(x, y)) {
+        const delta = above ? -1 : 1;
+        for (const [i, j] of [
+          [0, delta],
+          [1, 0],
+          [-1, 0],
+          [0, -delta],
+          [1, delta],
+          [-1, delta],
+          [0, 2 * delta],
+          [2, 0],
+          [-2, 0],
+        ]) {
+          const nx = clamp(x + i * w * 2.16, -0.975 + w, 0.975 - w),
+            ny = clamp(y + j * size * 2.16, -0.72, ceiling(nx));
+          if (free(nx, ny)) {
+            dx = nx;
+            y = ny;
+            break;
+          }
+        }
       }
-      marker.position.set(x, y, 0);
+      marker.position.set(dx, y, 0);
       marker.scale.set(2 * w, 2 * size, 1);
       occupied.push(marker.position);
     }
     targets.forEach((m, i) => {
-      m.visible = s.canPass && !quiet;
-      if (m.visible) place(m, s.players[s.off * 7 + 1 + i], true, scale * 1.13);
+      arrows[i][0].visible = arrows[i][1].visible = false;
+      // Three skips only literal false. The exchange count is numeric, including zero.
+      m.visible = !quiet && (s.canPass === true || (s.exchange > 0 && s.attack === 4));
+      if (m.visible) place(m, s.players[s.off * 7 + 1 + i], true, scale * 1.13, arrows[i]);
     });
     players.forEach((m, i) => {
       m.visible = !quiet && !!s.players[s.controls[i]];
@@ -308,7 +356,16 @@ export function createView(canvas) {
     });
   }
   let replaySide = -1;
-  function moveCamera(s, dt, replay) {
+  function moveCamera(s, dt, replay, opening) {
+    if (opening != null) {
+      const portrait = camera.aspect < 1;
+      const sweep = opening * opening * (3 - 2 * opening);
+      camera.position.set(-12 + sweep * 10, 14 + sweep * 2, -54 - sweep * 7);
+      camera.lookAt(portrait ? 15 : 6, portrait ? 16 : 18, -122);
+      camera.updateMatrixWorld();
+      lastT = -1;
+      return;
+    }
     const a = camera.aspect;
     const reset = lastT < 0 || s.playTime < lastT || wasReplay !== replay || s.phase === 'pick';
     lastT = s.playTime;
@@ -318,7 +375,7 @@ export function createView(canvas) {
       runner = s.players[s.carrier];
     const x = s.flight ? ball.x : runner.x;
     const y = s.flight ? ball.y : runner.y;
-    const leading = s.canPass || s.flight ? 5.2 : 4;
+    const leading = replay ? 4 : (s.canPass || s.flight ? 5.2 : 4) + 5 * clamp(1 - a, 0, 0.65);
     const targetX = replay ? x : clamp(x * 0.93, -21, 21);
     const targetY = clamp(y + leading, -4, 104);
     // Look back downfield at the runner’s chest and helmet on the replay.
@@ -326,7 +383,7 @@ export function createView(canvas) {
     const span = clamp(1.74 / a, 0.82, 1.58);
     const zoom = s.canPass || s.flight || s.exchange ? 1 : 0.842;
     const dist = (replay ? 9.5 : 24.89) * span * zoom;
-    const pitch = replay ? 0.254 : 0.623;
+    const pitch = replay ? 0.254 : 0.623 - 0.16 * clamp(1 - a, 0, 0.65);
     const yaw = replay ? replaySide * 2.32 : 0;
     const height = replay ? 1.33 : 0;
     const centerZ = -targetY + (replay ? leading : 0);
@@ -348,7 +405,7 @@ export function createView(canvas) {
     );
     camera.updateMatrixWorld();
   }
-  function render(s, kits, dt, replay = false) {
+  function render(s, kits, dt, replay = false, opening = null) {
     const w = canvas.clientWidth || innerWidth,
       h = canvas.clientHeight || innerHeight;
     const scale = Math.min(window.devicePixelRatio || 1, 1.85, Math.sqrt(2100000 / (w * h)));
@@ -364,7 +421,7 @@ export function createView(canvas) {
     }
     setTeams(kits, s);
     dt = clamp(dt || 1 / 60, 0.001, 0.14);
-    moveCamera(s, dt, replay);
+    moveCamera(s, dt, replay, opening);
     for (const p of s.players) {
       const receiving =
         s.flight?.id === p.id ? clamp((s.flight.elapsed / s.flight.duration - 0.72) * 4, 0, 1) : 0;
@@ -391,9 +448,9 @@ export function createView(canvas) {
       ball.scale.setScalar(1);
     }
     field.lines(s);
-    markers(s, replay);
+    markers(s, replay || opening != null);
     sparks(s);
-    overlayUI.update(s, camera, h, replay || s.phase !== 'live' || !!s.end);
+    overlayUI.update(s, camera, h, replay || opening != null || s.phase !== 'live' || !!s.end);
     renderer.clear();
     renderer.render(scene, camera);
     renderer.clearDepth();
