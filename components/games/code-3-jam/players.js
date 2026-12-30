@@ -1,5 +1,6 @@
 import * as T from 'three';
-import { fitMark } from './kits.js';
+import { garment } from './jersey.js';
+import { makeShorts } from './shorts.js';
 
 const PI = Math.PI;
 const V = T.Vector3;
@@ -62,86 +63,36 @@ function sculpt(material) {
   return { section, oval, finish };
 }
 
-// A curved print follows each side of the tapered shirt. A missing asset
-// stays plain lettering. The supplied texture is never altered.
-function print(torso, logo, label, ink, back) {
-  let texture = logo;
-  if (!texture) {
-    const canvas = document.createElement('canvas');
-    canvas.width = canvas.height = 256;
-    const ctx = canvas.getContext('2d');
-    ctx.font = '900 ' + (back ? 201 : 111) + 'px Arial, sans-serif';
-    ctx.fillStyle = ink;
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText(label, 128, 138, 242);
-    texture = new T.CanvasTexture(canvas);
-    texture.colorSpace = T.SRGBColorSpace;
-  }
-  const [width, height] = logo ? fitMark(logo.image, 0.57, 0.5) : [0.5, 0.46];
-  const geometry = new T.PlaneGeometry(1, 1, 20, 6);
-  const points = geometry.attributes.position;
-  for (let i = 0; i < points.count; i++) {
-    const x = points.getX(i) * width;
-    const y = 0.323 + points.getY(i) * height;
-    const t = (y - 0.07) / 0.51;
-    // Keep vertical stitches straight as the jersey tapers toward the waist.
-    const depth = (0.198 + 0.051 * t) * Math.sqrt(1 - (x / (0.3 + 0.088 * t)) ** 2);
-    points.setXYZ(i, x, y, depth + 0.006);
-  }
-  geometry.computeVertexNormals();
-  const decal = new T.Mesh(
-    geometry,
-    new T.MeshBasicMaterial({ map: texture, transparent: true, depthWrite: false }),
-  );
-  if (back) decal.rotation.y = PI;
-  torso.add(decal);
-}
-
 export function makePlayer(index, kit, bigHead = false) {
   const [skin, hair, number] = profiles[index];
-  const { body, trim, accent, ink } = kit;
+  const { body, trim, accent } = kit;
   const root = new T.Group();
   const material = new T.MeshLambertMaterial({ vertexColors: true });
   const part = () => sculpt(material);
-  const shirt = part();
-  shirt.section(body, 0, 0, 0, [
-    [-0.1, 0.33, 0.215],
-    [0.07, 0.3, 0.198],
-    [0.58, 0.388, 0.249],
-    [0.63, 0.32, 0.197],
-    [0.675, 0.17, 0.16],
-  ]);
-  shirt.section(trim, 0, 0, 0, [
-    [-0.031, 0.331, 0.22],
-    [0.022, 0.322, 0.217],
-  ]);
-  shirt.section(accent, 0, 0, 0, [
-    [0.023, 0.319, 0.216],
-    [0.04, 0.318, 0.211],
-  ]);
-  shirt.section(trim, 0, 0, 0, [
-    [0.62, 0.225, 0.214],
-    [0.682, 0.17, 0.163],
-  ]);
-  shirt.section(skin, 0, 0, 0, [
-    [0.679, 0.146, 0.144],
-    [0.88, 0.155, 0.145],
-  ]);
-  for (const s of [-1, 1]) {
-    shirt.section(trim, 0, 0, 0, [
-      [0.032, 0.047, 0.11, 0, s * 0.288],
-      [0.56, 0.075, 0.15, 0, s * 0.348],
-    ]);
-    shirt.section(accent, 0, 0, 0, [
-      [0.05, 0.024, 0.08, 0, s * 0.315],
-      [0.54, 0.034, 0.092, 0, s * 0.389],
-    ]);
-  }
-  const torso = shirt.finish(root, 0, 0.9);
-  print(torso, kit.logo, kit.abbr, ink, false);
-  print(torso, null, number, ink, true);
-
+  // Skin visible at the arm openings and inside the collared neck.
+  const under = part();
+  under.section(
+    skin,
+    0,
+    0,
+    0,
+    [
+      [0.275, 0.286, 0.152],
+      [0.397, 0.318, 0.181],
+      [0.51, 0.33, 0.195],
+      [0.58, 0.298, 0.164],
+      [0.637, 0.258, 0.129],
+      [0.67, 0.15, 0.127],
+      [0.72, 0.141, 0.136],
+      [0.88, 0.155, 0.145],
+    ],
+    24,
+  );
+  const torso = under.finish(root, 0, 0.9);
+  const dress = garment(torso, kit, number, index);
+  let lastTime = -1,
+    oldYaw = 0,
+    turn = 0;
   const face = part();
   face.section(
     skin,
@@ -258,23 +209,6 @@ export function makePlayer(index, kit, bigHead = false) {
       [-0.486, 0.111, 0.116],
       [-0.282, 0.149, 0.151],
     ]);
-    c.section(body, 0, 0, 0, [
-      [-0.346, 0.183, 0.191],
-      [-0.1, 0.184, 0.205],
-      [0.022, 0.152, 0.187],
-    ]);
-    c.section(trim, 0, 0, 0, [
-      [-0.361, 0.185, 0.195],
-      [-0.304, 0.185, 0.196],
-    ]);
-    c.section(accent, 0, 0, 0, [
-      [-0.301, 0.185, 0.196],
-      [-0.279, 0.185, 0.196],
-    ]);
-    c.section(trim, s * 0.166, 0, 0, [
-      [-0.293, 0.026, 0.072],
-      [-0.035, 0.035, 0.065],
-    ]);
     d.section(skin, 0, 0, 0, [
       [-0.365, 0.081, 0.083],
       [-0.148, 0.126, 0.125],
@@ -315,6 +249,7 @@ export function makePlayer(index, kit, bigHead = false) {
     };
   }
   const pair = [limb(-1), limb(1)];
+  for (const leg of pair) leg.cloth = makeShorts(leg.thigh, leg.s, kit, number);
   const v = new V(),
     pole = new V(),
     target = new V();
@@ -343,7 +278,15 @@ export function makePlayer(index, kit, bigHead = false) {
     const { x = 0, y = 0, z = 0, yaw = 0, action, progress: t = 0 } = p;
     root.position.set(x, y, z);
     root.rotation.y = yaw;
-    const run = Math.min(1, Math.hypot(p.vx || 0, p.vz || 0) / 5);
+    const gap = time - lastTime;
+    if (lastTime < 0 || gap > 0.22 || gap < 0) turn = 0;
+    else if (gap > 0) {
+      const spin = Math.atan2(Math.sin(yaw - oldYaw), Math.cos(yaw - oldYaw));
+      turn = T.MathUtils.clamp(turn * Math.exp(-gap * 10) + spin * 0.68, -1, 1);
+    }
+    oldYaw = yaw;
+    lastTime = time;
+    const run = action && action !== 'run' ? 0 : Math.min(1, Math.hypot(p.vx || 0, p.vz || 0) / 5);
     const stride = (p.progress === undefined ? time * 15 : t * PI * 2) + index * 1.8;
     const swing = Math.sin(stride) * run;
     const wave = Math.sin(PI * t);
@@ -354,10 +297,14 @@ export function makePlayer(index, kit, bigHead = false) {
       run * 0.174 - air * (reach ? 0.066 : 0.23) - hit * 0.54 + (action === 'shove' ? 0.38 * wave : 0);
     const waist = 0.884 - 0.041 * Math.abs(swing) + 0.012 * Math.sin(4 * time) - hit * 0.17;
     torso.position.y = waist;
-    torso.rotation.set(lean, -0.147 * swing, -0.039 * swing + hit * 0.19);
+    // Let the shoulders open towards the sideline while the eyes track the play.
+    const open = -0.25 * Math.sin(yaw) * (reach ? 0.45 : 1);
+    torso.rotation.set(lean, open - 0.147 * swing, -0.039 * swing + hit * 0.19);
     head.position.z = bigHead && reach ? -0.163 : 0.044;
-    head.rotation.set(-lean * 0.7 - air * 0.2, 0.17 * swing, -0.065 * wave);
-    for (const { s, upper, fore, thigh, shin, foot } of pair) {
+    head.rotation.set(-lean * 0.7 - air * 0.2, 0.17 * swing - open * 0.8, -0.065 * wave);
+    let left = 0,
+      right = 0;
+    for (const { s, upper, fore, thigh, shin, foot, cloth } of pair) {
       const step = swing * s;
       const lift = Math.max(0, Math.cos(stride) * s) * run;
       hip.set(s * 0.16, waist, 0);
@@ -367,6 +314,7 @@ export function makePlayer(index, kit, bigHead = false) {
         0.313 * step + air * (s === 1 ? 0.014 : -0.34),
       );
       bend(thigh, shin, hip, target, 0.415, pole.set(s * 0.18, 0, 1));
+      cloth({ time, step, run, air, lift, hit, lean, reach, turn });
       foot.position.copy(target);
       foot.rotation.set(lift * 0.71 + air * 0.51, s * 0.14, 0);
       shoulder
@@ -392,11 +340,17 @@ export function makePlayer(index, kit, bigHead = false) {
         target.set(ball.x - x, ball.y - y + 0.167, ball.z - z).applyAxisAngle(pole.set(0, 1, 0), -yaw);
         target.y = Math.max(0.776, target.y);
       }
+      const raised = T.MathUtils.clamp((target.y - shoulder.y + 0.14) / 0.78, 0, 1);
+      if (s < 0) left = raised;
+      else right = raised;
+      shoulder.y += 0.038 * raised;
+      shoulder.x += s * 0.022 * raised;
       // Raise hands around the head instead of crossing through the face.
       if (reach) pole.set(s * 0.7, -0.65, 0.56);
       else pole.set(s * 0.42, -0.65, -1);
       bend(upper, fore, shoulder, target, 0.443, pole);
     }
+    dress(time, run, air, turn, swing, lean, left, right, y, hit);
   }
   return { root, update };
 }

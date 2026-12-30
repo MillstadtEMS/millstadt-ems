@@ -70,6 +70,7 @@ button {
 button:hover {
   color: var(--ice);
 }
+.pad-mode :is(button, select, input):focus,
 button:focus-visible,
 select:focus-visible,
 input:focus-visible {
@@ -313,23 +314,73 @@ nav div button {
   grid-template-columns: 1fr 1fr;
   gap: 1em;
 }
+.sides {
+  position: relative;
+}
+.models {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
 .side {
   position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1.18fr) minmax(0, 1fr);
+  gap: 0.43em 0.64em;
   padding: 0.62em;
   background: #151e30;
   border-top: 0.16em solid var(--mark);
   min-width: 0;
 }
-.side > div {
+.side > label:first-child {
+  grid-column: 1/-1;
+}
+.turntable {
+  grid-row: 2/4;
+  position: relative;
   display: flex;
-  gap: 0.7em;
   align-items: center;
-  margin: 0.33em 0 0.54em;
+  justify-content: center;
+  min-height: clamp(168px, 31vh, 292px);
+  background: #0e1627;
+  overflow: hidden;
+}
+.turntable.live {
+  cursor: grab;
+  touch-action: pan-y;
+}
+.turntable.live:active {
+  cursor: grabbing;
+}
+.turntable:focus-visible {
+  outline: 2px solid var(--ice);
+}
+.rotate {
+  display: none;
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  padding: 0.15em 0.4em;
+  color: var(--cream);
+  background: #070c1ae6;
+  letter-spacing: 0.06em;
+  font-size: max(11px, 0.55em);
+  text-transform: uppercase;
+  z-index: 1;
+}
+.live .rotate {
+  display: block;
+}
+.live .shirt {
+  visibility: hidden;
 }
 .shirt {
   display: block;
   position: relative;
-  width: min(39%, 7.1em);
+  width: min(80%, 7.1em);
+  pointer-events: none;
   aspect-ratio: 100/109;
   filter: drop-shadow(0 0.18em 0.1em #0006);
 }
@@ -338,7 +389,8 @@ nav div button {
   width: 100%;
   height: 100%;
 }
-.shirt .patch, .shirt span {
+.shirt .patch,
+.shirt span {
   position: absolute;
   width: 71%;
   height: 69%;
@@ -354,10 +406,6 @@ nav div button {
 }
 .shirt .patch + span {
   display: none;
-}
-.side > div > div {
-  flex: 1;
-  min-width: 0;
 }
 .panel label {
   display: block;
@@ -390,6 +438,7 @@ nav div button {
   opacity: 0.85;
 }
 .lineup {
+  grid-template-columns: minmax(0, 1fr);
   gap: 0.5em;
 }
 .lineup label {
@@ -667,11 +716,8 @@ code {
   .settings {
     gap: 0.6em;
   }
-  .side > div {
+  .side {
     gap: 0.35em;
-  }
-  .lineup {
-    grid-template-columns: 1fr;
   }
   .settings button {
     min-height: 44px;
@@ -726,15 +772,6 @@ code {
   #touch {
     font-size: min(4.1vw, 22px);
   }
-  .side > div {
-    flex-direction: column;
-  }
-  .side > div > div {
-    width: 100%;
-  }
-  .shirt {
-    width: min(72%, 6.5em);
-  }
   .panel .primary {
     font-size: 1.1em;
   }
@@ -752,9 +789,6 @@ code {
   .panel select {
     min-height: 33px;
     font-size: 1.21em;
-  }
-  .shirt {
-    width: min(38%,4.15em);
   }
   .actions,
   .settings {
@@ -913,12 +947,6 @@ nav > .primary {
   .panel .side {
     padding-block: 0.28em;
   }
-  .panel .side > div:not(.lineup) {
-    margin: 0.2em 0;
-  }
-  .panel .shirt {
-    width: min(38%,3.58em);
-  }
   .panel .notice {
     margin: 0.35em 0;
   }
@@ -927,5 +955,80 @@ nav > .primary {
   }
   .panel .primary {
     min-height: 37px;
+  }
+}
+@media (max-width: 620px) and (orientation: portrait) {
+  .side {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 0.5em;
+  }
+  .turntable {
+    grid-row: 2;
+    min-height: clamp(92px, 100svh - 526px, 43vw);
+  }
+  .shirt {
+    width: min(68%, 18vh);
+  }
+}
+@media (max-height: 595px) and (orientation: portrait) {
+  .sides select {
+    min-height: 32px;
+    padding-block: 0.18em;
+  }
+}
+@media (max-height: 585px) and (orientation: landscape) {
+  .side {
+    grid-template-columns: minmax(0, 0.78fr) minmax(0, 1.22fr);
+    gap: 0.25em 0.52em;
+  }
+  .side > label:first-child {
+    grid-column: 2;
+  }
+  .turntable {
+    grid-area: 1/1/4/2;
+    min-height: min(43vh, 12em);
+  }
+  .side > .lineup {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.35em;
+  }
+  .sides select {
+    padding-inline: 0.12em;
+    font-size: max(15px, 1.1em);
+  }
+}
+@media (max-height: 360px) and (orientation: landscape) {
+  .sides select,
+  .settings select {
+    min-height: 29px;
+    padding-block: 0.12em;
+  }
+  .side,
+  .settings {
+    font-size: 14px;
+  }
+}
+
+.pad-info {
+  position: absolute;
+  bottom: max(env(safe-area-inset-bottom), 2.5%);
+  right: var(--edge);
+  color: var(--cream);
+  font: clamp(14px, 1.2vw, 22px) Block;
+  text-transform: uppercase;
+  text-shadow: 1px 2px 2px #0b1223;
+}
+.pad-info:not(:empty)::before {
+  display: inline-block;
+  content: '';
+  margin-right: 0.4em;
+  width: 0.55em;
+  height: 0.55em;
+  border-radius: 50%;
+  background: #85f172;
+}
+@media (max-width: 560px) {
+  .pad-info {
+    bottom: max(env(safe-area-inset-bottom), 1%);
   }
 }

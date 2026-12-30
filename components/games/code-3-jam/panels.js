@@ -10,7 +10,10 @@ export function buttons(...entries) {
     '<div class="actions">' +
     entries
       .filter(Boolean)
-      .map(([id, name, style = '']) => '<button id="' + id + '" class="' + style + '">' + name + '</button>')
+      .map(
+        ([id, name, style = '']) =>
+          '<button id="' + id + '" class="' + style + '">' + name + '</button>',
+      )
       .join('') +
     '</div>'
   );
@@ -82,11 +85,13 @@ export function selections(cfg, assign, unlocked, room, seat) {
         cfg.teams[t],
         !host,
       ) +
-      '<div>' +
+      '<div class="turntable" aria-label="Rotate ' +
+      team.name +
+      ' uniform">' +
       jersey(team, u) +
-      '<div>' +
+      '<span class="rotate" aria-hidden="true">↔ Rotate</span></div>' +
       choices('kit' + t, 'Uniform', names, u, !host) +
-      '</div></div><div class="lineup">' +
+      '<div class="lineup">' +
       slot(0) +
       slot(1) +
       '</div></div>'
@@ -124,7 +129,7 @@ export function selections(cfg, assign, unlocked, room, seat) {
         ? host
           ? 'You’re hosting. Open seats go to the CPU.'
           : 'Waiting for the host to start.'
-        : 'CPU fills empty slots. Tap Controls for button layouts.') +
+        : 'CPU fills empty slots. On Xbox, X turns the players and Menu starts play.') +
     '</p>' +
     buttons(
       ['cancel', room ? 'Leave LAN' : 'Back'],
@@ -135,20 +140,20 @@ export function selections(cfg, assign, unlocked, room, seat) {
 }
 export function instructions() {
   return (
-    '<h2>Controls</h2><table><thead><tr><th>Action</th><th>WASD</th><th>Arrows</th><th>Pad / stick</th></tr></thead><tbody>' +
+    '<h2>Controls</h2><table><thead><tr><th>Action</th><th>WASD</th><th>Arrows</th><th>Xbox / stick</th></tr></thead><tbody>' +
     [
-      'Move|W A S D|← ↑ ↓ →|Stick / D-pad',
+      'Move|W A S D|← ↑ ↓ →|Left stick / D-pad',
       'Shoot / block|Space|K|A / 1',
       'Pass / shove|E|L|X / 3',
       'Alley-oop|Q|I|Y / 4',
-      'Turbo|Left Shift|J|B / 2 or RT',
-      'Pause|P or Esc|P or Esc|Start',
+      'Turbo|Left Shift|J|RT / RB / B',
+      'Pause|P or Esc|P or Esc|Menu / Start',
     ]
       .map((row) => '<tr><td>' + row.split('|').join('</td><td>') + '</td></tr>')
       .join('') +
-    '</tbody></table><h3>Above the rim</h3><p class="hint">Hold turbo and shoot inside the lane to dunk. Tap pass to call for the ball. Tap alley-oop with the receiver near the hoop for an automatic finish. Time a block as the shooter goes up. Shove within arm’s reach to knock the ball loose.</p>' +
+    '</tbody></table><h3>Above the rim</h3><p class="hint">Hold turbo and shoot inside the lane to dunk (RT + A on Xbox). Tap pass to call for the ball. Tap alley-oop with the receiver near the hoop for an automatic finish. Time a block as the shooter goes up. Shove within arm’s reach to knock the ball loose.</p>' +
     '<h3>Four 2-minute quarters · 15-second shot clock</h3><p class="hint">Score three straight baskets with the same player for unlimited turbo and a longer dunk range. Any other scorer ends the streak. Dunk to unlock Night Watch. Catch fire to unlock Heat Wave. Progress saves on this device.</p>' +
-    '<p class="hint">Touch controls move the first local player. For a USB stick, choose its pad number or the matching keyboard layout. Use up and down to move through setup, left and right to change a selection, and A to confirm.</p>' +
+    '<p class="hint">Touch controls move the first local player. For a USB stick, choose its pad number or the matching keyboard layout. Use up or down to move through setup, left or right to change a selection, A to confirm and B to go back. X rotates the uniforms. Press Menu to start or pause.</p>' +
     buttons(['cancel', 'Back', 'primary'])
   );
 }
@@ -156,8 +161,13 @@ export function joinSheet(local, error) {
   return (
     '<h2>LAN play</h2>' +
     (local
-      ? '<p>Enter the host’s six-digit code. The first player in sets up the match.</p><label>Join code<input id="code" inputmode="numeric" maxlength="6" placeholder="000000" autocomplete="off"></label><div class="settings">' +
-        choices('seat', 'Position', ['First open', 'P1 · Home', 'P2 · Home', 'P3 · Away', 'P4 · Away'], 0) +
+      ? '<p>Enter the host’s six-digit code. The first player in sets up the match.</p><p class="hint">Xbox D-pad left or right selects a digit, up or down changes it. Press A to advance.</p><label>Join code<input id="code" inputmode="numeric" maxlength="6" placeholder="000000" autocomplete="off"></label><div class="settings">' +
+        choices(
+          'seat',
+          'Position',
+          ['First open', 'P1 · Home', 'P2 · Home', 'P3 · Away', 'P4 · Away'],
+          0,
+        ) +
         choices('device', 'Input', controls.slice(1), 0) +
         '</div>'
       : '<p>Use the local host on a trusted Wi-Fi network. The public website and District 39 cabinet play offline.</p><h3>On the host computer</h3><p class="hint">In the website source, open <code>components/games/code-3-jam</code>. Run <code>npm ci</code> once, then <code>npm run lan</code>.</p><h3>On each device</h3><p class="hint">Open the local address printed by the host, choose LAN play and enter its six-digit code. HTTP uses a local socket. HTTPS requires a trusted certificate and a secure socket.</p>') +

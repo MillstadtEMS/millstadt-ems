@@ -16,6 +16,8 @@ export function kit(team, uniform) {
     accent,
     ink: r * 0.299 + g * 0.587 + b * 0.114 > 154 ? '#12172a' : '#ffffff',
     abbr: team.abbr,
+    style: team.id.includes('fire') ? 1 : /-pd$|sheriff/.test(team.id) ? 2 : 0,
+    variant: uniform,
   };
 }
 export function logoPath(team) {

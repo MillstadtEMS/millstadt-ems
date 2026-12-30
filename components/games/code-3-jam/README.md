@@ -6,16 +6,17 @@ The EMS Arcade entry opens [Code 3 Jam](/games/code-3-jam/index.html). The check
 
 Four two-minute quarters use a 15-second shot clock. A live shot can beat the horn. Ties go to one-minute overtime periods until one team wins. The home team attacks right. The triangle under the score marks possession.
 
-| Action | Keyboard 1 | Keyboard 2 | Gamepad or USB stick |
+| Action | Keyboard 1 | Keyboard 2 | Xbox controller or USB stick |
 | --- | --- | --- | --- |
 | Move | WASD | Arrows | Left stick or D-pad |
 | Shoot or block | Space | K | A or button 1 |
 | Pass, call for the ball or shove | E | L | X or button 3 |
 | Alley-oop | Q | I | Y or button 4 |
 | Turbo | Left Shift | J | B, RB, RT or button 2 |
-| Pause | P or Escape | P or Escape | Start |
+| Dunk near the rim | Left Shift + Space | J + K | RT + A |
+| Pause or resume | P or Escape | P or Escape | Menu (Start) |
 
-Assign the four slots independently. P1 and P2 play together against P3 and P4. For a head-to-head game on one keyboard, assign Arrows to P3. Quick play accepts the first connected pad as well as WASD. Press a button to make a controller visible to the browser. A digital arcade stick can report axes or D-pad buttons. A keyboard encoder should send a keyboard layout from the table. Touch controls operate the first human slot. Empty slots use the CPU.
+Assign the four slots independently. P1 and P2 play together against P3 and P4. For a head-to-head game on one keyboard, assign Arrows to P3. Quick play accepts WASD and the most recently used pad. Press A on a connected Xbox controller to start Quick play. To pick a team first, press Down and then A from the title screen. Setup assigns the active pad to P1 until you manually assign slots. Use up and down to move through the settings, left and right to change a choice, A to confirm and B to go back. Press X to turn both players around. Press Menu to tip off. In a local match, the CPU covers a disconnected pad’s slot until it reconnects at that index. A digital arcade stick can report axes or D-pad buttons. A keyboard encoder should send a keyboard layout from the table. Touch controls operate the first human slot. Empty slots use the CPU.
 
 Use turbo and shoot within 4.8 metres for a dunk. Pass the ball up high when the receiver is near the rim to finish an alley-oop. The first slam breaks the backboard. Three consecutive baskets by the same player ignite unlimited turbo, longer dunks and more accurate shooting until someone else scores. The meter above each player shows remaining turbo. Make a dunk to open Night Watch or catch fire to open Heat Wave. In LAN play only your own slot earns unlocks on your device.
 
@@ -30,14 +31,14 @@ npm run lan
 ```
 
 1. Use a trusted private network. The host prints its address and a fresh six-digit code. Open the same private IPv4 address on every device, including the host. The loopback address works only on the host computer.
-2. Choose **LAN play**, enter the code and choose an open position and input. Each device takes one slot. The first player sets the teams and starts the match. Other slots remain available for late arrivals.
+2. Choose **LAN play**, enter the code and choose an open position and input. To enter the code from a controller, move up or down to change a digit and left or right to choose its position. A advances to the next digit or field. Each device takes one slot. The first player sets the teams and starts the match. Other slots remain available for late arrivals.
 3. A pause applies to everyone. A disconnected player is replaced by the CPU. If the host player leaves, the next occupied slot takes over. Stop the server with Control-C. Restarting issues a new code. Set `JAM_PORT` to change the default port of 3932.
 
 The server holds a single room in memory, runs the simulation at 60 Hz and sends snapshots at 30 Hz. It only serves a fixed list of game files and checks the socket origin against its own local address. It requires loopback or RFC 1918 IPv4. Guest Wi-Fi isolation and host firewall rules can prevent connections. Keep the port off the public internet. The join code controls entry, and plain HTTP traffic is unencrypted.
 
 ### HTTPS
 
-An HTTPS page generally cannot open a plain `ws://` socket on a LAN. This is [mixed content](https://developer.mozilla.org/en-US/docs/Web/API/WebSockets_API/Writing_WebSocket_client_applications#security_considerations). The public page and offline cabinet contain no socket client. Their LAN button explains how to open the local host instead. The host serves both the game and its same-origin socket. It defaults to HTTP with WS. Browsers may restrict controllers or insecure sockets on a network address.
+An HTTPS page generally cannot open a plain `ws://` socket on a LAN. This is [mixed content](https://developer.mozilla.org/en-US/docs/Web/API/WebSockets_API/Writing_WebSocket_client_applications#security_considerations). The public page and offline cabinet contain no socket client. Their LAN button explains how to open the local host instead. The host serves both the game and its same-origin socket. It defaults to HTTP with WS. Some browsers limit gamepad access to secure contexts. On the host, use http://127.0.0.1:3932/ for controller play. On other devices use trusted HTTPS if controllers are unavailable on the HTTP address.
 
 For HTTPS with WSS, supply a matching locally trusted certificate and key outside the repository. The certificate must cover the exact LAN IP address and every device must trust its issuer. Never put a private key in the public folder.
 
@@ -52,6 +53,8 @@ Edit [teams.js](teams.js) to change the roster. Each agency entry has a stable I
 All 33 entries include insignia sources. Many are department graphics or patches extracted from municipal publications. Some are photographs of actual uniform embroidery, including the Freeburg police chief's chest insignia. O'Fallon-Shiloh EMS uses its agency coin and MedStar uses its published anniversary logo. See each team's `insignia` record for the source and any crop. The game uses local PNGs with exterior backgrounds masked where applicable. No mark was invented or redrawn. A reference identifies the artwork and does not establish permission or an endorsement.
 
 Keep the original website logo at `public/assets/logos/millstadt-ems.png`. Other teams use `public/assets/logos/jam-<id>.png` so sibling arcade titles can manage their own files. Keep proportions and transparent edges when replacing a file. Update its source in the roster, rebuild, then review and pin the corresponding District 39 artwork. Unavailable images fall back to plain initials. All three uniforms, the scoreboard and the home court use the same local PNG.
+
+The 3D uniform preview and live players use the same models. Click or drag either player in setup for a closer look at the front, sides and back. The logo, numbers, panels and stitching share a texture on the jersey. A lightweight animation deforms the fabric with each stride, turn, reach, jump and landing. Each shorts leg bends with the player’s thigh and stays anchored at the waist. These basketball uniforms are original game designs.
 
 The title illustration was generated for this project. Three.js builds the players, ball, effects, hoops and court from original geometry and textures. The website's existing Redline fonts use their included licenses. The Three.js license ships in the bundle. Web Audio creates court sounds. The announcer uses a local English speech voice when available, with on-screen captions on every device.
 

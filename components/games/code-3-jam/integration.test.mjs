@@ -123,17 +123,66 @@ test('All 99 kits carry the matching local insignia through the menu, 3D shirt a
       const k = await gameKit(team, u);
       assert.equal(k.logo.image.src, path);
       const { width, height } = k.logo.image;
-      const { root } = makePlayer(u, k);
-      const chest = [];
+      const { root, update } = makePlayer(u, k);
+      const uniforms = [];
       root.traverse((node) => {
-        if (node.material?.map === k.logo) chest.push(node);
+        assert.notEqual(node.material?.map, k.logo, 'no floating logo plane');
+        if (node.material?.map?.isCanvasTexture) uniforms.push(node);
       });
-      assert.equal(chest.length, 1, id);
-      const mesh = chest[0].geometry;
-      mesh.computeBoundingBox();
-      const { min, max } = mesh.boundingBox;
-      assert.ok(min.z > 0 && max.x <= 0.286 && min.y >= 0.072 && max.y < 0.58, id);
-      assert.ok(Math.abs((max.x - min.x) / (max.y - min.y) - width / height) < 1e-5, id);
+      assert.equal(uniforms.length, 3, id);
+      const shirt = uniforms.find((node) => node.name.startsWith('Jersey '));
+      assert.ok(shirt.material.isMeshLambertMaterial && !shirt.material.transparent);
+      assert.equal(uniforms.filter((node) => node.name.startsWith('Shorts ')).length, 2);
+      assert.equal(floor.length, 1, id);
+      const [image, left, top, printW, printH] = floor.pop();
+      assert.equal(image, k.logo.image);
+      const canvas = shirt.material.map.image;
+      assert.equal(left + printW / 2, canvas.width / 4);
+      assert.ok(top > 0 && top + printH < canvas.height);
+      assert.ok(Math.abs(printW / printH - width / height) < 1e-6, id);
+
+      update({ action: 'run', vx: 6, progress: 0.31 }, 0.035, false);
+      const prior = uniforms.map(({ geometry: { attributes: a } }) => ({
+        position: a.position.array.slice(),
+        uv: a.uv.array.slice(),
+      }));
+      const jump = { action: 'dunk', y: 1.3, progress: 0.41, yaw: 1 };
+      update(jump, 0.075, false);
+      const { position, uv } = shirt.geometry.attributes;
+      let flexed = 0;
+      for (let i = 0; i < position.count; i++) {
+        const x = uv.getX(i) * canvas.width,
+          y = (1 - uv.getY(i)) * canvas.height;
+        if (x < left || x > left + printW || y < top || y > top + printH) continue;
+        assert.ok(position.getZ(i) > 0, 'insignia on front');
+        if (Math.abs(position.getZ(i) - prior[uniforms.indexOf(shirt)].position[i * 3 + 2]) > 0.001)
+          flexed++;
+      }
+      assert.ok(flexed > 10, 'the cloth under the mark bends on takeoff');
+      // Duplicated vertices at the UV boundaries must stay joined as the cloth moves.
+      for (let col = 0; col < 65; col++) {
+        const a = 27 * col + 22;
+        for (const read of ['getX', 'getY', 'getZ']) {
+          assert.equal(position[read](a), position[read](a + 1));
+          if (col === 0)
+            for (let r = 0; r < 27; r++)
+              assert.ok(Math.abs(position[read](r) - position[read](64 * 27 + r)) < 1e-6);
+        }
+      }
+      const after = uniforms.map(({ geometry: { attributes: a } }, i) => {
+        assert.deepEqual(a.uv.array, prior[i].uv);
+        assert.notDeepEqual(a.position.array, prior[i].position);
+        assert.ok(a.position.array.every(Number.isFinite) && a.normal.array.every(Number.isFinite));
+        return a.position.array.slice();
+      });
+      update(jump, 0.075, false);
+      uniforms.forEach((node, i) =>
+        assert.deepEqual(
+          node.geometry.attributes.position.array,
+          after[i],
+          'a repeated frame stays still',
+        ),
+      );
       const court = hardwood(k, u);
       assert.equal(floor.length, 1);
       const [logo, x, y, w, h] = floor.pop();

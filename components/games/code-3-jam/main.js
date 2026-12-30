@@ -3,9 +3,10 @@ import { gameKit } from './kits.js';
 import { newMatch, step } from './sim.js';
 import { stage, markers } from './arena.js';
 import { courts } from './art.js';
-import { pads, poll, listen, sample, sampled, clearInputs } from './input.js';
+import { pads, activePad, poll, listen, sample, sampled, clearInputs } from './input.js';
 import { buttons, selections, instructions, joinSheet, summary, label } from './panels.js';
 import { sound } from './sound.js';
+import { uniformPreview } from './preview.js';
 
 const el = (id) => document.getElementById(id);
 const sheet = el('sheet'),
@@ -21,6 +22,8 @@ let config = fresh(),
   audio = true;
 let match,
   arena,
+  preview,
+  lobbyKey,
   revision = 0,
   elapsed = 0,
   earned = [],
@@ -37,7 +40,64 @@ let socket,
   active = window.district39ArcadeActive?.() !== false;
 const isHost = () => room && room.host === seat;
 const playing = () => mode === 'play';
-const heldAtStart = new Set();
+let manualSlots = false,
+  manualLan = false,
+  padLabel = '';
+const padInfo = document.createElement('span');
+padInfo.className = 'pad-info';
+padInfo.setAttribute('aria-live', 'polite');
+menu.append(padInfo);
+window.addEventListener('pointerdown', () => document.body.classList.remove('pad-mode'), true);
+function padNavigate(direction) {
+  document.body.classList.add('pad-mode');
+  if (mode === 'help' && ['Up', 'Down'].includes(direction)) {
+    sheet.scrollBy(0, (direction === 'Up' ? -1 : 1) * sheet.clientHeight * 0.55);
+    return;
+  }
+  // The selected digit is also the cursor, so typing and controller entry can be mixed.
+  const code = el('code');
+  if (mode === 'lan' && code && document.activeElement === code) {
+    if (direction === 'ok') {
+      if (code.selectionStart < 5 && code.selectionStart !== code.selectionEnd) {
+        code.setSelectionRange(code.selectionStart + 1, code.selectionStart + 2);
+        return;
+      }
+    } else {
+      const editing = code.selectionStart !== code.selectionEnd;
+      const text = code.value.replace(/\D/g, '').padEnd(6, '0');
+      const at = Math.min(5, code.selectionStart);
+      const delta = ['Up', 'Right'].includes(direction) ? 1 : -1;
+      const focus = editing && ['Left', 'Right'].includes(direction) ? (at + delta + 6) % 6 : at;
+      code.value = ['Up', 'Down'].includes(direction)
+        ? text.slice(0, at) + ((+text[at] + delta + 10) % 10) + text.slice(at + 1)
+        : text;
+      code.setSelectionRange(focus, focus + 1);
+      return;
+    }
+  }
+  navigate(direction);
+}
+function syncPad(hardware) {
+  const i = activePad(hardware);
+  const description =
+    i < 0
+      ? ''
+      : (/xbox/i.test(hardware[i].id) ? 'Xbox · ' : '') + 'Pad ' + (i + 1) + ' connected · A to select';
+  if (description !== padLabel) {
+    padLabel = description;
+    padInfo.textContent = description;
+  }
+  if (mode === 'setup' && !room && !manualSlots) {
+    const source = i >= 0 && i < 4 ? i + 3 : 1;
+    if (assign[0] !== source) {
+      assign[0] = source;
+      el('slot0').value = String(source);
+    }
+  } else if (mode === 'lan' && el('device') && !manualLan) {
+    const source = String(i >= 0 && i < 4 ? i + 2 : 0);
+    if (el('device').value !== source) el('device').value = source;
+  }
+}
 const labels = markers.map((color, i) => {
   const tag = document.createElement('span');
   tag.style.setProperty('--mark', color);
@@ -79,7 +139,12 @@ sheet.addEventListener(
   },
   true,
 );
+function closePreview() {
+  preview?.dispose();
+  preview = null;
+}
 function panel(next, html, focus, compact = false) {
+  if (next !== 'setup') closePreview();
   const keepScroll = mode === 'setup' && next === mode ? sheet.scrollTop : 0;
   mode = next;
   sheet.hidden = false;
@@ -96,6 +161,7 @@ function hideSheet() {
   game.inert = false;
 }
 function stop() {
+  closePreview();
   revision++;
   sound.pause();
   clearInputs();
@@ -126,7 +192,16 @@ function help(returnTo = home) {
 function setup(focus) {
   menu.hidden = true;
   const host = !room || isHost();
+  const key = room && JSON.stringify([config, room.seats, host, seat]);
+  if (room && mode === 'setup' && lobbyKey === key) return;
+  lobbyKey = key;
   panel('setup', selections(config, assign, unlocked, room, seat), focus);
+  try {
+    preview ??= uniformPreview();
+    preview?.show(sheet.querySelector('.sides'), config);
+  } catch {
+    closePreview();
+  }
   el('cancel').onclick = home;
   el('guide').onclick = () => help(() => setup('guide'));
   if (!host) return;
@@ -143,6 +218,7 @@ function setup(focus) {
   if (!room)
     assign.forEach((_, i) =>
       choose('slot' + i, (n) => {
+        manualSlots = true;
         const other = assign.indexOf(n);
         if (n && other !== -1) assign[other] = assign[i];
         assign[i] = n;
@@ -159,7 +235,8 @@ function setup(focus) {
     if (config.teams[0] === config.teams[1] && config.kits[0] === config.kits[1])
       return fail('Use two different uniforms or teams.');
     const hardware = pads();
-    if (!room && !assign.some(Boolean)) return fail('Assign at least one player a keyboard or controller.');
+    if (!room && !assign.some(Boolean))
+      return fail('Assign at least one player a keyboard or controller.');
     if (!room && assign.some((d) => d > 2 && !hardware[d - 3]))
       return fail('Press a button on each selected pad, or choose another input.');
     if (room) {
@@ -174,6 +251,10 @@ function lan(error = '') {
   el('notice').textContent = error;
   el('cancel').onclick = home;
   if (!local) return;
+  manualLan = false;
+  el('device').onchange = () => {
+    manualLan = true;
+  };
   el('code').onkeydown = (e) => {
     if (e.key === 'Enter') el('connect').click();
   };
@@ -280,11 +361,6 @@ function showPaused(pause) {
     };
     if (el('lobby')) el('lobby').onclick = () => send({ type: 'lobby' });
   } else {
-    // Releasing A after Tip Off should never turn into a half-court shot.
-    heldAtStart.clear();
-    pads().forEach((pad, i) => {
-      if (pad?.buttons.some((b) => b.pressed)) heldAtStart.add(i);
-    });
     hideSheet();
     mode = 'play';
     sound.enable(audio && active);
@@ -297,7 +373,12 @@ function pauseGame(value = true) {
   else showPaused(value);
 }
 function finished() {
-  panel('final', summary(match, config, room, seat, earned), !room || isHost() ? 'again' : 'cancel', true);
+  panel(
+    'final',
+    summary(match, config, room, seat, earned),
+    !room || isHost() ? 'again' : 'cancel',
+    true,
+  );
   el('cancel').onclick = home;
   if (el('again'))
     el('again').onclick = () => {
@@ -402,15 +483,18 @@ function draw(now) {
   frame = requestAnimationFrame(draw);
   const dt = Math.min(0.16, Math.max(0, (now - previous) / 1000));
   previous = now;
-  if (!active) return;
+  if (!active || mode === 'loading') return;
   const hardware = pads();
-  poll(hardware, playing(), navigate, back);
-  if (!playing() || !arena || !match) return;
-  for (const i of heldAtStart) {
-    const pad = hardware[i];
-    if (!pad?.buttons.some((b) => b.pressed)) heldAtStart.delete(i);
-    else hardware[i] = { buttons: [], axes: [0, 0] };
+  if (!playing()) syncPad(hardware);
+  poll(hardware, playing(), padNavigate, back, mode);
+  if (mode === 'setup' && preview) {
+    try {
+      preview.draw(now);
+    } catch {
+      closePreview();
+    }
   }
+  if (!playing() || !arena || !match) return;
   let humans;
   if (room) {
     transmit += dt;
@@ -425,9 +509,9 @@ function draw(now) {
     const first = assign.findIndex(Boolean);
     const players = assign.map((d, i) => sample(d, hardware, i === first));
     if (quick) {
-      const pad = hardware.find(Boolean);
-      if (pad) {
-        const other = sample(hardware.indexOf(pad) + 3, hardware);
+      const i = activePad(hardware);
+      if (i >= 0) {
+        const other = sample(i + 3, hardware);
         for (const key of ['x', 'z', 'turbo', 'shoot', 'pass', 'oop']) players[0][key] ||= other[key];
       }
     }
@@ -445,6 +529,7 @@ function draw(now) {
   if (match.phase === 'final') finished();
 }
 function back() {
+  if (mode === 'loading') return;
   if (playing()) pauseGame();
   else if (mode === 'paused') pauseGame(false);
   else if (mode === 'menu') window.leaveJam();
@@ -452,6 +537,14 @@ function back() {
 }
 function navigate(direction) {
   if (playing()) return;
+  if (direction === 'rotate') {
+    preview?.flip();
+    return;
+  }
+  if (direction === 'tip') {
+    if (mode === 'setup') el('start')?.click();
+    return;
+  }
   const controls = Array.from(
     (sheet.hidden ? menu : sheet).querySelectorAll('button:enabled,select:enabled,input:enabled'),
   );
@@ -460,6 +553,7 @@ function navigate(direction) {
   if (idx < 0) {
     if (mode === 'menu') {
       el('quick').focus();
+      if (direction !== 'ok') navigate(direction);
       if (direction === 'ok') el('quick').click();
     } else controls[0]?.focus();
     return;
@@ -485,11 +579,14 @@ el('pause').onclick = () => pauseGame();
 el('quick').onclick = () => {
   config = fresh();
   assign = [1, 0, 0, 0];
+  manualSlots = false;
   quick = true;
   launch();
 };
 el('custom').onclick = () => {
   if (!unlocked[config.court]) config.court = 0;
+  const i = activePad(pads());
+  if (!manualSlots) assign[0] = i >= 0 && i < 4 ? i + 3 : 1;
   setup('team0');
 };
 el('help').onclick = () => help();
