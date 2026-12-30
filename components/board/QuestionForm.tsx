@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 
 const CATEGORIES = ["Question", "Concern", "Comment", "Requested Agenda Item", "Financial Question", "Levy Question", "Proposal Question", "Contract Question", "Invoice Question", "Operations Question", "Personnel Question", "Policy Question", "Legal Concern", "Meeting-Minutes Question", "Unfinished Business", "Other"];
@@ -24,8 +24,10 @@ export default function QuestionForm({ meetingId }: { meetingId: number }) {
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
 
+  const sending = useRef(false);
   async function submit() {
-    if (busy) return;
+    if (sending.current) return;
+    sending.current = true;
     setBusy(true); setMsg(null);
     try {
       const res = await fetch("/api/board/meetings/question", {
@@ -33,12 +35,12 @@ export default function QuestionForm({ meetingId }: { meetingId: number }) {
         body: JSON.stringify({ meetingId, category, subject, body, visibility, relatedRef: relatedRef.trim() || null, urgent, urgentReason: urgentReason.trim() || null }),
       });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok) { setMsg({ ok: false, text: data.error || "Could not submit." }); return; }
+      if (!res.ok || data?.ok !== true) { setMsg({ ok: false, text: data?.error || "Could not submit." }); return; }
       setMsg({ ok: true, text: data.afterDeadline ? "Submitted After Briefing Deadline" : "Submitted." });
       setSubject(""); setBody(""); setRelatedRef(""); setUrgent(false); setUrgentReason("");
       router.refresh();
     } catch { setMsg({ ok: false, text: "Network error. Please try again." }); }
-    finally { setBusy(false); }
+    finally { sending.current = false; setBusy(false); }
   }
 
   if (!open) {

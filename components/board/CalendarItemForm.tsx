@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { BellRing, CalendarPlus, Mail, X } from "lucide-react";
 
@@ -34,7 +34,10 @@ export default function CalendarItemForm() {
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
 
+  const sending = useRef(false);
   async function submit() {
+    if (sending.current) return;
+    sending.current = true;
     setBusy(true);
     setMsg(null);
     try {
@@ -57,8 +60,8 @@ export default function CalendarItemForm() {
         }),
       });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        setMsg({ ok: false, text: data.error || "Could not add the item." });
+      if (!res.ok || data?.ok !== true) {
+        setMsg({ ok: false, text: data?.error || "Could not add the item." });
         return;
       }
       setTitle("");
@@ -72,21 +75,26 @@ export default function CalendarItemForm() {
       setReminderRepeat("none");
       setReminderMaxSends("1");
       setReminderPreferredTime("08:00");
+      setMsg({ ok: true, text: "Calendar item added." });
       setOpen(false);
       router.refresh();
     } catch {
       setMsg({ ok: false, text: "Network error. Please try again." });
     } finally {
+      sending.current = false;
       setBusy(false);
     }
   }
 
   if (!open) {
     return (
-      <button className="board-submit board-calendar-add" type="button" onClick={() => setOpen(true)}>
-        <CalendarPlus size={17} aria-hidden="true" />
-        Add event or reminder
-      </button>
+      <>
+        <button className="board-submit board-calendar-add" type="button" onClick={() => { setMsg(null); setOpen(true); }}>
+          <CalendarPlus size={17} aria-hidden="true" />
+          Add event or reminder
+        </button>
+        {msg?.ok && <p role="status">{msg.text}</p>}
+      </>
     );
   }
 
@@ -97,7 +105,7 @@ export default function CalendarItemForm() {
           <span className="board-chip accent"><CalendarPlus size={13} aria-hidden="true" /> New calendar item</span>
           <h3>Create event or reminder</h3>
         </div>
-        <button className="board-icon-button" type="button" onClick={() => setOpen(false)} aria-label="Close event form">
+        <button className="board-icon-button" type="button" disabled={busy} onClick={() => setOpen(false)} aria-label="Close event form">
           <X size={18} aria-hidden="true" />
         </button>
       </div>
@@ -233,9 +241,9 @@ export default function CalendarItemForm() {
           <CalendarPlus size={17} aria-hidden="true" />
           {busy ? "Adding..." : "Add"}
         </button>
-        <button className="board-btn-secondary" type="button" onClick={() => setOpen(false)}>Cancel</button>
+        <button className="board-btn-secondary" type="button" disabled={busy} onClick={() => setOpen(false)}>Cancel</button>
       </div>
-      {msg && <p style={{ margin: 0, color: msg.ok ? "var(--b-good)" : "var(--b-crit)", fontSize: 13 }}>{msg.text}</p>}
+      {msg && <p role={msg.ok ? "status" : "alert"} style={{ margin: 0, color: msg.ok ? "var(--b-good)" : "var(--b-crit)", fontSize: 13 }}>{msg.text}</p>}
     </div>
   );
 }

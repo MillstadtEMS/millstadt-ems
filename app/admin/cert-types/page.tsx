@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 
 interface CertType {
@@ -28,6 +28,9 @@ export default function CertTypesAdminPage() {
   const [newThresholds, setNewThresholds] = useState("120, 90, 60, 30");
   const [creating, setCreating] = useState(false);
   const [error, setError] = useState("");
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const creatingNow = useRef(false);
 
   useEffect(() => {
     fetch("/api/lounge/me")
@@ -41,8 +44,18 @@ export default function CertTypesAdminPage() {
   }, [router]);
 
   const load = useCallback(async () => {
-    const r = await fetch("/api/admin/cert-types");
-    if (r.ok) setTypes((await r.json()).certTypes);
+    setLoading(true);
+    setLoadFailed(false);
+    try {
+      const r = await fetch("/api/admin/cert-types", { cache: "no-store" });
+      const data = await r.json();
+      if (!r.ok || !Array.isArray(data?.certTypes)) throw new Error();
+      setTypes(data.certTypes);
+    } catch {
+      setLoadFailed(true);
+    } finally {
+      setLoading(false);
+    }
   }, []);
   useEffect(() => { if (authed) load(); }, [authed, load]);
 
@@ -56,48 +69,59 @@ export default function CertTypesAdminPage() {
 
   async function create() {
     setError("");
-    if (!newName.trim()) return;
+    if (!newName.trim() || creatingNow.current) return;
+    creatingNow.current = true;
     setCreating(true);
-    const thresholds = newReqExp ? parseThresholds(newThresholds) : undefined;
-    const res = await fetch("/api/admin/cert-types", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        name: newName.trim(),
-        requiresExpiration: newReqExp,
-        alertThresholds: thresholds,
-      }),
-    });
-    const d = await res.json();
-    setCreating(false);
-    if (!res.ok) { setError(d.error || "Create failed"); return; }
-    setNewName(""); setNewReqExp(true); setNewThresholds("120, 90, 60, 30");
-    setTypes((s) => [...s, d.certType]);
+    try {
+      const res = await fetch("/api/admin/cert-types", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name: newName.trim(),
+          requiresExpiration: newReqExp,
+          alertThresholds: newReqExp ? parseThresholds(newThresholds) : undefined,
+        }),
+      });
+      const d = await res.json();
+      if (!res.ok || !d?.certType?.id) {
+        setError(res.status === 409 ? "A certification type with that name already exists." : "Type not saved. Try again.");
+        return;
+      }
+      setNewName(""); setNewReqExp(true); setNewThresholds("120, 90, 60, 30");
+      setTypes(s => [...s, d.certType]);
+    } catch {
+      setError("Type not saved. Try again.");
+    } finally {
+      creatingNow.current = false;
+      setCreating(false);
+    }
   }
 
-  async function patch(id: string, patch: Partial<CertType>) {
+  async function patch(id: string, changes: Partial<CertType>) {
     const res = await fetch(`/api/admin/cert-types/${id}`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(patch),
+      body: JSON.stringify(changes),
     });
-    if (res.ok) {
-      const d = await res.json();
-      setTypes((s) => s.map((t) => (t.id === id ? d.certType : t)));
-    }
+    const data = await res.json();
+    if (!res.ok || data?.certType?.id !== id) throw new Error("Save failed");
+    setTypes(s => s.map(t => t.id === id ? data.certType : t));
   }
 
   async function remove(id: string, name: string) {
     if (!confirm(`Delete cert type "${name}"? All employee uploads of this type will also be removed.`)) return;
     const res = await fetch(`/api/admin/cert-types/${id}`, { method: "DELETE" });
-    if (res.ok) setTypes((s) => s.filter((t) => t.id !== id));
-    else {
-      const d = await res.json();
-      alert(d.error || "Delete failed");
-    }
+    if (!res.ok || (await res.json())?.ok !== true) throw new Error("Delete failed");
+    setTypes(s => s.filter(t => t.id !== id));
   }
 
-  if (!authed) return <div style={pageStyle}><p style={{ color: "#ababab" }}>Loading…</p></div>;
+  if (loadFailed) return (
+    <div style={pageStyle}>
+      <p role="alert">Certification types could not be loaded.</p>
+      <button type="button" style={smallBtn} onClick={load}>Try again</button>
+    </div>
+  );
+  if (!authed || loading) return <div style={pageStyle}><p style={{ color: "#ababab" }}>Loading…</p></div>;
 
   const builtIn = types.filter((t) => t.isBuiltIn);
   const custom = types.filter((t) => !t.isBuiltIn);
@@ -161,7 +185,7 @@ export default function CertTypesAdminPage() {
               {creating ? "Creating…" : "+ Create"}
             </button>
             {error && (
-              <div style={{ color: "#fca5a5", fontSize: "0.88rem" }}>{error}</div>
+              <div role="alert" style={{ color: "#fca5a5", fontSize: "0.88rem" }}>{error}</div>
             )}
           </div>
         </section>
@@ -205,14 +229,29 @@ function CertTypeRow({
   onDelete,
 }: {
   t: CertType;
-  onPatch: (p: Partial<CertType>) => void;
-  onDelete?: () => void;
+  onPatch: (p: Partial<CertType>) => Promise<void>;
+  onDelete?: () => Promise<void>;
 }) {
   const [open, setOpen] = useState(false);
   const [thresholds, setThresholds] = useState(t.alertThresholds.join(", "));
-  const [reqExp, setReqExp] = useState(t.requiresExpiration);
-  useEffect(() => setThresholds(t.alertThresholds.join(", ")), [t.alertThresholds]);
-  useEffect(() => setReqExp(t.requiresExpiration), [t.requiresExpiration]);
+  const [saving, setSaving] = useState(false);
+  const [failure, setFailure] = useState("");
+  const pending = useRef(false);
+  async function save(operation: () => Promise<void>) {
+    if (pending.current) return;
+    pending.current = true;
+    setSaving(true);
+    setFailure("");
+    try {
+      await operation();
+    } catch {
+      setThresholds(t.alertThresholds.join(", "));
+      setFailure("Change not saved. Try again.");
+    } finally {
+      pending.current = false;
+      setSaving(false);
+    }
+  }
 
   return (
     <div
@@ -233,30 +272,34 @@ function CertTypeRow({
             {t.isBuiltIn ? " · built-in" : ""}
           </div>
         </div>
-        <button onClick={() => setOpen(!open)} style={smallBtn}>{open ? "Close" : "Edit"}</button>
+        <button disabled={saving} aria-expanded={open} onClick={() => setOpen(!open)} style={smallBtn}>{open ? "Close" : "Edit"}</button>
         {onDelete && (
-          <button onClick={onDelete} style={{ ...smallBtn, color: "#fca5a5" }}>Delete</button>
+          <button disabled={saving} onClick={() => save(onDelete)} style={{ ...smallBtn, color: "#fca5a5" }}>Delete</button>
         )}
       </div>
 
+      {failure && <p role="alert" style={{ color: "#fca5a5" }}>{failure}</p>}
+      {saving && <p role="status">Saving…</p>}
       {open && (
         <div style={{ marginTop: 12, paddingTop: 12, borderTop: "1px solid #343434", display: "grid", gap: 10 }}>
           <label style={toggleRowStyle}>
             <input
               type="checkbox"
-              checked={reqExp}
+              checked={t.requiresExpiration}
+              disabled={saving}
               onChange={(e) => {
-                setReqExp(e.target.checked);
-                onPatch({ requiresExpiration: e.target.checked });
+                const requiresExpiration = e.target.checked;
+                void save(() => onPatch({ requiresExpiration }));
               }}
               style={{ accentColor: "#f5bf46" }}
             />
             <span>Requires an expiration date</span>
           </label>
-          {reqExp && (
+          {t.requiresExpiration && (
             <>
               <label style={fieldLabelStyle}>Alert thresholds</label>
               <input
+                disabled={saving}
                 value={thresholds}
                 onChange={(e) => setThresholds(e.target.value)}
                 onBlur={() => {
@@ -266,7 +309,7 @@ function CertTypeRow({
                     .filter((n) => Number.isFinite(n) && n > 0)
                     .sort((a, b) => b - a);
                   if (JSON.stringify(arr) !== JSON.stringify(t.alertThresholds)) {
-                    onPatch({ alertThresholds: arr });
+                    void save(() => onPatch({ alertThresholds: arr }));
                   }
                 }}
                 style={inputStyle}

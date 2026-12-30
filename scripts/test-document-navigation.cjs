@@ -103,3 +103,33 @@ test("district zoom respects limits, reset, modal keyboard focus and Escape",asy
  assert.equal($('[role="dialog"]'),null);
  assert.equal(document.activeElement,trigger);
 });
+
+test("credential expiry toggle rolls back on failure and only commits the acknowledged value",async t=>{
+ const page=require("../app/admin/cert-types/page.tsx").default;
+ const type={id:"test",name:"Test only",slug:"fixture",isBuiltIn:true,requiresExpiration:true,alertThresholds:[30]};
+ let mode="error",writes=0;
+ global.fetch=async(url,options={})=>{
+  if(url==="/api/lounge/me")return Response.json({employee:{isAdmin:true}});
+  if(url==="/api/admin/cert-types"&&!options.method)return Response.json({certTypes:[type]});
+  assert.equal(url,"/api/admin/cert-types/test");
+  assert.equal(options.method,"PATCH");
+  writes++;
+  if(mode==="offline")throw Error("offline");
+  if(mode==="error")return Response.json({error:"Unavailable"},{status:503});
+  return Response.json({certType:{...type,...JSON.parse(options.body)}});
+ };
+ await mount(t,page);
+ await click([...document.querySelectorAll("button")].find(b=>b.textContent==="Edit"));
+ const check=[...document.querySelectorAll("input[type=checkbox]")].at(-1);
+ for(mode of ["error","offline"]){
+  await click(check);
+  assert.equal(check.checked,true);
+  assert.match($("[role=alert]").textContent,/not saved/i);
+ }
+ mode="ok";
+ await click(check);
+ assert.equal(writes,3);
+ assert.equal(check.checked,false);
+ assert.equal($("[role=alert]"),null);
+ assert.match(document.body.textContent,/No expiration tracking/);
+});

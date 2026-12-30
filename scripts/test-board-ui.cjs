@@ -274,3 +274,34 @@ test('sign-out only navigates on confirmed server success and retries without du
   assert.equal(refreshes, start + 1);
   assert.equal(route, '/board/login');
 });
+
+for (const [file, props, open, path] of [
+  ['CalendarItemForm', {}, true, '/api/board/calendar'],
+  ['FireMeetingRequestForm', { recipients: [] }, false, '/api/board/fire-requests'],
+  ['QuestionForm', { meetingId: 4 }, true, '/api/board/meetings/question'],
+]) test(file + ' locks repeated taps and waits for an acknowledged save', async t => {
+  const previous = globalThis.fetch;
+  t.after(() => { globalThis.fetch = previous; });
+  await mount(t, component(file), props);
+  if (open) await click(select('.board-submit'));
+  const submit = select('.board-submit');
+  const calls = [];
+  let pending;
+  globalThis.fetch = (url, options) => {
+    calls.push([url, options.method]);
+    return new Promise(resolve => { pending = resolve; });
+  };
+  await act(() => {submit.click();submit.click();});
+  assert.deepEqual(calls, [[path, 'POST']]);
+  assert.equal(submit.disabled,true);
+  await act(async () => pending(Response.json({ok:false})));
+  assert.equal(submit.disabled,false);
+  assert.ok(select('[role=alert]'));
+  globalThis.fetch = async () => {throw Error('offline');};
+  await click(submit);
+  assert.match(select('[role=alert]').textContent,/Network error/);
+  globalThis.fetch = async () => Response.json({ok:true,id:1});
+  await click(submit);
+  assert.equal(select('[role=alert]'),null);
+  assert.ok(select('[role=status]'));
+});
