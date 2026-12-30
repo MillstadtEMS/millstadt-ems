@@ -130,8 +130,8 @@ export default function AdminTruckWashLog({ initialLogs }: { initialLogs: Log[] 
                 <div style={{ color: "#fbbf24" }}>Exempt — {open.exemptReason}</div>
               ) : (
                 <div>
-                  <div>{open.truckExteriorWashed ? "✓ Exterior washed" : "—"}</div>
-                  <div>{open.interiorFloorsMopped ? "✓ Interior floors mopped" : "—"}</div>
+                  <div>{open.truckExteriorWashed ? "Exterior washed" : "—"}</div>
+                  <div>{open.interiorFloorsMopped ? "Interior floors mopped" : "—"}</div>
                 </div>
               )}
             </Block>

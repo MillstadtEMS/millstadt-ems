@@ -1,5 +1,8 @@
 "use client";
 
+import { MapPin } from "lucide-react";
+
+
 import { useEffect, useState } from "react";
 
 interface TodayEvent {
@@ -89,7 +92,7 @@ export default function TodayEventsWidget() {
                       <span>{ev.startLabel}{ev.endLabel ? ` – ${ev.endLabel}` : ""}</span>
                     )}
                     {ev.location && (
-                      <span>{!ev.allDay ? " · " : ""}📍 {ev.location}</span>
+                      <span>{!ev.allDay ? " · " : ""}<MapPin size={14} aria-hidden style={{ display: "inline", verticalAlign: "middle" }} /> {ev.location}</span>
                     )}
                   </div>
                 </div>

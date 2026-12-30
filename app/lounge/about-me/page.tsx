@@ -1,3 +1,4 @@
+import { Shield } from "lucide-react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { currentEmployee } from "@/lib/lounge/auth";
@@ -107,7 +108,7 @@ export default async function AboutMePage() {
 
       {session.isAdmin && (
         <div style={adminBanner}>
-          <span style={{ fontSize: 18 }} aria-hidden>🛡</span>
+          <Shield size={18} aria-hidden />
           <div style={{ flex: 1, minWidth: 0 }}>
             <div style={{ color: "#fde68a", fontWeight: 900, fontSize: 13 }}>
               You&apos;re an admin — you can edit any About Me record directly.

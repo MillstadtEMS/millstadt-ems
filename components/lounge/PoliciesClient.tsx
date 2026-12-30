@@ -1,5 +1,8 @@
 "use client";
 
+import { BookOpen, Bookmark } from "lucide-react";
+
+
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -142,7 +145,7 @@ export default function PoliciesClient() {
           />
           <div role="group" aria-label="Filter policies" style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
             <FilterChip label="All" active={filter === "all"} onClick={() => setFilter("all")} />
-            <FilterChip label="★ Saved" active={filter === "saved"} onClick={() => setFilter("saved")} />
+            <FilterChip label="Saved" active={filter === "saved"} onClick={() => setFilter("saved")} />
             {CATEGORIES.map((c) => (
               <FilterChip key={c} label={c} active={filter === c} onClick={() => setFilter(c)} />
             ))}
@@ -155,7 +158,7 @@ export default function PoliciesClient() {
           <p role="alert">Couldn’t load policies. <button type="button" style={ghostBtn} onClick={load}>Try again</button></p>
         ) : visible.length === 0 ? (
           <div style={emptyStyle}>
-            <div style={{ fontSize: "2rem" }}>📘</div>
+            <BookOpen aria-hidden size={32} style={{ marginInline: "auto" }} />
             <h2 style={{ margin: "10px 0 0", fontSize: "1rem" }}>
               {policies.length === 0
                 ? "No policies posted yet."
@@ -277,7 +280,7 @@ function PolicyCard({
             padding: 4,
           }}
         >
-          {policy.savedByMe ? "★" : "☆"}
+          <Bookmark size={22} fill={policy.savedByMe ? "currentColor" : "none"} aria-hidden style={{ margin: "auto" }} />
         </button>
       </header>
 

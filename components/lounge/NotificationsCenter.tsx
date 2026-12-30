@@ -1,5 +1,8 @@
 "use client";
 
+import { AtSign, MessageSquare, Newspaper, Reply, type LucideIcon } from "lucide-react";
+
+
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -27,11 +30,11 @@ interface NotificationRow {
   createdAt: string;
 }
 
-const KIND_META: Record<NotificationRow["kind"], { emoji: string; color: string }> = {
-  post:    { emoji: "📰", color: "#7dd3fc" },
-  mention: { emoji: "@",  color: "#f0b429" },
-  message: { emoji: "💬", color: "#a78bfa" },
-  comment: { emoji: "↩",  color: "#fcd34d" },
+const KIND_META: Record<NotificationRow["kind"], { icon: LucideIcon; color: string }> = {
+  post:    { icon: Newspaper, color: "#7dd3fc" },
+  mention: { icon: AtSign,  color: "#f0b429" },
+  message: { icon: MessageSquare, color: "#becad4" },
+  comment: { icon: Reply,  color: "#fcd34d" },
 };
 
 /**
@@ -186,7 +189,7 @@ export function NotificationsToast() {
         }
       `}</style>
       <div style={{ display: "flex", gap: 10, alignItems: "flex-start" }}>
-        <span style={{ fontSize: 22 }} aria-hidden>{meta.emoji}</span>
+        <meta.icon size={22} aria-hidden style={{ color: meta.color, flexShrink: 0 }} />
         <div style={{ flex: 1, minWidth: 0 }}>
           <div style={{ fontWeight: 800, fontSize: 13.5 }}>{newest.title}</div>
           {newest.bodyPreview && (
@@ -271,7 +274,7 @@ export function NotificationsList() {
                     borderRadius: 14, color: "white", textDecoration: "none",
                   }}
                 >
-                  <span style={{ fontSize: 22 }} aria-hidden>{meta.emoji}</span>
+                  <meta.icon size={22} aria-hidden style={{ color: meta.color, flexShrink: 0 }} />
                   <div style={{ flex: 1, minWidth: 0 }}>
                     <div style={{ fontWeight: 800, fontSize: 14 }}>{n.title}</div>
                     {n.bodyPreview && (

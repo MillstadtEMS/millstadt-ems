@@ -1,5 +1,8 @@
 "use client";
 
+import { Hospital, Phone, MapPin, KeyRound, Radio, NotebookPen, type LucideIcon } from "lucide-react";
+
+
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import type { HospitalRecord, AccessCode, AccessCodeKind } from "@/lib/lounge/hospitals";
@@ -121,7 +124,7 @@ export default function HospitalEditClient({ hospital }: { hospital: HospitalRec
         <h1 style={{ margin: 0, fontSize: "1.6rem", fontWeight: 900, color: "white" }}>Edit hospital</h1>
       </header>
 
-      <Card eyebrow="🏥" title="Hospital">
+      <Card icon={Hospital} title="Hospital">
         <Field label="Name *">
           <input value={form.name} onChange={(e) => setField("name", e.target.value)} style={inp} />
         </Field>
@@ -138,7 +141,7 @@ export default function HospitalEditClient({ hospital }: { hospital: HospitalRec
         </Field>
       </Card>
 
-      <Card eyebrow="📞" title="Contact">
+      <Card icon={Phone} title="Contact">
         <div>
           <div style={fieldLabel}>Primary Line</div>
           <div style={{ display: "flex", gap: 8, marginTop: 8, flexWrap: "wrap" }}>
@@ -167,7 +170,7 @@ export default function HospitalEditClient({ hospital }: { hospital: HospitalRec
         </div>
       </Card>
 
-      <Card eyebrow="📍" title="Address">
+      <Card icon={MapPin} title="Address">
         <Field label="Street Address *">
           <input value={form.address} onChange={(e) => setField("address", e.target.value)} style={inp} />
         </Field>
@@ -181,7 +184,7 @@ export default function HospitalEditClient({ hospital }: { hospital: HospitalRec
         </div>
       </Card>
 
-      <Card eyebrow="🔑" title="Access Codes" right={
+      <Card icon={KeyRound} title="Access Codes" right={
         <button type="button" onClick={addCode} style={addBtn}>+ Add</button>
       }>
         {codes.length === 0 ? (
@@ -220,7 +223,7 @@ export default function HospitalEditClient({ hospital }: { hospital: HospitalRec
         ))}
       </Card>
 
-      <Card eyebrow="📡" title="Communication">
+      <Card icon={Radio} title="Communication">
         <Field label="12-Lead Email">
           <input value={form.twelveLeadEmail} onChange={(e) => setField("twelveLeadEmail", e.target.value)} placeholder="12lead@hospital.org" style={inp} />
         </Field>
@@ -229,7 +232,7 @@ export default function HospitalEditClient({ hospital }: { hospital: HospitalRec
         </Field>
       </Card>
 
-      <Card eyebrow="📝" title="Notes & Admin">
+      <Card icon={NotebookPen} title="Notes & Admin">
         <Field label="Notes">
           <textarea
             value={form.notes}
@@ -277,12 +280,12 @@ export default function HospitalEditClient({ hospital }: { hospital: HospitalRec
   );
 }
 
-function Card({ eyebrow, title, right, children }: { eyebrow: string; title: string; right?: React.ReactNode; children: React.ReactNode }) {
+function Card({ icon: Icon, title, right, children }: { icon: LucideIcon; title: string; right?: React.ReactNode; children: React.ReactNode }) {
   return (
     <section style={{ background: "#071428", border: "1px solid rgba(255,255,255,0.06)", borderRadius: 16, padding: "18px 18px 20px", marginTop: 14 }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 14 }}>
         <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-          <span style={{ fontSize: 18 }} aria-hidden>{eyebrow}</span>
+          <Icon aria-hidden size={18} />
           <span style={{ color: "#94a3b8", fontSize: 11, fontWeight: 900, letterSpacing: "0.20em", textTransform: "uppercase" }}>{title}</span>
         </div>
         {right}

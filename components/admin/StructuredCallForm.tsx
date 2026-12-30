@@ -388,7 +388,7 @@ export default function StructuredCallForm({
     <div style={{ display: "grid", gap: 13 }}>
       {/* ── Reassurance banner ─────────────────────────────────────────── */}
       <div style={{ background: "linear-gradient(90deg, rgba(45,212,191,0.12), transparent 80%)", border: "1px solid rgba(45,212,191,0.30)", borderRadius: 12, padding: "11px 14px" }}>
-        <div style={{ color: "#5eead4", fontSize: 12.5, fontWeight: 800, letterSpacing: "0.01em" }}>✓ Safe to edit — nothing goes public until you press Save</div>
+        <div style={{ color: "#5eead4", fontSize: 12.5, fontWeight: 800, letterSpacing: "0.01em" }}>Safe to edit — nothing goes public until you press Save</div>
         <div style={{ color: "#94a3b8", fontSize: 11.5, marginTop: 3, lineHeight: 1.5 }}>
           Only the one-line <strong style={{ color: "#cbd5e1" }}>Live preview</strong> at the bottom shows on the scrolling ticker. Everything else fills the tap-to-view detail box, except Notes, which stay with staff and are never public.
         </div>

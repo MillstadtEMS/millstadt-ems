@@ -114,7 +114,7 @@ export default function ApplicantDetailPage() {
           </span>
           {flags.length > 0 && (
             <span className="inline-flex items-center gap-1 rounded-md bg-red-500/20 border border-red-500/40 px-3 py-1 text-xs font-black uppercase tracking-wider text-red-300">
-              ⚠ {flags.length} Flag{flags.length === 1 ? "" : "s"}
+              {flags.length} Flag{flags.length === 1 ? "" : "s"}
             </span>
           )}
         </div>
@@ -291,7 +291,7 @@ function InterviewPage({ workflow, busy, onSave }: { workflow: ApplicantWorkflow
               <FieldText label="Notes" value={local.notes ?? ""} onBlur={(v) => save({ notes: v })} disabled={busy} rows={2} wide />
             </div>
             {workflow.interviewEmailSentAt && (
-              <div className="mt-3 text-xs font-bold text-emerald-400">✓ Email sent {new Date(workflow.interviewEmailSentAt).toLocaleString("en-US", { timeZone: "America/Chicago" })} CT</div>
+              <div className="mt-3 text-xs font-bold text-emerald-400">Email sent {new Date(workflow.interviewEmailSentAt).toLocaleString("en-US", { timeZone: "America/Chicago" })} CT</div>
             )}
           </CheckBlock>
         </div>
@@ -410,7 +410,7 @@ function OnboardingPage({ workflow, busy, onSave, onComplete }: { workflow: Appl
           <div className="border-t-2 border-white/10 pt-5">
             <button type="button" onClick={onComplete} disabled={busy || prog.pct < 100}
               className={`w-full rounded-lg border-2 px-5 py-4 text-base font-black uppercase tracking-wider ${prog.pct === 100 ? "border-emerald-500 bg-emerald-500 text-white hover:bg-emerald-400" : "border-white/15 bg-white/5 text-slate-500 cursor-not-allowed"}`}>
-              {prog.pct === 100 ? "✓ Mark as Hired" : `Complete ${prog.total - prog.done} more item${(prog.total - prog.done) === 1 ? "" : "s"} to finalize`}
+              {prog.pct === 100 ? "Mark as Hired" : `Complete ${prog.total - prog.done} more item${(prog.total - prog.done) === 1 ? "" : "s"} to finalize`}
             </button>
           </div>
         )}

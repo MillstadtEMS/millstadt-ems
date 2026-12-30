@@ -1,5 +1,8 @@
 "use client";
 
+import { Archive } from "lucide-react";
+
+
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -65,7 +68,7 @@ export default function FilingCabinetPage() {
     <div>
       <header style={{ marginBottom: 18 }}>
         <div style={{ display: "flex", alignItems: "center", gap: 10, color: "#f0b429", fontSize: 11, fontWeight: 900, letterSpacing: "0.22em", textTransform: "uppercase" }}>
-          <span>🗄️</span> Filing Cabinet
+          <Archive size={18} aria-hidden /> Filing Cabinet
         </div>
         <h1 style={{ margin: "4px 0 0", fontSize: "1.85rem", fontWeight: 900, letterSpacing: "-0.015em" }}>Employee files</h1>
         <p style={{ color: "#94a3b8", fontSize: "0.92rem", marginTop: 4 }}>
@@ -192,7 +195,7 @@ function EmpGrid({ emps, meId, onChange }: { emps: Emp[]; meId?: string; onChang
                 alignSelf: "flex-start",
               }}
             >
-              {e.isAdmin ? "★ Admin · click to remove" : "+ Promote to admin"}
+              {e.isAdmin ? "Admin · click to remove" : "+ Promote to admin"}
             </button>
           </div>
         );

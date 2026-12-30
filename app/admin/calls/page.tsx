@@ -104,7 +104,7 @@ function CallRow({
                 {c.editedBy && (
                   <>
                     <span className="text-slate-700">·</span>
-                    <span className="text-sky-400/80">✎ {c.editedBy}{c.editedAt ? ` · ${fmtEdited(c.editedAt)}` : ""}</span>
+                    <span className="text-sky-400/80">Edited by {c.editedBy}{c.editedAt ? ` · ${fmtEdited(c.editedAt)}` : ""}</span>
                   </>
                 )}
               </span>
@@ -740,7 +740,7 @@ function HoverFieldsPanel() {
               className="bg-[#f0b429] text-[#06101f] font-semibold text-sm px-5 py-2.5 rounded-xl disabled:opacity-60">
               {saving ? "Saving…" : "Save visibility"}
             </button>
-            {saved && !err && <span className="text-emerald-400 text-xs font-semibold">Saved — live on the ticker within 30s ✓</span>}
+            {saved && !err && <span className="text-emerald-400 text-xs font-semibold">Saved — live on the ticker within 30s</span>}
             {err && <span className="text-red-400 text-xs font-semibold">{err}</span>}
           </div>
         </div>

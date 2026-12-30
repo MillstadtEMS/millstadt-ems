@@ -1,5 +1,8 @@
 "use client";
 
+import { Check } from "lucide-react";
+
+
 import { useEffect, useState } from "react";
 
 interface Option { id: string; label: string }
@@ -106,7 +109,7 @@ function PollCard({ poll, onResponded }: { poll: PollForViewer; onResponded: (id
                   fontSize: 14, fontWeight: 700,
                 }}
               >
-                <span aria-hidden="true">{active ? "✓ " : ""}</span>{o.label}
+                {active && <Check size={16} aria-hidden style={{ display: "inline", verticalAlign: "middle", marginRight: 6 }} />}{o.label}
               </button>
             );
           })}

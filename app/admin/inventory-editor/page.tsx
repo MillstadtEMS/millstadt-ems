@@ -1,5 +1,8 @@
 "use client";
 
+import { Pencil } from "lucide-react";
+
+
 /**
  * Admin Inventory Editor.
  *
@@ -310,10 +313,10 @@ export default function InventoryEditorPage() {
       </div>
       <div style={{ display: "flex", gap: 8, marginBottom: 14, flexWrap: "wrap" }}>
         <button onClick={() => emailPdf("order")} disabled={emailing !== null} style={{ ...ghostBtn, opacity: emailing ? 0.6 : 1 }}>
-          {emailing === "order" ? "Emailing…" : "✉ Email order PDF"}
+          {emailing === "order" ? "Emailing…" : "Email order PDF"}
         </button>
         <button onClick={() => emailPdf("expired")} disabled={emailing !== null} style={{ ...ghostBtn, opacity: emailing ? 0.6 : 1 }}>
-          {emailing === "expired" ? "Emailing…" : "✉ Email expired count"}
+          {emailing === "expired" ? "Emailing…" : "Email expired count"}
         </button>
       </div>
 
@@ -334,7 +337,7 @@ export default function InventoryEditorPage() {
                 {area} <span style={{ color: "#64748b", fontWeight: 600 }}>· {rows.length}</span>
               </span>
               {area !== NO_AREA && (
-                <button onClick={() => renameArea(area)} title="Rename area" style={miniBtn}>✎</button>
+                <button onClick={() => renameArea(area)} title="Rename area" aria-label="Rename area" style={miniBtn}><Pencil size={16} aria-hidden /></button>
               )}
               <button onClick={() => addItem(area)} title="Add item here" style={miniBtn}>＋</button>
             </div>
@@ -403,7 +406,7 @@ export default function InventoryEditorPage() {
                           <option value="__new__">＋ New area…</option>
                         </select>
                         <button onClick={() => toggleSkip(item)} style={{ ...tagBtn, color: item.skipOrder ? "#fca5a5" : "#475569", borderColor: item.skipOrder ? "rgba(239,68,68,0.4)" : BORDER }}>
-                          {item.skipOrder ? "SKIP ✓" : "Skip"}
+                          {item.skipOrder ? "Skipped" : "Skip"}
                         </button>
                         <button onClick={() => removeItem(item)} style={{ ...tagBtn, color: "#64748b" }}>Delete</button>
                       </div>

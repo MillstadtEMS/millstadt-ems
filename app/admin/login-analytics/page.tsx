@@ -193,7 +193,7 @@ export default function LoginAnalyticsPage() {
                 <div style={{ display: "flex", flexWrap: "wrap", gap: 10, alignItems: "center" }}>
                   <Link href={`/admin/filing-cabinet/${r.id}`} style={{ color: "white", textDecoration: "none", flex: 1, minWidth: 180 }}>
                     <div style={{ fontWeight: 900, fontSize: 14 }}>
-                      {r.firstName} {r.lastName}{r.isAdmin && <span style={{ color: "#a78bfa", marginLeft: 6 }}>★</span>}
+                      {r.firstName} {r.lastName}{r.isAdmin && <span style={{ color: "#ffc640", marginLeft: 6 }}>Admin</span>}
                     </div>
                     <div style={{ color: "#94a3b8", fontSize: 12, marginTop: 2 }}>
                       @{r.username}{r.certification ? ` · ${r.certification}` : ""}

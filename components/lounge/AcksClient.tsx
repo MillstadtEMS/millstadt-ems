@@ -403,7 +403,7 @@ function UserAckCard({
               color: "#86efac",
             }}
           >
-            ✓ Acknowledged
+            Acknowledged
           </span>
         )}
       </header>

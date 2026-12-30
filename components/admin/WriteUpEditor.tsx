@@ -1,5 +1,8 @@
 "use client";
 
+import { LockKeyhole, UserRound } from "lucide-react";
+
+
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import SignaturePad from "@/components/lounge/SignaturePad";
@@ -483,7 +486,7 @@ export default function WriteUpEditor({
               style={!w.saveToFile ? visibilityCardActive("#fda4af") : visibilityCardIdle}
             >
               <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 6 }}>
-                <span style={{ fontSize: 18 }}>🔒</span>
+                <LockKeyhole size={18} aria-hidden />
                 <strong style={{ color: !w.saveToFile ? "#fda4af" : "#cbd5e1", fontSize: 14, letterSpacing: "0.02em" }}>Admin only</strong>
               </div>
               <p style={{ color: "#94a3b8", fontSize: 12, margin: 0, lineHeight: 1.45 }}>
@@ -497,7 +500,7 @@ export default function WriteUpEditor({
               style={w.saveToFile ? visibilityCardActive("#86efac") : visibilityCardIdle}
             >
               <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 6 }}>
-                <span style={{ fontSize: 18 }}>👤</span>
+                <UserRound size={18} aria-hidden />
                 <strong style={{ color: w.saveToFile ? "#86efac" : "#cbd5e1", fontSize: 14, letterSpacing: "0.02em" }}>Visible to employee</strong>
               </div>
               <p style={{ color: "#94a3b8", fontSize: 12, margin: 0, lineHeight: 1.45 }}>

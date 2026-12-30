@@ -1,5 +1,8 @@
 "use client";
 
+import { Ambulance, Building2 } from "lucide-react";
+
+
 import { useCallback, useEffect, useRef, useState } from "react";
 import LoungePageHeader from "./LoungePageHeader";
 
@@ -233,7 +236,7 @@ function Card({ req, isAdmin, onChange }: { req: Req; isAdmin: boolean; onChange
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 10, flexWrap: "wrap" }}>
         <div>
           <div style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
-            <span style={{ fontSize: 22 }}>{req.kind === "vehicle" ? "🚑" : "🏠"}</span>
+            {req.kind === "vehicle" ? <Ambulance size={22} aria-hidden /> : <Building2 size={22} aria-hidden />}
             <span style={{ fontSize: 11, fontWeight: 900, letterSpacing: "0.18em", textTransform: "uppercase", color: "#f0b429" }}>
               {req.kind === "vehicle" ? "Vehicle" : "Building"}{req.unitOrLocation ? ` · ${req.unitOrLocation}` : ""}
             </span>
@@ -337,8 +340,8 @@ function Composer({ onCancel, onSubmit }: {
     <section style={{ background: "#071428", border: "1px solid rgba(240,180,41,0.30)", borderRadius: 14, padding: 18, marginBottom: 14 }}>
       <fieldset disabled={busy} style={{ border: 0, margin: 0, padding: 0, minWidth: 0 }}>
         <div style={{ display: "flex", gap: 8, marginBottom: 14 }}>
-          <KindTab active={kind === "vehicle"} onClick={() => switchKind("vehicle")} label="🚑 Vehicle" />
-          <KindTab active={kind === "building"} onClick={() => switchKind("building")} label="🏠 Building" />
+          <KindTab active={kind === "vehicle"} onClick={() => switchKind("vehicle")} label="Vehicle" />
+          <KindTab active={kind === "building"} onClick={() => switchKind("building")} label="Building" />
         </div>
 
         <Field label={kind === "vehicle" ? "Unit" : "Area of station"}>

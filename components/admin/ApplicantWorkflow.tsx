@@ -272,7 +272,7 @@ function InterviewChecklist({
               <TextArea label="Notes" value={local.notes ?? ""} onBlur={(v) => save({ notes: v })} disabled={busy} rows={2} wide />
             </div>
             {workflow.interviewEmailSentAt && (
-              <div className="mt-3 text-xs text-emerald-400 font-bold">✓ Email sent {new Date(workflow.interviewEmailSentAt).toLocaleString("en-US", { timeZone: "America/Chicago" })} CT</div>
+              <div className="mt-3 text-xs text-emerald-400 font-bold">Email sent {new Date(workflow.interviewEmailSentAt).toLocaleString("en-US", { timeZone: "America/Chicago" })} CT</div>
             )}
           </div>
         </label>

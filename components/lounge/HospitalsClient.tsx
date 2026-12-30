@@ -1,5 +1,8 @@
 "use client";
 
+import { Phone, MapPin } from "lucide-react";
+
+
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { isUsableEta, type LiveEta } from "./stationInputs";
 import type { Hospital } from "@/lib/lounge/hospitals";
@@ -210,10 +213,10 @@ function DetailModal({ h, liveEta, onClose }: { h: H; liveEta?: LiveEta; onClose
 
         <div style={{ display: "grid", gap: 10, marginTop: 14 }}>
           <a href={`tel:${h.primaryContact.phone.replace(/\D/g, "")}`} style={primaryBtn}>
-            📞 Call {h.primaryContact.label} · {fmtPhone(h.primaryContact.phone)}
+            <Phone size={17} aria-hidden /> Call {h.primaryContact.label} · {fmtPhone(h.primaryContact.phone)}
           </a>
           <a href={mapsDirUrl(h.latitude, h.longitude)} target="_blank" rel="noreferrer" style={secondaryBtn}>
-            🧭 Route in Maps
+            <MapPin size={17} aria-hidden /> Route in Maps
           </a>
           {h.secondaryContact && (
             <div style={smallNote}>
@@ -223,7 +226,7 @@ function DetailModal({ h, liveEta, onClose }: { h: H; liveEta?: LiveEta; onClose
           )}
           {h.twelveLeadEmail && (
             <a href={`mailto:${h.twelveLeadEmail}`} style={smallNote}>
-              ✉️ 12-Lead: <span style={{ color: "white" }}>{h.twelveLeadEmail}</span>
+              12-Lead email <span style={{ color: "white" }}>{h.twelveLeadEmail}</span>
             </a>
           )}
         </div>
@@ -237,7 +240,7 @@ function DetailModal({ h, liveEta, onClose }: { h: H; liveEta?: LiveEta; onClose
               onClick={() => setSuggestOpen(true)}
               style={{ minHeight: 44, background: "transparent", border: "1px solid rgba(56,189,248,0.30)", color: "#7dd3fc", padding: "5px 12px", borderRadius: 999, fontSize: 11, fontWeight: 800, letterSpacing: "0.10em", textTransform: "uppercase", cursor: "pointer", fontFamily: "inherit" }}
             >
-              ✎ Suggest change
+              Suggest change
             </button>
           </div>
           <div style={{ display: "grid", gap: 6, marginTop: 8 }}>

@@ -1,5 +1,8 @@
 "use client";
 
+import { Paperclip } from "lucide-react";
+
+
 import { useCallback, useEffect, useState } from "react";
 import SignaturePad from "@/components/lounge/SignaturePad";
 
@@ -139,7 +142,7 @@ function RecordCard({ record, onAcked, pending }: { record: RecordOut; onAcked: 
             {record.attachments.map((a) => (
               <li key={a.id}>
                 <a href={a.fileUrl} target="_blank" rel="noreferrer" style={{ color: "#38bdf8", textDecoration: "none", fontSize: 13 }}>
-                  📎 {a.fileName}
+                  <Paperclip size={16} aria-hidden /> {a.fileName}
                 </a>
                 {a.employeeNotes && <span style={{ color: "#94a3b8", fontSize: 12, marginLeft: 8 }}>— {a.employeeNotes}</span>}
               </li>
