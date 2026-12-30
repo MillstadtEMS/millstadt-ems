@@ -14,7 +14,7 @@ import { fullTitle, title } from "@/lib/games/medic-munch/copy";
 
 export const metadata = {
   title: "Games",
-  description: "Play District 39: Emergency Response, Rig Vault, Find the Rig, Rescue Roll, Station Bowl, First Responder Pinball, Medics vs Nurses, " + clearTitle + ", Millstadt Kart Rush, First Response Cup, Redline EMS, Escape the Ambulance, Code 3 Rush, Code Yellow: Millstadt Medic, Siren Run, " + GAME_NAME + ", " + titles["stand-clear"] + ", " + titles["scene-safe"] + " and " + fullTitle + ", try the Lead II by Ten Eight cardiac monitor simulator or visit Kids Club for 68 family games.",
+  description: "Play District 39: Emergency Response, Rig Vault, Find the Rig, Germ Invaders: Ambulance Defense, Rescue Roll, Station Bowl, First Responder Pinball, Medics vs Nurses, " + clearTitle + ", Millstadt Kart Rush, First Response Cup, Redline EMS, Escape the Ambulance, Code 3 Rush, Code Yellow: Millstadt Medic, Siren Run, " + GAME_NAME + ", " + titles["stand-clear"] + ", " + titles["scene-safe"] + " and " + fullTitle + ", try the Lead II by Ten Eight cardiac monitor simulator or visit Kids Club for 68 family games.",
 };
 
 export default function GamesPage() {
@@ -57,6 +57,17 @@ export default function GamesPage() {
           <p>Can you spot the right ambulance among the look-alikes? Zoom in to check the stripes and unit numbers across 100 crowded scenes.</p>
           <span><Play size={19} aria-hidden /> Play Find the Rig</span>
           <small>Use a mouse or touch. Play with or without a timer. Stars save on this device.</small>
+        </div>
+      </a>
+      <a href="/games/germ-invaders/index.html" data-snow-own-click="" aria-label="Play Germ Invaders: Ambulance Defense" className={styles.scene}>
+        <Image src="/games/germ-invaders/cover.webp" width={1440} height={810}
+          alt="Medic 3935 defends the Millstadt skyline from three goofy pixel germs"
+          sizes="(max-width: 719px) 100vw, 426px" unoptimized className="h-full w-full object-contain" />
+        <div>
+          <h2>Germ Invaders: Ambulance Defense</h2>
+          <p>Drive Medic 3935, match soap, ice and water to the invaders, and take on King Sneeze. Answer a safety question between waves for an extra life.</p>
+          <span><Play size={19} aria-hidden /> Play Germ Invaders</span>
+          <small>One or two players on this device. Use touch, a keyboard, a gamepad or an arcade stick.</small>
         </div>
       </a>
       <a href="/games/first-responder-pinball/index.html" data-snow-own-click="" aria-label="Play First Responder Pinball" className={styles.scene}>
