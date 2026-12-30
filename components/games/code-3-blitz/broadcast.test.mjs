@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { lines, nextCall } from './calls.js';
 import { calls } from './crew.js';
-import { broadcast, fieldMix } from './broadcast.js';
+import { broadcast, fieldMix, finishRush } from './broadcast.js';
+import { gameClock } from './presentation.js';
 import { createGame, snap, step, advance } from './sim.js';
 import { Match } from './match.js';
 import { teams } from './teams.js';
@@ -135,6 +136,7 @@ test('The same event never sounds twice across live, dead and replay frames', ()
     }
     assert.equal(cues.length, s.event);
     assert.equal(cues.at(-1).detail, detail);
+    assert.equal(cues.at(-1).play, callType);
     assert.equal(cues.at(-1).text, s.call);
   }
   assert.equal(cues[0].away, true);
@@ -186,4 +188,132 @@ test('A breakaway raises the crowd, and every mix stays within the bus range', (
   assert.equal(cues.filter((cue) => cue.key === 'break').length, 3);
   assert.equal(cues.filter((cue) => cue.key === 'matchup').length, 1);
   assert.equal(cues.at(-1).key, 'win');
+});
+
+test('Final warning triggers exactly once even during a huddle or a long live run', () => {
+  for (const stage of ['pick', 'set', 'live']) {
+    const { read, cues } = booth();
+    const s = createGame();
+    s.quarter = 4;
+    s.clock = 15.1;
+    const state = { s, stage, round: 15 };
+    read(state);
+    s.clock = 14.9;
+    const text = read(state);
+    assert.ok((stage === 'pick' ? lines.last : lines.lateLive).includes(text));
+    assert.equal(read(state), text);
+    read({ ...state, stage: 'replay' });
+    read({ ...state, stage: 'pick', round: 16 });
+    assert.equal(cues.filter(({ key }) => key === 'last').length, 1);
+  }
+});
+
+test('A live breakaway triggers once per down, never during replay or after the stop', () => {
+  const { read, cues } = booth();
+  const s = createGame();
+  const state = { s, stage: 'live', round: 1 };
+  Object.assign(s.players[s.carrier], { y: 88, vy: 10 });
+  for (let i = 0; i < 30; i++) read(state, fieldMix(state));
+  read({ ...state, stage: 'replay' });
+  assert.equal(cues.length, 1);
+  assert.equal(cues[0].play, 'breakaway');
+  assert.equal(cues[0].key, 'drive');
+  s.end = { kind: 'tackle' };
+  read({ ...state, round: 2 });
+  assert.equal(cues.length, 1);
+});
+
+test('A goal-line setup and fourth-down conversion use the actual spot and down', () => {
+  const { read, cues } = booth();
+  const s = createGame();
+  s.los = 90;
+  read({ s, stage: 'pick', round: 2 });
+  assert.equal(cues.at(-1).play, 'huddle');
+  s.los = 91;
+  read({ s, stage: 'pick', round: 3 });
+  assert.equal(cues.at(-1).play, 'goalLine');
+  Object.assign(s, { down: 4, los: 27, target: 34 });
+  read({ s, stage: 'pick', round: 4 });
+  assert.equal(cues.at(-1).play, 'fourthDown');
+  snap(s, 0, 0);
+  s.players[s.carrier].y = 35;
+  s.players[s.carrier].x = 28;
+  step(s, [{}]);
+  read({ s, stage: 'live', round: 4 });
+  assert.equal(cues.at(-1).play, 'conversion');
+  assert.equal(cues.at(-1).detail, 'firstDown');
+  advance(s);
+  assert.equal(s.down, 4, 'The call does not advance the simulation');
+});
+
+test('A tying last snap leads to one overtime break and the next score names one winner', () => {
+  const { read, cues } = booth();
+  const m = new Match([0, 1], 39);
+  Object.assign(m.s, { quarter: 4, clock: 1 / 60, score: [0, 7] });
+  const show = () => read(JSON.parse(JSON.stringify(m.state())));
+  const until = (stage) => {
+    for (let i = 0; i < 140 && m.stage !== stage; i++) {
+      m.update([{}, {}]);
+      show();
+    }
+    assert.equal(m.stage, stage);
+  };
+  function touchdown() {
+    m.choose(0, 0, m.round);
+    m.choose(1, 1, m.round);
+    until('live');
+    m.s.players[m.s.carrier].y = 100;
+    until('dead');
+    m.skip();
+    show();
+  }
+  show();
+  assert.equal(gameClock(m.s), '0:01');
+  touchdown();
+  assert.equal(m.stage, 'break');
+  assert.equal(gameClock(m.s), 'OT');
+  assert.deepEqual(fieldMix(m.state()), { closeness: 1, late: 1, action: 0 });
+  const winner = names[m.s.off];
+  assert.ok(show().includes(winner));
+  assert.equal(cues.at(-1).play, 'overtime');
+  assert.equal(cues.at(-1).key, 'overtime');
+  until('pick');
+  assert.equal(cues.filter(({ key }) => key === 'overtime').length, 1);
+  assert.ok(!cues.some(({ key }) => key === 'win'));
+  touchdown();
+  assert.equal(m.stage, 'final');
+  assert.ok(show().includes(winner));
+  assert.equal(cues.filter(({ key }) => key === 'win').length, 1);
+  assert.equal(cues.at(-1).winner, winner);
+});
+
+test('Every sideline stop blows one whistle and calls the right result once', () => {
+  for (const [down, y, play] of [[1, 26, 'out'], [1, 55, 'firstDown'], [4, 55, 'conversion'], [4, 26, 'turnover']]) {
+    const { read, cues } = booth();
+    const s = createGame();
+    s.down = down;
+    snap(s, 0, 0);
+    Object.assign(s.players[s.carrier], { x: 28, y });
+    step(s, [{}]);
+    assert.equal(s.end.kind, 'out');
+    for (const stage of ['live', 'live', 'dead', 'replay']) read({ s, stage, round: 3 });
+    assert.equal(cues.filter(({ key }) => key === 'whistle').length, 1);
+    assert.deepEqual(cues.filter((c) => !c.crowdOnly).map((c) => c.play), [play]);
+  }
+});
+
+test('Tower Rush keeps the original touchdown call and celebrates the players at the finish', () => {
+  const cues = [];
+  const emit = (key, options) => cues.push({ key, ...options });
+  const finish = (kind, done, leaders = [0]) => finishRush({ done, leaders }, { end: { kind } }, emit);
+  finish('touchdown', false);
+  finish('out', false);
+  finish('pick', false);
+  finish('touchdown', true);
+  finish('turnover', true, [0, 1]);
+  assert.deepEqual(cues, [
+    { key: 'whistle', crowdOnly: true },
+    { key: 'win', crowdOnly: true, tie: false },
+    { key: 'win', crowdOnly: true, tie: true },
+  ]);
 });

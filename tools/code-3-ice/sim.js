@@ -145,7 +145,7 @@ export class Match {
     q.vx=dir.x*force;q.vz=dir.z*force;q.down=1.16;p.wind=0;
     if(this.puck.owner===q.i)this.release(q,dir.x,dir.z+.4,11);
     this.totals[p.side].hits++;this.cue('hit',p.side,q.x,q.z);
-    if(++this.heat>=6 && !this.cool && (this.slot(p.i)!=null||this.slot(q.i)!=null))this.fight(p,q);
+    if(!this.friendly && ++this.heat>=6 && !this.cool && (this.slot(p.i)!=null||this.slot(q.i)!=null))this.fight(p,q);
   }
   cpu(p){
     const b=this.puck,o=this.players[b.owner],d=sign(p.side),side=p.side;
@@ -186,7 +186,7 @@ export class Match {
       p.vx*=.962;p.vz*=.962;
     }else{
       if(has)p.held+=STEP;
-      if(press.fight && dist(p,other)<4.5 && !other.down && !this.cool){this.fight(p,other);return}
+      if(!this.friendly && press.fight && dist(p,other)<4.5 && !other.down && !this.cool){this.fight(p,other);return}
       const receiving=b.pass===p.i;
       const closePuck=b.owner<0&&b.pass<0&&b.shot<0&&dist(p,b)<2.1&&dist(p,other)>2.5;
       if(press.shoot&&!has&&(receiving||closePuck)){
@@ -208,7 +208,8 @@ export class Match {
         p.dodge=.32;p.lock=.65;p.energy-=.14;
         p.vz+=(z?Math.sign(z):p.z>0?-1:1)*14;p.vx+=sign(p.side)*4;this.cue('deke',p.side,p.x,p.z);
       }
-      const speed=(human?(p.boost?18:11.3):(p.boost?14:8.8))*(this.fire===p.side?1.22:1);
+      const pace=!human&&p.side===1?(this.visitorPace??1):1;
+      const speed=pace*(human?(p.boost?18:11.3):(p.boost?14:8.8))*(this.fire===p.side?1.22:1);
       const effort=Math.hypot(x,z),braking=x*p.vx+z*p.vz<0;
       // Fast first strides, a sharp hockey stop on reversal and some glide
       // on release. Let a deke or checking impulse finish its own motion.
@@ -236,7 +237,8 @@ export class Match {
       return;
     }
     const target=clamp(b.z*(near?.83:.27),-1.95,1.95);
-    const move=clamp(target-p.z,-.115,.115);
+    const reach=.115*(p.side===1?(this.visitorGoalie??1):1);
+    const move=clamp(target-p.z,-reach,reach);
     p.vz=move/STEP;p.z+=move;p.dx=d;p.dz=clamp((b.z-p.z)*.1,-.6,.6);
     const front=b.x*d>=-23.6;
     if(!front || dist(p,b)>(b.power&&b.shot>=0?1.08:1.46) || b.owner>=0 || (b.safe>0&&b.last===p.i))return;
@@ -307,6 +309,9 @@ export class Match {
     }
     if(this.mode==='fight'){this.brawl(pressed);return}
     if(this.mode!=='play'){
+      // The local host may shorten the replay with a fresh press. A held
+      // scoring shot must never advance it, especially over the network.
+      if(this.mode==='replay'&&pressed[0]?.shoot)this.delay=0;
       if(this.delay>0)return;
       switch(this.mode){
         case 'goal':this.phase('replay',this.history.length/12);return;

@@ -5,15 +5,16 @@ import {runInNewContext} from 'node:vm';
 import {Sound,pressure} from './audio.js';
 import {calls,linePicker} from './calls.js';
 import {calls as recorded} from './crew.js';
-import {Match} from './sim.js';
+import {Match,STEP} from './sim.js';
+import {setCupRound} from './cup.js';
 
 const window={};
 runInNewContext(readFileSync(new URL('../../public/games/code-3-ice/teams.js',import.meta.url),'utf8'),{window});
 const teams=Array.from(window.CODE3_TEAMS);
-test('the embedded booth covers every team and all three voices',()=>{
+test('the embedded booth covers every team and only the chosen Power voice',()=>{
   const names=recorded.filter(row=>row[0]==='teams').map(row=>row[2]);
   for(const team of teams)assert(names.includes(team.name),team.name);
-  assert.equal(new Set(recorded.map(row=>row[1])).size,3);
+  assert.deepEqual([...new Set(recorded.map(row=>row[1]))],[0]);
   const data=readFileSync(new URL('crew.mp3',import.meta.url)).toString('base64');
   for(const [,,line,start,length] of recorded){
     assert(start>=0&&start%4===0&&length%4===0&&start+length<=data.length,line);
@@ -120,4 +121,96 @@ test('mixer defaults, mute, restart, captions without a device and teardown',()=
   assert.equal(mixes.length,1);assert.equal(cues.length,1);
   sound.stop();assert.equal(state.playing,false);
   sound.dispose();assert(state.disposed);
+});
+
+test('opening whistle and live reactions survive a busy booth without extra speech',()=>{
+  const {match,sound,cues}=fixture();
+  match.mode='play';
+  match.cue('drop',-1);
+  assert.equal(sound.tick(match.view(),1700),undefined);
+  assert.deepEqual(cues.at(-1),{type:'whistle',away:false,crowdOnly:true});
+  match.cue('save',1);sound.tick(match.view(),2300);
+  assert.deepEqual(cues.at(-1),{type:'save',away:true,crowdOnly:true});
+  let t=4000;
+  for(const detail of ['pass','deke']){
+    match.cue(detail,0);sound.tick(match.view(),t);
+    assert.deepEqual(cues.at(-1),{type:'drive',away:false,detail});
+    t+=3100;
+  }
+});
+
+test('a power save and a sudden-death goal receive specific calls',()=>{
+  const {match,sound,cues}=fixture();
+  match.mode='play';
+  Object.assign(match.puck,{x:22.8,z:0,shot:0,power:true});
+  match.goalie(match.players[7]);sound.tick(match.view(),3200);
+  assert.deepEqual(cues.at(-1),{type:'save',away:true,detail:'powerSave'});
+  match.period=4;match.goal(0);sound.tick(match.view(),3900);
+  assert.deepEqual(cues.at(-1),{type:'score',away:false,detail:'otGoal'});
+});
+test('sound sample stops on close or mute and does not suppress the next matchup',()=>{
+  const {sound,state,cues}=fixture();
+  sound.stop();sound.preview();assert(state.playing);
+  assert.equal(cues.at(-1).type,'score');
+  sound.endPreview();assert(!state.playing);
+  sound.preview();sound.mute();assert(!state.playing);
+  sound.preview();assert(!state.playing);
+  sound.mute();sound.begin(teams.slice(0,2),0);
+  sound.endPreview();assert(state.playing);
+  assert.equal(cues.at(-1).type,'matchup');
+  sound.dispose();
+});
+
+test('a pass, immediate one-timer and goalie save can all reach the mixer in one second',()=>{
+  const {sound,match,cues}=fixture();
+  match.mode='play';
+  match.cue('pass',0);sound.tick(match.view(),3000);
+  match.cue('one',0);sound.tick(match.view(),3300);
+  match.puck.power=true;match.cue('save',1);sound.tick(match.view(),3500);
+  assert.deepEqual(cues.slice(1),[
+    {type:'drive',away:false,detail:'pass'},
+    {type:'drive',away:false,detail:'one'},
+    {type:'save',away:true,detail:'powerSave'}
+  ]);
+});
+
+test('shortening a lead, drawing even and going ahead use distinct scoring calls',()=>{
+  for(const side of [0,1]){
+    const {sound,match,cues}=fixture();
+    match.score[1-side]=2;
+    match.goal(side);sound.tick(match.view(),3000);
+    assert.deepEqual(cues.at(-1),{type:'score',away:!!side,detail:'comeback'});
+    match.goal(side);sound.tick(match.view(),5400);
+    assert.deepEqual(cues.at(-1),{type:'comeback',away:!!side});
+    match.streak[side]=0;
+    match.goal(side);sound.tick(match.view(),8100);
+    assert.deepEqual(cues.at(-1),{type:'score',away:!!side});
+  }
+});
+
+test('Tower Cup defeat, retry and sudden-death victory announce only the real winner',()=>{
+  const {sound,match,cues}=fixture();
+  setCupRound(match,0,true);
+  match.mode='play';match.time=STEP;match.score=[1,2];match.step();
+  assert.equal(match.mode,'final');
+  const defeat=sound.tick(match.view(),12000);
+  assert(defeat.includes(teams[1].name));assert(!defeat.includes(teams[0].name));
+  assert.deepEqual(cues.at(-1),{type:'win',away:true,winner:teams[1].name});
+  assert(!cues.some(c=>c.type==='overtime'));
+
+  const retry=setCupRound(new Match(),0,true);
+  sound.stop();sound.begin(teams.slice(0,2),14000);
+  retry.mode='play';retry.time=STEP;retry.score=[1,1];retry.step();
+  sound.tick(retry.view(),18000);
+  assert.equal(cues.at(-1).type,'overtime');
+  for(let i=0;i<295;i++)retry.step();
+  sound.tick(retry.view(),23000);
+  assert.equal(cues.at(-1).type,'whistle');
+  retry.goal(0);sound.tick(retry.view(),24000);
+  assert.equal(cues.at(-1).detail,'otGoal');
+  for(let i=0;i<420;i++)retry.step();
+  const victory=sound.tick(retry.view(),28500);
+  assert(victory.includes(teams[0].name));assert(!victory.includes(teams[1].name));
+  sound.tick(retry.view(),29000);
+  assert.deepEqual(cues.filter(c=>c.type==='win').map(c=>c.winner),[teams[1].name,teams[0].name]);
 });

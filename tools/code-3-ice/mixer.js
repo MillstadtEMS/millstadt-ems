@@ -9,12 +9,15 @@ export function mixer(sound,credits) {
     Object.entries(labels).map(([key,name])=>
       '<label><span>'+name+'</span><input type="range" min="0" max="100" step="5" value="'+sound.levels[key]+'" data-track="'+key+'">'+
       '<output aria-hidden="true">'+sound.levels[key]+'%</output></label>').join('')+
-    '<p class="credit"></p><button class="option" data-done>Done</button>';
+    '<div class="mixActions"><button class="option" data-sample>Play sample</button>'+
+    '<button class="option" data-done>Done</button></div><p class="credit"></p>';
   panel.querySelector('.credit').textContent=credits;
   document.body.append(panel);
   const mute=panel.querySelector('[data-mute]'),done=panel.querySelector('[data-done]');
-  const rows=[...panel.querySelectorAll('button,input')];
+  const sample=panel.querySelector('[data-sample]');
+  const controls=[...panel.querySelectorAll('button,input')];
   function refresh(){
+    sample.disabled=!sound.enabled;
     mute.textContent=sound.enabled?'Mute all':'Unmute';
     mute.setAttribute('aria-pressed',String(!sound.enabled));
   }
@@ -26,9 +29,12 @@ export function mixer(sound,credits) {
   }
   panel.addEventListener('input',e=>update(e.target));
   mute.onclick=()=>{sound.mute();refresh()};
+  sample.onclick=()=>sound.preview();
+  panel.addEventListener('close',()=>sound.endPreview());
   done.onclick=()=>panel.close();
   refresh();
   const navigate=key=>{
+    const rows=controls.filter(el=>!el.disabled);
     const selected=document.activeElement;
     const i=rows.indexOf(selected);
     if(key==='Escape')return panel.close();
@@ -44,6 +50,6 @@ export function mixer(sound,credits) {
     }
   };
   return {panel,navigate,open(){
-    panel.showModal();panel.scrollTop=0;rows[1].focus({preventScroll:true});
+    panel.showModal();panel.scrollTop=0;controls[1].focus({preventScroll:true});
   }};
 }

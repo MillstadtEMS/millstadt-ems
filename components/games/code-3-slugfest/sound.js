@@ -8,7 +8,8 @@ export const defaults = { crowd: 80, music: 40, announcer: 100, effects: 80 }
 
 function optionsFor(s, event) {
   const [visitor, home] = s.config.teams
-  const options = { away: event.away }
+  const options = { away: event.away, play: event.event }
+  if (event.event === 'deep') options.detail = 'deep'
   if (s.derby) {
     if (s.phase === 'change') options.hitter = teams[round(s).team].name
     if (s.phase === 'pitch') options.detail = 'pitch'
@@ -28,8 +29,10 @@ function optionsFor(s, event) {
   }
   if (s.phase === 'pitch') options.detail = 'pitch'
   if (s.phase === 'result') {
-    if (!s.play) options.detail = s.call === 'Strikeout' ? 'strikeout' : 'strike'
-    else if (s.play.caught) options.detail = s.play.type === 'wall' ? 'robbery' : 'out'
+    if (!s.play) {
+      options.detail = s.call === 'Strikeout' ? 'strikeout' : 'strike'
+      if (options.detail === 'strike' && s.swing == null) options.looking = true
+    } else if (s.play.caught) options.detail = s.play.type === 'wall' ? 'robbery' : 'out'
     else options.detail = s.play.earned === 4 ? 'homer' : 'basehit'
   }
   return options
@@ -39,7 +42,7 @@ export function booth(arena) {
   const call = callDeck(), levels = { ...defaults }
   const effects = new Set()
   let enabled = true, playing = false, disposed = false
-  let ctx, noise, fx
+  let ctx, noise, fx, previewTimer
   function volume(key, value) {
     if (!Object.prototype.hasOwnProperty.call(levels, key) || !Number.isFinite(value) || disposed) return
     levels[key] = Math.min(100, Math.max(0, value))
@@ -53,7 +56,7 @@ export function booth(arena) {
     if (!enabled || disposed) return
     try {
       if (!ctx) {
-        ctx = new AudioContext()
+        ctx = new (globalThis.AudioContext || globalThis.webkitAudioContext)()
         fx = ctx.createGain()
         fx.gain.value = levels.effects / 100
         fx.connect(ctx.destination)
@@ -62,7 +65,7 @@ export function booth(arena) {
         for (let i = 0; i < samples.length; i++) samples[i] = 2 * Math.random() - 1
         arena.attach(ctx, ctx.destination)
       }
-      if (ctx.state === 'suspended') ctx.resume().catch(() => {})
+      if (ctx.state !== 'running') ctx.resume().catch(() => {})
     } catch {
       // A disabled audio device must not block play or captions.
     }
@@ -88,13 +91,16 @@ export function booth(arena) {
 
   function start() {
     if (disposed) return
+    if (previewTimer) stop()
     playing = true
     if (enabled) {
-      if (ctx?.state === 'suspended') ctx.resume().catch(() => {})
+      ctx?.resume().catch(() => {})
       arena.start()
     }
   }
   function stop() {
+    clearTimeout(previewTimer)
+    previewTimer = null
     arena.stop()
     for (const src of effects) src.stop()
     effects.clear()
@@ -103,6 +109,14 @@ export function booth(arena) {
   function hush() {
     playing = false
     if (!disposed) stop()
+  }
+  function preview() {
+    if (disposed || playing || !enabled) return
+    unlock()
+    clearTimeout(previewTimer)
+    arena.start()
+    arena.cue('score', { detail: 'homer', play: 'homer', away: false })
+    previewTimer = setTimeout(stop, 7800)
   }
   function toggle() {
     if (disposed) return false
@@ -139,5 +153,5 @@ export function booth(arena) {
     arena.dispose()
     ctx?.close().catch(() => {})
   }
-  return { unlock, start, cue, mix, volume, levels, toggle, hush, dispose }
+  return { unlock, start, cue, mix, volume, levels, toggle, preview, hush, dispose }
 }

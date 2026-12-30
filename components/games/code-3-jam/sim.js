@@ -155,6 +155,9 @@ function score(s, i, points, dunk = false, oop = false) {
   else if (oop) type = 'oop';
   else if (dunk) type = 'dunk';
   announce(s, type, i, shatter);
+  if (type === 'dunk' && s.players.some(
+    (q) => q.team !== p.team && q.action === 'block' && q.y > 0.25 && dist(q, p) < 2,
+  )) s.event.play = 'posterDunk';
   if (wasBehind && s.score[p.team] > s.score[1 - p.team] && s.quarter >= 3 && !ignite)
     s.event.comeback = true;
   s.ball = { mode: 'net', owner: -1, ...goal(p), y: HEIGHT, t: 0, shooter: i };
@@ -262,6 +265,7 @@ function checkBlock(s, i, atRim = false) {
     }
     count(s, j, 'blocks');
     announce(s, 'block', j);
+    if (q.chasing && (p.x - q.x) * dir(p) > 0.2) s.event.play = 'chaseDown';
     return true;
   }
   return false;
@@ -437,6 +441,8 @@ function action(s, inputs, i, u) {
   } else if (s.offense !== p.team) {
     if (u.shoot) {
       face(p, b);
+      // Record the approach before the jump zeros horizontal velocity.
+      p.chasing = p.vx * -dir(p) > 3;
       pose(p, 'block', 0.82);
     } else if (u.pass && p.cool <= 0) shove(s, i);
   } else if ((u.pass || u.oop) && b.owner === (i ^ 1) && !inputs[i ^ 1] && free(s.players[i ^ 1])) {
@@ -540,11 +546,24 @@ export function step(s, inputs = [], dt = 1 / 60) {
     b.y = Math.max(0.21, HEIGHT - b.t * 5.4);
     for (const p of s.players) move(p, {}, dt);
     if (b.t >= 1.02) {
+      // A made shot at the buzzer gets its normal net animation and one
+      // scoring call before the break, overtime or winner is announced.
+      if (!s.clock) return finishPeriod(s);
       const team = 1 - s.offense;
       setCourt(s, team, team * 2);
     }
     return;
   }
+  // Let a final miss or block land before announcing the result. Keep
+  // the ball dead so nobody can rebound it after the horn.
+  if (s.lastBounce > 0) {
+    s.lastBounce = Math.max(0, s.lastBounce - dt);
+    bounce(s, dt);
+    for (const p of s.players) move(p, {}, dt);
+    if (!s.lastBounce) finishPeriod(s);
+    return;
+  }
+  const previousEvent = s.event;
   const controls = s.players.map((_, i) => readControls(s, inputs, i));
   // Honor a human calling for the ball before a CPU teammate chooses to shoot.
   for (let i = 0; i < 4; i++) if (inputs[i]) action(s, inputs, i, controls[i]);
@@ -558,8 +577,18 @@ export function step(s, inputs = [], dt = 1 / 60) {
   s.shotClock = Math.max(0, s.shotClock - dt);
   if (s.clock < 0.00001) s.clock = 0;
   const inFlight = s.ball.mode === 'shot';
-  if (!s.clock && !inFlight) finishPeriod(s);
-  else if (s.shotClock < 0.00001 && !inFlight && s.ball.mode !== 'net') {
+  if (!s.clock && !inFlight) {
+    if (s.ball.mode === 'net') {
+      s.event.play = 'buzzerBeater';
+      return;
+    }
+    if (previousEvent !== s.event && (s.event.type === 'miss' || s.event.type === 'block')) {
+      s.lastBounce = 0.86;
+      s.ball.lock = 2;
+      return;
+    }
+    finishPeriod(s);
+  } else if (s.shotClock < 0.00001 && !inFlight && s.ball.mode !== 'net') {
     const team = 1 - s.offense;
     setCourt(s, team, team * 2);
     announce(s, 'turnover', team * 2);

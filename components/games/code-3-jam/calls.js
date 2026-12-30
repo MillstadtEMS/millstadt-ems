@@ -1,5 +1,5 @@
 // Text calls travel with the simulation so the couch and LAN HUDs agree.
-// The booth uses its own recorded play-by-play and replies, in crew.js.
+// The booth uses its own recorded play-by-play, indexed in crew.js.
 const scripts = {
   tip: 'Welcome to Code Three Jam!|The court is yours!|Time for tipoff!|Live from the hardwood!|Let’s play two on two!|The lights are up!|Take it to the rim!|Start your engines!|All eyes on center court!|The floor is open!',
   dunk: 'Oh! He brought the thunder!|Clear the runway!|He took the express elevator!|He threw it down!|Sky patrol!|Another flight cleared!|Meet him at the ceiling!|Hang time for days!|Above the lights!|A thunderous finish!',

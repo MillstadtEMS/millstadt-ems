@@ -5,13 +5,14 @@ const levels = { crowd: 80, music: 40, announcer: 100 };
 for (const [channel, percent] of Object.entries(levels)) arena.volume(channel, percent / 100);
 let ctx,
   master,
+  previewTimer,
   active = false,
   enabled = true;
 
 // A gamepad can open the game before a browser accepts autoplay. Retry
 // suspension on a real key or tap, including the on-field touch controls.
 function resume() {
-  if (enabled && ctx?.state === 'suspended') ctx.resume().catch(() => {});
+  if (enabled && ctx && (ctx.state === 'suspended' || ctx.state === 'interrupted')) ctx.resume().catch(() => {});
 }
 function unlock() {
   if (!enabled) return;
@@ -49,6 +50,8 @@ function fx(start, end, duration, level, type = 'sine') {
 }
 function hush() {
   active = false;
+  clearTimeout(previewTimer);
+  previewTimer = null;
   arena.stop();
 }
 
@@ -66,15 +69,28 @@ export const sound = {
     else unlock();
   },
   volume(channel, percent) {
-    levels[channel] = percent;
-    arena.volume(channel, percent / 100);
+    if (!Object.hasOwnProperty.call(levels, channel) || !Number.isFinite(percent)) return;
+    levels[channel] = Math.max(0, Math.min(100, percent));
+    arena.volume(channel, levels[channel] / 100);
   },
   tap() {
     unlock();
     fx(490, 790, 0.095, 0.085, 'triangle');
   },
+  preview() {
+    if (!enabled || active) return;
+    unlock();
+    clearTimeout(previewTimer);
+    arena.start();
+    arena.cue('score', { detail: 'touchdown', play: 'touchdown', away: false });
+    previewTimer = setTimeout(hush, 7800);
+  },
+  endPreview() {
+    if (previewTimer) hush();
+  },
   play() {
     if (!enabled || active) return;
+    if (previewTimer) hush();
     active = true;
     arena.start();
   },
