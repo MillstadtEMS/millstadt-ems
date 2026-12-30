@@ -49,12 +49,12 @@ export default function GamesPage() {
         className={styles.scene}>
         <Image src="/games/station-bowl/cover.webp" width={1536} height={864}
           alt="Medic 3935, Engine 3911 and Millstadt Police bowling balls at Millstadt Lanes"
-          sizes="(max-width: 719px) 100vw, 426px" className="h-full w-full object-cover" />
+          sizes="(max-width: 719px) 100vw, 426px" className="h-full w-full object-contain" />
         <div>
           <h2>Station Bowl</h2>
-          <p>Pick an ambulance, fire or police ball and take aim on lane 39. Bowl solo, challenge the computer, pass one device between up to four players or go head-to-head on the same Wi-Fi.</p>
+          <p>Take aim on lane 39 with a Medic 3935, fire or police ball. Bowl solo, play the computer, take turns with up to four players or challenge a friend on the same Wi-Fi.</p>
           <span><Play size={19} aria-hidden /> Play Station Bowl</span>
-          <small>Use touch, a mouse, a keyboard or a controller. Wi-Fi play connects two devices directly.</small>
+          <small>Play with touch, mouse, keyboard or a controller.</small>
         </div>
       </a>
       <Link href="/games/medics-vs-nurses" data-snow-own-click="" prefetch={false} aria-label="Play Medics vs Nurses"
