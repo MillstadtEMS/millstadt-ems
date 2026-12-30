@@ -1,5 +1,6 @@
 "use client";
 
+import { useStationCommit } from "./useStationCommit";
 import { answerFeedback, Verdict } from "./AnswerFeedback";
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { ArrowLeft, ChevronRight, Activity, RotateCcw, Waves, HeartPulse } from "lucide-react";
@@ -109,11 +110,14 @@ export default function FieldRounds({playerKey,back,paused}:Props) {
   const key="lead-ii.field.v1."+playerKey;
   const [missed,setMissed]=useState(()=>load(key));
   const [index,start]=useState(-1);
+  // Snapshot the remaining queue. Grading rewrites the saved miss list, but
+  // should never skip the next retry or fall through into unrelated cases.
+  const [remaining,setRemaining]=useState<number[]>();
   const [round,repeat]=useState(0);
   const station=fieldStations[index];
   const [phase,move]=useState(0);
   const [errors,setErrors]=useState(0);
-  function open(i:number){start(i);move(0);setErrors(0);repeat(n=>n+1);}
+  function open(i:number,queue?:number[]){setRemaining(queue);start(i);move(0);setErrors(0);repeat(n=>n+1);}
   function record(right:boolean) {
     if(!right)setErrors(n=>n+1);
     if(!station || station.stage==="Example")return;
@@ -130,7 +134,7 @@ export default function FieldRounds({playerKey,back,paused}:Props) {
       <div className={s.bar}><h1 tabIndex={-1} data-focus ref={home}>Field rounds</h1>
         <button onClick={back}><ArrowLeft size={16}/>All modes</button></div>
       <p>Unranked adult practice · Fictional bedside recordings · Start anywhere.</p>
-      {missed.length>0&&<button onClick={()=>open(missed[0])}>Retry missed · {missed.length}</button>}
+      {missed.length>0&&<button onClick={()=>open(missed[0],missed.slice(1))}>Retry missed · {missed.length}</button>}
       <div className={s.tracks}>{fieldTracks.map(([title,task],track)=>{
         const Icon=icons[track];
         return <section key={title}>
@@ -142,11 +146,12 @@ export default function FieldRounds({playerKey,back,paused}:Props) {
     </div>
   </main>;
   const last=phase+1===station.steps.length;
+  const successor=remaining ? remaining[0] ?? -1 : fieldStations[index+1]?.track===station.track ? index+1 : -1;
   return <FieldCase key={round+"-"+phase} step={station.steps[phase]} title={station.title}
     caption={station.stage+" · "+fieldTracks[station.track][0]+(station.steps.length>1?" · "+(phase+1)+" / "+station.steps.length:"")}
-    paused={paused} example={station.stage==="Example"} back={()=>open(-1)} nextLabel={!last?"Reassess":fieldStations[index+1]?.track===station.track?"Next case":"All rounds"}
-    next={()=>!last?move(phase+1):open(fieldStations[index+1]?.track===station.track?index+1:-1)}
-    retry={()=>open(index)} record={record} summary={last&&station.steps.length>1&&station.stage!=="Example"?
+    paused={paused} example={station.stage==="Example"} back={()=>open(-1)} nextLabel={!last?"Reassess":successor<0?"All rounds":remaining?"Next missed case":"Next case"}
+    next={()=>!last?move(phase+1):open(successor,remaining?.slice(1))}
+    retry={()=>open(index,remaining)} record={record} summary={last&&station.steps.length>1&&station.stage!=="Example"?
       (phase+1-errors)+" of "+(phase+1)+" decisions correct on your first pass.":""}/>;
 }
 
@@ -161,6 +166,7 @@ export function FieldCase({step,title,caption,paused,example,back,nextLabel,next
   const [slot,mark]=useState(example&&result?result.slot:-1);
   const [proof,selectProof]=useState(-1);
   const [choice,pick]=useState<FieldSelection>();
+  const claim=useStationCommit(example||!!choice,paused);
   const feedback=useRef<HTMLHeadingElement>(null);
   const heading=useRef<HTMLHeadingElement>(null);
   useLayoutEffect(()=>{heading.current?.focus();},[]);
@@ -189,8 +195,8 @@ export function FieldCase({step,title,caption,paused,example,back,nextLabel,next
           <h2>{step.prompt}</h2>
           {step.report && (log?<p role="status">{step.report}</p>:<button disabled={slot<0} onClick={()=>read(true)}>Read device log</button>)}
           {!reviewed?<>{(!show||!!step.report&&!log)&&<p>{!show?"Open the bedside record before deciding.":"Select a numbered cycle under the strip and read the log."}</p>}
-            {step.options.map(option=><button key={option} disabled={!show||!!step.report&&!log||requiresProof&&proof<0} onClick={()=>{
-              if (paused || reviewed || document.hidden) return;
+            {step.options.map(option=><button key={option} disabled={paused||!show||!!step.report&&!log||requiresProof&&proof<0} onClick={()=>{
+              if (!claim()) return;
               const passed = option===result.answer && slot===result.slot && proofCorrect;
               answerFeedback(passed,{inline:true});
               pick(option);record(passed);

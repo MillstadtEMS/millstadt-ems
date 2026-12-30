@@ -92,3 +92,19 @@ test("actual strip and 12-lead paper render lead labels but no answer across all
     }
   }
 });
+
+test("monitor separates missing measurements, cuff acquisition and stale pressure", () => {
+  const disconnected = monitor(createPatient(23, "01"));
+  assert.match(disconnected, /Leads off/);
+  assert.equal((disconnected.match(/<b>—<\/b>/g) ?? []).length, 5);
+  const connected = advance(createPatient(23), 12);
+  const acquiring = act(connected, "bp");
+  const starting = monitor(acquiring);
+  assert.match(starting, /Live measurements/);
+  assert.match(starting, /Measuring/);
+  assert.match(starting, /<b>12s<\/b>/);
+  const done = advance(acquiring, SETTINGS.bpSec);
+  assert.ok(done.nibpAt != null);
+  assert.ok(monitor(done).includes("<b>" + done.nibp + "</b>"));
+  assert.match(monitor({...done,nibpStale:true}), /NIBP\*.*Repeat 00:00/);
+});

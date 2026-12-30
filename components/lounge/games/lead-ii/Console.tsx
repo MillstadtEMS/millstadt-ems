@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { disarmOnPause } from "./interruption";
-import { Bell, BellOff, CirclePause, Printer, Settings2, Zap } from "lucide-react";
+import { Activity, Monitor, Settings2, SlidersHorizontal, Syringe, UserRound, Zap, Droplet, Bell, BellOff, CirclePause, Printer } from "lucide-react";
 import { act, advance, createPatient, requireVascularAccess, controls, guide, IMPRESSIONS, SETTINGS, type Action, type Patient } from "@/lib/lounge/games/lead-ii/patient";
 import { defaultSeed } from "@/lib/lounge/games/lead-ii/quiz/rng";
 import { medicationStatus, medicationWarning, calciumOrderAvailable, calciumOrderText } from "@/lib/lounge/games/lead-ii/medications";
@@ -20,6 +20,10 @@ import Layer from "./Layer";
 import s from "./Panel.module.css";
 
 const catalog = listLiveMonitorRhythms().sort((a,b) => a.displayName.localeCompare(b.displayName));
+const bankIcons = {
+  Patient: UserRound, Defib: Zap, Pacer: Activity, Drugs: Syringe,
+  Monitor, Source: SlidersHorizontal, "IV/IO": Droplet,
+};
 const freePanels = ["Patient","Defib","Pacer","Drugs","Monitor","Source","IV/IO"] as const;
 export const callPanels = freePanels.filter(panel => panel !== "Source");
 type Bank = typeof freePanels[number];
@@ -29,13 +33,23 @@ export const clock = (t: number) => [Math.floor(t / 60), Math.floor(t % 60)].map
 function Stepper({ name, value, min, max, step, unit, set }: {
   name: string; value: number; min: number; max: number; step: number; unit: string; set(n: number): void;
 }) {
+  // Switch input and gamepads can send several presses before React paints.
+  // Accumulate against the most recent request, then reconcile on commit.
+  const requested = useRef(value);
+  useLayoutEffect(() => { requested.current = value; });
+  function update(next:number) {
+    const bounded = Math.max(min, Math.min(max, next));
+    if (requested.current === bounded) return;
+    requested.current = bounded;
+    set(bounded);
+  }
   return <div className={s.step}>
-    <button aria-label={"Decrease " + name} disabled={value <= min} onClick={() => set(value-step)}>−</button>
+    <button aria-label={"Decrease " + name} disabled={value <= min} onClick={() => update(requested.current-step)}>−</button>
     <label><span>{name}</span><strong>{value} {unit}</strong>
       <span aria-hidden="true" className={s.bar}><i style={{width:((value-min)/(max-min)*100)+"%"}}/></span>
-      <input aria-label={name} type="range" min={min} max={max} step={step} value={value} onChange={e => set(+e.target.value)}/>
+      <input aria-label={name} type="range" min={min} max={max} step={step} value={value} onChange={e => update(+e.target.value)}/>
     </label>
-    <button aria-label={"Increase " + name} disabled={value >= max} onClick={() => set(value+step)}>+</button>
+    <button aria-label={"Increase " + name} disabled={value >= max} onClick={() => update(requested.current+step)}>+</button>
   </div>;
 }
 
@@ -62,27 +76,42 @@ export default function Console({initial, paused, guided, finish, quit}: {
   });
   const [hr, measure] = useState<number|null>(null);
   const [lastPaper, remember] = useState<PaperSheet>();
+  const [alertLevel, setAlertLevel] = useState<AlarmSeverity|null>(null);
   const [notice, inform] = useState("");
   const [pending, queue] = useState<Action|null>(null);
   const finished = useRef(false);
   const handover = useRef(0);
+  const lastFrame = useRef<number|null>(null);
+  const consumed = useRef(false);
+  useLayoutEffect(() => { consumed.current = false; });
+
+  // A running free monitor already has samples. Prepare them before a first
+  // tap on Strip or Freeze, even on devices with a delayed animation frame.
+  useLayoutEffect(() => {
+    if (!paused && live.current.connected) {
+      scope.current?.frame(live.current,{lead,gain,frozen});
+    }
+  }, [paused,lead,gain,frozen]);
 
   // One monotonic clock for the patient, screen and tones. React only needs
   // occasional numeric updates. No patient or strip data crosses the network.
   useLayoutEffect(() => {
     if (paused) {
+      lastFrame.current = null;
       live.current = disarmOnPause(live.current);
       show(live.current);
       queue(null);
       open(current => current === "clear" ? null : current);
       return;
     }
-    let previous = performance.now(), displayAt = 0, request = 0;
+    // Swapping a lead, gain or alarm limit must not restart the patient clock.
+    lastFrame.current ??= performance.now();
+    let displayAt = 0, request = 0;
     function frame(now: number) {
       if (finished.current || document.hidden) return;
       const before = live.current;
-      const dt = Math.max(0, (now - previous) / 1000);
-      previous = now;
+      const dt = Math.max(0, (now - (lastFrame.current ?? now)) / 1000);
+      lastFrame.current = now;
       const next = advance(before, dt);
       if (before.charge === "pending" && before.effect && next.charge === "off") shockCue();
       live.current = next;
@@ -120,6 +149,7 @@ export default function Console({initial, paused, guided, finish, quit}: {
           artifactActive:next.connected && (next.motion || next.cpr),
           lastFiredMs:lastFiredMs.current, nowMs:next.time*1000 });
         inform(decision.message ?? "");
+        setAlertLevel(decision.severity);
         if (next.time >= quiet && decision.shouldFireTone && decision.severity) {
           alarm(decision.severity);
           lastFiredMs.current[decision.severity] = next.time*1000;
@@ -174,6 +204,12 @@ export default function Console({initial, paused, guided, finish, quit}: {
     !(x.id==="amiodarone" && drugs.some(v=>v.id==="stopInfusion")));
   function send(id: Action, value?: number|RhythmId, stay=false) {
     if (paused || document.hidden || finished.current) return;
+    // A second activation of the same painted treatment or confirmation
+    // must not administer it twice, disarm a charge, or flip CPR back off.
+    if (consumed.current) return;
+    if (id !== "rate" && id !== "pacerRate" && id !== "current" && id !== "energy") {
+      consumed.current = true;
+    }
     const before = live.current;
     if ((id === "shock" || id==="calcium") && !free) {
       const strip = scope.current?.strip(6,true);
@@ -207,7 +243,8 @@ export default function Console({initial, paused, guided, finish, quit}: {
     if(!free || paused || document.hidden || finished.current) return;
     const before=live.current;
     if(seconds && !canSkip(before)) return;
-    if(before.charge!=="off" || before.effect) return;
+    if(before.charge!=="off" || before.effect || consumed.current) return;
+    consumed.current=true;
     const next=seconds ? advance(before,seconds) :
       advance(requireVascularAccess(createPatient(variation||defaultSeed(),undefined,before.baselineRhythm)),initial.time);
     if(seconds) next.connectedAt=next.time;
@@ -237,39 +274,48 @@ export default function Console({initial, paused, guided, finish, quit}: {
   const wait = p.charge === "pending";
   const instruction = p.outcome !== "playing" ? p.reason : guided ? guide(p) : "";
   const state = [
+    frozen && "TRACE FROZEN · VITALS LIVE",
     p.support.norepiLevel>0 && "NOREPI "+p.support.norepiLevel,
     p.support.fluidAt!=null && "IV fluid", p.support.patent && p.support.access.toUpperCase(),
-    frozen && "TRACE FROZEN", p.cpr && ("CPR " + clock(Math.ceil(p.cycleLeft))), p.sync && "SYNC",
+    p.cpr && ("CPR " + clock(Math.ceil(p.cycleLeft))), p.sync && "SYNC",
     p.pacing && ("PACE " + p.pacerRate + "/" + p.current + " mA"), p.oxygen && "O₂",
     running && ("Charging " + count(p.chargeAt)), armed && ("READY " + p.energy + " J"),
     wait && "Stand clear", p.twelveAt > 0 && ("12-lead " + count(p.twelveAt)),
   ].filter(Boolean).join(" · ");
 
-  function read(label: string, value: number|string|null, unit: string) {
-    return <div><span>{label} <small>{unit}</small></span><b>{off || value == null ? "—" : value}</b></div>;
+  const severity = off ? "advisory" : alertLevel;
+  const cuffAge = p.nibpAt != null && !p.bpAt ? clock(p.time - p.nibpAt) : "";
+  const repeat = p.nibpStale && !p.bpAt;
+  function read(label: string, value: number|string|null, unit: string, detail: string, warning = false) {
+    return <div data-warning={warning}>
+      <span>{label} <small>{unit}</small></span>
+      <b>{off || value == null ? "—" : value}</b>
+      <em>{off ? "Offline" : detail}</em>
+    </div>;
   }
 
   return <main className={s.console} aria-label="Patient monitor" data-focus tabIndex={-1}>
     <div className={s.status}>
-      <time>{clock(p.time - initial.time)}</time>
-      <strong role="status" data-alert={!!notice}>{off ? "Leads off" : notice || "Monitoring"}</strong>
+      <time aria-label="Simulation time"><b>SIM</b>{clock(p.time - initial.time)}</time>
+      <strong role="status" data-level={severity}>{off ? "Leads off" : notice || "Monitoring"}</strong>
       <span>{state}</span>
-      <button onClick={() => { cancelSound("alarm"); silence(silenced ? 0 : p.time + presets.silenceSec); }}
+      <button onClick={() => { cancelSound("alarm"); silence(until => until > p.time ? 0 : p.time + presets.silenceSec); }}
         aria-label={silenced ? "Restore alarms" : "Silence alarms"} aria-pressed={silenced}>
         {silenced ? <BellOff size={17}/> : <Bell size={17}/>}<span>{silenced ? count(quiet) : "Silence"}</span>
       </button>
     </div>
-    <div className={s.display}>
+    <div className={s.display} data-frozen={frozen}>
       <div className={s.scope}>
         <Sweep ref={scope}/>
         {off && <div className={s.disconnected}>{key("connect",undefined,s.go)}</div>}
       </div>
-      <div className={s.vitals}>
-        {read("HR", hr, "bpm")}
-        {read("SpO₂", p.pulse && p.spo2 ? p.spo2 : null, "%")}
-        {read("EtCO₂", p.etco2, "mmHg")}
-        {read("RR", p.rr, "/min")}
-        {read(p.nibpStale && !p.bpAt ? "NIBP*" : "NIBP", p.bpAt ? count(p.bpAt) : p.nibp, p.nibpAt!=null && !p.bpAt ? (p.nibpStale?"Repeat":"mmHg")+" · "+clock(p.time-p.nibpAt) : "mmHg")}
+      <div className={s.vitals} role="group" aria-label="Live measurements">
+        {read("HR", hr, "bpm", hr == null ? "Acquiring" : "ECG " + lead + " · " + limits.hrLow + "–" + limits.hrHigh)}
+        {read("SpO₂", p.pulse && p.spo2 ? p.spo2 : null, "%", p.pulse && p.spo2 ? "Low " + limits.spo2Low + "%" : "No signal")}
+        {read("EtCO₂", p.etco2, "mmHg", "Capnography")}
+        {read("RR", p.rr, "/min", "Respiration")}
+        {read(repeat ? "NIBP*" : "NIBP", p.bpAt ? count(p.bpAt) : p.nibp, "mmHg",
+          p.bpAt ? "Measuring" : repeat ? "Repeat " + cuffAge : cuffAge ? cuffAge + " ago" : p.nibp === "Failed" ? "Retry" : "Standby", !!repeat)}
       </div>
     </div>
     <div className={s.logline}><div className={s.report} role="status" aria-label="Patient updates" tabIndex={0}>
@@ -282,17 +328,21 @@ export default function Console({initial, paused, guided, finish, quit}: {
     </div>
     <div className={s.dock}>
       <div className={s.tabs} data-free={free} role="group" aria-label="Monitor panels">
-        {panels.map((b,i) =>
-          <button key={b} aria-keyshortcuts={String(i+1)} title={b+" ("+(i+1)+")"} aria-pressed={bank === b} onClick={() => selectBank(b)}>{b}</button>)}
+        {panels.map((b,i) => {
+          const Icon = bankIcons[b];
+          return <button key={b} aria-keyshortcuts={String(i+1)} title={b+" ("+(i+1)+")"} aria-pressed={bank === b} onClick={() => selectBank(b)}>
+            <Icon size={18} aria-hidden/>{b}<kbd aria-hidden>{i+1}</kbd>
+          </button>;
+        })}
       </div>
       <div className={s.buttons} data-bank={bank} role="group" aria-label={bank + " controls"}>
         {bank === "Source" && free && <>
           <select aria-label="Rhythm" value={p.rhythm} onChange={e => send("rhythm",e.target.value as RhythmId)}>
             {catalog.map(r => <option key={r.id} value={r.id}>{r.displayName}</option>)}
           </select>
-          {rate?.kind === "adjustable"
+          {rate?.kind === "adjustable" && !p.effect
             ? <Stepper name="Rate" value={p.rate} unit="bpm" min={rate.minBpm} max={rate.maxBpm} step={1} set={n => send("rate",n)}/>
-            : <span className={s.lock}>Rate set by pattern</span>}
+            : <span className={s.lock}>{p.effect ? "Rate locked during response" : "Rate set by pattern"}</span>}
           {key("motion")}{key("noOutput")}
         </>}
         {bank === "Patient" && <>
@@ -336,7 +386,7 @@ export default function Console({initial, paused, guided, finish, quit}: {
           <select value={gain} aria-label="Gain in mm per mV" disabled={frozen} onChange={e => setGain(+e.target.value)}>
             {[5,10,20].map(g => <option key={g} value={g}>Gain {g}</option>)}
           </select>
-          <button aria-pressed={frozen} onClick={() => freeze(!frozen)}><CirclePause size={16}/>{frozen ? "Live" : "Freeze"}</button>
+          <button aria-pressed={frozen} onClick={() => freeze(previous => !previous)}><CirclePause size={16}/>{frozen ? "Live" : "Freeze"}</button>
           <button onClick={() => open("limits")}><Settings2 size={16}/>Limits</button>
           {key("bp")}{key("twelve")}
           <button disabled={off} onClick={() => {
@@ -361,7 +411,7 @@ export default function Console({initial, paused, guided, finish, quit}: {
         <div className={s.stack}>
           {(["hrLow","hrHigh","spo2Low"] as const).map((field,i) =>
             <Stepper key={field} {...presets.limits[field]} name={["HR low","HR high","SpO₂ low"][i]}
-              value={limits[field]} unit={i < 2 ? "bpm" : "%"} set={v => change({...limits,[field]:v})}/>)}
+              value={limits[field]} unit={i < 2 ? "bpm" : "%"} set={v => change(previous=>({...previous,[field]:v}))}/>)}
         </div> : overlay === "care" ? <div className={s.stack}>
           <button onClick={()=>{dismiss();selectBank("IV/IO");}}>IV / IO · Fluids · Pressor</button>
           <button onClick={()=>open("review")}>Care record</button>

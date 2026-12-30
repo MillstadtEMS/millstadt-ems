@@ -124,7 +124,9 @@ export function Trace({ rhythm, paused, timing, scopeRef, tools, paperOnly }: {
       }
       frame = requestAnimationFrame(draw);
     }
-    frame = requestAnimationFrame(draw);
+    // Populate the pre-roll before buttons become interactive. A fast Freeze,
+    // Strip or Check rate must work even if the first display frame is late.
+    draw(prior);
     return () => { cancelAnimationFrame(frame); cancelSound("beat"); };
   }, [rhythm, paused, scope, timing, lead]);
   return (
@@ -245,6 +247,10 @@ type TimedProps = {
 
 export function Timed({ level, seed, paused, ...actions }: TimedProps) {
   const [round, setRound] = useState(() => startRound(level, seed));
+  // React may batch a key shortcut and a pointer click into one render.
+  // Keep the current choice immutable until the accepted state is visible.
+  const pending = useRef(false);
+  useLayoutEffect(() => { pending.current = false; }, [round]);
   const clock = useRef(0);
   const origin = useRef(0);
   const buttons = useRef<HTMLDivElement>(null);
@@ -274,10 +280,11 @@ export function Timed({ level, seed, paused, ...actions }: TimedProps) {
   }, [paused, done]);
 
   function pick(event: MouseEvent<HTMLButtonElement>) {
-    if (paused || document.hidden) return;
+    if (paused || document.hidden || pending.current) return;
     const id = round.choices[Number(event.currentTarget.value)].rhythmId;
     const next = selectAnswer(round, performance.now() - origin.current, id);
     if (next === round) return;
+    pending.current = true;
     answerFeedback(next.correct > round.correct, {inline:true});
     setRound(next);
   }
@@ -408,9 +415,11 @@ function SkillPractice({level, ids, paused, back, seed}: PracticeProps) {
     window.addEventListener("keydown",key);
     return ()=>window.removeEventListener("keydown",key);
   },[paused,picked,done]);
-  function reset() { setPicked(undefined); setOther(false); setFrozen(false); }
+  const answered = useRef(false);
+  function reset() { answered.current = false; setPicked(undefined); setOther(false); setFrozen(false); }
   function answer(choice:RhythmId) {
-    if(paused || picked || document.hidden)return;
+    if(paused || answered.current || document.hidden)return;
+    answered.current = true;
     setPicked(choice);
     if(choice!==id) setMissed(old=>[...old,id]);
     answerFeedback(choice===id,{inline:true});
@@ -455,7 +464,7 @@ function SkillPractice({level, ids, paused, back, seed}: PracticeProps) {
             {other ? "Comparing" : <Verdict passed={picked===id}/>} · {displayNameFor(showing)}
           </h3>
           <div className={styles.skillButtons}>
-            <button className={styles.primary} onClick={()=>{reset();setIndex(i=>i+1);}}>{index+1===deck.length?"Finish set":"Next strip"}</button>
+            <button className={styles.primary} onClick={()=>{reset();setIndex(index+1);}}>{index+1===deck.length?"Finish set":"Next strip"}</button>
             <button onClick={()=>{setOther(v=>!v);setFrozen(false);if(panel.current)panel.current.scrollTop=0;}}>
               {other?"Original strip":picked!==id?"See your pick":"Compare strips"}
             </button>

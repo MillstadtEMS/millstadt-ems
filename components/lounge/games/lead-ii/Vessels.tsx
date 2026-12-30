@@ -1,3 +1,4 @@
+import { useStationCommit } from "./useStationCommit";
 import { memo, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { ArrowLeft, ChevronRight, RotateCcw, Ruler, ScanLine } from "lucide-react";
 import { VESSEL_DURATION, VESSEL_HZ, vesselCases, type VesselCase } from "@/lib/lounge/games/lead-ii/vesselClinical";
@@ -93,6 +94,7 @@ export function Round({card,paused,exit,next,save}:RoundProps) {
   const [replaying,replay]=useState(false);
   const chart=useRef<HTMLDivElement>(null);
   const panelRef=useRef<HTMLDivElement>(null);
+  const claim=useStationCommit(review,paused);
   const step=review?3:territory==null?1:2;
   useLayoutEffect(()=>{
     const pane=panelRef.current;
@@ -153,7 +155,7 @@ export function Round({card,paused,exit,next,save}:RoundProps) {
               </button>)}
           </div>
           {step===2 && <button disabled={paused||vessel==null} className={s.next} onClick={()=>{
-            if(!paused&&territory!=null&&vessel!=null){answerFeedback(correct,{inline:true});save(correct);finish(true);measure(true);}
+            if(territory!=null&&vessel!=null&&claim()){answerFeedback(correct,{inline:true});save(correct);finish(true);measure(true);}
           }}>Check both decisions</button>}
           <p className={s.limit}>A lead pattern can favor one artery or leave several plausible. Give only the level of detail supported by this ECG and history.</p>
         </>}

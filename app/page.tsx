@@ -110,7 +110,7 @@ export default async function Home({
               <GamesController />
               <span>All games</span>
             </Link>
-            <Link className={styles.leadTab} href="/games/lead-ii" prefetch={false} aria-label="Play Lead II">
+            <Link className={styles.leadTab} href="/games/lead-ii" prefetch={false} aria-label="Play Lead II" title="Lead II by Ten Eight">
               <Activity size={21} aria-hidden />
               <span>Lead II</span>
             </Link>

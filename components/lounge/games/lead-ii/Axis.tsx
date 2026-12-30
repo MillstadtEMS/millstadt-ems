@@ -1,5 +1,6 @@
 "use client";
 
+import { useStationCommit } from "./useStationCommit";
 import { answerFeedback, Verdict } from "./AnswerFeedback";
 import { useId, useLayoutEffect, useRef, useState } from "react";
 import { ArrowLeft, ArrowRight, RotateCcw } from "lucide-react";
@@ -96,6 +97,7 @@ export function AxisSheet({card,paused,back,replay,next,last,save}:Sheet) {
   const [done,finish]=useState(!!card.example);
   const [compare,show]=useState(true);
   const review=useRef<HTMLElement>(null);
+  const claim=useStationCommit(done,paused);
   const grade=axisGrade(card,trial,answer);
   const shown=done && compare?key.value:trial;
   const min=direction?-180:0, max=direction?180:sum?50:20, step=direction?game.angleStep:1;
@@ -114,9 +116,9 @@ export function AxisSheet({card,paused,back,replay,next,last,save}:Sheet) {
       {direction && <Vector value={shown} move={move} locked={done||paused}/>}
       <strong aria-live="polite">{label} · {shown}{key.unit}</strong>
       {!done ? <div className={s.slider}>
-        <button disabled={paused||trial<=min} aria-label="Decrease estimate" onClick={()=>move(trial-step)}>−</button>
+        <button disabled={paused||trial<=min} aria-label="Decrease estimate" onClick={()=>move(v=>Math.max(min,v-step))}>−</button>
         <input type="range" min={min} max={max} step={step} value={trial} aria-label={label} disabled={paused} onChange={e=>move(+e.target.value)}/>
-        <button disabled={paused||trial>=max} aria-label="Increase estimate" onClick={()=>move(trial+step)}>+</button>
+        <button disabled={paused||trial>=max} aria-label="Increase estimate" onClick={()=>move(v=>Math.min(max,v+step))}>+</button>
       </div>: !card.example && <button onClick={()=>show(!compare)}>{compare?"Compare my estimate":"Show reference"}</button>}
       <details><summary>Text tracing · signed deflections</summary>
         <p>Early and late deflections from baseline, in mm.</p>
@@ -141,7 +143,7 @@ export function AxisSheet({card,paused,back,replay,next,last,save}:Sheet) {
       {done ? sources.map(src=><a key={src} href={axisSources[src][1]} target="_blank" rel="noreferrer">{axisSources[src][0]}</a>):
         <>{card.choices.map(choice=><button key={choice} onClick={()=>pick(choice)} aria-pressed={answer===choice}>{answer===choice?"✓ ":""}{choice}</button>)}
           <button className={panel.go} disabled={paused||!answer} onClick={()=>{
-            if (done || document.hidden) return;
+            if (!claim()) return;
             answerFeedback(grade.passed,{inline:true});
             save(grade.passed);
             finish(true);

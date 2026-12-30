@@ -53,6 +53,7 @@ function Practice({ questions, back }: { questions: BuiltBasicsQuestion[]; back:
   const [answer, setAnswer] = useState("");
   const title = useRef<HTMLHeadingElement>(null);
   const next = useRef<HTMLButtonElement>(null);
+  const answered = useRef(false);
 
   useEffect(() => {
     if (answer) next.current?.focus();
@@ -84,7 +85,8 @@ function Practice({ questions, back }: { questions: BuiltBasicsQuestion[]; back:
   const { question, presentedChoices } = list[index];
   const correct = isBasicsAnswerCorrect(question.id, answer);
   function choose(id: string) {
-    if (answer || document.hidden) return;
+    if (answered.current || document.hidden) return;
+    answered.current = true;
     const passed = isBasicsAnswerCorrect(question.id,id);
     answerFeedback(passed,{inline:true});
     setAnswer(id);
@@ -115,7 +117,7 @@ function Practice({ questions, back }: { questions: BuiltBasicsQuestion[]; back:
         )}
       </div>
       {answer && <button ref={next} className={styles.primary}
-        onClick={() => { setAnswer(""); setIndex(index + 1); }}>
+        onClick={() => { answered.current = false; setAnswer(""); setIndex(index + 1); }}>
         {index + 1 === list.length ? "View results" : "Next question"}
       </button>}
     </section>

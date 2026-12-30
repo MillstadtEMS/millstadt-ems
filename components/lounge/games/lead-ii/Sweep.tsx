@@ -1,5 +1,5 @@
 import { forwardRef, useId, useImperativeHandle, useLayoutEffect, useRef } from "react";
-import { ECG_PAPER_PX_PER_MM } from "@/lib/lounge/games/lead-ii/ecg/liveMonitorTiming";
+import { ECG_PAPER_PX_PER_MM, LIVE_MONITOR_PX_PER_SECOND } from "@/lib/lounge/games/lead-ii/ecg/liveMonitorTiming";
 import { ECG_GRID_STANDARD } from "@/lib/lounge/games/lead-ii/ecg/ecgMeasurementStandards";
 import { beep, cancelSound } from "./MonitorAudio";
 import {
@@ -27,19 +27,30 @@ const border = `M0 0H${large} M0 0V${large} M${large} 0V${large} M0 ${large}H${l
 // canvas widths, zoom and rotation. The two lower channels have no mV scale.
 export function EcgGrid({ paper = false, height = "100%" }: {paper?:boolean; height?:string}) {
   const tile = useId();
+  const ruler = useId();
   return <svg data-ecg-grid="live" aria-hidden="true" width="100%" height="100%"
-    style={{position:"absolute",inset:0,height,display:"block",background:paper?"#fff6f3":"#041015"}}>
+    style={{position:"absolute",inset:0,height,display:"block",background:paper?"#fff6f3":"#020708"}}>
     <defs>
       <pattern id={tile} width={large} height={large} patternUnits="userSpaceOnUse">
-        <path d={divisions} fill="none" stroke={paper?"#ebbbb9":"#1c343b"} strokeWidth=".7"/>
-        <path d={border} fill="none" stroke={paper?"#cb797a":"#3c5b63"} strokeWidth="1.15"/>
+        <path d={divisions} fill="none" stroke={paper?"#ebbbb9":"#0a191c"} strokeWidth=".7"/>
+        <path d={border} fill="none" stroke={paper?"#cb797a":"#193238"} strokeWidth="1.15"/>
       </pattern>
+      {/* A time base independent of heart rate. One long tick per second,
+          anchored to the same scale as the canvas at any device pixel ratio. */}
+      {!paper && <pattern id={ruler} width={LIVE_MONITOR_PX_PER_SECOND} height="6" patternUnits="userSpaceOnUse">
+        <path d="M0.5 0V6" stroke="#90b3b6"/>
+        {Array.from({length:LIVE_MONITOR_PX_PER_SECOND / large - 1}, (_, i) =>
+          <path key={i} d={`M${(i+1)*large + 0.5} 4V6`} stroke="#4a6a6e"/>)}
+      </pattern>}
     </defs>
     <rect width="100%" height="100%" fill={`url(#${tile})`}/>
+    {!paper && <svg y="100%" style={{overflow:"visible"}}>
+      <rect y="-6" width="100%" height="6" fill={`url(#${ruler})`}/>
+    </svg>}
   </svg>;
 }
 
-const PHOSPHOR = ["#51f598", "#40dffa", "#ffcf59"];
+const PHOSPHOR = ["#52f68e", "#40dffa", "#ffcf59"];
 const HELD_MARGIN = 25;
 const LIVE_GAP = 36;
 const CHEVRON_ROOM = 6;
@@ -73,7 +84,7 @@ export class Screen {
   private clipping = false;
 
   constructor(canvas: HTMLCanvasElement, private ecgOnly: boolean, private warn?: (on: boolean) => void,
-    private moveEdge?: (center: number | null) => void) {
+    private moveEdge?: (center: number | null) => void, private silent = false) {
     this.ctx = canvas.getContext("2d")!;
   }
 
@@ -121,7 +132,7 @@ export class Screen {
   }
 
   frame(p: Source, c: Controls) {
-    const rate = this.ring.update(p, c.lead, beep, () => cancelSound("beat"));
+    const rate = this.ring.update(p, c.lead, this.silent ? () => {} : beep, () => { if (!this.silent) cancelSound("beat"); });
     if (this.ring.head < 0) {
       if (this.last >= 0) this.reset();
       return rate;
@@ -216,11 +227,9 @@ export class Screen {
         ctx.lineTo((i - origin) * DX, y);
       }
       ctx.strokeStyle = this.paper ? "#102338" : PHOSPHOR[channel];
-      ctx.globalAlpha = 0.1;
-      ctx.lineWidth = 4.2;
-      ctx.stroke();
-      ctx.globalAlpha = 1;
-      ctx.lineWidth = 1.85;
+      // A single solid stroke keeps the baseline crisp and avoids a
+      // doubled halo wherever consecutive sweep segments meet.
+      ctx.lineWidth = this.paper ? 1.85 : channel === 0 ? 1.9 : 1.7;
       ctx.stroke();
     }
     for (let i = first; i <= last; i++) {
@@ -295,29 +304,34 @@ const Sweep = forwardRef<SweepHandle, { mode?: "ecg" | "monitor"; paper?: boolea
 
   const tag = {
     position: "absolute" as const, left: 8, marginTop: 2,
-    textShadow: paper ? "none" : "0 0 4px #04110c, 0 0 3px #04110c",
-    font: "600 11px/1.2 ui-monospace, SFMono-Regular, Menlo, monospace", letterSpacing: ".06em",
+    font: "700 11px/1.2 ui-monospace, SFMono-Regular, Menlo, monospace", letterSpacing: ".065em",
   };
   return <div style={{
     width: "100%", height: "100%", position: "relative", overflow: "hidden", pointerEvents: "none", containerType:"inline-size",
-    backgroundColor: "#030b0e",
+    backgroundColor: "#020708",
   }}>
     <EcgGrid paper={paper && single} height={single?"100%":ecgBand}/>
-    <span hidden id={direction}>Time runs left to right. The moving arrow separates the newest trace on its left from older data on its right. Frozen strips run oldest to newest.</span>
+    <span hidden id={direction}>Time runs left to right. The moving arrow separates the newest trace on its left from older data on its right. Frozen strips run oldest to newest. {!paper && "Long ticks mark one second, short ticks one fifth of a second."}</span>
     <canvas ref={canvas} role="img" aria-label={single ? "Live ECG trace" : "Live ECG, plethysmogram and capnogram"} aria-describedby={direction}
       style={{ display: "block", position: "absolute", inset: 0, width: "100%", height: "100%" }} />
     <span ref={edge} aria-hidden="true" style={{
       position:"absolute", top:LABEL, bottom:0, left:0, width:20, transform:"translateX(-24px)",
-      color:paper?"#14405d":"#c5edff", font:"bold 17px/21px system-ui", textAlign:"center",
-      background:paper?"#21496817":"#a8e2ff18", borderRadius:3,
-    }}>→</span>
+      color:paper?"#14405d":"#92b9bd", display:"flex", flexDirection:"column", alignItems:"center",
+    }}>
+      <svg width="16" height="13" viewBox="0 0 16 13" fill="none" stroke="currentColor" strokeWidth="1.6">
+        <path d="M2 6.5H13 M8 2L13 6.5 8 11"/>
+      </svg>
+      <i style={{height:"100%", borderLeft:"1px solid currentColor", opacity:.27}}/>
+    </span>
     <span style={{ ...tag, top: 0, right: 5, display:"flex", whiteSpace:"nowrap", justifyContent:"space-between", letterSpacing:0, fontSize:"clamp(9px,4cqw,11px)" }}>
       <span ref={title} style={{ color: paper ? "#183141" : PHOSPHOR[0], background:paper?"#fff6f3eb":"#061116e6", paddingInline:3 }}>II · 25 mm/s · 10 mm/mV →</span>
       <span ref={limit} role="status" style={{ color: paper ? "#83203c" : PHOSPHOR[2] }}/>
     </span>
     {!single && <>
-      <span style={{ ...tag, top: ecgBand, color: PHOSPHOR[1] }}>PLETH</span>
-      <span style={{ ...tag, top: `calc((100% + ${ecgBand}) / 2)`, color: PHOSPHOR[2] }}>CO₂</span>
+      {["PLETH", "CO₂"].map((name,i) =>
+        <span key={name} style={{ ...tag, left:0, right:0, marginTop:0, padding:"2px 8px 0",
+          top:i === 0 ? ecgBand : `calc((100% + ${ecgBand}) / 2)`,
+          color: PHOSPHOR[i+1], borderTop:"1px solid #203135", backgroundColor:"#020708" }}>{name}</span>)}
     </>}
   </div>;
 });

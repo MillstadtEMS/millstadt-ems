@@ -27,7 +27,7 @@ export default function Scores({ playerKey }: { playerKey: string }) {
 
   return <main className={s.scroll}><div className={m.home}>
     <div className={m.welcome}>
-      <div><p className={s.kicker}>Millstadt EMS · Staff lounge</p>
+      <div><p className={s.kicker}>Ten Eight Lounge</p>
         <h1 data-focus tabIndex={-1}>Leaderboards</h1></div>
       {board && board !== "error" && <strong className={m.summary}>
         <Trophy size={20}/> My best · {board.myBest} pts

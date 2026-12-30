@@ -1,3 +1,5 @@
+import { execFileSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { Script } from "node:vm";
@@ -14,7 +16,11 @@ function verifyGameScript(path, digests) {
   if (!digests.includes(createHash("sha256").update(bytes).digest("hex"))) {
     throw new Error("Unreviewed game library change in " + path);
   }
-  new Script(bytes.toString("utf8"), { filename: path });
+  if (path.endsWith(".mjs")) {
+    execFileSync(process.execPath, ["--check", fileURLToPath(new URL(path, import.meta.url))]);
+  } else {
+    new Script(bytes.toString("utf8"), { filename: path });
+  }
   return path;
 }
 
@@ -34,6 +40,20 @@ const tvBundles = [
   ["game.js", "78e587532758eda9cc12e0471bf43e7099004344425323a763f9708b87d51d15"],
   ["turns.js", "d7e496fa9023792b1109958f07b77df923c7083c5f444910c6c5ea16d7da7257"],
 ].map(([name, digest]) => verifyGameScript("public/games/district-39-tv/" + name, [digest]));
+
+// Precompiled Three.js, cannon-es and QR codecs. Keep the bowling game
+// itself under the same first-party lint rules as the rest of the arcade.
+const bowlingLibraries = [
+  ["three.mjs", ["cbf90a2183c08e3e228b59d163a76d411ee3ccd792084f8f6773b6c240fa8648"]],
+  ["cannon.mjs", ["7bdf34d9451c41ce89f110038c6b2cb16933c22f4b3e3617954c1a059e6583c2"]],
+  ["lan-qr.mjs", ["a37bc3e3d04f9273a323c515f2bb08837080f4f8a0c9847f5f3e27316823e922"]],
+].map(([name, digests]) => verifyGameScript("public/games/station-bowl/" + name, digests));
+
+// The Cup ships as one offline script including Three.js. Lint its source
+// in components/games/first-response-cup and syntax-check the exact bundle.
+const cupBundle = verifyGameScript("public/games/first-response-cup/cup.js", [
+  "8c24ed095d8558d218f7024ef2d72d78a8b00b8bb60205621ac8a5ea36f49ed8",
+]);
 
 const eslintConfig = defineConfig([
   ...nextVitals,
@@ -67,6 +87,8 @@ const eslintConfig = defineConfig([
   globalIgnores([
     ...packagedGameLibraries,
     ...tvBundles,
+    ...bowlingLibraries,
+    cupBundle,
     // Generated Three.js and QR bundle. The editable game modules stay under normal linting.
     verifyGameScript("public/games/code-3-rush/play.js", ["8751b73f2739c582c794a9c4971e232bcf6423163a704bc46afc5ac1761b04d5"]),
     // Default ignores of eslint-config-next:

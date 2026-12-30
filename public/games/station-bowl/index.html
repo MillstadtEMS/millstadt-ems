@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#10181e">
+<title>Station Bowl · Millstadt EMS Arcade</title>
+<link rel="stylesheet" href="./style.css">
+<link rel="stylesheet" href="./lan.css">
+</head>
+<body>
+<header>
+  <button id="menu" aria-label="Game menu" title="Game menu">
+    <svg viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
+  </button>
+  <div class="brand" aria-label="Station Bowl">
+    <svg viewBox="0 0 68 66" aria-hidden="true">
+      <defs><g id="pin"><path fill="#fff7dd" d="M-5 0q-7-9-1-22c6-13-1-18 0-24a6.2 6.2 0 0 1 12 0c1 6-6 11 0 24Q12-9 5 0Z" stroke="#10181e" stroke-width="1.5"/><path d="M-4-35h8M-4-30h8" stroke="#e84b30" stroke-width="3"/></g></defs>
+      <use href="#pin" transform="translate(26 57) rotate(-20)"/><use href="#pin" transform="translate(43 59) rotate(18)"/><use href="#pin" transform="translate(33 54)"/>
+      <circle cx="38" cy="45" r="18" fill="#ffcb43" stroke="#10181e" stroke-width="2"/>
+      <g fill="#12181b"><circle cx="30" cy="40" r="2.7"/><circle cx="37" cy="35" r="2.7"/><circle cx="39" cy="44" r="3.1"/></g>
+    </svg>
+    <span>STATION <em>BOWL</em></span>
+  </div>
+  <button id="card" title="View full scores" aria-label="View scorecard">
+    <span id="who"><small id="player">Player 1</small><strong id="score">0</strong></span>
+    <span id="frames"></span>
+  </button>
+  <nav>
+    <button id="night" aria-label="Night Shift" title="Night Shift · Six dispatch challenges">
+      <svg viewBox="0 0 28 28" aria-hidden="true"><path d="M7 21v-6a7 7 0 0 1 14 0v6M4 24h20M14 1v3M3 5l3 3m16 0 3-3M1 14h2m22 0h2M11 16v-1q0-3 3-3"/></svg>
+      <span>Night Shift</span>
+    </button>
+    <button id="wifi" title="Wi-Fi play"><svg viewBox="0 0 24 24"><path d="M2 8q10-9 20 0M5 12q7-6 14 0M8.5 15.7q3.5-3 7 0"/><circle cx="12" cy="19" r="1" fill="currentColor"/></svg> Wi-Fi<span> play</span></button>
+    <button id="sound" aria-label="Mute sound" title="Sound">
+      <svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3Z"/><path id="waves" d="M16 8q4 4 0 8M19 5q7 7 0 14"/><path id="muted" d="m16 9 6 6m0-6-6 6"/></svg>
+    </button>
+    <button id="help" aria-label="How to play" title="How to play"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M9 9a3 3 0 1 1 5 2.2c-1 .8-2 1.3-2 2.5M12 17v.1"/></svg></button>
+  </nav>
+</header>
+<main>
+  <canvas id="lane" aria-label="Lane 39. Drag across the lane to aim or swipe up to bowl."></canvas>
+  <div id="notice" role="status">Setting the pins…</div>
+  <div id="board">
+    <div class="turn"><span id="frameNo">Frame 1</span><span id="ballNo">Ball 1</span></div>
+    <div id="callName" hidden></div>
+    <div id="versus" hidden></div>
+  </div>
+  <div id="pinmap" aria-label="Standing pins"></div>
+  <div id="aim">
+    <button id="left" aria-label="Aim left"><svg viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></svg></button>
+    <button id="right" aria-label="Aim right"><svg viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg></button>
+  </div>
+  <div id="hint">Drag to aim <b>•</b> Swipe up to bowl</div>
+  <button id="replay" hidden title="Slow-motion replay · R" aria-label="Replay last shot"><svg viewBox="0 0 24 24"><path d="M4 4v6h6M4 10a8.4 8.4 0 1 1 0 5"/><path d="m11 9 5 3-5 3Z" fill="currentColor" stroke-width="1"/></svg><span>Replay</span></button>
+  <div id="burst" aria-hidden="true"></div>
+  <div id="result" role="status" hidden><strong></strong><span></span></div>
+</main>
+<footer>
+  <div id="fleet">
+    <div id="balls">
+      <button data-id="0" title="Medic 3935" aria-label="Medic 3935"><canvas width="140" height="140"></canvas></button>
+      <button data-id="1" title="Engine 3911" aria-label="Engine 3911"><canvas width="140" height="140"></canvas></button>
+      <button data-id="2" title="Millstadt Police" aria-label="Millstadt Police"><canvas width="140" height="140"></canvas></button>
+    </div>
+    <div id="identity"><small>Ball</small><strong id="design">Medic 3935</strong></div>
+  </div>
+  <label class="dial" for="hook"><span>Hook <output id="spin">Straight</output></span>
+    <input id="hook" type="range" min="-100" max="100" value="0" step="2">
+  </label>
+  <label class="dial" for="power"><span>Power <output id="speed">17.8 mph</output></span>
+    <input id="power" type="range" min="0" max="100" value="65">
+  </label>
+  <button id="bowl"><span>Bowl</span><svg viewBox="0 0 28 24"><path d="m5 4 8 8-8 8m10-16 8 8-8 8"/></svg></button>
+</footer>
+<dialog id="panel" aria-labelledby="heading">
+  <div class="title"><h1 id="heading"></h1><button class="close" aria-label="Close"><svg viewBox="0 0 24 24"><path d="m5 5 14 14M5 19 19 5"/></svg></button></div>
+  <div id="content"></div>
+</dialog>
+<template id="menuOptions">
+  <div class="options">
+    <button data-mode="night">Night Shift <span>Six calls · Three-ball finale</span></button>
+    <button data-mode="solo">Solo <span>New game</span></button>
+    <button data-mode="cpu">Bowl against the computer</button>
+    <div class="group">Pass &amp; play <div><button data-mode="2">2</button><button data-mode="3">3</button><button data-mode="4">4</button></div></div>
+    <button data-mode="lan">Wi-Fi play <span>Two devices</span></button>
+    <button id="graphics">Graphics <span>Auto</span></button>
+    <button data-mode="help">How to play</button>
+    <a id="leave" href="/games">Leave lane</a>
+  </div>
+</template>
+<template id="rig"><img src="./medic.webp" alt="Millstadt EMS ambulance 3935" width="537" height="321"></template>
+<template id="instructions">
+  <p><b>Night Shift</b> gives you one roll per call. Follow the gold pin instructions. Each pin scores 10 points. In the cone drill only gold scores. Clear the call for 100 bonus points, plus 25 for each previous clear in a row, up to 75 extra.</p>
+  <p>Short oil and dry boards let hook take hold early. Long oil delays the turn. The last call sends three balls at once.</p>
+  <p>Drag sideways to aim or hold an arrow for fine adjustments. The dotted line shows the path. Drag the ball near the bottom of the lane to change your release position.</p>
+  <p>Hook bends the shot left or right near the pins. More power makes it curve less. Aim just beside the headpin for a strike.</p>
+  <p>Tap <b>Bowl</b> to use the selected power, or flick up to set the speed with your swipe. Pick any ball before each shot.</p>
+  <p>Graphics adjusts to your device. For a lighter lane with fewer reflections, choose <b>Graphics → Smooth</b> in the menu.</p>
+  <p><b>Keyboard</b> &nbsp; ← → aim, A / D move the ball, Q / E hook, ↑ ↓ power, Space bowls. R replays your last local shot. Press 1–3 to change balls.</p>
+  <p><b>Controller</b> &nbsp; Left stick aims, right stick adds hook. D-pad adjusts position and power. X changes balls, A bowls, Y replays the last local shot, and Menu opens game modes.</p>
+  <p>Ten frames per game. A strike (X) adds your next two rolls. A spare (/) adds your next roll. Scores fill in once bonuses are known. Tap the score at the top to see every player.</p>
+</template>
+<script type="module" src="./main.mjs"></script>
+</body>
+</html>

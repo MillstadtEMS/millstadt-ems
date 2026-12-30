@@ -1,4 +1,8 @@
-.brand { position:relative }
+.brand {position:relative}
+.brand small {font-size:.66em; color:var(--accent); font-weight:650; letter-spacing:0; white-space:nowrap}
+@container simulator (max-width:370px) {
+  .brand small {display:block;font-size:10px}
+}
 .accent, .notice { position:absolute; pointer-events:none }
 .accent { inset:auto 0 -4px; height:3px; border-radius:3px; background:currentColor }
 .notice {

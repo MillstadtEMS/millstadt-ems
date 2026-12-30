@@ -14,7 +14,7 @@ import { fullTitle, title } from "@/lib/games/medic-munch/copy";
 
 export const metadata = {
   title: "Games",
-  description: "Play District 39: Emergency Response, Rescue Roll, Medics vs Nurses, " + clearTitle + ", Millstadt Kart Rush, Redline EMS, Escape the Ambulance, Code 3 Rush, Siren Run, " + GAME_NAME + ", " + titles["stand-clear"] + ", " + titles["scene-safe"] + " and " + fullTitle + ", try the Lead II cardiac monitor simulator or visit Kids Club for 68 family games.",
+  description: "Play District 39: Emergency Response, Rescue Roll, Station Bowl, First Responder Pinball, Medics vs Nurses, " + clearTitle + ", Millstadt Kart Rush, First Response Cup, Redline EMS, Escape the Ambulance, Code 3 Rush, Code Yellow: Millstadt Medic, Siren Run, " + GAME_NAME + ", " + titles["stand-clear"] + ", " + titles["scene-safe"] + " and " + fullTitle + ", try the Lead II by Ten Eight cardiac monitor simulator or visit Kids Club for 68 family games.",
 };
 
 export default function GamesPage() {
@@ -37,13 +37,16 @@ export default function GamesPage() {
           <small>Drive with touch, a keyboard or a controller. The game map is for practice only.</small>
         </div>
       </Link>
-      <a href="/games/district-39-lab/index.html" data-snow-own-click=""
-        className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#314b66] bg-[#081727] px-5 py-4 text-white hover:border-yellow-300 focus-visible:outline-yellow-300">
-        <Image src="/games/district-39-lab/badge.jpg" alt="" width={76} height={76} unoptimized className="rounded-xl" />
-        <span className="min-w-[180px] flex-1"><strong className="block text-lg">District 39 Mission Lab</strong>
-          <span className="text-sm text-slate-200">Practice 150 fictional calls or try the illustrated airway drill. Simulation only.</span>
-        </span>
-        <span className="flex min-h-12 items-center gap-2 rounded-[10px] bg-[#ffdb49] px-5 font-extrabold text-[#081727]"><Play size={18} aria-hidden /> Open lab</span>
+      <a href="/games/first-responder-pinball/index.html" data-snow-own-click="" aria-label="Play First Responder Pinball" className={styles.scene}>
+        <Image src="/games/first-responder-pinball/cover.webp" width={1440} height={900}
+          alt="Millstadt emergency vehicles on the District 39 pinball tables"
+          sizes="(max-width: 719px) 100vw, 426px" unoptimized className="h-full w-full object-contain" />
+        <div>
+          <h2>District 39: First Responder Pinball</h2>
+          <p>Take the hospital ramp, raise the aerial or start a pursuit. Finish a mission for each department on All Call to release six balls at once.</p>
+          <span><Play size={19} aria-hidden /> Play pinball</span>
+          <small>Four tables. Play solo, pass one device or connect up to four players on the same Wi-Fi.</small>
+        </div>
       </a>
       <a href="/games/rescue-roll/index.html" data-snow-own-click="" aria-label="Play Rescue Roll" className={styles.scene}>
         <Image src="/games/rescue-roll/cover.webp" width={1440} height={900}
@@ -54,6 +57,18 @@ export default function GamesPage() {
           <p>Pick a Millstadt rig and roll nine balls up the ramp. Bank one into a 100-point corner or challenge a friend on the same Wi-Fi.</p>
           <span><Play size={19} aria-hidden /> Play Rescue Roll</span>
           <small>Play solo, share a device or connect two devices. Use touch, a mouse, a keyboard or a controller.</small>
+        </div>
+      </a>
+      <a href="/games/station-bowl/index.html" data-snow-own-click="" aria-label="Play Station Bowl"
+        className={styles.scene}>
+        <Image src="/games/station-bowl/cover.webp" width={1536} height={864}
+          alt="Medic 3935, Engine 3911 and Millstadt Police bowling balls at Millstadt Lanes"
+          sizes="(max-width: 719px) 100vw, 426px" className="h-full w-full object-contain" />
+        <div>
+          <h2>Station Bowl</h2>
+          <p>Bowl ten frames or take the Night Shift. Hit gold pins on six calls and send Medic 3935, Fire and Police down the lane together.</p>
+          <span><Play size={19} aria-hidden /> Play Station Bowl</span>
+          <small>Solo, computer, up to four on one screen or two on Wi-Fi.</small>
         </div>
       </a>
       <Link href="/games/medics-vs-nurses" data-snow-own-click="" prefetch={false} aria-label="Play Medics vs Nurses"
@@ -91,6 +106,17 @@ export default function GamesPage() {
           <small>Fictional closed courses follow real Millstadt streets. Play with touch, tilt steering, keyboard or a controller. Records stay on this device.</small>
         </div>
       </Link>
+      <a href="/games/first-response-cup/index.html" data-snow-own-click="" aria-label="Play First Response Cup" className={styles.scene}>
+        <Image src="/games/first-response-cup/cover.webp" width={1672} height={941}
+          alt="Millstadt Medic 3935 leads the pack around a banked turn under the Gateway Arch at sunset"
+          sizes="(max-width: 719px) 100vw, 426px" unoptimized className="h-full w-full object-cover" />
+        <div>
+          <h2>First Response Cup</h2>
+          <p>Race any of the 37 Redline EMS rigs on ten tracks, starting at Gateway Regional. Draft behind a rival and make your move on the last turn.</p>
+          <span><Play size={19} aria-hidden /> Play First Response Cup</span>
+          <small>Race with touch, a keyboard or a controller. Cup progress and best laps save on this device.</small>
+        </div>
+      </a>
       <Link href="/games/redline" data-snow-own-click="" prefetch={false} aria-label="Play Redline EMS"
         className={styles.scene}>
         <Image src="/games/redline/cover.webp" width={1320} height={900} alt="Millstadt EMS racing at sunset by the water tower"
@@ -123,6 +149,17 @@ export default function GamesPage() {
           <p>Take Medic 3935, Engine 3910 or a police Interceptor to Rocket Park. Dodge rolling tires and work zones, hit the air horn to clear traffic and collect repair kits along the way.</p>
           <span><Play size={19} aria-hidden /> Play Code 3 Rush</span>
           <small>Play solo or race a friend on the same Wi-Fi. Use touch, a keyboard or a controller.</small>
+        </div>
+      </a>
+      <a href="/games/code-yellow.html" data-snow-own-click="" aria-label="Play Code Yellow: Millstadt Medic" className={styles.scene}>
+        <Image src="/games/code-yellow-cover.png" width={300} height={270} unoptimized
+          alt="A pixel art medic jumps past the Goose King outside the Millstadt ambulance bay."
+          className="h-full w-full object-cover [image-rendering:pixelated]" />
+        <div>
+          <h2>Code Yellow: Millstadt Medic</h2>
+          <p>Fly over Rocket Park, skate across Black Ice and jump between freight cars. Find all 77 rescue items and face the Goose King on calls 5, 10 and 15.</p>
+          <span><Play size={19} aria-hidden /> Play Code Yellow</span>
+          <small>Play with touch or a controller. Use arrows to move, Space to jump or double jump, Shift or Z to run and Tab for the call map.</small>
         </div>
       </a>
       <Link href="/games/siren-run" data-snow-own-click="" prefetch={false} aria-label="Play Siren Run"
@@ -181,13 +218,13 @@ export default function GamesPage() {
           <p className="order-3 mt-4 text-sm text-slate-300">Use arrows, WASD, swipes, a controller or a remote. Scores stay on this device.</p>
         </div>
       </Link>
-      <Link data-snow-own-click="" href="/games/lead-ii" prefetch={false} aria-label="Play Lead II"
+      <Link data-snow-own-click="" href="/games/lead-ii" prefetch={false} aria-label="Play Lead II by Ten Eight"
         className="group mt-6 grid items-center overflow-hidden rounded-3xl border border-emerald-300/25 bg-[#031513] shadow-xl outline-offset-4 transition-colors hover:border-emerald-300 focus-visible:outline-emerald-300 sm:grid-cols-[44%_1fr]">
-        <Image src="/lounge/games/lead-ii-pads.png" alt="Millstadt EMS Lead II" width={1536} height={1024}
+        <Image src="/lounge/games/lead-ii-pads.png" alt="Lead II by Ten Eight · Millstadt EMS" width={1536} height={1024}
           sizes="(min-width: 1024px) 424px, (min-width: 640px) 44vw, 100vw"
           className="mx-auto w-full bg-black object-contain sm:h-full" />
         <div className="flex flex-col items-center px-6 py-7 text-center sm:items-start sm:p-8 sm:text-left lg:p-12">
-          <h2 className="sr-only sm:not-sr-only sm:text-4xl sm:font-black sm:text-white">Lead II</h2>
+          <h2 className="sr-only sm:not-sr-only sm:text-4xl sm:font-black sm:text-white">Lead II <span className="text-base font-semibold text-[#a1c4f9]">by Ten Eight</span></h2>
           <p className="mt-3 text-base leading-relaxed text-slate-200 sm:text-lg">
             Read a rhythm, run a call or take a full shift on the monitor. See how your score stacks up on the public leaderboard.
           </p>

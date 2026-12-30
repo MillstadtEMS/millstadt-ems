@@ -1,5 +1,6 @@
 "use client";
 
+import { useStationCommit } from "./useStationCommit";
 import { answerFeedback, Verdict } from "./AnswerFeedback";
 import { useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { ArrowLeft, ArrowRight, Cable, ClipboardList, Grid2X2, RotateCcw } from "lucide-react";
@@ -137,6 +138,7 @@ export function DeskRound({card,back,next,save,paused=false}:{
   const [trial,reset]=useState(false);
   const worked=card.phase==="Worked example" && !trial;
   const solved=worked || review;
+  const claim=useStationCommit(solved,paused);
   const top=useRef<HTMLHeadingElement>(null);
   const controls=useRef<HTMLElement>(null);
   useLayoutEffect(()=>{
@@ -144,7 +146,8 @@ export function DeskRound({card,back,next,save,paused=false}:{
     target?.focus({preventScroll:true});
     target?.scrollIntoView({block:"nearest"});
   },[review,trial]);
-  const patch=(change:Partial<DeskAttempt>)=>set({...attempt,...change});
+  const patch=(change:Partial<DeskAttempt>)=>set(current=>({...current,...change}));
+  const adjust=(delta:number)=>set(current=>({...current,mm:Math.max(-6,Math.min(6,current.mm+delta))}));
   const ready=card.kind==="repair" ? attempt.checks.length===deskChecks.length :
     card.kind==="chemistry" ? attempt.report : attempt.leads.length>0;
   const currentFrame=card.current;
@@ -172,21 +175,21 @@ export function DeskRound({card,back,next,save,paused=false}:{
           {card.kind==="map" && focus && <>
             <h2>{card.task}</h2>
             <div className={s.leads}>{deskLeads(card).map(l=>
-              <button key={l} onClick={()=>patch({leads:toggleDesk(attempt.leads,l)})} aria-pressed={attempt.leads.includes(l)}>{l}</button>)}</div>
+              <button key={l} onClick={()=>set(current=>({...current,leads:toggleDesk(current.leads,l)}))} aria-pressed={attempt.leads.includes(l)}>{l}</button>)}</div>
             <h2>Measure current {card.focus} at {card.mode==="inverted"?"the T trough":"J"}</h2>
             <p>Align the dashed line with the trace at the vertical marker. Count up for positive values and down for negative values. Tolerance ±{m.tolerance} mm.</p>
             <div className={s.ruler}><Trace trace={focus} jMark tMark={card.mode==="inverted"} ruler={attempt.mm}/></div>
             <div className={s.adjust}>
-              <button aria-label="Lower ruler" disabled={attempt.mm<=-6} onClick={()=>patch({mm:attempt.mm-m.step})}>−</button>
+              <button aria-label="Lower ruler" disabled={paused||attempt.mm<=-6} onClick={()=>adjust(-m.step)}>−</button>
               <output>{attempt.mm.toFixed(1)} mm</output>
-              <button aria-label="Raise ruler" disabled={attempt.mm>=6} onClick={()=>patch({mm:attempt.mm+m.step})}>+</button>
+              <button aria-label="Raise ruler" disabled={paused||attempt.mm>=6} onClick={()=>adjust(m.step)}>+</button>
             </div>
           </>}
           {card.kind==="repair" && <>
             <h2>Investigate all three clues</h2>
             {deskChecks.map((label,i)=><div key={label} className={s.inspect}>
               <button aria-expanded={attempt.checks.includes(i)}
-                onClick={()=>patch({checks:toggleDesk(attempt.checks,i),choice:undefined})}>
+                onClick={()=>set(current=>({...current,checks:toggleDesk(current.checks,i),choice:undefined}))}>
                 {attempt.checks.includes(i)?"✓ ":""}{label}</button>
               {attempt.checks.includes(i) && <p>{card.checks[i]}</p>}
             </div>)}
@@ -202,7 +205,7 @@ export function DeskRound({card,back,next,save,paused=false}:{
             <Options options={card.kind==="repair"?repairOptions:card.choices} value={attempt.choice} select={choice=>patch({choice})}/>
             <button className={panel.go} disabled={paused || !ready || attempt.choice==null}
               onClick={()=>{
-                if (solved || document.hidden) return;
+                if (!claim()) return;
                 const passed = gradeDesk(card,attempt).ok;
                 answerFeedback(passed,{inline:true});
                 save(passed);

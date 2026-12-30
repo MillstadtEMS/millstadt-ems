@@ -111,6 +111,7 @@ export function Study({card: original,position,paused,quit,back,save,next}: {
   const [reportOpen, reveal] = useState(false);
   const [replay, restart] = useState(0);
   const [selected, pick] = useState<number>();
+  const answered = useRef(false);
   const card = original && presentDrill(original, reportOpen);
   const surfaceOnly = card?.nodalStudy && !reportOpen;
   const [index, switchTo] = useState(0);
@@ -156,7 +157,8 @@ export function Study({card: original,position,paused,quit,back,save,next}: {
         {card.nodalStudy && card.timing && <EpLadder timing={card.timing}/>}
         <h2>{card.question}</h2>
         {card.choices.map((choice,i) => <button key={choice} disabled={paused} onClick={() => {
-          if (document.hidden || selected !== undefined) return;
+          if (paused || document.hidden || answered.current) return;
+          answered.current = true;
           answerFeedback(i === card.answer,{inline:true});
           pick(i);
           if (!surfaceOnly) save?.(i === card.answer);
@@ -171,7 +173,7 @@ export function Study({card: original,position,paused,quit,back,save,next}: {
         {card.nodalStudy && card.timing && <TimingInfo timing={card.timing}/>}
         <p>{surfaceOnly ? "Reassess the same strip after opening the report. Only that second answer counts toward your practice record." : card.limit}</p>
         <div className={panel.row}>
-          {surfaceOnly ? <button className={panel.go} onClick={() => {pick(undefined); reveal(true);}}>
+          {surfaceOnly ? <button className={panel.go} onClick={() => {answered.current = false; pick(undefined); reveal(true);}}>
             Open EP report <ArrowRight size={17}/>
           </button> : <button className={panel.go} onClick={next}>Continue <ArrowRight size={17}/></button>}
           <button onClick={() => {hold(false); restart(r => r+1);}}>Replay strip</button>

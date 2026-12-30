@@ -3,9 +3,9 @@
 import { useEffect, useRef } from "react";
 
 const game = "/games/street-shift/index.html";
-const rescue = "/games/district39-rescue/index.html";
 const rescueHash = "#rescue-shift";
 const startingPoints = new Set([
+  "#skills",
   "#weather-clear", "#weather-cloudy", "#weather-rain", "#weather-thunderstorm", "#weather-snow",
   "#weather-ice", "#weather-flood",
   "#weather-blizzard", "#weather-fog", "#weather-hail", "#weather-heatwave", "#weather-tornado", "#weather-earthquake",
@@ -44,10 +44,11 @@ function singleUse(hash: string) {
   return hash === "#weather-tornado" || hash === "#weather-earthquake";
 }
 
-export default function GameFrame() {
+export default function GameFrame({ packagedRescue = false }: { packagedRescue?: boolean } = {}) {
   const frame = useRef<HTMLIFrameElement>(null);
 
   useEffect(() => {
+    const rescue = packagedRescue ? "/games/street-shift/rescue-shift.html" : "/games/district39-rescue/index.html";
     const element = frame.current;
     if (!element) return;
 
@@ -88,7 +89,7 @@ export default function GameFrame() {
         // The signed game rebuilds the Dispatch and Pause sheets on demand.
         const dispatch = sheet.querySelector('[data-rescue="random"]');
         const desk = sheet.querySelector('[data-rescue="practice-room"]');
-        const anchor = desk ?? dispatch ?? sheet.querySelector('[data-action="calls"]');
+        const anchor = desk ?? dispatch ?? sheet.querySelector('[data-action="calls"]') ?? sheet.querySelector('[data-action="call-list"]');
         if (!anchor) return;
         const launch = doc.createElement("button");
         launch.type = "button";
@@ -210,7 +211,7 @@ export default function GameFrame() {
       window.removeEventListener("hashchange", syncStart);
       window.removeEventListener("resize", syncInsets);
     };
-  }, []);
+  }, [packagedRescue]);
 
   return (
     <div

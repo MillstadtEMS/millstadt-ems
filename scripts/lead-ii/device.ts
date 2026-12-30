@@ -145,8 +145,10 @@ test("IV/IO keyboard shortcuts follow the visible panels in calls and Free Monit
         initial, guided:false, paused:false, finish:()=>{}, quit:()=>{},
       }));
       const panels = initial.caseId ? callPanels : [...common, "Source", "IV/IO"];
-      const shortcuts = Array.from(html.matchAll(/aria-keyshortcuts="(\d+)"[^>]*>([^<]+)<\/button>/g), match => [match[1], match[2]]);
-      assert.deepEqual(shortcuts, panels.map((panel,i) => [String(i+1), panel]));
+      // Check the printed key, the accessible shortcut and the panel name together.
+      const shortcuts = Array.from(html.matchAll(/aria-keyshortcuts="(\d+)"[^>]*><svg\b[^>]*aria-hidden="true"[^>]*>.*?<\/svg>([^<]+)<kbd aria-hidden="true">(\d+)<\/kbd><\/button>/g),
+        match => [match[1], match[2], match[3]]);
+      assert.deepEqual(shortcuts, panels.map((panel,i) => [String(i+1), panel, String(i+1)]));
     }
   } finally {
     if (previous) load.extensions[".css"] = previous;
@@ -201,10 +203,15 @@ test("Check rate opens a full ten-second capture, ties each caliper to the recor
   assert.equal(intervalsForRate([120,920])?.rate,75);
 });
 
-test("Millstadt agency mark uses the public navigation PNG in the chrome and title", () => {
-  for (const file of ["Crest.tsx","TitleSequence.tsx"]) {
+test("the simulator uses Ten Eight artwork independently of its host site", () => {
+  for (const file of ["Crest.tsx","TitleSequence.tsx","LeadIIApp.tsx","Scores.tsx","Paper.tsx","AnswerFeedback.tsx"]) {
     const text = readFileSync("components/lounge/games/lead-ii/"+file,"utf8");
-    assert.match(text,/millstadt-ems\/logo\.png/);
-    assert.doesNotMatch(text,/millstadt-ems\/(?:crest|star-of-life)\.png/);
+    assert.doesNotMatch(text,/millstadt|lead-ii-pads|kelari/i);
+    if (file==="Crest.tsx" || file==="TitleSequence.tsx") assert.ok(text.includes("/lounge/games/lead-ii/app-512.png"));
+    if (file==="LeadIIApp.tsx" || file==="TitleSequence.tsx") assert.ok(text.includes("/lounge/games/lead-ii/ten-eight-header-night.png"));
+  }
+  for (const [file,w,h] of [["app-512.png",512,512],["ten-eight-header-night.png",750,120]] as const) {
+    const image = readFileSync("public/lounge/games/lead-ii/"+file);
+    assert.deepEqual([image.readUInt32BE(16),image.readUInt32BE(20)],[w,h]);
   }
 });

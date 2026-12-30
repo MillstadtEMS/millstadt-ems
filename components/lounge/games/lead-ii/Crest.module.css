@@ -1,7 +1,4 @@
-.crest {
-  display:block; flex:none; width:54px; height:44px; object-fit:contain;
-  transform:scale(1.15);
-}
+.crest {display:block; flex:none; width:44px; height:44px; object-fit:contain; border-radius:10px}
 @container simulator (max-width:600px) or (max-height:520px) {
-  .crest {width:42px; height:40px; transform:scale(1.06)}
+  .crest {width:38px; height:38px; border-radius:8px}
 }

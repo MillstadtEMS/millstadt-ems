@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#080e12">
+<title>District 39: First Responder Pinball • Millstadt EMS Arcade</title>
+<link rel="stylesheet" href="./style.css">
+</head>
+<body data-view="home">
+<main>
+  <section id="machine" aria-label="Pinball machine">
+    <div id="display">
+      <div id="strip"><span id="ball"></span><span id="notice"></span><span id="mult"></span></div>
+      <canvas id="digits" width="700" height="76" aria-label="Score"></canvas>
+      <div id="cue"></div>
+    </div>
+    <div id="glass"><canvas id="field" width="1080" height="1920" aria-label="Pinball playfield"></canvas></div>
+  </section>
+  <section id="home">
+    <div class="top"><button id="exit">‹ &nbsp; EMS Arcade</button><button data-open="settings">Settings</button></div>
+    <header><div class="signature"><span></span> DISTRICT 39 <span></span></div>
+      <h1>First Responder <strong>Pinball</strong></h1>
+    </header>
+    <nav id="tables" aria-label="Choose a table"></nav>
+    <div id="rig"><canvas id="marble" width="108" height="108"></canvas><button id="color"></button><button data-open="career">Records</button></div>
+    <button id="play" class="go">Play solo</button>
+    <div class="modes"><button data-open="friends">Multiplayer</button><button data-open="events">Challenges</button><button data-open="guide">How to play</button></div>
+  </section>
+  <section id="game">
+    <aside id="identity"><div class="signature">DISTRICT 39</div><h2 id="title"></h2>
+      <img id="unit" alt=""><h3 id="unitName"></h3>
+      <div class="cut"></div><small id="event"></small><p id="special"></p>
+      <div id="crew"></div>
+    </aside>
+    <aside id="radio">
+      <div class="signature" id="service">DISPATCH</div><h2 id="incident"></h2>
+      <div id="steps"></div>
+      <div class="cut"></div><small id="jackpot"></small><p id="jackvalue"></p>
+      <div id="ledger"></div><div id="keys">← → or Shift &nbsp; / &nbsp; Flippers<br>L2 · R2 &nbsp; / &nbsp; LT · RT<br>Space &nbsp; / &nbsp; Plunger<br>A D ↑ ↓ &nbsp; / &nbsp; Nudge</div>
+    </aside>
+    <div id="touch" aria-hidden="true"></div>
+    <button id="pause" aria-label="Pause game">Ⅱ</button>
+    <button id="launch">Pull to launch</button>
+  </section>
+  <div id="shade" hidden><section id="panel" role="dialog" aria-modal="true" aria-labelledby="heading"></section></div>
+</main>
+<script type="module" src="./main.js"></script>
+</body>
+</html>
