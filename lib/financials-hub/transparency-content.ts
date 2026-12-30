@@ -1,6 +1,5 @@
 import type { PublicLibraryDocument } from "./public-library";
 
-export const VOTER_RESOURCES_URL = "https://www.co.st-clair.il.us/departments/county-clerk/elections/voter-resources";
 export const FACEBOOK_URL = "https://www.facebook.com/MillstadtEMS/";
 export const REPORT_EMAIL = "webdev@millstadtems.org";
 export const PUBLIC_PAGE_URL = "https://www.millstadtems.org/financials-information-hub";
@@ -445,7 +444,6 @@ export const SECTION_SEARCH = [
   ...BILLING_SECTIONS,
   DEBT_LIABILITIES_SECTION,
   ...EXPENSE_SECTIONS,
-  { id: "voter-resources", title: "Ready to Vote?", text: "Access official St. Clair County voter-registration, polling-place, election, and voter-information resources. View Official Voter Resources" },
 ];
 
 export function normalizeSearch(value: string) {

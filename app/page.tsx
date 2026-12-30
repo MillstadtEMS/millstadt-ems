@@ -186,18 +186,15 @@ export default async function Home({
       </section>
 
       <SectionDivider />
-      <section className={`wrap ${styles.support}`} aria-label="Support and public information">
+      <section className={`wrap ${styles.support}`} aria-label="Support Millstadt EMS">
         <div className={styles.copy}>
           <div className={styles.kicker}>Support Millstadt EMS</div>
           <h2>Help equip our crews</h2>
           <p>Your donations help pay for equipment, supplies and training for the people who respond to emergencies in our community.</p>
-          <div className={styles.textLinks}>
-            <Link href="/donate">Donate now <ArrowRight /></Link>
-            <Link href="/contact">Contact us <ArrowRight /></Link>
-          </div>
         </div>
-        <div className={styles.publicInfo}>
-          <Link href="/election-information">ESD election results <ArrowRight /></Link>
+        <div className={styles.textLinks}>
+          <Link href="/donate">Donate now <ArrowRight /></Link>
+          <Link href="/contact">Contact us <ArrowRight /></Link>
         </div>
       </section>
       <SerenityPrayer />

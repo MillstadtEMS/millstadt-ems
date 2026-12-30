@@ -138,7 +138,7 @@ test("2,064 navigation pairs: 43 destinations against 48 current pages", () => {
     "/ecg-challenge", "/testimonials", "/careers", "/gallery", "/events", "/games", "/epi-route",
     "/kids-club", "/kids-club/games", "/senior-center", "/commercial-club", "/bulletin", "/news",
     "/weather", "/traffic", "/health-alerts", "/donate", "/billing", "/financials-information-hub",
-    "/election-information", "/forms", "/links", "/movies", "/contact", "/privacy", "/board-minutes",
+    "/forms/ride-along", "/forms", "/links", "/movies", "/contact", "/privacy", "/board-minutes",
     "/whats-happening", "/kids-club/printables", "/kids-club/activities", "/games/lead-ii",
     "/games/scene-safe", "/games/stand-clear", "/careers/apply", "/forms/employment", "/billing/run-number",
     "/community-education/vitals",

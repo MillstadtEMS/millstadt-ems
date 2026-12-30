@@ -3,11 +3,23 @@ import { test } from "node:test";
 import { readFileSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { publicFinancialDocumentLibrary } from "../lib/financials-hub/public-library";
-import { BILLING_ROWS, matchesSearch, documentSearchText, PENDING_SEARCH, reportHref } from "../lib/financials-hub/transparency-content";
+import { BILLING_ROWS, matchesSearch, documentSearchText, PENDING_SEARCH, reportHref, searchReportSections } from "../lib/financials-hub/transparency-content";
 import { TAX_COMPUTATION_DATA } from "../lib/financials-hub/tax-computation-data";
 import { notifyCrash, parseCrashInput, CRASH_SUMMARY, type CrashNotice } from "../lib/financials-hub/crash-reporting";
 
 const documents=publicFinancialDocumentLibrary();
+test("library navigation and search exclude retired election promotions and keep financial sections",()=>{
+  const library=readFileSync("app/financials-information-hub/PublicDocumentLibrary.tsx","utf8");
+  assert.doesNotMatch(library,/voter[-_ ]resources|get-out-and-vote|ready to vote|referendum results|election-information/i);
+  assert.match(library,/Follow Millstadt EMS/);
+  for(const category of ["All documents","Operational"]){
+    for(const query of ["voter","ready to vote","referendum results"]){
+      assert.deepEqual(searchReportSections(query,category,null).sectionMatches,[]);
+    }
+    const {sectionMatches}=searchReportSections("certified ambulance tax extension",category,null);
+    assert.ok(sectionMatches.some(section=>section.id==="district-support"));
+  }
+});
 test("certified 2025 ambulance extension is shown while its correction disclosure stays in the FDMI tab",()=>{
   const overview=readFileSync("app/financials-information-hub/FinancialOverview.tsx","utf8");
   const library=readFileSync("lib/financials-hub/public-library.ts","utf8");
