@@ -8,7 +8,6 @@ import { isBeepableQrsEvent } from "@/lib/lounge/games/lead-ii/ecg/liveMonitorTi
 import { resolveHrFor } from "@/lib/lounge/games/lead-ii/ecg/rhythmRateControl";
 import { SETTINGS } from "@/lib/lounge/games/lead-ii/clinical";
 import { beep, charge, discharge, stopAudio, unlockAudio } from "./MonitorAudio";
-import Crest from "./Crest";
 import Sound from "./Sound";
 import { revealAt } from "./titleTiming";
 import s from "./Opening.module.css";
@@ -167,23 +166,18 @@ export default function TitleSequence({ enter }: { enter(): void }) {
 
   const revealed = phase === "shock" || phase === "return" || phase === "hold";
   return <section className={s.scene} data-revealed={revealed} data-phase={phase} aria-label="Lead II by Ten Eight opening">
-    <div className={s.byline}>Lead II <span>by Ten Eight</span></div>
-    <div className={s.top}>{revealed && <Crest/>}<Sound/><button onClick={enter}>Skip</button></div>
-    <div className={s.art} aria-hidden={revealed}>
-      <div className={s.credit}>Millstadt EMS presents</div>
+    <div className={s.top}><Sound/><button onClick={enter}>Skip</button></div>
+    <div className={s.art}>
       <div className={s.brand}>
-        <Image src="/images/millstadt-ems/logo.png" alt="Millstadt EMS" width={1417} height={1417} unoptimized priority/>
+        <Image src="/lounge/games/lead-ii/app-512.png" alt="Ten Eight" width={512} height={512} unoptimized priority/>
       </div>
       <canvas ref={canvas} className={s.trace} aria-hidden="true"/>
-
     </div>
-    <div className={s.title} aria-hidden={revealed}>
-      <h1>LEAD <em>II</em></h1>
+    <div className={s.title}>
+      <h1>Lead <em>II</em></h1>
+      <div className={s.byline}>by <Image ref={artwork} onLoad={() => setLoaded(true)} onError={() => setFailed(true)}
+        src="/lounge/games/lead-ii/ten-eight-header-night.png" width={750} height={120} unoptimized priority alt="Ten Eight"/></div>
       <p>Cardiac monitor simulator</p>
-    </div>
-    <div className={s.poster} aria-hidden={!revealed}>
-      <Image ref={artwork} onLoad={() => setLoaded(true)} onError={() => setFailed(true)} src="/lounge/games/lead-ii-pads.png"
-        width={1536} height={1024} unoptimized priority alt="Lead II by Ten Eight · Millstadt EMS"/>
     </div>
     <div className={s.flash} aria-hidden="true"/>
     <div className={s.launch}>

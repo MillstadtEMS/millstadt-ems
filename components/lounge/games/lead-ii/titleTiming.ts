@@ -1,6 +1,5 @@
-/** Land the sweep on the two R peaks already printed in the supplied
- * title illustration. Fractional coordinates stay fixed under resizing.
- * Only the opening uses this mapping. */
+/** Preserve the two beat-synced reveal landmarks when the Ten Eight
+ * wordmark scales. Only the opening uses this timing. */
 export const peaks = [967 / 1536, 1255 / 1536] as const;
 export function revealAt(seconds:number, shock:number, beats:readonly number[]) {
   const [first,second] = beats;

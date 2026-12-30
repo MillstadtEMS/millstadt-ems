@@ -186,8 +186,8 @@ export default function LeadIIApp({ playerName, initialLevel, playerKey = player
       {screen === "home" && <main className={s.scroll}><div className={m.home}>
         <div className={m.mast}>
           <h1 tabIndex={-1} data-focus className={m.wordmark}>
-            <Image src="/lounge/games/lead-ii-pads.png" width={1536} height={1024}
-              alt="Lead II by Ten Eight · Millstadt EMS" unoptimized/>
+            Lead <em>II</em>
+            <span>by <Image src="/lounge/games/lead-ii/ten-eight-header-night.png" width={750} height={120} alt="Ten Eight" unoptimized/></span>
           </h1>
           <RecordPanel history={history}/>
         </div>

@@ -108,11 +108,12 @@
  .tiles button,.feature {padding-block:14px}
 }
 
-/* Use the lettering at the foot of the same artwork for a compact masthead. */
-.mast .wordmark {overflow:hidden; width:clamp(180px,22cqw,385px); aspect-ratio:2.95; margin:0; mix-blend-mode:screen}
-.wordmark img {width:100%; height:auto; display:block; transform:translateY(-56%); mask-image:linear-gradient(transparent 56%,#000 62%)}
+.mast .wordmark {width:clamp(180px,22cqw,385px);margin:0;line-height:1;font-size:clamp(44px,5.2cqw,90px);font-style:normal;font-weight:850}
+.wordmark em {font-style:normal;color:var(--accent)}
+.wordmark span {display:flex;align-items:center;gap:.45em;letter-spacing:0;font-weight:620;color:var(--muted);font-size:clamp(11px,1.18cqw,18px);margin-top:6px}
+.wordmark img {display:block;width:60%;max-width:200px;height:auto}
 @container simulator (max-width:750px) {
-  .mast .wordmark {width:clamp(92px,36cqw,225px); align-self:center}
+  .mast .wordmark {width:clamp(96px,36cqw,225px);font-size:clamp(32px,9.6cqw,58px);align-self:center}
   .mast {gap:5px}
 }
 .home, .brief, .board, .mast .record {min-width:0; overflow-wrap:anywhere}

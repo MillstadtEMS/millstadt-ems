@@ -203,10 +203,15 @@ test("Check rate opens a full ten-second capture, ties each caliper to the recor
   assert.equal(intervalsForRate([120,920])?.rate,75);
 });
 
-test("Millstadt agency mark uses the public navigation PNG in the chrome and title", () => {
-  for (const file of ["Crest.tsx","TitleSequence.tsx"]) {
+test("the simulator uses Ten Eight artwork independently of its host site", () => {
+  for (const file of ["Crest.tsx","TitleSequence.tsx","LeadIIApp.tsx","Scores.tsx","Paper.tsx","AnswerFeedback.tsx"]) {
     const text = readFileSync("components/lounge/games/lead-ii/"+file,"utf8");
-    assert.match(text,/millstadt-ems\/logo\.png/);
-    assert.doesNotMatch(text,/millstadt-ems\/(?:crest|star-of-life)\.png/);
+    assert.doesNotMatch(text,/millstadt|lead-ii-pads|kelari/i);
+    if (file==="Crest.tsx" || file==="TitleSequence.tsx") assert.ok(text.includes("/lounge/games/lead-ii/app-512.png"));
+    if (file==="LeadIIApp.tsx" || file==="TitleSequence.tsx") assert.ok(text.includes("/lounge/games/lead-ii/ten-eight-header-night.png"));
+  }
+  for (const [file,w,h] of [["app-512.png",512,512],["ten-eight-header-night.png",750,120]] as const) {
+    const image = readFileSync("public/lounge/games/lead-ii/"+file);
+    assert.deepEqual([image.readUInt32BE(16),image.readUInt32BE(20)],[w,h]);
   }
 });

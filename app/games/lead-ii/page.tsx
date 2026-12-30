@@ -2,7 +2,8 @@ import type { Metadata, Viewport } from "next";
 import LeadIIApp from "@/components/lounge/games/lead-ii/LeadIIApp";
 
 export const metadata: Metadata = {
-  title: "Lead II by Ten Eight | Cardiac monitor simulator",
+  title: { absolute: "Lead II by Ten Eight | Cardiac monitor simulator" },
+  icons: { icon: "/lounge/games/lead-ii/app-512.png", apple: "/lounge/games/lead-ii/app-512.png" },
   description: "Practice adult ECG recognition and fictional emergency calls. Training simulation only. Draft awaiting clinical review.",
 };
 
