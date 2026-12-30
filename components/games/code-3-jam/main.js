@@ -1,10 +1,11 @@
+import { defaultLooks, shuffleLooks } from './looks.js';
 import { teams } from './teams.js';
 import { gameKit } from './kits.js';
 import { newMatch, step } from './sim.js';
 import { stage, markers } from './arena.js';
 import { courts } from './art.js';
 import { pads, activePad, poll, listen, sample, sampled, clearInputs } from './input.js';
-import { buttons, selections, instructions, joinSheet, summary, label } from './panels.js';
+import { buttons, selections, playersPanel, instructions, joinSheet, summary, label } from './panels.js';
 import { sound } from './sound.js';
 import { uniformPreview } from './preview.js';
 
@@ -13,7 +14,7 @@ const sheet = el('sheet'),
   menu = el('menu'),
   game = el('game'),
   canvas = el('court');
-const fresh = () => ({ teams: [0, 1], kits: [0, 0], big: false, court: 0 });
+const fresh = () => ({ looks: [...defaultLooks], teams: [0, 1], kits: [0, 0], big: false, court: 0 });
 let config = fresh(),
   assign = [1, 0, 0, 0],
   quick = false,
@@ -144,8 +145,8 @@ function closePreview() {
   preview = null;
 }
 function panel(next, html, focus, compact = false) {
-  if (next !== 'setup') closePreview();
-  const keepScroll = mode === 'setup' && next === mode ? sheet.scrollTop : 0;
+  if (next !== 'setup' && next !== 'roster') closePreview();
+  const keepScroll = (mode === 'setup' || mode === 'roster') && next === mode ? sheet.scrollTop : 0;
   mode = next;
   sheet.hidden = false;
   sheet.innerHTML = '<div class="panel' + (compact ? ' compact' : '') + '">' + html + '</div>';
@@ -189,6 +190,37 @@ function help(returnTo = home) {
   panel('help', instructions(), 'cancel');
   el('cancel').onclick = returnTo;
 }
+function sendSettings() {
+  if (isHost()) send({ type: 'settings', settings: config });
+}
+function showPlayers(roster) {
+  try {
+    preview ??= uniformPreview();
+    preview?.show(sheet.querySelector(roster ? '.portraits' : '.sides'), config, roster);
+  } catch {
+    closePreview();
+  }
+}
+function selectPlayers(focus = 'look0') {
+  const host = !room || isHost();
+  panel('roster', playersPanel(config, host), host ? focus : 'cancel');
+  showPlayers(true);
+  el('cancel').onclick = () => setup('players');
+  if (!host) return;
+  for (let i = 0; i < 4; i++) {
+    const id = 'look' + i;
+    el(id).onchange = (e) => {
+      config.looks[i] = +e.target.value;
+      selectPlayers(id);
+      sendSettings();
+    };
+  }
+  el('shuffle').onclick = () => {
+    config.looks = shuffleLooks();
+    selectPlayers('shuffle');
+    sendSettings();
+  };
+}
 function setup(focus) {
   menu.hidden = true;
   const host = !room || isHost();
@@ -196,12 +228,8 @@ function setup(focus) {
   if (room && mode === 'setup' && lobbyKey === key) return;
   lobbyKey = key;
   panel('setup', selections(config, assign, unlocked, room, seat), focus);
-  try {
-    preview ??= uniformPreview();
-    preview?.show(sheet.querySelector('.sides'), config);
-  } catch {
-    closePreview();
-  }
+  showPlayers(false);
+  el('players').onclick = () => selectPlayers();
   el('cancel').onclick = home;
   el('guide').onclick = () => help(() => setup('guide'));
   if (!host) return;
@@ -209,6 +237,7 @@ function setup(focus) {
     el(id).onchange = (e) => {
       change(+e.target.value);
       setup(id);
+      sendSettings();
     };
   };
   for (const t of [0, 1]) {
@@ -229,6 +258,7 @@ function setup(focus) {
   el('heads').onclick = () => {
     config.big = !config.big;
     setup('heads');
+    sendSettings();
   };
   el('start').onclick = () => {
     const fail = (msg) => (el('notice').textContent = msg);
@@ -304,7 +334,9 @@ function lan(error = '') {
           if (last?.phase === 'play') stop();
           if (!last || last.phase === 'play' || !isHost()) config = room.settings;
           if (!unlocked[config.court] && isHost()) config.court = 0;
-          if (mode !== 'help') setup(isHost() ? 'start' : 'cancel');
+          if (mode === 'roster') {
+            if (!isHost() || last?.host !== room.host) selectPlayers();
+          } else if (mode !== 'help') setup(isHost() ? 'start' : 'cancel');
         } else if (last?.phase !== 'play') {
           config = room.settings;
           launch();
@@ -418,7 +450,7 @@ async function launch() {
       el(id).style.background = kits[i].body;
       el(id).style.color = kits[i].ink;
     }
-    arena = stage(canvas, kits, config.big, config.court);
+    arena = stage(canvas, kits, config.big, config.court, config.looks);
     canvas.hidden = game.hidden = false;
     showPaused(!!match && (!!room?.paused || (!room && !active)));
   } catch (error) {
@@ -487,7 +519,7 @@ function draw(now) {
   const hardware = pads();
   if (!playing()) syncPad(hardware);
   poll(hardware, playing(), padNavigate, back, mode);
-  if (mode === 'setup' && preview) {
+  if ((mode === 'setup' || mode === 'roster') && preview) {
     try {
       preview.draw(now);
     } catch {
@@ -537,6 +569,11 @@ function back() {
 }
 function navigate(direction) {
   if (playing()) return;
+  if (direction === 'players') {
+    if (mode === 'roster') el('cancel').click();
+    else if (mode === 'setup') selectPlayers();
+    return;
+  }
   if (direction === 'rotate') {
     preview?.flip();
     return;

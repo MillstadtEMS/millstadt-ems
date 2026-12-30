@@ -236,7 +236,8 @@ export function poll(list, playing, navigate, back, mode = '', now = performance
     }
     let next = '';
     if (pressedStart) next = playing || mode === 'paused' ? 'back' : mode === 'setup' ? 'tip' : 'ok';
-    else if (!playing && mode === 'setup' && rising & 2) next = 'rotate';
+    else if (!playing && (mode === 'setup' || mode === 'roster') && rising & 2) next = 'rotate';
+    else if (!playing && (mode === 'setup' || mode === 'roster') && rising & 4) next = 'players';
     else if (!playing && pressedBack) next = 'back';
     else if (!playing && rising & 1) next = 'ok';
 

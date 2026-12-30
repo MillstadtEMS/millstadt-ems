@@ -225,3 +225,28 @@ test('Gamepad API disabled or unavailable leaves the game usable', () => {
     else delete globalThis.navigator;
   }
 });
+
+test('Xbox Y opens and closes the lineup, X rotates, and the same buttons work after tip-off', () => {
+  const { scan, pad, events, read } = rig();
+  pad.buttons[3].pressed = true;
+  scan('setup');
+  scan('roster');
+  pad.buttons[3].pressed = false;
+  scan('roster');
+  pad.buttons[2].pressed = true;
+  scan('roster');
+  pad.buttons[2].pressed = false;
+  scan('roster');
+  pad.buttons[3].pressed = true;
+  scan('roster');
+  assert.deepEqual(events, ['players', 'rotate', 'players']);
+  clearInputs();
+  scan('play');
+  assert.equal(read().oop, false);
+  pad.buttons[3].pressed = false;
+  scan('play');
+  pad.buttons[3].pressed = true;
+  scan('play');
+  assert.equal(read().oop, true);
+  assert.deepEqual(events, ['players', 'rotate', 'players']);
+});

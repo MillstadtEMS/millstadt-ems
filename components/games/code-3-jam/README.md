@@ -2,6 +2,8 @@
 
 The EMS Arcade entry opens [Code 3 Jam](/games/code-3-jam/index.html). The checked-in page runs directly in a WebGL 2 browser. Quick play starts Millstadt EMS versus Millstadt Fire. Set up game offers agency, uniform, player, court and big-head choices.
 
+**Set up game → Players** opens four rotating previews. Pick from 16 fictional players independently for each spot, including CPU slots, or use **Shuffle** for four different players. On Xbox press Y in setup to open the lineup. Move up or down to change slots and left or right to choose a player. Press X to turn the models and Y to return. Numbers stay with their slots. Appearance never changes stats or abilities. The LAN host selects the lineup and all clients see the same choices. No personal profiles are saved.
+
 ## Play
 
 Four two-minute quarters use a 15-second shot clock. A live shot can beat the horn. Ties go to one-minute overtime periods until one team wins. The home team attacks right. The triangle under the score marks possession.
@@ -48,7 +50,7 @@ JAM_TLS_CERT=/path/to/lan-cert.pem JAM_TLS_KEY=/path/to/lan-key.pem npm run lan
 
 ## Roster and artwork
 
-Edit [teams.js](teams.js) to change the roster. Each agency entry has a stable ID, display name, abbreviation, three colors, verification URL and notes about the uniform palette. Colors approximate real uniforms, apparatus and insignia for gameplay. They are not certified brand values. O’Fallon-Shiloh EMS and Dupo Fire & EMS each have one entry. The fire coverage for Shiloh and Fairview Heights spans multiple providers. Agency sources never load during play.
+Edit [teams.js](teams.js) to change the agency roster. The shared player appearances are in [looks.js](looks.js). Each agency entry has a stable ID, display name, abbreviation, three colors, verification URL and notes about the uniform palette. Colors approximate real uniforms, apparatus and insignia for gameplay. They are not certified brand values. O’Fallon-Shiloh EMS and Dupo Fire & EMS each have one entry. The fire coverage for Shiloh and Fairview Heights spans multiple providers. Agency sources never load during play.
 
 All 33 entries include insignia sources. Many are department graphics or patches extracted from municipal publications. Some are photographs of actual uniform embroidery, including the Freeburg police chief's chest insignia. O'Fallon-Shiloh EMS uses its agency coin and MedStar uses its published anniversary logo. See each team's `insignia` record for the source and any crop. The game uses local PNGs with exterior backgrounds masked where applicable. No mark was invented or redrawn. A reference identifies the artwork and does not establish permission or an endorsement.
 

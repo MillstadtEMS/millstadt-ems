@@ -26,8 +26,19 @@ function studio(index) {
   return { index, scene, yaw: 0, target: 0 };
 }
 
-// Both sides share a transparent drawing surface. Keeping the renderer and
-// unchanged player across form updates also keeps an in-progress turn.
+function detach(side) {
+  const view = side.view;
+  if (!view) return;
+  view.onpointerdown = view.onpointermove = view.onpointerup = null;
+  view.onlostpointercapture = view.onkeydown = null;
+  view.classList.remove('live');
+  view.removeAttribute('tabindex');
+  view.removeAttribute('role');
+  side.view = null;
+}
+
+// The two uniform views and four portraits use the same drawing surface.
+// Keep models keyed to the player slot so switching panels preserves a turn.
 export function uniformPreview() {
   if (!window.WebGL2RenderingContext || !window.ResizeObserver) return null;
   const canvas = document.createElement('canvas');
@@ -42,9 +53,10 @@ export function uniformPreview() {
   canvas.className = 'models';
   canvas.setAttribute('aria-hidden', 'true');
   const camera = new T.OrthographicCamera(-1, 1, 1, -1, 0.1, 12);
-  const sides = [studio(0), studio(2)];
+  const sides = [0, 1, 2, 3].map(studio);
   const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)');
   let closed = false,
+    portraits = false,
     dirty = true,
     last = 0,
     clock = 0;
@@ -87,34 +99,53 @@ export function uniformPreview() {
     };
   }
 
-  function show(parent, config) {
+  function show(parent, config, roster = false) {
     if (closed) return;
+    portraits = roster;
     resize.disconnect();
-    parent.append(canvas);
+    if (canvas.parentNode !== parent) parent.append(canvas);
     resize.observe(parent);
     const views = parent.querySelectorAll('.turntable');
-    sides.forEach((side, i) => {
-      side.view = views[i];
-      resize.observe(side.view);
-      turn(side);
-      const team = teams[config.teams[i]],
-        uniform = config.kits[i],
-        big = config.big;
-      const id = [team.id, uniform, big].join('/');
+    const assigned = roster ? views : [views[0], null, views[1], null];
+    // Release old listeners first, including when a node moves to another slot.
+    for (const side of sides) if (side.view !== assigned[side.index]) detach(side);
+    sides.forEach((side) => {
+      const teamIndex = side.index >> 1;
+      const view = assigned[side.index];
+      if (view && !side.view) {
+        side.view = view;
+        turn(side);
+      }
+      if (view) resize.observe(view);
+      const team = teams[config.teams[teamIndex]],
+        uniform = config.kits[teamIndex],
+        big = config.big,
+        lookId = config.looks?.[side.index] ?? side.index;
+      const id = [team.id, uniform, big, lookId].join('/');
       if (side.id === id) return;
+      if (side.lookId !== lookId) side.yaw = side.target = 0;
+      side.lookId = lookId;
       removeModel(side);
+      if (!view) {
+        side.id = null;
+        return;
+      }
       side.id = id;
       side.big = big;
       gameKit(team, uniform).then((kit) => {
+        if (!side.view && side.id === id) side.id = null;
         if (closed || side.id !== id || side.model) {
           kit.logo?.dispose();
           return;
         }
         try {
-          side.model = makePlayer(side.index, kit, big);
+          side.model = makePlayer(side.index, kit, big, lookId);
         } catch {
-          kit.logo?.dispose();
+          side.id = null;
           return;
+        } finally {
+          // Jerseys copy the mark into their own canvas texture.
+          kit.logo?.dispose();
         }
         side.scene.add(side.model.root);
         refresh();
@@ -139,7 +170,7 @@ export function uniformPreview() {
     gl.clear();
     gl.setScissorTest(true);
     for (const side of sides) {
-      if (!side.model) continue;
+      if (!side.model || !side.view) continue;
       const view = side.view,
         box = view.getBoundingClientRect();
       if (!box.width || !box.height) continue;
@@ -149,9 +180,12 @@ export function uniformPreview() {
         height = Math.round(box.height * scale);
       gl.setScissor(x, y, width, height);
       gl.setViewport(x, y, width, height);
-      // Frame the shoulders, jersey and shorts without cropping heads on narrow screens.
-      const center = side.big ? 1.6 : 1.35;
-      const half = Math.max(side.big ? 1.2 : 0.985, (0.8 * height) / width);
+      // Allow for the tallest hair, including the 1.68x big-head scale.
+      // Portraits stop near the waistband. Uniform previews include shorts.
+      const top = side.big ? 3.06 : 2.5;
+      const bottom = portraits ? 0.78 : 0.28;
+      const center = (top + bottom) / 2;
+      const half = Math.max((top - bottom) / 2, ((side.big ? 0.87 : 0.7) * height) / width);
       camera.top = half;
       camera.bottom = -half;
       camera.right = (half * width) / height;
@@ -159,7 +193,7 @@ export function uniformPreview() {
       camera.position.set(0, center, 5);
       camera.updateProjectionMatrix();
       side.yaw += (side.target - side.yaw) * (reduce?.matches ? 1 : 1 - Math.exp(-11 * dt));
-      const direction = side.index ? -1 : 1;
+      const direction = side.index >= 2 ? -1 : 1;
       const yaw = side.yaw + direction * (0.16 + Math.sin(clock * 1.25) * 0.21);
       side.model.update({ yaw, action: 'run', vz: 1.65, progress: (clock * 0.53) % 1 }, clock, false);
       gl.render(side.scene, camera);
@@ -177,9 +211,7 @@ export function uniformPreview() {
     resize.disconnect();
     for (const side of sides) {
       removeModel(side);
-      side.view?.classList.remove('live');
-      side.view?.removeAttribute('tabindex');
-      side.view?.removeAttribute('role');
+      detach(side);
     }
     reduce?.removeEventListener?.('change', refresh);
     canvas.removeEventListener('webglcontextlost', dispose);
@@ -188,7 +220,9 @@ export function uniformPreview() {
     gl.forceContextLoss();
   }
   function flip() {
-    for (const side of sides) side.target = (Math.round(side.target / Math.PI) + 1) * Math.PI;
+    for (const side of sides) {
+      if (side.view) side.target = (Math.round(side.target / Math.PI) + 1) * Math.PI;
+    }
     refresh();
   }
   return { show, draw, dispose, flip };

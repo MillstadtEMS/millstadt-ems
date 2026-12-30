@@ -9,6 +9,7 @@ import { pathToFileURL } from 'node:url';
 import { WebSocketServer, WebSocket } from 'ws';
 import { newMatch, step } from './sim.js';
 import { teams, logoName } from './teams.js';
+import { looks, defaultLooks } from './looks.js';
 
 const base = '/games/code-3-jam/';
 const publicRoot = new URL('../../../public/', import.meta.url);
@@ -47,12 +48,22 @@ function gameFiles() {
   return files;
 }
 function settingsFor(s) {
-  const pair = (list, max) => Array.isArray(list) && list.length === 2 && list.every((x) => index(x, max));
-  if (!pair(s?.teams, teams.length) || !pair(s.kits, 3) || !index(s.court, 3) || typeof s.big !== 'boolean')
+  const valid = (list, size, max) =>
+    Array.isArray(list) && list.length === size && list.every((x) => index(x, max));
+  // Older clients omit this field. Explicit bad values must not silently
+  // change the lineup, even when the affected seat is CPU controlled.
+  const lineup = s?.looks === undefined ? defaultLooks : s.looks;
+  if (
+    !valid(s?.teams, 2, teams.length) ||
+    !valid(s.kits, 2, 3) ||
+    !valid(lineup, 4, looks.length) ||
+    !index(s.court, 3) ||
+    typeof s.big !== 'boolean'
+  )
     return;
-  return { teams: s.teams, kits: s.kits, big: s.big, court: s.court };
+  return { teams: s.teams, kits: s.kits, looks: lineup, big: s.big, court: s.court };
 }
-const defaults = () => ({ teams: [0, 1], kits: [0, 0], big: false, court: 0 });
+const defaults = () => ({ teams: [0, 1], kits: [0, 0], looks: defaultLooks, big: false, court: 0 });
 
 export async function startLan({ port = 3932, address = '0.0.0.0', tls } = {}) {
   const files = gameFiles(),
@@ -210,10 +221,17 @@ export async function startLan({ port = 3932, address = '0.0.0.0', tls } = {}) {
         paused = false;
         clearInputs();
         room();
-      } else if (m.type === 'start' && (!match || match.phase === 'final')) {
+      } else if (
+        (m.type === 'settings' && !match) ||
+        (m.type === 'start' && (!match || match.phase === 'final'))
+      ) {
         const next = settingsFor(m.settings);
-        if (!next) return error('Check team and court selections');
+        if (!next) return error('Check team, player and court selections');
+        // A lobby redraw can send the same normalized settings back. Ignore
+        // that echo without suppressing a start request for the same lineup.
+        if (m.type === 'settings' && JSON.stringify(next) === JSON.stringify(settings)) return;
         settings = next;
+        if (m.type === 'settings') return room();
         match = newMatch();
         paused = false;
         clearInputs();
@@ -294,8 +312,11 @@ export async function startLan({ port = 3932, address = '0.0.0.0', tls } = {}) {
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const { JAM_PORT, JAM_TLS_CERT, JAM_TLS_KEY } = process.env;
-  if (Boolean(JAM_TLS_CERT) !== Boolean(JAM_TLS_KEY)) throw Error('Supply both JAM_TLS_CERT and JAM_TLS_KEY');
-  const tls = JAM_TLS_CERT ? { cert: readFileSync(JAM_TLS_CERT), key: readFileSync(JAM_TLS_KEY) } : undefined;
+  if (Boolean(JAM_TLS_CERT) !== Boolean(JAM_TLS_KEY))
+    throw Error('Supply both JAM_TLS_CERT and JAM_TLS_KEY');
+  const tls = JAM_TLS_CERT
+    ? { cert: readFileSync(JAM_TLS_CERT), key: readFileSync(JAM_TLS_KEY) }
+    : undefined;
   const lan = await startLan({ port: Number(JAM_PORT || 3932), tls });
   const ips = Object.values(networkInterfaces())
     .flat()

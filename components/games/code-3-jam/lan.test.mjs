@@ -5,8 +5,10 @@ import { once } from 'node:events';
 import { setTimeout as delay } from 'node:timers/promises';
 import { WebSocket } from 'ws';
 import { startLan } from './lan.mjs';
+import { looks, defaultLooks } from './looks.js';
 
-const settings = { teams: [1, 0], kits: [2, 1], big: true, court: 2 };
+const legacy = { teams: [1, 0], kits: [2, 1], big: true, court: 2 };
+const settings = { ...legacy, looks: [15, 8, 8, 0] };
 async function serveTestGame(t) {
   const game = await startLan({ address: '127.0.0.1', port: 0 });
   t.after(game.close);
@@ -89,6 +91,7 @@ test('Join code, seat conflicts, host-only start and authoritative synchronized 
   assert.equal(first.host, 0);
   assert.equal(first.phase, 'lobby');
   assert.deepEqual(first.seats, [true, false, false, false]);
+  assert.deepEqual(first.settings.looks, defaultLooks);
   b.send('join', { code, seat: 0 });
   assert.match((await b.receive('error')).message, /Seat/);
   await b.join(2);
@@ -130,6 +133,7 @@ test('Four hot seats, CPU replacement on disconnect, host handoff and empty-room
   await third.join(1);
   const room = await fourth.join(2);
   assert.equal(room.phase, 'play');
+  assert.deepEqual(room.settings, settings);
   assert.deepEqual(room.seats, [true, true, true, true]);
   assert.equal((await fourth.receive('state')).state.players.length, 4);
   fifth.send('join', { code });
@@ -137,6 +141,7 @@ test('Four hot seats, CPU replacement on disconnect, host handoff and empty-room
   host.close();
   const changed = await guest.receive('room', (r) => r.host === 0);
   assert.deepEqual(changed.seats, [true, true, true, false]);
+  assert.deepEqual(changed.settings.looks, settings.looks);
   await guest.receive('state', (p) => p.state.players[3].action === 'run');
   guest.send('lobby');
   assert.equal((await fourth.receive('room', (r) => r.phase === 'lobby')).host, 0);
@@ -150,4 +155,70 @@ test('Four hot seats, CPU replacement on disconnect, host handoff and empty-room
   assert.equal(reset.phase, 'lobby');
   assert.deepEqual(reset.seats, [false, true, false, false]);
   assert.equal(reset.settings.big, false);
+  assert.deepEqual(reset.settings.looks, defaultLooks);
+});
+test('Only the host changes the lineup. Late joiners inherit all four looks, including CPU slots.', async (t) => {
+  const { connect } = await serveTestGame(t);
+  const host = await connect();
+  const guest = await connect();
+  const late = await connect();
+  await host.join(1);
+  await guest.join(2);
+  guest.send('settings', { settings });
+  assert.match((await guest.receive('error')).message, /host/);
+  host.send('settings', { settings });
+  const lobby = await guest.receive('room');
+  assert.equal(lobby.phase, 'lobby');
+  assert.deepEqual(lobby.settings, settings);
+  assert.deepEqual(lobby.seats, [false, true, true, false]);
+
+  // The next update must be the start packet, even if the host UI sends a
+  // duplicate preview with the keys in a different order.
+  host.send('settings', { settings: { looks: settings.looks, ...legacy } });
+  host.send('start', { settings });
+  const play = await guest.receive('room');
+  assert.equal(play.phase, 'play');
+  assert.deepEqual(play.settings, settings);
+  host.send('settings', { settings: legacy });
+  assert.match((await host.receive('error')).message, /lobby/);
+  const joined = await late.join(3);
+  assert.deepEqual(joined.settings, settings);
+  assert.equal(joined.phase, 'play');
+  host.send('lobby');
+  const rematch = await late.receive('room');
+  assert.equal(rematch.phase, 'lobby');
+  assert.deepEqual(rematch.settings, settings);
+});
+test('Invalid profile arrays are rejected. Legacy starts restore the original defaults.', async (t) => {
+  assert.equal(looks.length, 16);
+  assert.deepEqual(defaultLooks, [0, 1, 2, 3]);
+  const { connect } = await serveTestGame(t);
+  const host = await connect();
+  await host.join(0);
+  host.send('settings', { settings });
+  await host.receive('room');
+  for (const lineup of [
+    null,
+    '1234',
+    {},
+    [],
+    [0, 1, 2],
+    [0, 1, 2, 3, 4],
+    [-1, 1, 2, 3],
+    [0, 16, 2, 3],
+    [0, 1, 2.5, 3],
+    [0, 1, 2, '3'],
+    [false, 1, 2, 3],
+  ]) {
+    for (const type of ['settings', 'start']) {
+      host.send(type, { settings: { ...legacy, looks: lineup } });
+      assert.match((await host.receive('error')).message, /player/);
+    }
+  }
+  const guest = await connect();
+  assert.deepEqual((await guest.join(1)).settings, settings);
+  host.send('start', { settings: legacy });
+  const started = await guest.receive('room');
+  assert.equal(started.phase, 'play');
+  assert.deepEqual(started.settings, { ...legacy, looks: defaultLooks });
 });

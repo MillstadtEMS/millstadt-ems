@@ -1,18 +1,14 @@
 import * as T from 'three';
+import { looks, defaultLooks } from './looks.js';
+import { sculptHead } from './faces.js';
 import { garment } from './jersey.js';
 import { makeShorts } from './shorts.js';
 
 const PI = Math.PI;
 const V = T.Vector3;
 const down = new V(0, -1, 0);
-const white = '#fffcf0',
-  black = '#161620';
-const profiles = [
-  ['#aa5631', '#271e22', 39],
-  ['#f3ae74', '#8a4222', 12],
-  ['#77402d', '#17141a', 23],
-  ['#d58953', '#2e2525', 8],
-];
+const white = '#fffcf0';
+const numbers = [39, 12, 23, 8];
 
 // Build a single vertex-colored mesh per independently posed part. Profiles
 // are stacked elliptical cross sections [height, half-width, depth, z, x].
@@ -63,9 +59,11 @@ function sculpt(material) {
   return { section, oval, finish };
 }
 
-export function makePlayer(index, kit, bigHead = false) {
-  const [skin, hair, number] = profiles[index];
-  const { body, trim, accent } = kit;
+export function makePlayer(index, kit, bigHead = false, lookId = defaultLooks[index]) {
+  const profile = looks[lookId] ?? looks[defaultLooks[index]];
+  const { skin } = profile;
+  const number = numbers[index];
+  const { body, trim } = kit;
   const root = new T.Group();
   const material = new T.MeshLambertMaterial({ vertexColors: true });
   const part = () => sculpt(material);
@@ -94,91 +92,9 @@ export function makePlayer(index, kit, bigHead = false) {
     oldYaw = 0,
     turn = 0;
   const face = part();
-  face.section(
-    skin,
-    0,
-    0,
-    0,
-    [
-      [-0.293, 0.139, 0.153, 0.056],
-      [-0.247, 0.243, 0.237, 0.039],
-      [-0.115, 0.31, 0.292, 0.016],
-      [0.082, 0.331, 0.317],
-      [0.24, 0.27, 0.273],
-      [0.3, 0.154, 0.161],
-    ],
-    24,
-  );
-  for (const s of [-1, 1]) {
-    face.oval(skin, s * 0.314, -0.048, -0.018, 0.064, 0.086, 0.054);
-    face.oval(white, s * 0.128, -0.04, 0.277, 0.083, 0.064, 0.034, s * 0.14, s * 0.4);
-    face.oval(black, s * 0.115, -0.036, 0.305, 0.036, 0.051, 0.017, 0, s * 0.38);
-    face.oval(white, s * 0.11 - 0.009, -0.02, 0.321, 0.011, 0.013, 0.006);
-    face.oval(hair, s * 0.135, 0.02, 0.293, 0.112, 0.029, 0.023, s * 0.26, s * 0.45);
-  }
-  face.oval(skin, 0, -0.1, 0.305, 0.054, 0.043, 0.047);
-  face.oval(black, 0, -0.181, 0.281, 0.109, 0.039, 0.018, 0.05);
-  face.oval(white, 0, -0.173, 0.286, 0.096, 0.022, 0.017, 0.055);
-  // Four different silhouettes, from a close crop to a high puff.
-  face.section(hair, 0, 0, 0, [
-    [0.116, 0.337, 0.323],
-    [0.231, 0.309, 0.302],
-    [0.316, 0.228, 0.229],
-    [0.351, 0.1, 0.13],
-  ]);
-  if (index === 0)
-    face.section(
-      hair,
-      0,
-      0,
-      0,
-      [
-        [0.17, 0.32, 0.312],
-        [0.382, 0.303, 0.275],
-        [0.407, 0.254, 0.247],
-      ],
-      12,
-    );
-  if (index === 1 || index === 3) {
-    for (let j = 0; j < 12; j++) {
-      const a = (j * PI) / 6;
-      face.oval(
-        hair,
-        0.241 * Math.sin(a),
-        0.244 + 0.026 * Math.cos(j * 9),
-        0.216 * Math.cos(a),
-        0.102,
-        0.12,
-        0.109,
-      );
-    }
-    if (index === 3) face.oval(hair, 0, 0.319, -0.268, 0.234, 0.213, 0.226);
-  }
-  if (index !== 1) {
-    face.section(
-      trim,
-      0,
-      0,
-      0,
-      [
-        [0.075, 0.343, 0.327],
-        [0.192, 0.337, 0.324],
-      ],
-      24,
-    );
-    face.section(
-      accent,
-      0,
-      0,
-      0,
-      [
-        [0.148, 0.343, 0.33],
-        [0.171, 0.342, 0.33],
-      ],
-      24,
-    );
-  }
+  sculptHead(face, profile, kit);
   const head = face.finish(torso, 0, bigHead ? 1.14 : 0.967, 0.044);
+  head.name = profile.name;
   head.scale.setScalar(bigHead ? 1.68 : 1);
 
   function limb(s) {

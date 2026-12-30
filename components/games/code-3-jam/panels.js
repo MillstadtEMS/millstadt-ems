@@ -1,3 +1,4 @@
+import { looks } from './looks.js';
 import { teams } from './teams.js';
 import { kit, logoPath } from './kits.js';
 import { markers } from './arena.js';
@@ -129,13 +130,54 @@ export function selections(cfg, assign, unlocked, room, seat) {
         ? host
           ? 'You’re hosting. Open seats go to the CPU.'
           : 'Waiting for the host to start.'
-        : 'CPU fills empty slots. On Xbox, X turns the players and Menu starts play.') +
+        : 'CPU fills empty slots. Xbox · Y picks players · X rotates · Menu starts play.') +
     '</p>' +
     buttons(
       ['cancel', room ? 'Leave LAN' : 'Back'],
+      ['players', 'Players'],
       ['guide', 'Controls'],
       host && ['start', 'Tip off »', 'primary'],
     )
+  );
+}
+export function playersPanel(cfg, host) {
+  const cards = cfg.looks
+    .map((lookId, i) => {
+      const team = teams[cfg.teams[i >> 1]];
+      const player = looks[lookId];
+      return (
+        '<div class="athlete" style="--mark:' +
+        markers[i] +
+        '"><h3>' +
+        label(i) +
+        ' · ' +
+        team.abbr +
+        '</h3>' +
+        '<div class="turntable" aria-label="Rotate ' +
+        player.name +
+        '">' +
+        jersey(team, cfg.kits[i >> 1]) +
+        '<span class="rotate" aria-hidden="true">↔ Rotate</span></div>' +
+        choices(
+          'look' + i,
+          'Player',
+          looks.map((p) => p.name),
+          lookId,
+          !host,
+        ) +
+        '</div>'
+      );
+    })
+    .join('');
+  return (
+    '<h2>Choose players</h2><div class="portraits">' +
+    cards +
+    '</div><p class="notice">' +
+    (host
+      ? 'Choose any player for each spot. Xbox · ↑ ↓ change spots · ← → pick a player · X rotates · Y returns.'
+      : 'The host picks the lineup. Rotate any player to see their uniform.') +
+    '</p>' +
+    buttons(host && ['shuffle', 'Shuffle'], ['cancel', 'Done »', 'primary'])
   );
 }
 export function instructions() {
@@ -153,7 +195,7 @@ export function instructions() {
       .join('') +
     '</tbody></table><h3>Above the rim</h3><p class="hint">Hold turbo and shoot inside the lane to dunk (RT + A on Xbox). Tap pass to call for the ball. Tap alley-oop with the receiver near the hoop for an automatic finish. Time a block as the shooter goes up. Shove within arm’s reach to knock the ball loose.</p>' +
     '<h3>Four 2-minute quarters · 15-second shot clock</h3><p class="hint">Score three straight baskets with the same player for unlimited turbo and a longer dunk range. Any other scorer ends the streak. Dunk to unlock Night Watch. Catch fire to unlock Heat Wave. Progress saves on this device.</p>' +
-    '<p class="hint">Touch controls move the first local player. For a USB stick, choose its pad number or the matching keyboard layout. Use up or down to move through setup, left or right to change a selection, A to confirm and B to go back. X rotates the uniforms. Press Menu to start or pause.</p>' +
+    '<p class="hint">Touch controls move the first local player. For a USB stick, choose its pad number or the matching keyboard layout. Use up or down to move through setup, left or right to change a selection, A to confirm and B to go back. Y opens player selection. X rotates the uniforms. Press Menu to start or pause.</p>' +
     buttons(['cancel', 'Back', 'primary'])
   );
 }

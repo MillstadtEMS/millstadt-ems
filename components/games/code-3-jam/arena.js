@@ -56,7 +56,8 @@ function hoop(scene, side) {
         Math.cos(k) * (0.39 - n * 0.023),
       ];
       const theta = (TAU * (i + 0.5 * (j % 2))) / 13;
-      for (const k of [-1, 1]) cords.push(...point(theta, j), ...point(theta + (k * Math.PI) / 13, j + 1));
+      for (const k of [-1, 1])
+        cords.push(...point(theta, j), ...point(theta + (k * Math.PI) / 13, j + 1));
     }
   }
   const geo = new T.BufferGeometry();
@@ -112,7 +113,7 @@ function effect(scene, n, geo) {
     inst.instanceMatrix.needsUpdate = inst.instanceColor.needsUpdate = true;
   };
 }
-export function stage(canvas, kits, bigHead, court) {
+export function stage(canvas, kits, bigHead, court, appearances) {
   const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
   const gl = new T.WebGLRenderer({
     canvas,
@@ -142,7 +143,7 @@ export function stage(canvas, kits, bigHead, court) {
   });
   const bounce = disc(scene, 0.198, shade);
   const models = [0, 1, 2, 3].map((i) => {
-    const m = makePlayer(i, kits[i >> 1], bigHead);
+    const m = makePlayer(i, kits[i >> 1], bigHead, appearances?.[i]);
     scene.add(m.root);
     m.shadow = disc(scene, 0.6, shade);
     m.ring = new T.Mesh(new T.RingGeometry(0.67, 0.765, 32), flat(markers[i]));
