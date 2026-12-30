@@ -187,3 +187,104 @@ dialog small{color:var(--green)}dialog p{margin:9px auto 18px;max-width:40em;fon
   #rigPostcards .pc-grid{gap:4px}
   #rigPostcards .pc-tile{padding:1px}
 }
+
+/* Millstadt firehouse sign and printed hunt tickets */
+[hidden]{display:none!important}
+:root{--ink:#192738;--lemon:#ffcf32;--green:#0b6c5f;--red:#d43126}
+header{border-bottom-color:#f8c625;background:#182537;gap:clamp(9px,1.35vw,25px)}
+#home strong{font-size:clamp(27px,2.8vw,44px);text-align:left;line-height:.94}
+#home strong span{display:block;font:1000 10px/1.25 var(--body);color:var(--lemon);letter-spacing:.34em;text-align:center;margin-top:3px}
+nav{gap:clamp(5px,.8vw,12px)}
+#family{color:#17263a;background:var(--lemon);border-radius:8px;font:800 19px/1 var(--display);padding:0 13px;box-shadow:0 3px #ae6a18}
+#family:hover{color:var(--ink);background:#ffe27a}
+#family svg{width:26px}
+#pause{padding:0 10px}
+#timer{font-variant-numeric:tabular-nums}
+.place{padding-left:clamp(10px,1.45vw,25px)}
+#scout{display:flex;flex-direction:column;gap:0;font:800 16px/1 var(--display);position:relative}
+#scout canvas{height:49px;width:49px;transition:transform .15s}
+#scout:hover canvas{transform:rotate(-9deg) scale(1.1)}
+#scout.got::after{content:'✓';position:absolute;right:0;top:0;color:white;background:var(--green);font:bold 15px/20px var(--body);width:20px;border-radius:50%}
+#scout.got{color:var(--green)}
+footer{background:#fff7de}
+.goal{position:relative;border-left:5px solid var(--red);padding-left:13px}
+.target{border-radius:6px;border-color:#2a3846;box-shadow:0 3px #c6ac78}
+.target.done:before{border-radius:4px}
+#count{font-variant-numeric:tabular-nums}
+#hint{gap:6px}
+dialog{border-radius:15px}
+dialog .close{background:var(--paper);z-index:1;border-radius:50%}
+dialog .close:hover{background:var(--lemon)}
+.club{padding:25px 27px 26px}
+#relay{width:min(525px,94vw);padding-top:0}
+.banner{margin:0 -27px 16px;overflow:hidden;border-bottom:5px solid var(--lemon);background:#91d9ed}
+.banner canvas{width:100%;height:auto;display:block}
+.club h2{font-size:44px;letter-spacing:.01em;margin-bottom:8px}
+.club p{margin:5px auto 17px;font-weight:750}
+.teams,.daily,.settings{display:flex;align-items:center;gap:9px;justify-content:center}
+.teams button,.daily button,.settings button,#track{border:2px solid var(--ink);border-radius:8px;background:var(--light);font:800 20px var(--display);padding:6px 13px}
+.teams button{flex:1}
+.teams button[aria-pressed=true]{background:var(--ink);color:var(--lemon)}
+.teams button:hover,.daily button:hover,.settings button:hover,#track:hover{border-color:var(--red)}
+.wide{width:100%;margin:12px 0 0}
+.daily{border-top:2px dashed #b29f75;margin-top:20px;padding-top:14px;justify-content:space-between;text-align:left}
+.daily strong,#rank,#pawRecord{display:block;font:800 23px/1.2 var(--display)}
+.daily small{display:block;font:800 14px var(--body);text-transform:none;letter-spacing:0}
+.daily button{background:#177565;color:white;min-width:87px}
+#guide{padding-top:0}
+.crest{display:flex;align-items:center;justify-content:center;gap:14px;margin:0 -26px 14px;padding:12px 28px 12px 10px;background:var(--ink);color:var(--paper);border-bottom:4px solid var(--lemon)}
+.crest img{height:61px;width:74px}
+.crest h2{margin:0;transform:rotate(-3deg);text-transform:uppercase;font-size:36px}
+#guide p{margin:11px auto;font-weight:750}
+#guide .buttons{padding-top:5px}
+.settings button{font-size:17px;flex:1;padding:5px}
+.settings button svg{width:21px}
+#guide .close{color:var(--lemon);background:var(--ink)}
+#puppy{width:min(440px,93vw)}
+#puppy canvas{display:block;margin:-4px auto 7px;width:115px;height:115px}
+#pawRecord{font-size:20px;margin:8px auto 19px}
+#track{font-size:17px;min-height:40px;padding:1px 10px 1px 5px;gap:3px;margin:14px 10px 0 0}
+#track canvas{width:35px;height:35px}
+#bonus{vertical-align:top;margin-top:12px;font-size:14px}
+#rank{font-size:19px;color:var(--green);margin:0 0 8px}
+.trail{display:flex;align-items:center;gap:5px;justify-content:center;margin:0 auto 16px;max-width:360px}
+.trail span{flex:1;height:9px;background:#e5d7b9;border-radius:3px}
+.trail span.won{background:#148073}
+.trail span.here{outline:2px solid var(--ink);background:var(--lemon)}
+#stars svg{animation:stamp .32s cubic-bezier(.2,.9,.32,1.5) both;transform-origin:50% 80%}
+#stars svg:nth-child(2){animation-delay:.09s}#stars svg:nth-child(3){animation-delay:.18s}
+#results h2,#passTitle{color:#18283c}
+#results{border-top:9px solid #f3be24}
+#results p{margin:7px auto 13px}
+@keyframes stamp{from{transform:scale(.2) rotate(-40deg);opacity:0}to{transform:none;opacity:1}}
+.spark{position:fixed;z-index:2;pointer-events:none;color:#fff4b5;background:var(--ink);font:800 21px var(--display);padding:4px 14px;border-radius:7px;border-bottom:3px solid var(--lemon);animation:floatUp .95s ease-out both}
+@keyframes floatUp{from{transform:translate(-50%,-25%)}70%{opacity:1}to{opacity:0;transform:translate(-50%,-130%)}}
+#ticket{display:flex;justify-content:center;gap:6px;margin:15px 0}
+#ticket section{flex:1;padding:10px 3px;background:var(--light);border-top:6px solid var(--team);font:800 21px var(--display);border-bottom:2px solid #d2be8e}
+#ticket b{display:block;font:800 28px var(--display)}
+#ticket small{font-size:13px;color:var(--ink)}
+#ticket section.on{background:var(--ink);color:var(--paper)}
+#ticket section.on small{color:var(--lemon)}
+#ribbon{display:flex;justify-content:center;flex-wrap:wrap;gap:8px;font:800 17px var(--display);color:var(--green)}
+#levels button{position:relative}
+#levels button.spotted:after{content:'';position:absolute;top:5px;right:6px;width:16px;height:16px;background:radial-gradient(circle at 50% 72%,var(--green) 0 31%,transparent 33%),radial-gradient(circle at 13% 39%,var(--green) 0 11%,transparent 14%),radial-gradient(circle at 40% 19%,var(--green) 0 12%,transparent 15%),radial-gradient(circle at 73% 25%,var(--green) 0 11%,transparent 14%),radial-gradient(circle at 94% 48%,var(--green) 0 9%,transparent 12%)}
+#worlds button.complete{box-shadow:inset 0 -5px #f3be24}
+@media (max-width:1220px){#family span,#album span{display:none}#family{padding:0 6px}#family svg{width:24px}nav{gap:6px}#targets.many strong{font-size:14px}}
+@media (max-width:950px){#home strong span{font-size:9px;letter-spacing:.22em}.goal{border:0;padding-left:0}#home strong{font-size:25px}#scout canvas{height:41px;width:41px}#hint{padding-inline:9px}#targets{gap:5px}}
+@media (max-width:760px),(max-height:490px){#family{padding:0;min-height:34px;min-width:34px}#family svg{width:21px}#pause{padding:0}nav{gap:3px}#scout{min-width:36px;font-size:13px}#scout canvas{width:37px;height:37px}#targets.many strong{font-size:13px}}
+@media(max-width:560px){nav{gap:0}#family{min-width:30px;min-height:31px}#hint{padding:4px 6px;min-width:37px}#scout{min-width:31px;font-size:12px}#scout canvas{width:33px;height:33px}footer{padding-inline:6px;gap:5px}#targets.many strong{font-size:clamp(10px,3.1vw,14px)}.club{padding:18px 15px}.club h2{font-size:32px}.teams button,.daily button,.settings button{font-size:16px;padding:6px 4px}.banner{margin:0 -15px 12px}.crest{margin:0 -15px 12px}.crest h2{font-size:27px}.crest img{width:54px;height:50px}.club p{font-size:14px}#ticket section{font-size:17px}#ticket b{font-size:21px}#passLabel{font-size:14px}}
+@media(max-width:380px){.teams{gap:5px}header{gap:3px}h1{font-size:16px}#world{font-size:11px}nav button{min-width:32px}.target:not(:only-child) span{max-width:65%}#targets.many .target{padding:2px 0}.buttons{gap:7px}.buttons button{font-size:18px;padding:0 9px}}
+@media(max-height:490px){.club{padding:13px 15px}.banner{display:none}.club h2{font-size:29px}.club p{font-size:13px;margin-bottom:7px}.daily{margin-top:10px;padding-top:7px}.wide{margin-top:7px}.crest{margin:0 -15px 5px;padding:4px 27px 4px 0}.crest h2{font-size:25px}.crest img{height:39px;width:47px}#guide p{font-size:13px;margin:6px auto}.settings button,.teams button,.buttons button,.daily button,.wide{min-height:37px;font-size:17px}#puppy canvas{width:70px;height:70px}.trail{margin-bottom:8px}#track,#bonus{margin-top:6px}#ticket{margin:6px 0}#ticket section{padding-block:5px}#results{padding:10px 8px}}
+@media(prefers-reduced-motion:reduce){.spark,#stars svg{animation:none}#scout canvas{transition:none}}
+.playing #again,.playing #scout,.playing #map,.playing #album,.playing .solo{display:none}
+.playing #world{color:var(--lemon)}
+#family span{white-space:nowrap}
+
+.tracking #family,.tracking #targets,.tracking .goal,.tracking .tip{display:none}
+.tracking footer::before{content:'Find Scout';font:800 clamp(18px,3vw,31px) var(--display);margin-right:auto}
+@media(max-width:1220px){
+ .playing #family span{display:block;font:800 16px/1 var(--display)}
+ .playing #family i{display:none}
+ .playing #family{min-width:40px}
+}
+@media(max-width:560px){.banner canvas{width:91%}.banner{background:#182537}}
