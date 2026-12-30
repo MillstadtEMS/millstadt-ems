@@ -1,5 +1,6 @@
+import {sweater} from './sweater.js';
 import {Match,STEP,clamp} from './sim.js';
-import {Arena,kit,markers,numberColor,crestURL} from './art.js';
+import {Arena,kit,markers,numberColor,crestURL,endView} from './art.js';
 import {Controls,readPads,controller} from './controls.js';
 import {Sound} from './audio.js';
 
@@ -21,7 +22,15 @@ const controls=new Controls(()=>screen==='play',pause,menuKey);
 const labels=['Home','Away','Alt'];
 let screen='menu',lineup=[0,1],uniform=[0,1],count=1,arena,match,lastId=0,disposed=false;
 let previous='menu',elapsed=0,room,link,remote={},incoming,round=0,seenRound=-1,waiting=false,lanError='';
-let voiceEnd=0,connected=0,active=true;
+let voiceEnd=0,connected=0,active=true,camera=0;
+const views=['Action','Wide'];
+let cameraNotice=0;
+function switchCamera(){
+  camera=1-camera;
+  if(arena)arena.wide=!!camera;
+  cameraNotice=performance.now()+1150;
+  const el=$('[data-do="camera"]');if(el)el.textContent='Camera · '+views[camera];
+}
 const guest=()=>room?.slot>0;
 const names=()=>lineup.map(i=>teams[i]);
 const display=(el,html)=>{if(el._source!==html){el.innerHTML=html;el._source=html}};
@@ -37,44 +46,38 @@ function home(){
     '<h1 aria-label="Code 3 Ice" class="wordmark"><b>Code <em>3</em></b><strong>Ice</strong></h1>'+
     '<div class="actions">'+button('setup','Quick match '+svg('arrow'),'primary')+
     (cabinet?'':button('lan','LAN play '+svg('lan'),'option'))+button('help','Controls '+svg('pad'),'option')+'</div>'+
-    '<div class="bottom"><span>3 on 3 <i> / </i> Arcade hockey</span><span>1–4 players</span></div></div>');
+    '<div class="bottom"><span>3 on 3 <i> / </i> Arcade hockey</span><span id="controllers">1–4 players</span></div></div>');
 }
 function help(){
   previous=screen;
   screenTo('help',panel('How to <em>play</em>','<div class="prose"><table><thead><tr><th>Action</th><th>P1</th><th>P2</th><th>Pad / stick</th></tr></thead><tbody>'+
-    [['Skate & aim','WASD','Arrows','Stick / D-pad'],['Shoot / check / mash','Space','Enter','A / 1'],['Pass / switch','X','R Shift','B / 2'],['Turbo','Z','/','RB / RT / 5'],['Deke','C','.','X / 3'],['Start fight','F',',','Y / 4'],['Pause','Esc','P','Start / 10']].map(row=>'<tr>'+row.map(x=>'<td>'+x+'</td>').join('')+'</tr>').join('')+
-    '</tbody></table><p><b>Home attacks right.</b> Aim up or down as you shoot. Pass and tap shoot before the puck arrives for a one-timer.</p>'+
+    [['Skate & aim','WASD','Arrows','Left stick / D-pad'],['Shoot / check / mash','Space','Enter','A / ✕ / 1 · Stick flick'],['Pass / switch','E or X','R Shift','B / ○ / 2 · LT'],['Turbo','Shift or Z','/','RT / RB / LB / 5'],['Deke','Q or C','.','X / □ / 3'],['Start fight','F',',','Y / △ / 4'],['Pause','Esc','P','Start / 10'],['Camera','V','V','View / 9']].map(row=>'<tr>'+row.map(x=>'<td>'+x+'</td>').join('')+'</tr>').join('')+
+    '</tbody></table><p><b>Home attacks '+attack(0)+'.</b> Steer toward either post to aim. Flick the right stick or tap shoot. Pass and tap shoot before the puck arrives for a one-timer.</p>'+
     '<p><b>On defense,</b> turbo into a check near the glass. Start a fight close to a rival and tap shoot to win. Three unanswered goals set your team on fire.</p>'+
-    '<p>Three 3-minute periods. A tie goes to sudden death. P1 and P3 play home. P2 and P4 play away. Pads take the last seats first. Press a pad button to connect.</p></div>'));
-}
-function sweater(t,k){
-  const [base,trim,accent]=kit(t,k),fg=numberColor(base);
-  return '<div class="sweater" style="color:'+fg+'"><svg viewBox="0 0 280 245" aria-hidden="true">'+
-    '<path fill="'+base+'" stroke="#648299" stroke-width="2" d="M110 9L61 23 43 46 4 175 48 193 79 116 69 228Q140 244 211 228L201 116 232 193 276 175 237 46 219 23 170 9Q140 30 110 9Z"/>'+
-    '<path fill="'+trim+'" d="M110 9L61 23 41 52 77 60 120 30H160L203 60 239 52 219 23 170 9ZM72 184Q140 197 208 184L210 208Q140 220 70 208ZM19 126L66 145 56 170 11 151ZM261 126L214 145 224 170 269 151Z"/>'+
-    '<path fill="'+accent+'" d="M73 171Q140 184 207 171L208 179Q140 192 72 179ZM23 112L71 132 68 140 20 120ZM257 112L209 132 212 140 260 120Z"/>'+
-    '<path fill="#060e18" d="M111 12Q140 23 169 12L140 45Z"/><path fill="#050e1b" opacity=".22" d="M75 60L85 125 80 225 69 228 79 116ZM205 60L195 125 200 225 211 228 201 116Z"/></svg>'+
-    '<figure data-logo="'+t.id+'">'+t.abbr+'</figure></div>';
+    '<p>Three 3-minute periods. A tie goes to sudden death. P1 and P3 play home. P2 and P4 play away. Press any controller button to connect. Use ↑ ↓ to move, ← → to change teams and Start to play.</p></div>'));
 }
 function picker(options,selected,action){
   return '<div class="picker">'+options.map((text,i)=>'<button aria-pressed="'+(selected===i)+'" data-do="'+action+'-'+i+'">'+text+'</button>').join('')+'</div>';
 }
+const attack=(s)=>endView()?(s?'down ↓':'up ↑'):(s?'left ←':'right →');
 function setup(){
   const current=names(),pads=readPads().length;connected=pads;
   const slots=room?room.slots.length:count;
-  const info=room?'Room '+room.code+' · '+slots+' of 4 connected':(pads?pads+' pad'+(pads>1?'s':'')+' connected · ':'')+(count>pads+2?'Connect '+(count-2)+' pads for '+count+' players':'CPU fills open positions');
+  const first=Math.max(1,count-pads+1);
+  const devices=pads?Array.from({length:count},(_,i)=>'P'+(i+1)+' · '+(i+1<first?'Keys':'Pad '+(i+2-first))).join('   /   '):'';
+  const info=room?'Room '+room.code+' · '+slots+' of 4 connected':(count>pads+2?'Connect '+(count-pads-2)+' more controller'+(count-pads>3?'s':''):devices||(navigator.getGamepads?'Press a controller button to connect':'Gamepads need a supported browser on HTTPS or localhost'));
   screenTo('setup',panel('Select <em>teams</em>','<div class="versus">'+current.map((t,s)=>{
     const logoColor=kit(t,uniform[s])[0];
-    return '<div class="team" style="--accent:'+logoColor+'"><label for="team'+s+'">'+(s?'Away · Attack left':'Home · Attack right')+'</label>'+sweater(t,uniform[s])+
+    return '<div class="team" style="--accent:'+logoColor+'"><label for="team'+s+'">'+(s?'Away':'Home')+' · '+attack(s)+'</label>'+sweater(t,uniform[s],kit(t,uniform[s]),numberColor(logoColor),s)+
       '<div class="name">'+button('prev-'+s,svg('left'),'prev')+'<select id="team'+s+'" data-side="'+s+'">'+teams.map((item,i)=>'<option value="'+i+'" '+(i===lineup[s]?'selected':'')+'>'+item.name+'</option>').join('')+'</select>'+button('next-'+s,svg('right'),'next')+'</div>'+
       picker(labels,uniform[s],'kit'+s)+'</div>';
   }).join('<b>VS</b>')+'</div><div class="seats">'+(room?'':'<div class="eyebrow">Players</div>'+picker([1,2,3,4],count-1,'seats'))+'<p>'+info+'</p></div>'+
-    '<div class="launch">'+button('start','Drop puck '+svg('arrow'),'primary')+'<p id="warning" role="status"></p></div>'));
+    '<div class="launch">'+button('start','Drop puck '+svg('arrow'),'primary')+(pads?'<small class="padHelp">↑ ↓ &nbsp; Move &nbsp; · &nbsp; ← → &nbsp; Change &nbsp; · &nbsp; Start &nbsp; Play</small>':'')+'<p id="warning" role="status"></p></div>'));
   for(const e of main.querySelectorAll('[data-logo]')){
     const t=teams.find(item=>item.id===e.dataset.logo),src=crestURL(t);
     if(!src)continue;
     const image=new Image();image.alt=t.name;
-    image.onload=()=>{e.replaceChildren(image);if(t.id==='millstadt-ems'&&uniform[+e.closest('.team').querySelector('select').dataset.side]!==0)e.style.background='#121c28'};
+    image.onload=()=>{if(e.isConnected)e.replaceChildren(image)};
     image.src=src;
   }
   for(const el of main.querySelectorAll('select'))el.onchange=()=>{lineup[+el.dataset.side]=+el.value;setup()};
@@ -141,7 +144,7 @@ function pause(){
   if(screen==='play'){
     sound.stop();
     if(guest()){link?.send({type:'input',input:{x:0,z:0}});screenTo('guestPause',panel('Still <em>live</em>','<p>The host controls the clock.</p><div class="row">'+button('resume','Return','primary')+button('quit','Leave match','option')+'</div>'));return}
-    screenTo('pause',panel('Time <em>out</em>','<div class="actions">'+button('resume','Resume','primary')+button('help','Controls','option')+button('quit','End match','option')+'</div>'));
+    screenTo('pause',panel('Time <em>out</em>','<div class="actions">'+button('resume','Resume','primary')+button('camera','Camera · '+views[camera],'option')+button('help','Controls','option')+button('quit','End match','option')+'</div>'));
   }else if(['pause','guestPause'].includes(screen)){sound.unlock();screenTo('play')}
 }
 function end(v){
@@ -181,15 +184,41 @@ function act(id){
     case 'create':connect();break;
     case 'join':connect($('#code').value);break;
     case 'resume':pause();break;
+    case 'camera':switchCamera();break;
     case 'quit':home();break;
   }
 }
 main.addEventListener('click',e=>act(e.target.closest('button')?.dataset.do));
 $('#pause').onclick=pause;window.district39Back=back;
+// Each setup row has one active option. Rebuilds keep focus on that row.
+function setupNav(key){
+  const current=document.activeElement;
+  const rows=['prev-0','kit0-'+uniform[0],'prev-1','kit1-'+uniform[1],'seats-'+(count-1),'start','back','audio']
+    .filter(id=>{const el=main.querySelector('[data-do="'+id+'"]');return el&&el.offsetWidth});
+  const currentID=current?.dataset?.do?.replace('next-','prev-');
+  let pos=rows.indexOf(currentID);
+  if(key==='Enter'&&(pos<0||pos>=rows.indexOf('start')))return false;
+  const advance=key==='ArrowDown'||key==='Enter',change=key==='ArrowLeft'||key==='ArrowRight';
+  const dir=key==='ArrowLeft'?-1:1;
+  if(pos<0)pos=key==='ArrowUp'?rows.indexOf('start'):0;
+  else if(!change)pos=(pos+rows.length+(advance?1:-1))%rows.length;
+  const cmd=rows[pos];
+  let focus=cmd;
+  if(change&&cmd.startsWith('prev-')){
+    act((dir<0?'prev-':'next-')+cmd.at(-1));
+  }else if(change&&/^(seats|kit)/.test(cmd)){
+    const [id,n]=cmd.split('-'),total=id==='seats'?4:3;
+    focus=id+'-'+((Number(n)+total+dir)%total);
+    act(focus);
+  }
+  main.querySelector('[data-do="'+focus+'"]')?.focus({preventScroll:false});
+  return true;
+}
 function navigate(key){
   const buttons=[...main.querySelectorAll('button,a')].filter(el=>el.offsetWidth>0);
   let active=document.activeElement,idx=buttons.indexOf(active);
   if(key==='Escape'){back();return}
+  if(screen==='setup'&&setupNav(key))return;
   if(key==='Enter'){
     if(active.id==='code')return act('join');
     if(idx!==-1)return active.click();
@@ -199,6 +228,9 @@ function navigate(key){
   const d=key==='ArrowUp'||key==='ArrowLeft'?-1:1;
   buttons[(idx+buttons.length+d)%buttons.length]?.focus();
 }
+window.addEventListener('keydown',e=>{
+  if(screen==='play'&&e.code==='KeyV'&&!e.repeat&&!e.metaKey&&!e.ctrlKey)switchCamera();
+});
 function menuKey(e){
   if(e.target.tagName==='SELECT'||e.target.tagName==='INPUT'&&e.key!=='Enter'&&e.key!=='Escape')return;
   if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Escape','Enter'].includes(e.key)){
@@ -212,7 +244,7 @@ function scoreboard(v,now){
   const t=names(),name=s=>'<span class="'+(v.fire===s?'hot':'')+'" style="background:'+kit(t[s],uniform[s])[0]+';color:'+numberColor(kit(t[s],uniform[s])[0])+'">'+t[s].abbr+'</span>';
   display($('#score'),name(0)+'<b>'+v.score[0]+'</b><label><i>'+(v.period===4?'OT':'P'+v.period)+'</i>'+stamp(v.time)+'</label><b>'+v.score[1]+'</b>'+name(1));
   display($('#power'),Object.entries(v.slots).map(([k,i])=>'<div style="color:'+markers[k]+'">P'+(+k+1)+' <i><b style="background:currentColor;width:'+Math.round(100*v.players[i].energy)+'%"></b></i></div>').join(''));
-  $('#roomTag').textContent=room?room.code+' · P'+(room.slot+1):'';
+  $('#roomTag').textContent=now<cameraNotice?views[camera]+' camera':room?room.code+' · P'+(room.slot+1):'';
   for(const e of v.cues)if(e.id>lastId){
     lastId=e.id;arena.effect(e);const line=sound.cue(e,v.fire===e.side);
     if(line){$('#announcer').textContent=line;voiceEnd=now+1900}
@@ -221,7 +253,7 @@ function scoreboard(v,now){
   let title='',subtitle='';
   if(v.mode==='drop'){
     title=v.period===4?'Sudden death':'Face-off';
-    subtitle=!room&&count>1?'Home  →    /    ←  Away':'P'+((room?.slot||0)+1)+'  ·  Attack '+(room?.slot%2?'left  ←':'right  →');
+    subtitle=!room&&count>1?'Home '+attack(0)+'   /   Away '+attack(1):'P'+((room?.slot||0)+1)+'  ·  Attack '+attack((room?.slot||0)%2);
   }
   if(v.mode==='goal'){title=v.fire===v.scorer?'On fire!':'Goal!';subtitle=t[v.scorer].name+'  ·  '+v.score.join(' – ')}
   if(v.mode==='break'){title='End of period '+v.period;subtitle=v.period===3?'Sudden death next':'Next period in '+Math.ceil(v.delay)}
@@ -235,22 +267,49 @@ function scoreboard(v,now){
   display($('#event'),(title?'<h3>'+title+'</h3>':'')+(subtitle?'<p>'+subtitle+'</p>':'')+(v.mode==='fight'?'<div class="meter"><i style="width:'+clamp(50+(v.duel.mash[0]-v.duel.mash[1])*3,2,98)+'%"></i></div>':''));
   $('[data-key=shoot]').textContent=v.duel?'Mash':v.players[v.puck.owner]?.side===(room?.slot||0)%2||v.puck.pass>=0?'Shoot':'Check';
 }
+let repeatAt=0;
+function menuPads(pads,now){
+  const states=pads.map(controller);
+  const down=f=>states.some(f);
+  const nav={Enter:down(p=>p.shoot),Escape:down(p=>p.pass),ArrowUp:down(p=>p.z<-.55),
+    ArrowDown:down(p=>p.z>.55),ArrowLeft:down(p=>p.x<-.55),ArrowRight:down(p=>p.x>.55)};
+  const pauseDown=down(p=>p.pause),view=pads.some(p=>p.buttons?.[8]?.pressed);
+  if(screen==='menu'){
+    const status=$('#controllers');
+    display(status,pads.length?svg('pad')+' '+pads.length+' connected · A to select':'1–4 players');
+  }
+  document.body.classList.toggle('padActive',!!pads.length&&controls.seats[0]!=null);
+  if(pauseDown&&!lastButtons.pause){
+    if(['play','pause','guestPause'].includes(screen))pause();
+    else if(screen==='setup')act('start');
+    else navigate('Enter');
+  }else if(screen==='play'){
+    if(view&&!lastButtons.view)switchCamera();
+  }else{
+    if(screen==='setup'&&pads.length!==connected)setup();
+    for(const [key,pressed] of Object.entries(nav)){
+      if(!pressed)continue;
+      const repeat=key.startsWith('Arrow')&&screen==='setup'&&now>repeatAt;
+      if(!lastButtons[key]||repeat){
+        navigate(key);repeatAt=now+(lastButtons[key]?155:390);
+        break;
+      }
+    }
+  }
+  lastButtons={...nav,pause:pauseDown,view};
+}
 let last=performance.now(),sent=0,lastButtons={},lastInput='';
 function loop(now){
   if(disposed)return;
   requestAnimationFrame(loop);
   const dt=Math.min(.12,(now-last)/1000);last=now;
   if(!active||document.hidden)return;
-  const pads=readPads(),p=controller(pads[0]);
-  const nav={Enter:p.shoot||p.pause,Escape:p.pass,ArrowUp:p.z<-.55,ArrowDown:p.z>.55,ArrowLeft:p.x<-.55,ArrowRight:p.x>.55};
-  if(screen==='play'){if(pads.some(pad=>controller(pad).pause)&&!lastButtons.pause)pause()}
-  else if(screen==='setup'&&pads.length!==connected)setup();
-  else for(const [k,down] of Object.entries(nav))if(down&&!lastButtons[k]){navigate(k);break}
-  lastButtons={...nav,pause:pads.some(pad=>controller(pad).pause)};
+  const pads=readPads();
+  menuPads(pads,now);
   if(screen==='play'){
     const seats=controls.sync(pads);
     const canSend=now-sent>=11;
-    const input=controls.sample(room?1:count,pads,guest()?canSend:elapsed+dt>=STEP);
+    const input=controls.sample(room?1:count,pads,guest()?canSend:elapsed+dt>=STEP,endView());
     if(guest()){
       const next=JSON.stringify(input[0]);
       if(now-sent>130||next!==lastInput&&canSend){link.send({type:'input',input:input[0]});sent=now;lastInput=next}
@@ -279,7 +338,12 @@ function sleep(){
   controls.reset();sound.stop();if(screen==='play'&&!guest())pause();
 }
 window.addEventListener('blur',sleep);
-window.addEventListener('resize',()=>arena?.resize());
+let lastEnd=endView();
+window.addEventListener('resize',()=>{
+  arena?.resize();
+  if(screen==='setup'&&lastEnd!==endView())setup();
+  lastEnd=endView();
+});
 window.addEventListener('district39lifecycle',e=>{active=e.detail.active;if(!active)sleep()});
 document.addEventListener('visibilitychange',()=>{if(document.hidden)sleep()});
 window.addEventListener('district39arcadeexit',()=>{disposed=true;leave();sound.stop();arena?.dispose()});

@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {createHash} from 'node:crypto';
 import {readFileSync} from 'node:fs';
 import {runInNewContext} from 'node:vm';
 import {kit} from './art.js';
@@ -19,6 +20,15 @@ test('agency sources, kit choices and unique crest paths',()=>{
     assert.match(t.name,/^[a-zA-Z .&'-]+$/);
     assert.match(t.source,/^https:\/\//);
     assert(t.basis.length>15);
+    assert(Number.isInteger(t.cut)&&t.cut>=0&&t.cut<6);
+    if(t.crest){
+      const image=file('../../assets/logos/'+t.id+'.png');
+      assert.equal(image.subarray(0,8).toString('hex'),'89504e470d0a1a0a',t.id);
+      assert.equal(createHash('sha256').update(image).digest('hex'),t.crest.sha256,t.id);
+      assert.equal(new URL(t.crest.source).protocol,'https:');
+      assert.equal(new URL(t.crest.page).protocol,'https:');
+      assert(t.crest.note.length>15);
+    }
     for(const color of t.colors)assert.match(color,/^#[0-9a-f]{6}$/i);
     assert.equal(new Set([0,1,2].map(k=>kit(t,k)[0])).size,3);
   }

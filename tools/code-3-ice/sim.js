@@ -26,9 +26,13 @@ export class Match {
     this.setSlots(slots);this.faceoff();
   }
   setSlots(slots){
-    for(const key in this.slots)if(!slots.includes(+key))delete this.slots[key];
-    for(const slot of slots) if(this.slots[slot]==null)
-      this.slots[slot]=ids(slot%2).find(i=>!Object.values(this.slots).includes(i));
+    for(const key in this.slots)if(!slots.includes(+key)){
+      delete this.slots[key];delete this.prev[key];
+    }
+    for(const slot of slots)if(this.slots[slot]==null){
+      const free=ids(slot%2).filter(i=>this.slot(i)==null);
+      this.slots[slot]=free.find(i=>i===this.puck?.owner||i===this.puck?.pass)??free[0];
+    }
   }
   cue(type,side,x=0,z=0){
     this.cues.push({type,side,x,z,id:++this.seq});
@@ -36,7 +40,7 @@ export class Match {
   }
   phase(mode,t){this.mode=mode;this.delay=t}
   faceoff(){
-    this.phase('drop',1.65);this.history=[];this.loose=0;
+    this.phase('drop',1.65);this.history=[];this.loose=0;this.queuedAim={};this.passUntil=0;
     this.players=Array.from({length:8},(_,i)=>{
       const side=i>>2,k=i%4,d=sign(side);
       return {i,side,k,x:-d*[1.9,6.7,9.3,22.85][k],z:[0,-6.3,6.3,0][k],vx:0,vz:0,dx:d,dz:0,
@@ -47,9 +51,25 @@ export class Match {
   }
   slot(i){return Object.keys(this.slots).find(k=>this.slots[k]===i)}
   switchTo(side,i,from){
-    if(this.slot(i)!=null)return;
-    const key=from==null?Object.keys(this.slots).find(k=>k%2===side):this.slot(from);
+    if(this.slot(i)!=null||!ids(side).includes(i))return;
+    // An uncontested pickup belongs to the closest local teammate. Never
+    // steal another user's skater or assign a goalie to a human.
+    const key=from==null?Object.keys(this.slots).filter(k=>k%2===side)
+      .sort((a,b)=>dist(this.players[this.slots[a]],this.players[i])-dist(this.players[this.slots[b]],this.players[i]))[0]
+      :this.slot(from);
     if(key!=null)this.slots[key]=i;
+  }
+  changeSkater(p,x,z){
+    const b=this.puck,aiming=Math.hypot(x,z)>.3;
+    const loose={x:b.x+b.vx*.12,z:b.z+b.vz*.12};
+    const rank=q=>{
+      const d=point(p,q);
+      return (q.down?100:0)+dist(q,loose)-(aiming?10*(d.x*x+d.z*z):0)
+        -(q.i===b.pass||q.i===b.owner?50:0);
+    };
+    const next=ids(p.side).filter(i=>this.slot(i)==null).map(i=>this.players[i])
+      .sort((a,b)=>rank(a)-rank(b))[0];
+    if(next)this.switchTo(p.side,next.i,p.i);
   }
   nearest(side,at,except=-1){
     return ids(side).map(i=>this.players[i]).filter(p=>p.i!==except)
@@ -60,7 +80,10 @@ export class Match {
     if(one)this.totals[p.side].passes++;
     b.owner=p.i;b.shot=-1;b.pass=-1;p.held=0;b.safe=.15;
     if(p.k!==3)this.switchTo(p.side,p.i);
-    if(one && (p.buffer>0||this.slot(p.i)==null && Math.abs(p.x-sign(p.side)*LINE)<15 && this.rng()<.58))this.shoot(p,0,true);
+    const quick=p.buffer>0;
+    if(quick||one&&this.slot(p.i)==null&&Math.abs(p.x-sign(p.side)*LINE)<15&&this.rng()<.58)
+      this.shoot(p,quick?this.queuedAim[p.i]:0,one);
+    delete this.queuedAim[p.i];
   }
   release(p,dx,dz,speed,shot=-1,pass=-1){
     const b=this.puck,len=Math.hypot(dx,dz)||1;
@@ -70,10 +93,14 @@ export class Match {
   }
   shoot(p,aim,one=false){
     const d=sign(p.side),g=this.players[7-4*p.side];
-    const target=aim?clamp(aim,-1,1)*2.25:(g.z>.02?-1:1)*(1.65+this.rng()*.67);
+    // Pick an open corner by default. A deliberate vertical tilt biases
+    // the shot to that post instead of aiming at the goalie's chest.
+    const assisted=this.slot(p.i)!=null,lean=clamp(aim||0,-1,1);
+    const target=Math.abs(lean)>.24?Math.sign(lean)*(1.58+.86*Math.abs(lean)):
+      (g.z+g.vz*.08>.02?-1:1)*(1.75+this.rng()*.6);
     const length=Math.abs(d*LINE-p.x);
-    const scatter=(this.rng()-.5)*Math.max(0,length-10)*.115;
-    this.release(p,d*LINE-p.x,target+scatter-p.z,(one?54:39)+(this.fire===p.side?12:0),p.side);
+    const scatter=(this.rng()-.5)*Math.max(0,length-10)*(assisted ? .073 : .115);
+    this.release(p,d*LINE-p.x,target+scatter-p.z,(one?56:assisted?43:39)+(this.fire===p.side?12:0),p.side);
     this.puck.power=one||this.fire===p.side;
     this.cue(one?'one':'shot',p.side,p.x,p.z);this.totals[p.side].shots++;
   }
@@ -81,10 +108,14 @@ export class Match {
     const mates=ids(p.side).filter(i=>i!==p.i).map(i=>this.players[i]);
     const rank=q=>{
       const dir=point(p,q);
-      return dir.x*(input.x||0)+dir.z*(input.z||0)+.024*sign(p.side)*q.x-q.down*5;
+      const aimed=dir.x*(input.x||0)+dir.z*(input.z||0);
+      const space=Math.min(5,dist(q,this.nearest(1-p.side,q)));
+      return 2*aimed+.024*sign(p.side)*q.x+.1*space-(q.down?8:0);
     };
-    const t=mates.sort((a,b)=>rank(b)-rank(a))[0],lead=dist(p,t)/36;
-    this.release(p,t.x+lead*t.vx-p.x,t.z+lead*t.vz-p.z,33,-1,t.i);
+    const t=mates.sort((a,b)=>rank(b)-rank(a))[0],lead=Math.min(.28,dist(p,t)/38);
+    const tx=clamp(t.x+lead*t.vx,-X+1,X-1),tz=clamp(t.z+lead*t.vz,-Z+1,Z-1);
+    this.release(p,tx-p.x,tz-p.z,37,-1,t.i);
+    this.passUntil=this.tick+Math.ceil(60*(dist(p,t)/31+.24));
     this.switchTo(p.side,t.i,p.i);this.cue('pass',p.side,p.x,p.z);
   }
   fight(p,q){
@@ -146,32 +177,42 @@ export class Match {
     const b=this.puck,has=b.owner===p.i,other=this.nearest(1-p.side,p);
     let x=input.x||0,z=input.z||0;
     const mag=Math.max(1,Math.hypot(x,z));x/=mag;z/=mag;
-    p.boost=!!input.boost&&p.energy>.015&&!p.down;
-    p.energy=clamp(p.energy+STEP*(p.boost?-.37:.18),0,1);
+    p.boost=!!input.boost&&p.energy>(p.boost ? .005 : .16)&&!p.down;
+    p.energy=clamp(p.energy+STEP*(p.boost?-.37:.22),0,1);
+    if(!has&&press.pass&&human)this.changeSkater(p,x,z);
     if(p.down){
       p.vx*=.962;p.vz*=.962;
     }else{
       if(has)p.held+=STEP;
       if(press.fight && dist(p,other)<4.5 && !other.down && !this.cool){this.fight(p,other);return}
-      if(press.shoot && !has && b.pass===p.i)p.buffer=.65;
-      if(has&&press.shoot)this.shoot(p,z);
+      const receiving=b.pass===p.i;
+      const closePuck=b.owner<0&&b.pass<0&&b.shot<0&&dist(p,b)<2.1&&dist(p,other)>2.5;
+      if(press.shoot&&!has&&(receiving||closePuck)){
+        p.buffer=receiving ? .8 : .14;this.queuedAim[p.i]=z;
+      }else if(has&&press.shoot)this.shoot(p,z);
       else if(has&&press.pass)this.pass(p,input);
-      else if(!has&&press.pass&&human){
-        const next=ids(p.side).filter(i=>this.slot(i)==null).map(i=>this.players[i]).sort((a,c)=>dist(a,b)-dist(c,b))[0];
-        if(next)this.switchTo(p.side,next.i,p.i);
-      }else if(!has && (press.check||press.shoot) && !p.lock && b.pass!==p.i){
-        const dir=point(p,other);
-        if(dist(p,other)<5){x=dir.x;z=dir.z}
-        p.vx+=x*9;p.vz+=z*9;p.wind=.28;p.lock=.75;
+      else if(!has&&(press.check||press.shoot)&&!p.lock&&!receiving){
+        const carrier=this.players[b.owner];
+        const mark=carrier?.side===1-p.side&&carrier.k!==3&&dist(p,carrier)<5.3?carrier:other;
+        if(dist(p,mark)<5.3){
+          const dir=point(p,{x:mark.x+mark.vx*.09,z:mark.z+mark.vz*.09});
+          x=dir.x;z=dir.z;
+        }else if(!x&&!z){x=p.dx;z=p.dz}
+        const charge=p.boost?18:13;
+        p.vx=p.vx*.42+x*charge;p.vz=p.vz*.42+z*charge;
+        p.wind=.3;p.lock=.57;
       }
       if(press.deke&&!p.lock && p.energy>=.14){
         p.dodge=.32;p.lock=.65;p.energy-=.14;
         p.vz+=(z?Math.sign(z):p.z>0?-1:1)*14;p.vx+=sign(p.side)*4;this.cue('deke',p.side,p.x,p.z);
       }
-      const speed=(p.boost?16:10.1)*(human?1:.85)*(this.fire===p.side?1.22:1);
-      const accel=p.dodge||p.wind?.048:(x||z)?.122:.081;
+      const speed=(human?(p.boost?18:11.3):(p.boost?14:8.8))*(this.fire===p.side?1.22:1);
+      const effort=Math.hypot(x,z),braking=x*p.vx+z*p.vz<0;
+      // Fast first strides, a sharp hockey stop on reversal and some glide
+      // on release. Let a deke or checking impulse finish its own motion.
+      const accel=(p.dodge||p.wind) ? .048 : !effort ? .109 : !human ? .122 : braking ? .32 : .215;
       p.vx+=(x*speed-p.vx)*accel;p.vz+=(z*speed-p.vz)*accel;
-      if(x||z){p.dx=x;p.dz=z}
+      if(effort){p.dx=x/effort;p.dz=z/effort}
       p.stride+=Math.hypot(p.vx,p.vz)*STEP*1.45;
     }
     p.x+=p.vx*STEP;p.z+=p.vz*STEP;
@@ -217,6 +258,15 @@ export class Match {
     }
     // A loose puck behind a cage must stay reachable, even in sudden death.
     if(Math.abs(b.x)>LINE&&Math.abs(b.z)<POST+.42&&Math.abs(b.vz)<3)b.vz=b.z<0?-6:6;
+    // Correct a small change of line by a moving receiver, but let passes
+    // that miss continue as loose pucks. Opponents can still intercept.
+    if(b.pass>=0){
+      const target=this.players[b.pass],dir=point(b,target),speed=Math.hypot(b.vx,b.vz);
+      if(this.tick>this.passUntil||target.down)b.pass=-1;
+      else if(dir.x*b.vx+dir.z*b.vz>speed*.82){
+        b.vx+=(dir.x*speed-b.vx)*.095;b.vz+=(dir.z*speed-b.vz)*.095;
+      }
+    }
     const oldX=b.x;
     b.x+=b.vx*STEP;b.z+=b.vz*STEP;b.vx*=.993;b.vz*=.993;
     if(Math.abs(b.z)<POST && Math.abs(oldX)<LINE && Math.abs(b.x)>=LINE){

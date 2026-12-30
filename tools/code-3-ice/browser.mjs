@@ -25,6 +25,123 @@ const phase=(p,name)=>p.waitForSelector('body[data-screen="'+name+'"]',{state:'a
 const snap=async(p,name)=>{
   if(process.env.ICE_SHOTS)await p.screenshot({path:process.env.ICE_SHOTS+'/'+name+'.png'});
 };
+// Check the actual setup SVGs and decoded local crest images on every cut.
+async function checkJerseys(page){
+  const teams=await page.evaluate(()=>window.CODE3_TEAMS);
+  const team=page.locator('.team').first();
+  for(const [index,t] of teams.entries()){
+    await page.selectOption('#team0',String(index));
+    const dyes=new Set();
+    for(const k of [0,1,2]){
+      await page.locator('[data-do="kit0-'+k+'"]').dispatchEvent('click');
+      const crest=team.locator('figure');
+      assert.equal(await crest.getAttribute('data-logo'),t.id);
+      if(t.crest){
+        const img=crest.locator('img');
+        await img.waitFor({state:'visible'});
+        const logo=await img.evaluate(el=>[new URL(el.currentSrc).pathname,el.complete&&el.naturalWidth>0&&el.naturalHeight>0]);
+        assert.deepEqual(logo,['/assets/logos/'+t.id+'.png',true]);
+      }else assert.equal(await crest.textContent(),t.abbr);
+      const dye=await team.evaluate(el=>{
+        const color=el.style.getPropertyValue('--accent').trim();
+        const fabric=[...el.querySelectorAll('.sweater svg path')].some(path=>path.getAttribute('fill')===color);
+        return fabric&&color;
+      });
+      assert(dye,'Missing jersey fabric for '+t.id+' kit '+k);
+      dyes.add(dye);
+    }
+    assert.equal(dyes.size,3,'Jersey options need three distinct body colors for '+t.id);
+  }
+  // Force a known-good asset to fail. The initials should remain in place.
+  const route='**/assets/logos/millstadt-ems.png';
+  await page.route(route,r=>r.fulfill({status:404,body:''}));
+  const failed=page.waitForResponse(r=>r.url().endsWith('/millstadt-ems.png')&&r.status()===404);
+  await page.selectOption('#team0','0');
+  await (await failed).finished();
+  assert.equal(await team.locator('figure').textContent(),teams[0].abbr);
+  assert.equal(await team.locator('figure img').count(),0);
+  await page.unroute(route);
+  await tap(page,'kit0-0');await team.locator('figure img').waitFor();
+  console.log('PASS',teams.length*3,'jerseys,',teams.filter(t=>t.crest).length,'local crests and missing-file fallback');
+}
+
+async function watchEvents(page){
+  await page.evaluate(()=>{
+    const event=document.querySelector('#event');
+    window.iceOverlay={seen:[],blocked:[]};
+    const observer=new MutationObserver(()=>{
+      if(!event.textContent||!event.offsetHeight)return;
+      const {top,bottom}=event.getBoundingClientRect();
+      window.iceOverlay.seen.push(event.className);
+      if(top<innerHeight*.65&&bottom>innerHeight*.35)window.iceOverlay.blocked.push(event.className);
+    });
+    observer.observe(event,{childList:true});
+  });
+}
+async function checkCenter(page){
+  const {seen,blocked}=await page.evaluate(()=>window.iceOverlay);
+  assert(seen.includes('drop'),'A real faceoff must be shown before checking placement');
+  assert.deepEqual(blocked,[],'Match event covers the middle of the rink');
+}
+
+// Drive exactly one sampled frame of a controller, then one neutral frame.
+// These tests use the game's ordinary polling loop, including menu debouncing.
+async function pressPad(page,button,player=0){
+  await page.evaluate(async ([button,index])=>{
+    const b=window.pads[index].buttons[button];
+    b.pressed=true;b.value=1;
+    await new Promise(requestAnimationFrame);
+    b.pressed=false;b.value=0;
+    await new Promise(requestAnimationFrame);
+  },[button,player]);
+}
+
+async function controllerMatch(page){
+  await page.reload();await phase(page,'menu');
+  await watchEvents(page);
+  await page.evaluate(()=>{
+    window.pads=Array.from({length:4},(_,index)=>({index,id:'Stick '+index,connected:true,
+      mapping:index===2?'':'standard',axes:[0,0,0,0],buttons:Array.from({length:16},()=>({value:0,pressed:false}))}));
+    Object.defineProperty(navigator,'getGamepads',{value:()=>window.pads});
+  });
+  const pad=(button,index)=>pressPad(page,button,index);
+  const pressed=async id=>assert.equal(await page.locator('[data-do="'+id+'"]').getAttribute('aria-pressed'),'true',id);
+  await pad(0);await phase(page,'setup');
+  await pad(15);await pad(15); // Change the home team twice.
+  assert.equal(await page.inputValue('#team0'),'2');
+  await pad(13);await pad(14);await pressed('kit0-2');
+  await pad(13);await pad(15);await pad(15);
+  assert.equal(await page.inputValue('#team1'),'3');
+  await pad(13);await pad(15);await pressed('kit1-2');
+  await pad(13);await pad(14);await pressed('seats-3');
+  const expected=await page.evaluate(()=>[2,3].map(i=>window.CODE3_TEAMS[i].abbr));
+  await pad(9);await phase(page,'play');
+  assert.deepEqual(await page.locator('#score span').allTextContents(),expected);
+  await pad(8);assert.match(await page.locator('#roomTag').textContent(),/Wide camera/);
+  await pad(9,1);await phase(page,'pause');
+  assert.match(await page.locator('[data-do="camera"]').textContent(),/Wide/);
+  await pad(9,1);await phase(page,'play');
+  await pad(8);assert.match(await page.locator('#roomTag').textContent(),/Action camera/);
+  await page.waitForSelector('#event.play',{state:'attached'});
+  await page.evaluate(()=>{for(const pad of window.pads){pad.axes[0]=.85;pad.buttons[4].pressed=true}});
+  await page.waitForFunction(()=>document.querySelectorAll('#power b').length===4&&
+    [...document.querySelectorAll('#power b')].every(b=>parseFloat(b.style.width)<99));
+  await page.evaluate(()=>{window.pads[1].connected=false});
+  await page.waitForFunction(()=>document.querySelectorAll('#power b').length===3);
+  assert.deepEqual((await page.locator('#power div').allTextContents()).map(s=>s.trim()),['P1','P3','P4']);
+  await page.evaluate(()=>{
+    for(const pad of window.pads)pad.buttons[4].pressed=false;
+    const second=window.pads[1];second.index=6;second.connected=true;second.buttons[7].value=.9;
+  });
+  await page.waitForFunction(()=>document.querySelectorAll('#power div').length===4);
+  await page.waitForFunction(()=>{
+    const width=[...document.querySelectorAll('#power b')].map(b=>parseFloat(b.style.width));
+    return width[1]<Math.min(width[0],width[2],width[3])-.5;
+  });
+  await checkCenter(page);await snap(page,'pads');
+  console.log('PASS controller-only setup, four seats, generic stick, View camera, P2 Start pause/resume and hot reconnect');
+}
+
 try{
   const p=await open(process.env.ICE_WEB||address,1360,800);
   assert.equal(await p.evaluate(()=>window.CODE3_TEAMS.length),33);
@@ -33,7 +150,9 @@ try{
     await tap(p,'lan');await p.waitForSelector('a[download]');await tap(p,'back');
   }
   await snap(p,'title');await tap(p,'help');await tap(p,'back');
-  await tap(p,'setup');await p.locator('#team1').selectOption('32');await tap(p,'kit1-2');await tap(p,'seats-1');
+  await p.keyboard.press('Enter');await phase(p,'setup');
+  await checkJerseys(p);await watchEvents(p);
+  await p.locator('#team1').selectOption('32');await tap(p,'kit1-2');await tap(p,'seats-1');
   await p.waitForSelector('figure img');
   await snap(p,'matchup');await tap(p,'start');await phase(p,'play');
   await p.waitForFunction(()=>document.querySelector('#score').textContent.includes('2:59'));
@@ -41,23 +160,12 @@ try{
   await p.keyboard.press('Space');await p.waitForTimeout(500);
   assert.equal(await p.locator('#power div').count(),2);
   assert.match(await p.locator('#score').innerText(),/MED/);
-  await snap(p,'live');await p.keyboard.press('Escape');await phase(p,'pause');
+  await checkCenter(p);await snap(p,'live');await p.keyboard.press('Escape');await phase(p,'pause');
   await tap(p,'resume');await phase(p,'play');await tap(p,'pause');await tap(p,'quit');
   console.log('PASS two keyboard seats, MedStar alternate, live WebGL, return');
-  await p.evaluate(()=>{
-    window.pads=Array.from({length:4},(_,index)=>({index,connected:true,mapping:index===2?'':'standard',axes:[0,0],buttons:Array.from({length:16},()=>({value:0,pressed:false}))}));
-    Object.defineProperty(navigator,'getGamepads',{value:()=>window.pads});
-  });
-  await tap(p,'setup');await tap(p,'seats-3');await tap(p,'start');await phase(p,'play');
-  await p.waitForFunction(()=>document.querySelector('#score').textContent.includes('2:59'));
-  await p.evaluate(()=>{for(const pad of window.pads){pad.axes[0]=.85;pad.buttons[4].pressed=true}});
-  await p.waitForFunction(()=>[...document.querySelectorAll('#power b')].length===4&&[...document.querySelectorAll('#power b')].every(b=>parseInt(b.style.width)<99));
-  await p.evaluate(()=>{window.pads.pop()});
-  await p.waitForFunction(()=>document.querySelectorAll('#power b').length===3);
-  await snap(p,'pads');await browsers.pop().close();
-  console.log('PASS four simulated controllers including unmapped stick, CPU takeover');
+  await controllerMatch(p);await browsers.pop().close();
   const host=await open(address,990,620),guest=await open(address,844,390,true);
-  await tap(host,'lan');await tap(host,'create');await phase(host,'setup');
+  await watchEvents(guest);await tap(host,'lan');await tap(host,'create');await phase(host,'setup');
   const code=(await host.locator('.seats p').textContent()).split(' ')[1];
   await tap(guest,'lan');await guest.locator('#code').fill(code);await tap(guest,'join');
   await host.waitForFunction(()=>document.querySelector('.seats p').textContent.includes('2 of 4'));
@@ -66,7 +174,7 @@ try{
   const turbo=await guest.locator('[data-key=boost]').boundingBox();
   await guest.mouse.move(turbo.x+6+turbo.width*.5,turbo.y+turbo.height*.5);await guest.mouse.down();
   await host.waitForFunction(()=>parseInt(document.querySelectorAll('#power b')[1].style.width)<97);
-  await guest.mouse.up();await snap(guest,'phone-match');
+  await guest.mouse.up();await checkCenter(guest);await snap(guest,'phone-match');
   await tap(host,'pause');await phase(guest,'hold');await tap(host,'resume');await phase(guest,'play');
   await browsers.pop().close();await host.waitForFunction(()=>document.querySelectorAll('#power div').length===1);
   console.log('PASS independent LAN browsers, join code, guest turbo, pause sync, disconnect');
