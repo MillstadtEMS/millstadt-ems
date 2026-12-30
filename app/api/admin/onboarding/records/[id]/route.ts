@@ -17,7 +17,7 @@ import {
   listAudit,
   listProgress,
   listSignatures,
-  listTemplate,
+  listRecordTemplate,
   logOnboardingAudit,
   updateRecord,
 } from "@/lib/lounge/onboarding/db";
@@ -33,7 +33,7 @@ export async function GET(_req: NextRequest, ctx: { params: Promise<{ id: string
   if (!rec) return NextResponse.json({ error: "Not found" }, { status: 404 });
 
   const [template, progress, signatures, audit] = await Promise.all([
-    listTemplate(),
+    listRecordTemplate(id),
     listProgress(id),
     listSignatures(id),
     listAudit(id),

@@ -23,7 +23,7 @@ import {
   getRecord,
   listProgress,
   listSignatures,
-  listTemplate,
+  listRecordTemplate,
   logOnboardingAudit,
   setFinalizedState,
 } from "@/lib/lounge/onboarding/db";
@@ -49,7 +49,7 @@ export async function POST(req: NextRequest, ctx: { params: Promise<{ id: string
   const visibleToEmployee = body && typeof body.visibleToEmployee === "boolean" ? body.visibleToEmployee : false;
 
   const [template, progress, signatures] = await Promise.all([
-    listTemplate(),
+    listRecordTemplate(id),
     listProgress(id),
     listSignatures(id),
   ]);
