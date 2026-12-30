@@ -29,7 +29,7 @@
   let scores=[];
   try {
     const data=JSON.parse(localStorage.getItem(scoreKey)||'[]');
-    if(Array.isArray(data))scores=data.filter(row=>row&&/^[A-Z]{3}$/.test(row.initials)&&typeof row.initials==='string'&&Number.isSafeInteger(row.score)&&row.score>=0).slice(0,10);
+    if(Array.isArray(data))scores=data.filter(row=>row&&/^[A-Z]{3}$/.test(row.initials)&&typeof row.initials==='string'&&Number.isSafeInteger(row.score)&&row.score>=0).slice(0,10).map(({initials,score})=>({initials,score}));
   }catch{}
   function active(){return !document.hidden&&!stopped&&window.district39ArcadeActive?.()!==false}
   function audio(){
@@ -58,6 +58,11 @@
     }else track.pause();
   }
   function sound(type){
+    if(['fire','police','shield','siren'].includes(type)) {
+      tone(460,930,.28,.15);tone(730,1230,.32,.15,.10);
+    }
+    if(type==='cometHit')tone(170,92,.22,.25,0,'triangle');
+    if(type==='cometClear')tone(240,960,.65,.26,0,'triangle');
     if(type==='pulse')tone(580,260,.14,.125);
     if(type==='split'||type==='pop')tone(275,76,.24,.22,0,'triangle');
     if(type==='repair')tone(460,190,.48,.15);
@@ -93,7 +98,7 @@
     document.querySelectorAll('.selected').forEach(x=>x.classList.remove('selected'));
     if(padMode&&screen!=='play'){
       b[focusIndex]?.classList.add('selected');
-      b[focusIndex]?.scrollIntoView({block:'nearest'});
+      if(screen!=='guide')b[focusIndex]?.scrollIntoView({block:'nearest'});
     }
   }
   function clearInput(){
@@ -140,7 +145,9 @@
       '<tr><td>P1</td><td>← →</td><td>↑</td><td>Space</td></tr><tr><td>P2</td><td>A D</td><td>W</td><td>F</td></tr>'+
       '<tr><td>Pad / stick</td><td>Left / right</td><td>Up / B</td><td>A</td></tr></table>'+
       '<p>On touchscreens, hold the arrow and pulse buttons. In co-op, share lives and points. Use two control sets, or pair a keyboard with a controller.</p>'+
-      '<p>Pause with Esc or Start. Press M to mute.</p>'+action('back','Back',true));
+      '<p>Fly through a glowing badge to power up. A bubble shields you. A siren clears nearby debris. A fire drone sends extra pulses. A police drone slows debris down.</p>'+
+      '<p>Watch for a giant comet every fifth level. Answer a safety question between levels for an extra life.</p>'+
+      '<p>Pause with Esc or Start. Press M to mute. With one controller in co-op, P1 uses the arrow keys and P2 uses the controller.</p>'+action('back','Back',true));
     $('back').onclick=()=>pausedFrom==='pause'?pause():menu();
   }
   $('guide').onclick=guide;
@@ -156,6 +163,49 @@
   }
   function drawLetters(){
     panel.querySelectorAll('#initials b').forEach((b,i)=>{b.textContent=letters[i];b.parentElement.classList.toggle('cursor',cursor===i)});
+  }
+  // Simple U.S. safety prompts, reviewed against the National 911 Program,
+  // National Weather Service and NHTSA resources listed with the game.
+  const questions=[
+    ['In the U.S., what number do you call for emergency help?', '911','123','555'],
+    ['What protects your head on a bike?', 'A fitted bike helmet','A baseball cap','A scarf'],
+    ['Where should you walk if there is a sidewalk?', 'On the sidewalk','In the street','On the grass by the cars'],
+    ['You hear thunder at the park. Where should you go?', 'Inside a sturdy building','Under a tree','To the swings'],
+    ['What helps a 911 dispatcher send help to the right place?', 'The location of the emergency','Your favorite color','The name of a planet'],
+    ['When should you buckle up in the car?', 'On every ride','Only on long trips','Only on the highway'],
+    ['Which spot is best for crossing the street with a grown-up?', 'A crosswalk','Between parked cars','A driveway'],
+    ['When should you hang up after calling 911?', 'When the dispatcher says to','As soon as someone answers','After five seconds'],
+    ['What should you check before riding your bike?', 'That the brakes work','The color of the seat','How shiny the pedals are'],
+    ['Who should a young child cross the street with?', 'A trusted grown-up','A stuffed animal','A puppy'],
+    ['What can help drivers see you on a daytime bike ride?', 'Bright clothes','A tiny bell','Dark clothes'],
+    ['When is it right to call 911?', 'When someone needs emergency help','To practice dialing','To ask for the time']
+  ];
+  function safety(){
+    const [question,correct,...others]=questions[(g.level-1)%questions.length];
+    const answers=others.slice();
+    answers.splice(g.level%3,0,correct);
+    modal('quiz','Level '+g.level+' clear',
+      '<p>'+g.score+' points · '+g.docked+' delivered</p><h3>Safety bonus · +1 life</h3>'+
+      '<p class="question">'+question+'</p>'+answers.map((answer,i)=>action('choice'+i,answer)).join(''));
+    answers.forEach((answer,i)=>{
+      $('choice'+i).onclick=()=>{
+        if(screen!=='quiz')return;
+        const right=answer===correct;
+        if(right){g.lives++;sound('rescue')}
+        const boss=(g.level+1)%5===0;
+        modal('next',right?'Extra life!':'Good try!',
+          '<p>'+question+'</p><h3>'+correct+'</h3><p>'+g.lives+' '+(g.lives===1?'life':'lives')+' left</p>'+
+          (boss?'<p><strong>Giant comet ahead!</strong> Keep pulsing until its glowing ring is gone.</p>':'')+
+          action('continue','Launch level '+(g.level+1),true)+action('end','Finish flight'));
+        $('continue').onclick=()=>{
+          SpaceRescue.nextLevel(g);
+          report=boss?'Giant comet! Keep pulsing to break it up.':'Level '+g.level+' · Clear the debris';
+          reportUntil=g.time+3;
+          audio();sound('launch');show('play');resize();hud();last=performance.now();
+        };
+        $('end').onclick=finish;
+      };
+    });
   }
   function finish(){
     const score=g.score;
@@ -184,7 +234,7 @@
   function pause(){
     modal('pause','Flight paused',action('resume','Resume',true)+action('help','How to play')+action('home','End flight'));
     $('resume').onclick=()=>{if(active()){audio();show('play')}};
-    $('help').onclick=guide;$('home').onclick=menu;
+    $('help').onclick=guide;$('home').onclick=()=>g.score?finish():menu();
   }
   $('pause').onclick=pause;
   function back(){
@@ -193,6 +243,7 @@
     else if($('back'))$('back').click();
     else if(screen==='title')exit();
     else if(screen==='result')menu();
+    else if(screen==='next')finish();
   }
   window.district39Back=()=>{back();return true};
   function reportEvent(type,x,y,points,i){
@@ -201,13 +252,23 @@
     const message={
       rescue:'Astronaut aboard! Fly to the green dock.',
       dock:'Docking bonus +'+points,
+      shield:'Bubble shield · 10 seconds',siren:'Siren wave · Area cleared!',
+      fire:'Fire rescue drone · 12 seconds',police:'Police drone · Slow motion',
+      cometClear:'Comet cleared! +1000',
       repair:(players===2?'P'+(i+1)+' · ':'')+'Back to the station for repairs'
     }[type];
     if(message){report=message;reportUntil=g.time+2.6}
   }
   function hud(){
+    const timers=[];
+    g.players.forEach((p,i)=>{
+      const name=players===2?'P'+(i+1)+' ':'';
+      if(p.shield)timers.push(name+'Shield '+Math.ceil(p.shield)+'s');
+      if(p.fire)timers.push(name+'Fire '+Math.ceil(p.fire)+'s');
+    });
+    if(g.slow)timers.push('Slow '+Math.ceil(g.slow)+'s');
     const tip=g.grace?'Debris cleared! Rescue and dock · '+Math.ceil(g.grace)+'s':
-      g.time<reportUntil?report:g.players.some(p=>p.carrying)?'Dock at the green station for a bonus':'';
+      g.time<reportUntil?report:g.players.some(p=>p.carrying)?'Dock at the green station for a bonus':timers.join(' · ');
     for(const [id,value] of Object.entries({
       level:String(g.level).padStart(2,'0'),points:String(g.score).padStart(6,'0'),
       lives:String(g.lives),rescued:g.rescued+'/'+(g.rescued+g.astronauts.length),tip
@@ -240,8 +301,12 @@
   function launch(){
     if(!active())return;
     audio();sound('launch');$('music').currentTime=0;
-    g=SpaceRescue.create(1000,615,players,reportEvent);
-    touch();show('play');
+    touch();
+    game.hidden=false;
+    const width=$('field').clientWidth||1000,height=$('field').clientHeight||615;
+    const scale=Math.sqrt(615000/(width*height));
+    g=SpaceRescue.create(width*scale,height*scale,players,reportEvent);
+    show('play');
     const mobile=getComputedStyle($('touch')).display!=='none';
     report=mobile||padMode?'Clear debris and collect the astronaut bubbles':'← → Turn    ↑ Thrust    Space Pulse';
     reportUntil=5;
@@ -261,6 +326,7 @@
     const prev=lastPad;lastPad=pads;
     for(const [i,p] of pads.entries()){
       const edge=key=>p[key]&&!prev[i]?.[key];
+      if(screen==='guide'&&(p.up||p.down)){panel.scrollTop+=p.up?-6:6;continue}
       if(edge('mute'))$('sound').click();
       if(screen==='play'){
         if(edge('start'))pause();
@@ -292,6 +358,9 @@
     if(!active()||e.metaKey||e.altKey)return;
     const k=e.code;
     if(k==='Tab')return;
+    if(screen==='play'&&k==='Space'&&document.activeElement instanceof HTMLButtonElement){
+      document.activeElement.blur();
+    }
     if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Enter','Escape'].includes(k))e.preventDefault();
     if(screen==='play')inputs.add(k);
     if(e.repeat)return;
@@ -301,6 +370,7 @@
       if(k==='Backspace'){cursor=(cursor+2)%3;drawLetters();return}
       if(k==='Enter'&&!padMode&&document.activeElement?.closest('#initials')){$('save').click();return}
     }
+    if(screen==='guide'&&['ArrowUp','ArrowDown'].includes(k)){panel.scrollTop+=k==='ArrowUp'?-130:130;return}
     if(k==='KeyM'){$('sound').click();return}
     if(k==='KeyP'&&['pause','play'].includes(screen)){back();return}
     if(screen==='play')return;
@@ -336,7 +406,8 @@
       if(screen==='play'){
         SpaceRescue.step(g,g.players.map((_,i)=>control(i,pads)),dt);
         paint.draw(g);hud();
-        if(g.status!=='playing')finish();
+        if(g.status==='clear')safety();
+        else if(g.status==='over')finish();
       }
     }
     frameId=requestAnimationFrame(tick);

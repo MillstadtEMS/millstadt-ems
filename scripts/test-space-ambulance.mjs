@@ -186,3 +186,155 @@ test('unmodified solo and co-op waves can clear and dock every astronaut', () =>
     }
   }
 });
+
+const {nextLevel} = globalThis.SpaceRescue;
+function collect(g, kind, pilot = 0) {
+  const p = g.players[pilot];
+  const item = g.pickups.find(o => o.kind === kind);
+  assert.ok(item, 'Expected a ' + kind + ' pickup');
+  place(item, p.x, p.y);
+  step(g);
+  assert.ok(!g.pickups.includes(item));
+}
+
+test('a new level requires clear status and preserves passengers, lives and team score', () => {
+  const g = create(1000, 630, 2);
+  nextLevel(g);
+  assert.equal(g.level, 1);
+  g.debris = [];
+  place(g.astronauts[0], g.players[1].x, g.players[1].y);
+  step(g, [], 16);
+  assert.equal(g.status, 'clear');
+  assert.equal(g.rescued, 1);
+  g.lives++; // Stand-in for a correct safety answer in the UI.
+  assert.equal(nextLevel(g), g);
+  assert.equal(g.level, 2);
+  assert.equal(g.players.length, 2);
+  assert.equal(g.score, 250);
+  assert.equal(g.lives, 4);
+  assert.equal(g.rescued, 1);
+  assert.equal(g.players[1].carrying, 1);
+  assert.equal(g.status, 'playing');
+  assert.equal(g.grace, 0);
+  place(g.players[1], g.station.x, g.station.y);
+  step(g);
+  assert.equal(g.docked, 1);
+  assert.equal(g.score, 750);
+  g.status = 'over';
+  nextLevel(g);
+  assert.equal(g.level, 2);
+});
+test('debris speed and density ramp up with caps, exactly one comet every fifth wave', () => {
+  for (const [width, height] of screens) {
+    const g = create(width, height, 2);
+    for (let level = 2; level <= 50; level++) {
+      g.status = 'clear';
+      nextLevel(g);
+      assert.equal(g.level, level);
+      assert.equal(g.debris.length, Math.min(4 + level, 13));
+      const comets = g.debris.filter(b => b.kind === 'comet');
+      assert.equal(comets.length, +(level % 5 === 0));
+      if (comets.length) {
+        assert.equal(comets[0].hp, Math.min(16, 6 + level / 5 * 2));
+        assert.equal(comets[0].maxHp, comets[0].hp);
+        assert.equal(comets[0].r, 72);
+      }
+      for (const b of g.debris) {
+        assert.ok(Math.abs(Math.hypot(b.vx, b.vy) - Math.min(96, 36 + 4 * (level - 1))) < .001);
+        for (const p of g.players) assert.ok(Math.hypot(b.x - p.x, b.y - p.y) > b.r + p.r + 20);
+      }
+      assert.equal(g.pickups.length, 4);
+      assert.equal(g.astronauts.length, 2);
+    }
+  }
+});
+test('shield saves its pilot during collisions, then expires', () => {
+  const g = create(1000, 630, 2);
+  const [a, b] = g.players;
+  g.debris.length = 1;
+  place(g.debris[0], a.x, a.y);
+  a.invincible = 0;
+  collect(g, 'shield');
+  assert.equal(b.shield, 0);
+  step(g, [], 9.8);
+  assert.ok(a.shield > 0);
+  assert.equal(g.lives, 3);
+  step(g, [], .3);
+  assert.equal(a.shield, 0);
+  assert.ok(a.repair);
+  assert.equal(g.lives, 2);
+});
+test('siren clears nearby large and small debris across a seam but leaves distant pieces and astronauts', () => {
+  const g = create(1000, 630);
+  place(g.players[0], 20, 200);
+  g.debris.length = 3;
+  place(g.debris[0], 120, 200);
+  g.debris[1].r = 19;
+  place(g.debris[1], 910, 200);
+  const distant = g.debris[2];
+  place(distant, 420, 200);
+  place(g.astronauts[0], 110, 200);
+  collect(g, 'siren');
+  assert.deepEqual(g.debris, [distant]);
+  assert.equal(g.astronauts.length, 2);
+  assert.equal(g.score, 350);
+});
+test('fire drone tracks the owner and aims across the wrap without pilot input', () => {
+  const g = create(1000, 630, 2);
+  const p = g.players[1];
+  place(p, 30, 200);
+  g.debris.length = 1;
+  g.debris[0].r = 19;
+  place(g.debris[0], 800, 200);
+  collect(g, 'fire', 1);
+  assert.equal(g.players[0].fire, 0);
+  assert.ok(p.fire > 11);
+  assert.ok(g.pulses[0].drone);
+  assert.equal(g.pulses[0].player, 1);
+  assert.ok(g.pulses[0].vx < 0);
+  assert.ok(p.drone.x > 950);
+  step(g, [], .5);
+  assert.equal(g.score, 100);
+  assert.equal(g.debris.length, 0);
+  step(g, [], 12);
+  assert.equal(p.fire, 0);
+});
+test('police slow affects space drift but never reduces thrust or turning', () => {
+  const g = create(1000, 630, 2), reference = create(1000, 630, 2);
+  collect(g, 'police', 1);
+  step(reference);
+  assert.equal(g.policePlayer, 1);
+  assert.ok(g.slow > 7.9);
+  const x = g.debris[0].x, referenceX = reference.debris[0].x;
+  const inputs = [{thrust: true, turn: -1}, {thrust: true, turn: 1}];
+  step(g, inputs, .4);
+  step(reference, inputs, .4);
+  assert.ok(Math.abs((g.debris[0].x - x) / (reference.debris[0].x - referenceX) - .35) < .001);
+  assert.deepEqual(g.players, reference.players);
+  step(g, [], 8);
+  assert.equal(g.slow, 0);
+  assert.equal(g.policePlayer, -1);
+});
+test('a siren weakens but cannot skip a fresh comet, pulses break it into ordinary rocks', () => {
+  const events = [];
+  const g = create(1000, 630, 1, type => events.push(type));
+  while (g.level < 5) {
+    g.status = 'clear';
+    nextLevel(g);
+  }
+  const p = g.players[0];
+  p.a = 0;
+  g.debris = g.debris.filter(b => b.kind === 'comet');
+  const comet = g.debris[0];
+  place(comet, p.x + 170, p.y);
+  collect(g, 'siren');
+  assert.equal(comet.hp, 5);
+  assert.ok(comet.flash > 0);
+  step(g, [fire], .89);
+  assert.equal(g.debris.length, 2);
+  assert.ok(g.debris.every(b => b.kind === 'rock' && b.r === 35));
+  assert.equal(events.filter(type => type === 'cometHit').length, 5);
+  assert.equal(events.filter(type => type === 'cometClear').length, 1);
+  assert.equal(g.score, 1125);
+  assert.equal(g.status, 'playing');
+});

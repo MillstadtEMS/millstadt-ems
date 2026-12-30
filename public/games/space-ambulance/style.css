@@ -143,3 +143,20 @@ h1 span{display:block;font-family:Block;position:relative;font-weight:400}
 #initials b{font:34px Block;color:var(--yellow)}
 #initials button{min-width:62px}
 #initials div.cursor b{text-decoration:underline}
+
+#panel .question{font-size:clamp(17px,3vh,22px);line-height:1.35;color:#fff;font-weight:800}
+@media(min-aspect-ratio:11/10){
+  #art:after{content:'';position:absolute;inset:0;background:linear-gradient(90deg,#01051a77 0%,#01051a9c 32%,transparent 49%);mask-image:linear-gradient(transparent 26%,black 66%)}
+}
+@media(max-aspect-ratio:11/10){
+  #art{top:calc(53px + var(--safe));background-position:94% 36%;mask-image:linear-gradient(transparent,#000 6%,#000 75%,transparent)}
+  header{padding-top:calc(6px + var(--safe))}
+  #exit img{width:50px}
+  #menu{bottom:max(2.2vh,env(safe-area-inset-bottom))}
+}
+@media(max-height:480px) and (orientation:landscape){
+  #panel{padding:14px 20px;gap:8px;width:min(96%,560px)}
+  #panel h2{font-size:22px}
+  #panel p{font-size:14px}
+  #panel button{min-height:38px;padding:6px;font-size:15px}
+}
