@@ -16,8 +16,10 @@ function frame(s) {
   };
 }
 export class Match {
-  constructor(seats, seed = Math.random() * 4294967295) {
-    this.s = createGame(seats, seed >>> 0);
+  constructor(seats, seed = Math.random() * 4294967295, drive = null) {
+    this.drive = drive;
+    this.s = createGame(seats, seed >>> 0, drive ? 100 - drive.yards : 20);
+    if (drive) this.s.target = 100;
     this.round = 0;
     this.runningClock = false;
     this.pick();
@@ -35,6 +37,10 @@ export class Match {
     for (let i = 0; i < 2; i++) if (this.callers[i] < 0) this.auto(i);
   }
   auto(t) {
+    if (this.drive && t === 1) {
+      this.picks[t] = this.drive.calls[this.s.down - 1];
+      return;
+    }
     const offense = t === this.s.off;
     const list =
       offense && this.s.down >= 3 && this.s.target - this.s.los > 18 ? [0, 0, 1, 4] : [0, 1, 2, 3, 4, 5];
@@ -60,6 +66,12 @@ export class Match {
     if (this.stage === 'replay' || this.stage === 'dead') this.next();
   }
   next() {
+    if (this.drive && (this.s.down === 4 || ['touchdown', 'pick', 'safety'].includes(this.s.end.kind))) {
+      this.stage = 'final';
+      this.s.phase = 'final';
+      this.time = 0;
+      return;
+    }
     const q = this.s.quarter;
     advance(this.s);
     this.time = 0;
@@ -79,7 +91,7 @@ export class Match {
     }
     switch (this.stage) {
       case 'pick':
-        if (this.time >= 20)
+        if (!this.drive && this.time >= 20)
           this.picks.forEach((p, i) => {
             if (p === null) this.auto(i);
           });
@@ -91,7 +103,7 @@ export class Match {
       case 'set':
         if (this.time >= 0.9) {
           snap(s, this.picks[s.off], this.picks[1 - s.off]);
-          this.runningClock = true;
+          this.runningClock = !this.drive;
           this.stage = 'live';
           this.time = 0;
         }
@@ -108,7 +120,7 @@ export class Match {
       case 'dead':
         if (this.time > 0.96) {
           const highlight =
-            this.round === 1 ||
+            (!this.drive && this.round === 1) ||
             s.hit?.big ||
             s.end.y >= s.target ||
             ['pick', 'touchdown', 'safety', 'sack'].includes(s.end.kind) ||

@@ -1,4 +1,5 @@
 import * as T from 'three';
+import { village } from './village.js';
 import { batch, paint } from './athlete.js';
 
 const white = '#fafbfa',
@@ -111,6 +112,37 @@ export function turf(hostLogo) {
         }
       }
     }
+    // Small, muted local stencils stay clear of the hashes and first-down line.
+    for (const sign of [-1, 1]) {
+      c.save();
+      c.translate(-10.61 * sign, sign * 22.5);
+      c.globalAlpha = 0.48;
+      c.fillStyle = '#0e432f';
+      c.strokeStyle = '#def7dc';
+      c.lineWidth = 0.108;
+      for (const side of [-1, 1]) {
+        c.beginPath();
+        c.moveTo(-2.75 + 0.742 * side, 2.012);
+        c.lineTo(-2.75 + 0.485 * side, -0.42);
+        c.lineTo(-2.75 - 0.641 * side, 0.707);
+        c.lineTo(-2.75 + 0.712 * side, 2.012);
+        c.stroke();
+      }
+      c.beginPath();
+      c.moveTo(-3.574, -1.81);
+      c.lineTo(-2.75, -2.197);
+      c.lineTo(-1.927, -1.81);
+      c.lineTo(-2.01, -0.477);
+      c.quadraticCurveTo(-2.75, 0.294, -3.49, -0.477);
+      c.closePath();
+      c.fill();
+      c.stroke();
+      c.fillStyle = '#def7dc';
+      c.fillRect(-3.61, -0.534, 1.72, 0.118);
+      lettering(c, 'TIN MAN', 0.981, -0.474, 2.11, 5.3, '#e4f4dd');
+      lettering(c, 'F I E L D', 0.88, 1.256, 1.15, 4.5, '#e4f4dd');
+      c.restore();
+    }
     // Keep the source art upright on the slanted midfield panel, beneath
     // the same grass grain as the yard numbers and end-zone lettering.
     c.save();
@@ -144,24 +176,47 @@ function crowd() {
     const rand = random(213);
     c.fillStyle = '#192941';
     c.fillRect(0, 0, w, h);
-    const colors = ['#d83123', '#fff8de', '#f43d21', '#eaa619', '#138690', '#679ab0', '#93bdd0', '#36497c'];
-    for (let i = 0; i < 15; i++) {
-      c.fillStyle = '#445473';
-      c.fillRect(0, i * 34 + 24, w, 6);
-      for (let j = 0; j < 37; j++) {
-        const x = j * 28 + rand() * 7,
-          y = i * 34 + rand() * 9;
-        c.fillStyle = colors[Math.floor(rand() * colors.length)];
-        c.fillRect(x - 11, y + 9, 23, 23);
-        if (rand() > 0.69) c.fillRect(x - 14, y - 5, 5, 26);
-        if (rand() > 0.71) c.fillRect(x + 11, y - 5, 5, 26);
-        c.fillStyle = ['#e4ae75', '#965b4f', '#a35f39', '#4c3930'][Math.floor(rand() * 4)];
-        c.fillRect(x - 7, y - 4, 14, 15);
-        c.fillStyle = '#102438';
-        c.fillRect(x - 8, y - 7, 16, 6);
+    const colors = ['#d72e28', '#fff4dc', '#f43d21', '#fbda21', '#273343', '#377795', '#d0dfe8', '#283843'];
+    // Fan rows have separate seats, baseball caps, scarves and raised arms.
+    const skin = ['#edb181', '#945844', '#bc8158', '#704435', '#f0c092'];
+    for (let i = 0; i < 12; i++) {
+      const row = i * 42;
+      c.fillStyle = '#3e4a59';
+      c.fillRect(0, row + 29, w, 9);
+      for (let j = 0; j < 28; j++) {
+        const x = 54 + j * 35 + rand() * 8,
+          y = row + rand() * 8;
+        const shirt = colors[(rand() * colors.length) | 0],
+          face = skin[(rand() * skin.length) | 0];
+        c.fillStyle = '#0f1724';
+        c.fillRect(x - 14, y + 10, 32, 29);
+        c.fillStyle = shirt;
+        c.fillRect(x - 13, y + 11, 27, 24);
+        if (rand() > 0.5) {
+          c.fillStyle = '#fff7';
+          c.fillRect(x - 13, y + 22, 27, 5);
+        }
+        for (const side of [-1, 1]) {
+          c.save();
+          c.translate(x + side * 12, y + 14);
+          c.rotate(side * (rand() * 0.46 + 0.12));
+          c.fillStyle = shirt;
+          const cheering = rand() > 0.52;
+          c.fillRect(-4, cheering ? -16 : -2, 8, 19);
+          c.fillStyle = face;
+          c.fillRect(-3, cheering ? -21 : 11, 6, 7);
+          c.restore();
+        }
+        c.fillStyle = face;
+        c.beginPath();
+        c.arc(x, y + 4, 9, 0, Math.PI * 2);
+        c.fill();
+        c.fillStyle = rand() > 0.62 ? shirt : '#172432';
+        c.fillRect(x - 9, y - 5, 18, 7);
+        c.fillRect(x - 8, y - 1, 21, 3);
       }
-      c.fillStyle = 'rgba(4,13,35,.44)';
-      c.fillRect(0, i * 34 + 17, w, 18);
+      c.fillStyle = '#020e2177';
+      c.fillRect(0, row + 23, w, 19);
     }
     for (let j = 0; j < h; j += 17) {
       c.fillStyle = '#122033';
@@ -217,13 +272,14 @@ function surface(parent, map, x, y, z, w, h, rx = 0, ry = 0, repeat = 1) {
 
 export function stadium(scene) {
   scene.background = new T.Color(0x101c35);
-  scene.fog = new T.Fog(0x243047, 50, 173);
+  scene.fog = new T.Fog(0x584d5c, 63, 224);
   const key = new T.DirectionalLight(0xffedd9, 2.01);
   key.position.set(-21, 45, 19);
   const rim = new T.DirectionalLight(0xb0e9ff, 1.33);
   rim.position.set(16, 19, -29);
   scene.add(key, rim, new T.HemisphereLight(0xd5e5ff, 0x86a480, 1.87));
 
+  const town = village(scene, random(3935));
   const field = surface(scene, null, 0, 0, -50, 64, 128, -Math.PI / 2);
   let host;
   const still = batch(scene, new T.MeshBasicMaterial({ vertexColors: true }));
@@ -254,7 +310,8 @@ export function stadium(scene) {
     }
   }
   for (const [x, z, ry, width, n] of [
-    [0, -114, 0, 108, 3],
+    [-43, -114, 0, 22, 1],
+    [43, -114, 0, 22, 1],
     [-32, -50, Math.PI / 2, 128, 4],
     [32, -50, -Math.PI / 2, 128, 4],
     [0, 14, Math.PI, 108, 3],
@@ -273,6 +330,8 @@ export function stadium(scene) {
       );
     slab(1, 1.24, width, 2.55, 2, charcoal);
     for (let i = 0; i < 2; i++) {
+      // Give the sloping decks a fascia so no sky shows between seats.
+      slab(10.64 + i * 11, 4.16 + i * 8, width, 7.42, 3.33, 0x242c33);
       surface(
         scene,
         stands,
@@ -291,9 +350,12 @@ export function stadium(scene) {
     }
     displays.push(surface(scene, null, x - 0.025 * dx, 1.33, z - 0.025 * dz, width, 2.37, 0, ry));
   }
+  still.box(0, 1.24, -115, 64, 2.55, 2, charcoal);
+  displays.push(surface(scene, null, 0, 1.33, -113.975, 64, 2.37));
   still.finish();
-  let previous;
+  let previous = [];
   function setKits(kits) {
+    town.dress(kits);
     if (!field.material.map || host !== kits[0].hostLogo) {
       host = kits[0].hostLogo;
       field.material.map?.dispose();
@@ -303,12 +365,14 @@ export function stadium(scene) {
     const next = banner(kits);
     next.wrapS = T.RepeatWrapping;
     next.repeat.x = 4;
+    const narrow = next.clone();
+    narrow.repeat.x = 2;
     displays.forEach((m) => {
-      m.material.map = next;
+      m.material.map = m.geometry.parameters.width < 90 ? narrow : next;
       m.material.needsUpdate = true;
     });
-    previous?.dispose();
-    previous = next;
+    for (const tex of previous) tex.dispose();
+    previous = [next, narrow];
   }
   function stripe(color, w) {
     const m = new T.Mesh(new T.PlaneGeometry(2 * edge, w), new T.MeshBasicMaterial({ color }));
@@ -321,6 +385,7 @@ export function stadium(scene) {
   return {
     setKits,
     lines(s) {
+      town.play(s);
       line.position.set(0, 0.017, -s.los);
       goal.position.set(0, 0.021, -s.target);
     },
