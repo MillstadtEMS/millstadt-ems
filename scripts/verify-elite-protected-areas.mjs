@@ -9,7 +9,7 @@ const expectedFileHashes = {
   "app/api/cad/poll/route.ts":
     "fa5918fb0bf2f46ac5c58beecbea5c9220b749c0c1c19598f4215a0c86fed63c",
   "components/cad/CallTicker.tsx":
-    "119b2cd80079463b0cf0ac07f2a1d70272908c3ee084a9a9ddf9dc21e06e5756",
+    "38d162eda88b7625dced44a6643deec8ef75011e4ea2d05bef08beb0163ad082",
 };
 
 const expectedFinancialHashes = [

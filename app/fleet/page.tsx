@@ -1,3 +1,4 @@
+import { canPreviewDrafts } from "@/lib/admin/preview-access";
 import { Fragment } from "react";
 import { ArrowDown } from "lucide-react";
 import { PublicPageHero } from "@/components/site/PublicChrome";
@@ -80,7 +81,7 @@ export default async function FleetPage({
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const params = await searchParams;
-  const isPreview = params?.preview === "ve";
+  const isPreview = await canPreviewDrafts(params?.preview);
   const [fleetTitle, fleetSubtitle] = await Promise.all([
     getContent("fleet.header.title", "The Fleet", isPreview),
     getContent("fleet.header.subtitle", "Advanced and basic life support units maintained to the highest standards — ready to respond 24 hours a day, every day of the year.", isPreview),

@@ -1,3 +1,4 @@
+import { canPreviewDrafts } from "@/lib/admin/preview-access";
 import { ArrowRight, ExternalLink, Phone } from "lucide-react";
 import { PublicPageHero } from "@/components/site/PublicChrome";
 import styles from "@/components/site/PublicChrome.module.css";
@@ -19,7 +20,7 @@ export default async function BillingPage({
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const params = await searchParams;
-  const isPreview = params?.preview === "ve";
+  const isPreview = await canPreviewDrafts(params?.preview);
   const [pageTitle, billingUrl] = await Promise.all([
     getContent("billing.header.title", "Billing Information", isPreview),
     getContent("billing.portal.url", "https://emsecurepay.emsbilling.com/", isPreview),

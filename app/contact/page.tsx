@@ -1,3 +1,4 @@
+import { canPreviewDrafts } from "@/lib/admin/preview-access";
 import interior from "@/components/site/Interior.module.css";
 import type { Metadata } from "next";
 import Image from "next/image";
@@ -30,7 +31,7 @@ export default async function ContactPage({
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const params = await searchParams;
-  const isPreview = params?.preview === "ve";
+  const isPreview = await canPreviewDrafts(params?.preview);
 
   const [phone, address, email] = await Promise.all([
     getContent("contact.phone", "(618) 476-1201", isPreview),

@@ -1,9 +1,12 @@
 "use client";
 
 import { useEffect, useState, useCallback, useRef } from "react";
+import { withinDispatchWindow } from "@/lib/cad/dispatch-window";
+import { Moon } from "lucide-react";
+import { chicagoDateTimeKey } from "@/lib/seasonal/themes";
 import { usePathname } from "next/navigation";
 import { PLATFORM_ORIGIN_DISCLAIMER, DISPOSITION_DISCLAIMER } from "@/lib/cad/disclaimers";
-import { DEFAULT_HOVER_SETTINGS, type HoverFieldSettings } from "@/lib/cad/hoverSettings";
+import { normalizeHoverSettings, DEFAULT_HOVER_SETTINGS, type HoverFieldSettings } from "@/lib/cad/hoverSettings";
 
 interface Call {
   id: string;
@@ -38,7 +41,7 @@ const POLL_INTERVAL  = 30_000;
 function isActive(call: Call): boolean {
   if (call.completedAt) return false;
   const dispatched = new Date(call.dispatchDatetime).getTime();
-  return Date.now() - dispatched < ACTIVE_MINUTES * 60 * 1000;
+  return withinDispatchWindow(dispatched, Date.now(), ACTIVE_MINUTES);
 }
 
 function shortDate(date: string): string {
@@ -50,17 +53,17 @@ const KNOWN_NEW_MOON = new Date("2000-01-06T18:14:00Z").getTime();
 const CYCLE_MS = 29.53058867 * 24 * 60 * 60 * 1000;
 
 const MOON_PHASES = [
-  { name: "New Moon",        symbol: "\u{1F311}" },
-  { name: "Waxing Crescent", symbol: "\u{1F312}" },
-  { name: "First Quarter",   symbol: "\u{1F313}" },
-  { name: "Waxing Gibbous",  symbol: "\u{1F314}" },
-  { name: "Full Moon",       symbol: "\u{1F315}" },
-  { name: "Waning Gibbous",  symbol: "\u{1F316}" },
-  { name: "Last Quarter",    symbol: "\u{1F317}" },
-  { name: "Waning Crescent", symbol: "\u{1F318}" },
+  { name: "New Moon" },
+  { name: "Waxing Crescent" },
+  { name: "First Quarter" },
+  { name: "Waxing Gibbous" },
+  { name: "Full Moon" },
+  { name: "Waning Gibbous" },
+  { name: "Last Quarter" },
+  { name: "Waning Crescent" },
 ];
 
-function getMoonPhase(): { name: string; symbol: string } {
+function getMoonPhase(): { name: string } {
   const elapsed = ((Date.now() - KNOWN_NEW_MOON) % CYCLE_MS + CYCLE_MS) % CYCLE_MS;
   const fraction = elapsed / CYCLE_MS;
   let idx: number;
@@ -77,11 +80,11 @@ function getMoonPhase(): { name: string; symbol: string } {
 
 // ── Live clock ─────────────────────────────────────────────────────────────
 function formatClock(date: Date): string {
-  return date.toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false });
+  return date.toLocaleTimeString("en-US", { timeZone: "America/Chicago", hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23" });
 }
 
 function formatDate(date: Date): string {
-  return date.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" });
+  return date.toLocaleDateString("en-US", { timeZone: "America/Chicago", weekday: "short", month: "short", day: "numeric" });
 }
 
 // ── Unit color coding ─────────────────────────────────────────────────────
@@ -167,8 +170,7 @@ function stripMAGiven(nature: string): string {
 
 function isToday(call: Call): boolean {
   const d = new Date(call.dispatchDatetime);
-  const n = new Date();
-  return d.getFullYear() === n.getFullYear() && d.getMonth() === n.getMonth() && d.getDate() === n.getDate();
+  return chicagoDateTimeKey(d).slice(0, 10) === chicagoDateTimeKey().slice(0, 10);
 }
 
 /** Does the call carry any structured detail worth showing? */
@@ -197,8 +199,8 @@ function fmtDuration(ms: number): string {
 
 function fmtClosed(iso: string): string {
   const d = new Date(iso);
-  const t = d.toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit", hour12: false });
-  const day = d.toLocaleDateString("en-US", { month: "short", day: "numeric" });
+  const t = d.toLocaleTimeString("en-US", { timeZone: "America/Chicago", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
+  const day = d.toLocaleDateString("en-US", { timeZone: "America/Chicago", month: "short", day: "numeric" });
   return `${day} · ${t}`;
 }
 
@@ -341,13 +343,31 @@ function CallInfoBox({ call, accent, cfg }: { call: Call; accent: string; cfg: H
   );
 }
 
+async function readCalls(path: string, signal: AbortSignal): Promise<Call[]> {
+  const res = await fetch(path, {
+    cache: "no-store",
+    signal: AbortSignal.any([signal, AbortSignal.timeout(15000)]),
+  });
+  if (!res.ok) throw Error("Dispatch feed unavailable");
+  const rows: unknown = await res.json();
+  if (!Array.isArray(rows) || !rows.every(row => row && typeof row.dispatchNature === "string"
+    && typeof row.dispatchDate === "string" && typeof row.dispatchTime === "string"
+    && typeof row.dispatchDatetime === "string" && Number.isFinite(Date.parse(row.dispatchDatetime)))) {
+    throw Error("Invalid dispatch feed");
+  }
+  return rows;
+}
+
 // ── Component ──────────────────────────────────────────────────────────────
 
 export default function CallTicker() {
   const pathname                    = usePathname();
   const [latest, setLatest]       = useState<Call[]>([]);
-  const [allCalls, setAllCalls]   = useState<Call[]>([]);
-  const [callCount, setCallCount] = useState<number | null>(null);
+  const [log, setLog] = useState<{ year: string; calls: Call[] } | null>(null);
+  const [logState, setLogStatus] = useState<"loading" | "ready" | "unavailable">("loading");
+  const [feedError, setFeedError] = useState(false);
+  const logRequest = useRef<AbortController | null>(null);
+  const latestRequest = useRef<AbortController | null>(null);
   const [expanded, setExpanded]   = useState(false);
   const [loading, setLoading]     = useState(true);
   const [now, setNow]           = useState<Date>(new Date());
@@ -355,7 +375,7 @@ export default function CallTicker() {
   const [hoverCfg, setHoverCfg] = useState<HoverFieldSettings>(DEFAULT_HOVER_SETTINGS);
   const wrapperRef              = useRef<HTMLDivElement>(null);
   const scrollRef               = useRef<HTMLDivElement>(null);
-  const prevIdsRef              = useRef<Set<string>>(new Set());
+  const prevIdsRef              = useRef<Set<string> | null>(null);
 
   // Open/close helpers for the hover info box.
   const hoverIn = useCallback((call: Call, el: HTMLElement) => {
@@ -365,7 +385,10 @@ export default function CallTicker() {
 
   // The ticker lives in the root layout, so clear transient overlays when a
   // login or any other navigation changes the page beneath it.
+  const lastPath = useRef(pathname);
   useEffect(() => {
+    if (lastPath.current === pathname) return;
+    lastPath.current = pathname;
     const frame = window.requestAnimationFrame(() => {
       closeInfo();
       setExpanded(false);
@@ -374,32 +397,42 @@ export default function CallTicker() {
   }, [pathname, closeInfo]);
 
   const fetchLatest = useCallback(async () => {
+    latestRequest.current?.abort();
+    const controller = new AbortController();
+    latestRequest.current = controller;
     try {
-      const res = await fetch("/api/cad/latest", { cache: "no-store" });
-      if (res.ok) {
-        const calls: Call[] = await res.json();
+      const calls = await readCalls("/api/cad/latest", controller.signal);
+      if (!controller.signal.aborted) {
+        setFeedError(false);
         const newIds = calls.map(c => c.id);
-        const isFirstLoad = prevIdsRef.current.size === 0 && calls.length > 0;
+        const isFirstLoad = prevIdsRef.current === null;
         if (!isFirstLoad) {
-          const hasNew = newIds.some(id => !prevIdsRef.current.has(id));
+          const hasNew = newIds.some(id => !prevIdsRef.current?.has(id));
           if (hasNew) window.dispatchEvent(new CustomEvent("new-dispatch"));
         }
         prevIdsRef.current = new Set(newIds);
         setLatest(calls);
       }
-    } catch { /* silent */ }
-    setLoading(false);
-  }, []);
+    } catch {
+      if (!controller.signal.aborted) { setFeedError(true); closeInfo(); }
+    }
+    if (!controller.signal.aborted) setLoading(false);
+  }, [closeInfo]);
 
   const fetchAll = useCallback(async () => {
+    logRequest.current?.abort();
+    const controller = new AbortController();
+    logRequest.current = controller;
     try {
-      const res = await fetch("/api/cad/log", { cache: "no-store" });
-      if (res.ok) {
-        const calls: Call[] = await res.json();
-        setAllCalls(calls);
-        setCallCount(calls.length);
+      const year = chicagoDateTimeKey().slice(0, 4);
+      const calls = await readCalls("/api/cad/log", controller.signal);
+      if (!controller.signal.aborted) {
+        setLog({ year, calls });
+        setLogStatus("ready");
       }
-    } catch { /* silent */ }
+    } catch {
+      if (!controller.signal.aborted) setLogStatus("unavailable");
+    }
   }, []);
 
   useEffect(() => {
@@ -409,42 +442,55 @@ export default function CallTicker() {
     const loadHoverCfg = () =>
       fetch("/api/cad/hover-settings", { cache: "no-store" })
         .then(r => (r.ok ? r.json() : null))
-        .then(s => { if (s) setHoverCfg({ ...DEFAULT_HOVER_SETTINGS, ...s }); })
+        .then(s => { if (s) setHoverCfg(normalizeHoverSettings(s)); })
         .catch(() => { /* keep defaults */ });
     fetchLatest();
-    fetchAll();
     loadHoverCfg();
     const pollId = setInterval(() => { fetchLatest(); loadHoverCfg(); }, POLL_INTERVAL);
-    return () => clearInterval(pollId);
-  }, [fetchLatest, fetchAll]);
+    return () => { clearInterval(pollId); latestRequest.current?.abort(); };
+  }, [fetchLatest]);
 
   useEffect(() => {
     const id = setInterval(() => setNow(new Date()), 1000);
     return () => clearInterval(id);
   }, []);
 
-  useEffect(() => {
-    if (expanded) fetchAll();
-  }, [expanded, fetchAll]);
-
+  const currentYear = chicagoDateTimeKey(now).slice(0, 4);
   useEffect(() => {
     if (!expanded) return;
+    void fetchAll();
+    const refresh = window.setInterval(fetchAll, POLL_INTERVAL);
+    return () => { window.clearInterval(refresh); logRequest.current?.abort(); };
+  }, [expanded, fetchAll, currentYear]);
+
+  useEffect(() => {
+    if (!expanded && !popup) return;
     const handler = (e: MouseEvent) => {
-      if (wrapperRef.current && !wrapperRef.current.contains(e.target as Node)) setExpanded(false);
+      if (wrapperRef.current && !wrapperRef.current.contains(e.target as Node)) { setExpanded(false); closeInfo(); }
+    };
+    const escape = (e: KeyboardEvent) => {
+      if (e.key === "Escape") { setExpanded(false); setPopup(null); }
     };
     document.addEventListener("mousedown", handler);
-    return () => document.removeEventListener("mousedown", handler);
-  }, [expanded]);
+    document.addEventListener("keydown", escape);
+    return () => {
+      document.removeEventListener("mousedown", handler);
+      document.removeEventListener("keydown", escape);
+    };
+  }, [expanded, popup, closeInfo]);
 
   if (loading) return null;
 
   const moon        = getMoonPhase();
-  const currentYear = now.getFullYear();
-  const activeCall  = latest.find(isActive) ?? null;
+
+  const activeCall  = feedError ? null : (latest.find(isActive) ?? null);
   const onARun      = activeCall !== null;
   const lastRun     = latest.find(c => c.completedAt) ?? null;
 
-  const totalCalls = callCount ?? 0;
+  const logStatus = logState === "ready" && log?.year !== currentYear ? "loading" : logState;
+  const allCalls = log?.year === currentYear ? log.calls : [];
+  const totalCalls = allCalls.length;
+  const unitLabel = Array.isArray(activeCall?.units) ? activeCall.units.filter(Boolean).join(", ") : "";
 
   return (
     <div ref={wrapperRef} className="fixed top-0 left-0 right-0 z-[60]">
@@ -453,6 +499,7 @@ export default function CallTicker() {
       {/* ── Expanded call log panel ── */}
       {expanded && (
         <div
+          id="dispatch-log" role="region" aria-label="Dispatch log"
           className="bg-[#020912]/98 backdrop-blur-md border-b border-white/10 shadow-2xl shadow-black/60"
           style={{ maxHeight: "45vh", minHeight: "25vh", display: "flex", flexDirection: "column" }}
         >
@@ -470,14 +517,21 @@ export default function CallTicker() {
                     Last: {timeAgo(new Date(allCalls[0].dispatchDatetime))}
                   </span>
                 )}
-                <span className="text-red-500 text-sm font-black">
-                  {totalCalls} call{totalCalls !== 1 ? "s" : ""} this year
+                <span className="text-red-300 text-sm font-black">
+                  {logStatus === "loading" ? "Loading…" : logStatus === "unavailable" ? "Log unavailable" :
+                    `${totalCalls} call${totalCalls !== 1 ? "s" : ""} this year`}
                 </span>
               </div>
             </div>
 
             {/* Scrollable call list with ambulance scrollbar */}
             <div ref={scrollRef} className="ticker-log-scroll flex-1 overflow-y-auto min-h-0" onScroll={closeInfo}>
+              {logStatus === "unavailable" && (
+                <div role="status" className="p-3 text-sm text-white">
+                  {allCalls.length ? "Showing the last available log." : "Could not load the dispatch log."}
+                  <button className="ml-3 min-h-11 underline" onClick={fetchAll}>Try again</button>
+                </div>
+              )}
               <div className="divide-y divide-white/5">
                 {/* Live API calls */}
                 {allCalls.map((call) => {
@@ -486,9 +540,11 @@ export default function CallTicker() {
                   const unitMatch = call.dispatchNature.match(/^\[([^\]]+)\]/);
                   const unitNum = unitMatch ? unitMatch[1] : "";
                   return (
-                    <div
+                    <button type="button"
+                      onFocus={e => hoverIn(call, e.currentTarget)} onBlur={closeInfo}
+                      onClick={e => hoverIn(call, e.currentTarget)}
                       key={call.id}
-                      className="flex items-center gap-3 py-2.5 px-1 cursor-pointer hover:bg-white/[0.03] rounded"
+                      className="flex min-h-11 w-full text-left items-center gap-3 py-2.5 px-1 cursor-pointer hover:bg-white/[0.03] rounded"
                       onMouseEnter={(e) => hoverIn(call, e.currentTarget)}
                       onMouseLeave={closeInfo}
                     >
@@ -500,13 +556,13 @@ export default function CallTicker() {
                           <><span className={unitColor(unitNum)}>[{unitNum}]</span> {stripMAGiven(call.dispatchNature).replace(/^\[[^\]]+\]\s*/, "")}</>
                         ) : stripMAGiven(call.dispatchNature)}
                       </span>
-                    </div>
+                    </button>
                   );
                 })}
 
               </div>
 
-              {allCalls.length === 0 && (
+              {logStatus === "ready" && allCalls.length === 0 && (
                 <div className="py-8 text-center text-slate-500 text-sm">No calls logged yet for this year.</div>
               )}
             </div>
@@ -523,11 +579,11 @@ export default function CallTicker() {
           {/* ── Status dot + label ── */}
           <div className="shrink-0 flex items-center gap-1.5">
             <span className="relative flex w-2 h-2">
-              <span className={`absolute inline-flex h-full w-full rounded-full opacity-75 animate-ping ${onARun ? "bg-red-400" : "bg-emerald-400"}`} />
-              <span className={`relative inline-flex rounded-full h-2 w-2 ${onARun ? "bg-red-400" : "bg-emerald-400"}`} />
+              <span className={`absolute inline-flex h-full w-full rounded-full opacity-75 animate-ping ${feedError ? "bg-slate-400" : onARun ? "bg-red-400" : "bg-emerald-400"}`} />
+              <span className={`relative inline-flex rounded-full h-2 w-2 ${feedError ? "bg-slate-400" : onARun ? "bg-red-400" : "bg-emerald-400"}`} />
             </span>
-            <span className={`text-[10px] font-black tracking-wider uppercase whitespace-nowrap ${onARun ? "text-red-400" : "text-emerald-400"}`}>
-              {onARun ? "On A Run" : "In Service"}
+            <span className={`text-[10px] font-black tracking-wider uppercase whitespace-nowrap ${feedError ? "text-slate-200" : onARun ? "text-red-400" : "text-emerald-400"}`}>
+              {feedError ? "Feed unavailable" : onARun ? "On A Run" : "In Service"}
             </span>
           </div>
 
@@ -536,13 +592,13 @@ export default function CallTicker() {
           {/* ── Call status info — hidden when log is expanded ── */}
           {!expanded && (
             <div className="flex-1 min-w-0 overflow-hidden ct-callinfo">
-              {onARun && activeCall ? (
+              {feedError ? <span className="text-xs text-slate-300">Retrying…</span> : onARun && activeCall ? (
                 <div
                   className="flex items-center gap-1.5 min-w-0 cursor-pointer"
                   onMouseEnter={(e) => hoverIn(activeCall, e.currentTarget)}
                   onMouseLeave={closeInfo}
                 >
-                  <span className="text-emerald-300 font-black text-[11px] tracking-widest uppercase whitespace-nowrap">Responding</span>
+                  <span className="text-emerald-300 font-black text-[11px] tracking-widest uppercase whitespace-nowrap">{hoverCfg.units && unitLabel ? unitLabel : "Responding"}</span>
                   <span className="text-white/20 shrink-0">&middot;</span>
                   <span className="text-white font-bold text-[11px] truncate min-w-0 flex-1">{stripMAGiven(activeCall.dispatchNature)}</span>
                 </div>
@@ -552,13 +608,13 @@ export default function CallTicker() {
                   onMouseEnter={(e) => hoverIn(lastRun, e.currentTarget)}
                   onMouseLeave={closeInfo}
                 >
-                  <span className="text-slate-500 text-[10px] whitespace-nowrap shrink-0">Last</span>
+                  <span className="text-slate-300 text-[11px] whitespace-nowrap shrink-0">Last</span>
                   <span className="text-white font-bold tabular-nums font-mono text-[10px] whitespace-nowrap shrink-0">{shortDate(lastRun.dispatchDate)} {lastRun.dispatchTime}</span>
                   <span className="text-white/20 shrink-0">&middot;</span>
                   <span className="text-[#f0b429] font-bold text-[11px] truncate min-w-0 flex-1">{stripMAGiven(lastRun.dispatchNature)}</span>
                 </div>
               ) : (
-                <span className="text-slate-600 text-[10px]">No active incidents.</span>
+                <span className="text-slate-300 text-xs">No active incidents.</span>
               )}
             </div>
           )}
@@ -574,15 +630,16 @@ export default function CallTicker() {
 
           {/* ── Moon phase — desktop ── */}
           <div className="shrink-0 items-center gap-1 ct-moon" title={moon.name}>
-            <span className="text-slate-500 text-[10px] font-bold tracking-wider uppercase">{moon.symbol} {moon.name}</span>
+            <span className="text-slate-300 text-[11px] font-bold tracking-wider uppercase"><Moon aria-hidden size={13} className="inline mr-1" />{moon.name}</span>
           </div>
 
           <span className="h-3 w-px bg-white/15 shrink-0 ct-moon-sep" />
 
           {/* ── Expand toggle ── */}
           <button
-            onClick={() => setExpanded(v => !v)}
-            className="shrink-0 flex items-center gap-1 px-2 py-1 rounded bg-white/5 hover:bg-white/10 border border-white/10 text-slate-400 hover:text-white transition-colors text-[10px] font-bold"
+            onClick={() => { closeInfo(); setExpanded(v => !v); }}
+            className="shrink-0 min-w-11 min-h-11 justify-center flex items-center gap-1 px-2 py-1 rounded bg-white/5 hover:bg-white/10 border border-white/10 text-slate-400 hover:text-white transition-colors text-[10px] font-bold"
+            aria-expanded={expanded} aria-controls={expanded ? "dispatch-log" : undefined}
             aria-label={expanded ? "Collapse call log" : "View full call log"}
           >
             <span className="hidden sm:inline">{expanded ? "Close" : "Log"}</span>
@@ -618,13 +675,13 @@ export default function CallTicker() {
       {/* ── Disclaimer bar — only visible when log is expanded ── */}
       {expanded && (
         <div className="bg-[#010710] border-b border-white/5 py-2 text-center select-none">
-          <span className="text-red-500 text-sm font-black tracking-wide block">
-            {totalCalls} calls logged {currentYear} &nbsp;&middot;&nbsp; CENCOM 911 &nbsp;&middot;&nbsp; Complimentary of CHIEF 360 Public Safety Application
+          <span className="text-red-300 text-sm font-black tracking-wide block">
+            {logStatus === "ready" && <>{totalCalls} calls logged {currentYear} &nbsp;&middot;&nbsp; </>}CENCOM 911 &nbsp;&middot;&nbsp; Complimentary of CHIEF 360 Public Safety Application
           </span>
-          <span className="text-red-500/70 text-[10px] tracking-wide block mt-1">
+          <span className="text-red-200 text-xs tracking-wide block mt-1">
             CENCOM 911 dispatch data may contain occasional errors. Actual call volume can vary but by minimal difference. Millstadt EMS makes every effort to monitor and correct the log to reflect accurate information.
           </span>
-          <span className="text-slate-500 text-[9.5px] leading-snug block mt-1 max-w-3xl mx-auto px-3">
+          <span className="text-slate-300 text-xs leading-snug block mt-1 max-w-3xl mx-auto px-3">
             {PLATFORM_ORIGIN_DISCLAIMER}
           </span>
         </div>

@@ -1,3 +1,4 @@
+import { canPreviewDrafts } from "@/lib/admin/preview-access";
 import { ArrowRight } from "lucide-react";
 import { PublicPageHero } from "@/components/site/PublicChrome";
 import styles from "@/components/site/PublicChrome.module.css";
@@ -238,7 +239,7 @@ export default async function CommunityEducationPage({
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const params = await searchParams;
-  const isPreview = params?.preview === "ve";
+  const isPreview = await canPreviewDrafts(params?.preview);
   const [pageTitle, pageSubtitle] = await Promise.all([
     getContent("community-ed.header.title", "Community Education", isPreview),
     getContent("community-ed.header.subtitle", "Millstadt Ambulance Service is committed to building a safer, more prepared community through education, outreach, and direct engagement.", isPreview),

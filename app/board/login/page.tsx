@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Eye, EyeOff } from "lucide-react";
 import BoardLogo from "@/components/board/BoardLogo";
@@ -12,24 +12,31 @@ export default function BoardLogin() {
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [err, setErr] = useState<string | null>(null);
+  const submitting = useRef(false);
   const [busy, setBusy] = useState(false);
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
+    if (submitting.current) return;
+    submitting.current = true;
+    let navigating = false;
     setErr(null); setBusy(true);
     try {
       const res = await fetch("/api/board/login", {
-        method: "POST", headers: { "Content-Type": "application/json" },
+        method: "POST", signal: AbortSignal.timeout(20000), headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ username: username.trim(), password }),
       });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok) { setErr(data.error || "Sign-in failed. Check your username and password."); return; }
-      window.sessionStorage.setItem("board:welcome", "1");
+      if (!res.ok || data.ok !== true) { setErr(data.error || "Sign-in failed. Check your username and password."); return; }
+      try { window.sessionStorage.setItem("board:welcome", "1"); } catch { /* Storage is optional. */ }
       router.push(data.mustChange ? "/board/change-password" : "/board");
       router.refresh();
+      navigating = true;
     } catch {
       setErr("Network error. Please try again.");
-    } finally { setBusy(false); }
+    } finally {
+      if (!navigating) { submitting.current = false; setBusy(false); }
+    }
   }
 
   return (

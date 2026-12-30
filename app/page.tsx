@@ -1,3 +1,4 @@
+import { canPreviewDrafts } from "@/lib/admin/preview-access";
 import Image from "next/image";
 import Link from "next/link";
 import { Activity, ArrowRight, ArrowUpRight, Ambulance, CalendarDays, GraduationCap, Heart, FileText, CreditCard, MapPin, UsersRound } from "lucide-react";
@@ -22,7 +23,7 @@ export default async function Home({
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const params = await searchParams;
-  const isPreview = params?.preview === "ve";
+  const isPreview = await canPreviewDrafts(params?.preview);
 
   const [
     eyebrow,

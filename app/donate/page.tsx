@@ -1,3 +1,4 @@
+import { canPreviewDrafts } from "@/lib/admin/preview-access";
 import interior from "@/components/site/Interior.module.css";
 import { PublicPageHero } from "@/components/site/PublicChrome";
 import type { Metadata } from "next";
@@ -20,7 +21,7 @@ export default async function DonatePage({
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const params = await searchParams;
-  const isPreview = params?.preview === "ve";
+  const isPreview = await canPreviewDrafts(params?.preview);
   const [pageTitle, venmoHandle] = await Promise.all([
     getContent("donate.header.title", "Support Your Local EMS", isPreview),
     getContent("donate.venmo.handle", "@Millstadt-Ambulance", isPreview),

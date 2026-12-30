@@ -1,3 +1,4 @@
+import { canPreviewDrafts } from "@/lib/admin/preview-access";
 import { ExternalLink } from "lucide-react";
 import interior from "@/components/site/Interior.module.css";
 import { PublicPageHero } from "@/components/site/PublicChrome";
@@ -62,7 +63,7 @@ export default async function LinksPage({
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const params = await searchParams;
-  const isPreview = params?.preview === "ve";
+  const isPreview = await canPreviewDrafts(params?.preview);
   const [pageTitle, pageSubtitle] = await Promise.all([
     getContent("links.header.title", "Important Links", isPreview),
     getContent("links.header.subtitle", "Community resources, EMS education, and public safety links for Millstadt and the surrounding area.", isPreview),
