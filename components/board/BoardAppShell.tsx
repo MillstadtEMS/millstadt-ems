@@ -26,7 +26,7 @@ import BoardSearchPalette, { type BoardCommandItem } from "./BoardSearchPalette"
 import BoardEmojiAvatar from "./BoardEmojiAvatar";
 import WelcomeOverlay from "./WelcomeOverlay";
 import SessionTimeoutGuard from "./SessionTimeoutGuard";
-import { boardUserEmoji } from "@/lib/board/personalization";
+import { boardUserInitials } from "@/lib/board/personalization";
 
 interface ShellUser {
   id: string;
@@ -156,25 +156,22 @@ function BoardNavList({
 
 function BoardTabletNav({
   visiblePrimary,
-  visibleAdmin,
   path,
   openMenu,
 }: {
   visiblePrimary: NavItem[];
-  visibleAdmin: NavItem[];
   path: string;
   openMenu: (event: React.MouseEvent<HTMLButtonElement>) => void;
 }) {
-  const tabletItems = [...visiblePrimary, ...visibleAdmin];
   return (
     <nav className="board-tablet-nav" aria-label="Tablet board navigation">
-      {tabletItems.map((item) => {
+      {visiblePrimary.map((item) => {
         const Icon = item.icon;
         const active = isActive(path, item);
         return (
-          <Link key={item.href} href={item.href} className={active ? "on" : ""} aria-current={active ? "page" : undefined}>
+          <Link key={item.href} href={item.href} aria-label={item.label} className={active ? "on" : ""} aria-current={active ? "page" : undefined}>
             <Icon size={17} aria-hidden="true" />
-            <span>{item.label}</span>
+            <span>{item.label === "Board briefings" ? "Briefings" : item.label === "Fire requests" ? "Requests" : item.label}</span>
           </Link>
         );
       })}
@@ -211,7 +208,7 @@ export default function BoardAppShell({
   const [deviceMode, setDeviceMode] = useState<BoardDeviceMode>("desktop");
   const account = useRef<HTMLDetailsElement>(null);
   const showDocuments = showReferendum;
-  const personalEmoji = boardUserEmoji(user);
+  const initials = boardUserInitials(user);
 
   useEffect(() => {
     const id = window.setTimeout(() => {
@@ -331,7 +328,7 @@ export default function BoardAppShell({
 
         <div className="board-side-footer">
           <Link href="/board/settings" className="board-profile-shortcut" aria-label="Account settings" title="Account settings">
-            <BoardEmojiAvatar emoji={personalEmoji} photoUrl={user.photoUrl} role={user.role} />
+            <BoardEmojiAvatar initials={initials} photoUrl={user.photoUrl} role={user.role} />
             <span>
               <strong>{user.firstName} {user.lastName}</strong>
               <small>{role}</small>
@@ -371,7 +368,7 @@ export default function BoardAppShell({
               }
             }}>
               <summary aria-label={`Account menu for ${user.firstName} ${user.lastName}`}>
-                <BoardEmojiAvatar emoji={personalEmoji} photoUrl={user.photoUrl} role={user.role} />
+                <BoardEmojiAvatar initials={initials} photoUrl={user.photoUrl} role={user.role} />
                 <span className="who">
                   <span className="nm">{user.firstName} {user.lastName}</span>
                   <span className="ti">{user.officerTitle ?? role}</span>
@@ -386,9 +383,8 @@ export default function BoardAppShell({
           </div>
         </header>
 
-        <BoardTabletNav visiblePrimary={visiblePrimary} visibleAdmin={visibleAdmin} path={path} openMenu={openMenu} />
-
         <main id="board-main" tabIndex={-1} className="board-page">{children}</main>
+        <BoardTabletNav visiblePrimary={visiblePrimary} path={path} openMenu={openMenu} />
       </div>
 
       {drawerOpen && (
@@ -416,7 +412,7 @@ export default function BoardAppShell({
         title={user.officerTitle}
         photoUrl={user.photoUrl}
         role={user.role}
-        emoji={personalEmoji}
+        initials={initials}
       />
       <SessionTimeoutGuard />
     </div>

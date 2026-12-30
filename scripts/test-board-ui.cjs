@@ -191,8 +191,13 @@ test('device breakpoints, sidebar persistence and one active link on nested page
   window.innerWidth = 768;
   act(() => window.dispatchEvent(new window.Event('resize')));
   assert.equal(select('.board-shell').dataset.deviceMode, 'tablet');
+  assert.equal(document.querySelectorAll('.board-tablet-nav a').length, 6);
+  assert.equal(select('.board-tablet-nav [href^="/board/admin"]'), null);
+  assert.equal(select('.board-tablet-nav button').textContent, 'More');
+  assert.equal(select('.board-account .board-initials').textContent, 'TA');
   await click(select('.board-tablet-nav button'));
   assert.ok(select('dialog[open]'));
+  assert.equal(document.querySelectorAll('dialog [href^="/board/admin"]').length, 3);
   await click(select('dialog button'));
   assert.equal(select('dialog'), null);
   assert.equal(document.activeElement, select('.board-tablet-nav button'));
@@ -219,4 +224,18 @@ test('board login preserves entered text through password reveal, prevents doubl
   assert.equal(requests[0].url, '/api/board/login');
   assert.equal(select('[role=alert]').textContent, 'Synthetic failure');
   assert.equal(select('.board-submit').disabled, false);
+});
+
+test('avatar initials leave photos, role insignia and explicit marks intact', async t => {
+  const Avatar = component('BoardEmojiAvatar');
+  const root = await mount(t, Avatar, {role: 'fire_board', initials: 'AA'});
+  assert.ok(select('.board-agency-fire'));
+  assert.equal(select('.board-initials').textContent, 'AA');
+  await act(async () => root.render(h(Avatar, {photoUrl: '/synthetic.jpg', initials: 'AA'})));
+  assert.equal(select('.board-emoji-photo img').getAttribute('src'), '/synthetic.jpg');
+  assert.equal(select('.board-initials').textContent, 'AA');
+  await act(async () => root.render(h(Avatar, {role: 'ems_board', emoji: 'X', initials: 'AA'})));
+  assert.equal(select('.board-emoji-corner').textContent, 'X');
+  assert.equal(select('.board-initials'), null);
+  assert.ok(select('.board-agency-star'));
 });

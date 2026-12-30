@@ -5,12 +5,12 @@ import { X } from "lucide-react";
 import BoardEmojiAvatar from "./BoardEmojiAvatar";
 
 /** Keep the personalized sign-in greeting without blocking access to the board. */
-export default function WelcomeOverlay({ firstName, title, photoUrl, role, emoji }: {
+export default function WelcomeOverlay({ firstName, title, photoUrl, role, initials }: {
   firstName: string;
   title: string | null;
   photoUrl: string | null;
   role: string;
-  emoji: string;
+  initials: string;
 }) {
   const [show, setShow] = useState(false);
   useEffect(() => {
@@ -30,7 +30,7 @@ export default function WelcomeOverlay({ firstName, title, photoUrl, role, emoji
   return (
     <div className="board-welcome">
       <div className="board-welcome-card">
-        <BoardEmojiAvatar emoji={emoji} photoUrl={photoUrl} role={role} />
+        <BoardEmojiAvatar initials={initials} photoUrl={photoUrl} role={role} />
         <div role="status">
           <strong>Signed in as {firstName}</strong>
           {title && <p>{title}</p>}

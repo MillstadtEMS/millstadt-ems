@@ -22,7 +22,7 @@ import {
   getQuestions,
   userBoards,
 } from "@/lib/board/governance";
-import { boardUserEmoji } from "@/lib/board/personalization";
+import { boardUserInitials } from "@/lib/board/personalization";
 
 export const dynamic = "force-dynamic";
 
@@ -39,7 +39,7 @@ export default async function BoardHome() {
   const budgetHref = "/board/referendum";
   const showAdmin = user.role === "admin";
   const showFireAccess = canManageFireBoardAccess(user);
-  const personalEmoji = boardUserEmoji(user);
+  const initials = boardUserInitials(user);
   const personalTitle = user.officerTitle?.trim() || null;
   const nextMeeting = showMeetings ? await getNextMeeting(user, fireAccessLevel) : null;
 
@@ -70,7 +70,7 @@ export default async function BoardHome() {
   return (
     <div className="board-dashboard">
       <header className="board-welcome-identity">
-        <BoardEmojiAvatar emoji={personalEmoji} photoUrl={user.photoUrl} role={user.role} size="lg" />
+        <BoardEmojiAvatar initials={initials} photoUrl={user.photoUrl} role={user.role} size="lg" />
         <div>
           <h1 className="board-h1">Welcome, {user.firstName}</h1>
           {personalTitle && <small>{personalTitle}</small>}
