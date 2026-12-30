@@ -28,6 +28,32 @@ async function stress({seed,target,mode}) {
   if(!b)throw Error('Missing '+key+': '+all('button',el).map(label).join('|').slice(0,590));return b};
  const tick=()=>Promise.resolve();
  const setup=async key=>{button(key).click();await tick()};
+ // HTMLElement.click() can reach an enabled button under a modal even
+ // though a user's tap could not. Never count presses during a suspension.
+ const interruptions={blur:0,hidden:0,resumed:0};
+ addEventListener('blur',()=>interruptions.blur++);
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)interruptions.hidden++});
+ const pauseDialog=()=>document.querySelector('dialog[aria-label="Paused"]');
+ async function ensurePlaying(){
+   if(document.hidden){
+     document.title='Waiting for visibility at '+delivered;
+     await new Promise(resolve=>{
+       function visible(){
+         if(document.hidden)return;
+         document.removeEventListener('visibilitychange',visible);
+         resolve();
+       }
+       document.addEventListener('visibilitychange',visible);
+     });
+   }
+   if(pauseDialog()){
+     const bank=document.querySelector('[data-bank]').dataset.bank;
+     await setup('Resume');
+     check(!pauseDialog() && document.querySelector('[data-bank]').dataset.bank===bank,'resume did not restore panel');
+     interruptions.resumed++;
+     console.info('PRESS_RESUMED '+delivered);
+   }
+ }
  let expected=null;
  document.addEventListener('click',e=>{
    if(!expected)return;
@@ -35,7 +61,7 @@ async function stress({seed,target,mode}) {
    delivered++;
  },true);
  function burst(b,n,key) {
-   check(b.isConnected&&!b.disabled,'unavailable '+key);
+   check(!document.hidden&&!pauseDialog()&&b.isConnected&&!b.disabled,'unavailable or paused '+key);
    expected=b;
    const old=delivered;
    for(let j=0;j<n;j++)b.click();
@@ -47,10 +73,16 @@ async function stress({seed,target,mode}) {
    if(errors.length)throw Error(errors[0]);
  }
 
- const result={seed,mode,target};
+ const result={seed,mode,target,interruptions};
  try {
    if(document.querySelector('[aria-label="Mute"]'))await setup('Mute');
    await setup('Free Monitor');
+   await ensurePlaying();
+   // Make one deliberate interruption at startup, outside the click count.
+   window.dispatchEvent(new Event('blur'));
+   await tick();
+   check(pauseDialog(),'missing automatic pause');
+   await ensurePlaying();
    const tabs=all('[aria-label="Monitor panels"] button');
    check(tabs.length===7, 'missing panels '+document.body.innerText.slice(0,240));
    const presets=[1,2,3,5,8,13,21,34,55,89,144,233,377];
@@ -108,12 +140,16 @@ async function stress({seed,target,mode}) {
         relay.port1.onmessage=()=>{relay.port1.close();relay.port2.close();r()};
         relay.port2.postMessage(0);
       });
+      await ensurePlaying();
     }
    }
    if(previousMode===4)await setup('Close');
    await setup('Pause');check(document.querySelector('dialog[aria-label="Paused"]'),'pause');await setup('Resume');
    await setup('Quit');check(document.querySelector('nav [aria-current]'),'home');
- } catch(e){fail(e)}
+ } catch(e){
+   result.context={hidden:document.hidden,paused:!!pauseDialog(),bank:document.querySelector('[data-bank]')?.dataset.bank};
+   fail(e);
+ }
  Object.assign(result,{delivered,asserted,groups,counts,elapsed:Math.round(performance.now()-start),errors:errors.slice(0,5)});
  document.body.innerHTML='<pre id="result"></pre>';
  document.querySelector('#result').textContent=JSON.stringify(result);

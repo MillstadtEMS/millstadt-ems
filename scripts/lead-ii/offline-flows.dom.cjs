@@ -91,6 +91,25 @@ async function main(){
  assert.equal(unique.size,13);
  await tap('Free Monitor');
  for(let n=1;n<=7;n++)await shortcut(n);
+ // DOM clicks can reach through a native modal. Confirm those events do
+ // nothing during suspension and the same input works after Resume.
+ await tap(panel(6));
+ const rate=find('input[aria-label="Rate"]');
+ await tap('Decrease Rate',100);
+ assert.equal(rate.value,rate.min);
+ const increase=byName('Increase Rate');
+ win.dispatchEvent(new win.Event('blur'));
+ await tick();
+ assert(find('dialog[aria-label="Paused"]'));
+ await tap(increase,377);
+ assert.equal(rate.value,rate.min);
+ await tap('Resume');
+ assert(!find('dialog[aria-label="Paused"]'));
+ assert.equal(rate.value,rate.min);
+ await tap(increase,377);
+ assert.equal(rate.value,rate.max);
+ await tap('Decrease Rate');
+ assert.equal(+rate.value,+rate.max-1);
  await tap(panel(4));await tap('More drugs');
  assert(find('dialog[aria-label="Medications"]'));
  await tap('Review treatments');assert(find('dialog[aria-label="Care record"]'));
