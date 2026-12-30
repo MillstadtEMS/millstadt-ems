@@ -34,6 +34,6 @@ export async function GET() {
     const latest = parsed[0];
     return NextResponse.json({ month: latest.month, year: String(latest.year) });
   } catch {
-    return NextResponse.json({ month: null, year: null });
+    return NextResponse.json({ error: "Newsletter unavailable" }, { status: 503 });
   }
 }

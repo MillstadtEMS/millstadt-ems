@@ -4,13 +4,16 @@
  */
 import { NextRequest, NextResponse } from "next/server";
 import { list } from "@vercel/blob";
+import { chicagoMonth, validPeriod } from "@/app/commercial-club/documentMonth";
 
 export const runtime = "nodejs";
 
 export async function GET(req: NextRequest) {
   const { searchParams } = new URL(req.url);
-  const month = searchParams.get("month") ?? currentMonth();
-  const year  = searchParams.get("year")  ?? String(new Date().getFullYear());
+  const today = chicagoMonth();
+  const month = searchParams.get("month") ?? today.month;
+  const year = searchParams.get("year") ?? today.year;
+  if (!validPeriod(month, year)) return NextResponse.json({ error: "Invalid date" }, { status: 400 });
 
   const prefix = `senior-center/${year}/${month}_`;
 
@@ -38,10 +41,8 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ month, year, docs });
   } catch {
     // Blob not configured yet — serve static files only
-    return NextResponse.json({ month, year, docs: STATIC[staticKey] ?? {} });
+    const docs = STATIC[staticKey];
+    if (docs) return NextResponse.json({ month, year, docs, fallback: true });
+    return NextResponse.json({ error: "Documents unavailable" }, { status: 503 });
   }
-}
-
-function currentMonth(): string {
-  return new Date().toLocaleString("en-US", { month: "long" }).toLowerCase();
 }

@@ -2,17 +2,14 @@
 
 import { useState, useRef } from "react";
 
-const MONTHS = [
-  "january","february","march","april","may","june",
-  "july","august","september","october","november","december",
-];
+import { archiveYears, chicagoMonth, MONTHS } from "@/app/commercial-club/documentMonth";
 
 type UploadState = "idle" | "uploading" | "fetching" | "done" | "error";
 
 export default function CommercialClubAdmin() {
-  const now = new Date();
-  const [month,    setMonth]    = useState(MONTHS[now.getMonth()]);
-  const [year,     setYear]     = useState(String(now.getFullYear()));
+  const [today] = useState(chicagoMonth);
+  const [month,    setMonth]    = useState(today.month);
+  const [year,     setYear]     = useState(today.year);
   const [file,     setFile]     = useState<File | null>(null);
   const [state,    setState]    = useState<UploadState>("idle");
   const [msg,      setMsg]      = useState("");
@@ -72,6 +69,7 @@ export default function CommercialClubAdmin() {
         <div className="flex-1">
           <label className="text-slate-500 text-xs uppercase tracking-widest font-bold block mb-2">Month</label>
           <select
+            aria-label="Month" disabled={busy}
             value={month}
             onChange={e => { setMonth(e.target.value); reset(); }}
             className="w-full bg-white/5 border border-white/10 rounded-lg px-4 py-3 text-white capitalize focus:outline-none focus:border-[#f0b429]/50"
@@ -86,11 +84,12 @@ export default function CommercialClubAdmin() {
         <div className="w-32">
           <label className="text-slate-500 text-xs uppercase tracking-widest font-bold block mb-2">Year</label>
           <select
+            aria-label="Year" disabled={busy}
             value={year}
             onChange={e => { setYear(e.target.value); reset(); }}
             className="w-full bg-white/5 border border-white/10 rounded-lg px-4 py-3 text-white focus:outline-none focus:border-[#f0b429]/50"
           >
-            {["2024","2025","2026","2027","2028"].map(y => (
+            {archiveYears(2024, today.year).map(y => (
               <option key={y} value={y} className="bg-[#040d1a]">{y}</option>
             ))}
           </select>
