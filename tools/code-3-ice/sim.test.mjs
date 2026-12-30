@@ -71,3 +71,27 @@ test('complete seeded CPU match never loses puck or stalls',()=>{
   assert.equal(m.mode,'final');assert(m.score[m.winner]>0);
   assert(m.totals.every(s=>s.shots&&s.hits&&s.passes&&s.saves));
 });
+test('goalie reacts to a close shot, and short passes can be received',()=>{
+  const m=fixture([0,1]);
+  Object.assign(m.players[0],{x:20,z:0});
+  m.take(m.players[0]);m.shoot(m.players[0],0);
+  Object.assign(m.puck,{vz:0,z:0});
+  for(let i=0;i<5;i++)m.step();
+  assert.equal(m.totals[1].saves,1);
+  const n=fixture();Object.assign(n.players[1],{x:-1.9,z:-2.2});
+  n.take(n.players[0]);n.pass(n.players[0],{x:0,z:-1});n.step();
+  assert.equal(n.puck.owner,1);assert.equal(n.slots[0],1);
+});
+test('a puck parked behind either cage is reachable in overtime',()=>{
+  for(const x of [-26,26]){
+    const m=fixture([0,1,2,3]);m.period=4;m.time=0;
+    Object.assign(m.puck,{x,z:0,vx:0,vz:0,owner:-1});
+    for(let i=0;i<90;i++)m.step();
+    assert(Math.abs(m.puck.z)>3||m.puck.owner>=0);
+  }
+});
+test('CPU support breaks a stationary four-player face-off',()=>{
+  const m=fixture([0,1,2,3]);
+  for(let i=0;i<180&&m.puck.owner<0;i++)m.step();
+  assert.notEqual(m.puck.owner,-1);
+});

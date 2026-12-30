@@ -74,6 +74,7 @@ function jerseyMap(team,base){
     img.onload=()=>{
       const a=map.image.getContext('2d'),scale=374/Math.max(img.width,img.height);
       a.clearRect(0,0,384,384);
+      if(team.id==='millstadt-ems'&&numberColor(base)===ink){a.fillStyle=dark;a.fillRect(0,0,384,384)}
       a.drawImage(img,192-img.width*scale/2,192-img.height*scale/2,img.width*scale,img.height*scale);
       map.needsUpdate=true;
     };
@@ -327,19 +328,26 @@ export class Arena{
   }
   render(v,dt){
     const b=v.puck,cam=this.cam,ratio=cam.aspect,events=v.duel,close=v.mode==='replay';
+    if(events){
+      for(let s=0;s<2;s++)if(events.mash[s]!==this.hits?.[s]&&events.mash[s]>0){
+        this.burst((s?-1:1)*.46,2.53,.39,9,[gold,white,'#ff6430'],.61);
+        this.shake=.07;
+      }
+      this.hits=[...events.mash];
+    }else this.hits=null;
     const multi=Object.keys(v.slots).length>1;
     // Track all local players and the puck. Widen for multiplayer breakaways.
     const focus=Object.values(v.slots).map(i=>v.players[i].x);
     const left=Math.min(b.x,...focus),right=Math.max(b.x,...focus);
     const target=events?0:close?b.x:multi?(left+right)/2:b.x*.8+focus[0]*.2;
-    const width=events?9:close?14:Math.max(multi?39:33,right-left+15);
-    const distance=Math.max(events?10:close?27:42,(width+2)/(.66*ratio));
-    const maxX=Math.max(0,29-distance*ratio*.245);
+    const width=events?6:close?14:Math.max(multi?39:33,right-left+15);
+    const distance=Math.max(events?10.45:close?27:42,(width+2)/(.66*ratio));
+    const maxX=close?22:Math.max(0,29-distance*ratio*.245);
     const smooth=1-Math.exp(-dt*6);
     this.center+=(clamp(target,-maxX,maxX)-this.center)*smooth;
     this.aim+=((events?0:close?b.z*.86:b.z*.265)-this.aim)*smooth;
     this.zoom+=(distance-this.zoom)*(this.zoom===1?1:smooth);
-    const tilt=events?.19:close?.53:.88;
+    const tilt=events?.17:close?.53:.88;
     const elevation=this.zoom*Math.sin(tilt),depth=this.zoom*Math.cos(tilt);
     this.shake=Math.max(0,this.shake-dt);
     const noise=()=>this.shake*(Math.random()-.5)*2.8;
@@ -366,8 +374,8 @@ export class Arena{
       m.legs.forEach((leg,i)=>{
         const k=i?1:-1;
         leg.rotation.set(skater?k*stride*.51:.13,0,k*(skater?.11+Math.max(0,k*stride)*.39:.32+p.save*2));
-        const punch=dueling&&events.mash[p.side]%2===i;
-        m.arms[i].rotation.set(dueling?(punch?-1.57:-.86):(i?-.05:-.61)-p.swing,0,k*(skater?.01:.45+p.save));
+        const punch=dueling&&events.mash[p.side]>0&&events.mash[p.side]%2===i;
+        m.arms[i].rotation.set(dueling?(punch?-1.57:-.64):(i?-.05:-.61)-p.swing,0,k*(skater?.01:.45+p.save));
       });
       m.stick.visible=!dueling&&!down;
       m.stick.rotation.y=p.swing?-Math.sin(p.swing*15)*1.1:p.dodge?.7:0;

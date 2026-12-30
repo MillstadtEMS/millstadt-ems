@@ -74,7 +74,8 @@ function setup(){
     const t=teams.find(item=>item.id===e.dataset.logo),src=crestURL(t);
     if(!src)continue;
     const image=new Image();image.alt=t.name;
-    image.onload=()=>e.replaceChildren(image);image.src=src;
+    image.onload=()=>{e.replaceChildren(image);if(t.id==='millstadt-ems'&&uniform[+e.closest('.team').querySelector('select').dataset.side]!==0)e.style.background='#121c28'};
+    image.src=src;
   }
   for(const el of main.querySelectorAll('select'))el.onchange=()=>{lineup[+el.dataset.side]=+el.value;setup()};
   main.querySelectorAll('.name button').forEach((el,i)=>el.setAttribute('aria-label',(i%2?'Next':'Previous')+(i<2?' home':' away')+' team'));
@@ -100,8 +101,12 @@ function connect(code){
       room=e;waiting=false;
       for(const k of Object.keys(remote))if(!e.slots.includes(+k))delete remote[k];
       match?.setSlots(room.slots);
-      if(['setup','lan'].includes(screen))guest()?lan():setup();
-    }else if(e.type==='input')remote[e.slot]={...e.input,stamp:performance.now()};
+      if(['setup','lan'].includes(screen)){if(guest())lan();else setup()}
+    }else if(e.type==='input'){
+      const previous=remote[e.slot],pressed=previous?.pressed||{};
+      for(const key of ['shoot','pass','fight','deke'])if(e.input[key]&&!previous?.[key])pressed[key]=true;
+      remote[e.slot]={...e.input,pressed,stamp:performance.now()};
+    }
     else if(e.type==='state'&&guest()){
       const s=e.state;
       if(!s.view){if(screen!=='lan')lan();return}
@@ -116,7 +121,8 @@ function connect(code){
   },reason=>{leave();match=null;incoming=null;lanError=reason;lan()});
 }
 function launch(fromNetwork=false){
-  if(!room&&count>readPads().length+2){$('#warning').textContent='Press a button on each extra controller or reduce the player count.';return false}
+  if(!room&&count>readPads().length+2){if(!$('#warning'))setup();
+    $('#warning').textContent='Press a button on each extra controller or reduce the player count.';return false}
   try{
     arena??=new Arena(canvas);
     arena.dress(names(),uniform);
@@ -124,6 +130,7 @@ function launch(fromNetwork=false){
     console.error(error);if(room)leave();
     screenTo('error',panel('Rink unavailable','<p>Enable WebGL 2 in this browser to play.</p>'));return false;
   }
+  controls.bind(room?1:count,readPads());
   if(!fromNetwork){
     round++;match=new Match(room?.slots||Array.from({length:count},(_,i)=>i));
   }
@@ -133,7 +140,7 @@ function launch(fromNetwork=false){
 function pause(){
   if(screen==='play'){
     sound.stop();
-    if(guest()){screenTo('guestPause',panel('Still <em>live</em>','<p>The host controls the clock.</p><div class="row">'+button('resume','Return','primary')+button('quit','Leave match','option')+'</div>'));return}
+    if(guest()){link?.send({type:'input',input:{x:0,z:0}});screenTo('guestPause',panel('Still <em>live</em>','<p>The host controls the clock.</p><div class="row">'+button('resume','Return','primary')+button('quit','Leave match','option')+'</div>'));return}
     screenTo('pause',panel('Time <em>out</em>','<div class="actions">'+button('resume','Resume','primary')+button('help','Controls','option')+button('quit','End match','option')+'</div>'));
   }else if(['pause','guestPause'].includes(screen)){sound.unlock();screenTo('play')}
 }
@@ -155,11 +162,18 @@ function act(id){
   const [cmd,param]=id.split('-'),n=+param;
   switch(cmd){
     case 'audio':sound.enabled=!sound.enabled;if(sound.enabled)sound.unlock();else sound.stop();$('[data-do="audio"]').outerHTML=toggle();break;
-    case 'exit':cabinet?window.code3Exit?.():location.assign('/games');break;
+    case 'exit':
+      if(cabinet)window.code3Exit?.();
+      // Standalone HTML has no Next router.
+      // eslint-disable-next-line @next/next/no-location-assign-relative-destination
+      else location.assign('/games');
+      break;
     case 'back':back();break;
     case 'setup':setup();break;
     case 'seats':count=n+1;setup();break;
-    case 'next':case 'prev':lineup[n]=(lineup[n]+teams.length+(cmd==='next'?1:-1))%teams.length;setup();break;
+    case 'next':case 'prev':
+      lineup[n]=(lineup[n]+teams.length+(cmd==='next'?1:-1))%teams.length;
+      setup();main.querySelector('[data-do="'+id+'"]').focus({preventScroll:true});break;
     case 'kit0':case 'kit1':uniform[+cmd[3]]=n;setup();break;
     case 'start':launch();break;
     case 'help':help();break;
@@ -205,7 +219,10 @@ function scoreboard(v,now){
   }
   if(now>voiceEnd)$('#announcer').textContent='';
   let title='',subtitle='';
-  if(v.mode==='drop'){title=v.period===4?'Sudden death':'Face-off';subtitle='P'+((room?.slot||0)+1)+'  ·  Attack '+(room?.slot%2?'left  ←':'right  →')}
+  if(v.mode==='drop'){
+    title=v.period===4?'Sudden death':'Face-off';
+    subtitle=!room&&count>1?'Home  →    /    ←  Away':'P'+((room?.slot||0)+1)+'  ·  Attack '+(room?.slot%2?'left  ←':'right  →');
+  }
   if(v.mode==='goal'){title=v.fire===v.scorer?'On fire!':'Goal!';subtitle=t[v.scorer].name+'  ·  '+v.score.join(' – ')}
   if(v.mode==='break'){title='End of period '+v.period;subtitle=v.period===3?'Sudden death next':'Next period in '+Math.ceil(v.delay)}
   if(v.mode==='replay')title='Slow motion  /  Replay';
@@ -225,22 +242,25 @@ function loop(now){
   const dt=Math.min(.12,(now-last)/1000);last=now;
   if(!active||document.hidden)return;
   const pads=readPads(),p=controller(pads[0]);
-  const nav={Enter:p.shoot,Escape:p.pass,ArrowUp:p.z<-.55,ArrowDown:p.z>.55,ArrowLeft:p.x<-.55,ArrowRight:p.x>.55};
-  if(screen==='play'){if(p.pause&&!lastButtons.pause)pause()}
+  const nav={Enter:p.shoot||p.pause,Escape:p.pass,ArrowUp:p.z<-.55,ArrowDown:p.z>.55,ArrowLeft:p.x<-.55,ArrowRight:p.x>.55};
+  if(screen==='play'){if(pads.some(pad=>controller(pad).pause)&&!lastButtons.pause)pause()}
   else if(screen==='setup'&&pads.length!==connected)setup();
   else for(const [k,down] of Object.entries(nav))if(down&&!lastButtons[k]){navigate(k);break}
-  lastButtons={...nav,pause:p.pause};
+  lastButtons={...nav,pause:pads.some(pad=>controller(pad).pause)};
   if(screen==='play'){
-    const input=controls.sample(room?1:count,pads,guest()||elapsed+dt>=STEP);
+    const seats=controls.sync(pads);
+    const canSend=now-sent>=11;
+    const input=controls.sample(room?1:count,pads,guest()?canSend:elapsed+dt>=STEP);
     if(guest()){
       const next=JSON.stringify(input[0]);
-      if(now-sent>130||next!==lastInput&&now-sent>=10){link.send({type:'input',input:input[0]});sent=now;lastInput=next}
+      if(now-sent>130||next!==lastInput&&canSend){link.send({type:'input',input:input[0]});sent=now;lastInput=next}
     }else{
-      if(room)for(const [key,data] of Object.entries(remote))if(now-data.stamp<450)input[key]=data;
-      if(!room&&pads.length!==connected){
-        connected=pads.length;
-        match.setSlots(Array.from({length:Math.min(count,pads.length+2)},(_,i)=>i));
-      }
+      if(room){
+        for(const [key,data] of Object.entries(remote))if(now-data.stamp<450){
+          input[key]={...data,...data.pressed};
+          if(elapsed+dt>=STEP)data.pressed={};
+        }
+      }else match.setSlots(seats);
       elapsed+=dt;
       while(elapsed>=STEP){match.step(input);elapsed-=STEP}
     }

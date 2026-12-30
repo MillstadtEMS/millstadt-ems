@@ -14,7 +14,7 @@ import { fullTitle, title } from "@/lib/games/medic-munch/copy";
 
 export const metadata = {
   title: "Games",
-  description: "Play District 39: Emergency Response, Rig Vault, Rescue Roll, Station Bowl, First Responder Pinball, Medics vs Nurses, " + clearTitle + ", Millstadt Kart Rush, First Response Cup, Redline EMS, Escape the Ambulance, Code 3 Rush, Code Yellow: Millstadt Medic, Siren Run, " + GAME_NAME + ", " + titles["stand-clear"] + ", " + titles["scene-safe"] + " and " + fullTitle + ", try the Lead II by Ten Eight cardiac monitor simulator or visit Kids Club for 68 family games.",
+  description: "Play District 39: Emergency Response, Code 3 Ice, Rig Vault, Rescue Roll, Station Bowl, First Responder Pinball, Medics vs Nurses, " + clearTitle + ", Millstadt Kart Rush, First Response Cup, Redline EMS, Escape the Ambulance, Code 3 Rush, Code Yellow: Millstadt Medic, Siren Run, " + GAME_NAME + ", " + titles["stand-clear"] + ", " + titles["scene-safe"] + " and " + fullTitle + ", try the Lead II by Ten Eight cardiac monitor simulator or visit Kids Club for 68 family games.",
 };
 
 export default function GamesPage() {
@@ -37,6 +37,17 @@ export default function GamesPage() {
           <small>Drive with touch, a keyboard or a controller. The game map is for practice only.</small>
         </div>
       </Link>
+      <a href="/games/code-3-ice/index.html" data-snow-own-click="" aria-label="Play Code 3 Ice" className={styles.scene}>
+        <Image src="/games/code-3-ice/cover.webp" width={1440} height={900}
+          alt="Number 39 skating through a spray of ice with the puck"
+          sizes="(max-width: 719px) 100vw, 426px" unoptimized className="h-full w-full object-contain" />
+        <div>
+          <h2>Code 3 Ice</h2>
+          <p>Pick a local crew for three-on-three hockey. Crash the boards, set up a one-timer and score three straight to catch fire.</p>
+          <span><Play size={19} aria-hidden /> Play Code 3 Ice</span>
+          <small>Play solo, share a screen with up to four players or host a match on your own network.</small>
+        </div>
+      </a>
       <a href="/games/rig-vault/index.html" data-snow-own-click="" aria-label="Play Rig Vault" className={styles.scene}>
         <Image src="/games/rig-vault/assets/cover.webp" width={1440} height={900}
           alt="Millstadt Medic 3935 and two Rig Vault collector boxes in the station bay"

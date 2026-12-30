@@ -9,6 +9,11 @@ import { unzipSync } from 'fflate';
 import WebSocket from 'ws';
 import { createHost, gameFiles } from './server.mjs';
 import { pack } from './pack.mjs';
+import { Match } from '../code-3-ice/sim.js';
+
+const snapshot = match => ({
+  type: 'state', state: { lineup: [0, 1], uniform: [0, 2], round: 1, paused: false, view: match?.view() }
+});
 
 const png = Buffer.from('89504e470d0a1a0a', 'hex');
 function fixture(t) {
@@ -138,9 +143,30 @@ test('Four seats, scoped messages, stable slots, vacancy recovery and host loss'
   const input = { x: 0.2, z: -1, shoot: true, boost: true, pass: false, check: true, deke: false, fight: false };
   players[3].send({ type: 'input', slot: 1, input: { ...input, unrelated: 1 } });
   assert.deepEqual(await host.next(), { type: 'input', slot: 3, input });
-  const message = { type: 'state', state: { puck: [9, 1], score: [3, 2] } };
-  host.send(message);
-  for (const guest of players.slice(1)) assert.deepEqual(await guest.next(), message);
+  const match = new Match([0, 1, 2, 3]);
+  async function broadcast(packet) {
+    const message = JSON.parse(JSON.stringify(packet));
+    host.send({ ...message, ignored: '<untrusted>' });
+    for (const guest of players.slice(1)) assert.deepEqual(await guest.next(), message);
+  }
+  await broadcast(snapshot());
+  await broadcast(snapshot(match));
+  while (match.mode === 'drop') match.step();
+  match.step({ 3: input });
+  await broadcast(snapshot(match));
+  match.fight(match.players[0], match.players[4]);
+  await broadcast(snapshot(match));
+  while (match.mode === 'fight') match.step();
+  await broadcast(snapshot(match));
+  while (match.mode === 'decision') match.step();
+  match.broken = [['x', 1, 3], ['z', -1, 11]];
+  match.period = 4;
+  match.goal(1);
+  await broadcast(snapshot(match));
+  while (match.mode === 'goal') match.step();
+  await broadcast(snapshot(match));
+  while (match.mode === 'replay') match.step();
+  await broadcast(snapshot(match));
   players[2].ws.close();
   await sync([0, 1, 3]);
   players[2] = await player(t, origin);
@@ -156,6 +182,42 @@ test('Four seats, scoped messages, stable slots, vacancy recovery and host loss'
   // The other room should have received none of the first match's events.
   assert.deepEqual(await other.next(), { type: 'room', code: otherCode, slot: 0, slots: [0, 1] });
   assert.equal((await visitor.next()).slot, 1);
+});
+
+test('Guests never receive malformed host data, unexpected text or out-of-range indices', settings, async t => {
+  const origin = await listen(t, fixture(t));
+  const text = '<untrusted>';
+  const invalid = [
+    s => { s.lineup = [0, 2]; },
+    s => { s.uniform = [0]; },
+    s => { s.round = text; },
+    s => { s.paused = 1; },
+    s => { s.view.mode = text; },
+    s => { s.view.score[0] = text; },
+    s => { s.view.totals[1].shots = text; },
+    s => { s.view.players.pop(); },
+    s => { s.view.players[1].extra = text; },
+    s => { s.view.puck.owner = 20; },
+    s => { s.view.slots = { 0: 5 }; },
+    s => { s.view.broken = [['x', 1, null]]; },
+    s => { s.view.cues = [{ type: text, side: 0, x: 0, z: 0, id: 1 }]; },
+    s => { s.view.mode = 'fight'; },
+    s => { s.view.mode = 'goal'; },
+    s => { s.view.mode = 'fight'; s.view.duel = { pair: [0, 4], result: -1, mash: [0, text] }; }
+  ];
+  for (const alter of invalid) {
+    const host = await player(t, origin), guest = await player(t, origin);
+    host.send({ type: 'create' });
+    const { code } = await host.next();
+    guest.send({ type: 'join', code });
+    await host.next();
+    await guest.next();
+    const packet = snapshot(new Match([0, 1]));
+    alter(packet.state);
+    host.send(packet);
+    assert.equal((await host.next()).type, 'error');
+    assert.match((await guest.next()).message, /host left/);
+  }
 });
 
 test('The offline ZIP runs with only its packaged files and Node', settings, async t => {

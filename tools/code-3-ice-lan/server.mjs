@@ -26,7 +26,57 @@ function readControls(value) {
   return input;
 }
 
-function connect(ws, rooms) {
+// A browser controls the simulation, so validate its complete public view
+// before sharing it with any guests. Only known enums can contain text.
+const integer = (min, max) => n => Number.isSafeInteger(n) && n >= min && n <= max;
+const number = n => Number.isFinite(n) && Math.abs(n) <= 1e7;
+const bool = n => typeof n === 'boolean';
+const team = integer(0, 1), side = integer(-1, 1), count = integer(0, 1e7);
+const pair = test => a => Array.isArray(a) && a.length === 2 && a.every(test);
+const optional = test => value => value === undefined || test(value);
+const record = rules => value => object(value) &&
+  Object.keys(value).every(key => Object.hasOwn(rules, key)) &&
+  Object.keys(rules).every(key => rules[key](value[key]));
+const skater = (i, s) => integer(0, 7)(i) && (i >> 2) === s % 2 && i % 4 !== 3;
+const player = record({
+  i: integer(0,7), side: team, k: integer(0,3), x:number, z:number, vx:number, vz:number,
+  dx:axis, dz:axis, energy:axis, boost:bool, down:number, dodge:number, wind:number, lock:number,
+  swing:number, held:number, buffer:number, stride:number, save:number
+});
+const puck = record({
+  x:number, z:number, vx:number, vz:number, owner:integer(-1,7), shot:side, pass:integer(-1,7),
+  safe:number, last:integer(-1,7), power:optional(bool)
+});
+const cue = record({
+  type: s => ['one','shot','pass','fight','hit','deke','glass','save','goal','buzzer','drop'].includes(s),
+  side, x:number, z:number, id:count
+});
+const duel = record({ pair:pair(skater), mash:pair(integer(0,24)), result:side });
+const view = record({
+  mode: s => ['play','goal','replay','fight','decision','break','drop','final'].includes(s),
+  delay:number, score:pair(count), time:number, period:integer(1,4), fire:side, streak:pair(count),
+  cues: a => Array.isArray(a) && a.length <= 5 && a.every(cue),
+  totals: pair(record({ shots:count, saves:count, hits:count, passes:count })),
+  slots: obj => object(obj) && Object.hasOwn(obj, '0') &&
+    Object.entries(obj).every(([key,i]) => /^[0-3]$/.test(key) && skater(i, Number(key))) &&
+    new Set(Object.values(obj)).size === Object.keys(obj).length,
+  broken: a => Array.isArray(a) && a.length <= 54 && a.every(panel => Array.isArray(panel) &&
+    panel.length === 3 && ['x','z'].includes(panel[0]) && [-1,1].includes(panel[1]) &&
+    integer(0, panel[0] === 'x' ? 8 : 17)(panel[2])),
+  duel: optional(v => v === null || duel(v)), scorer:optional(team), winner:side, cool:number,
+  players: a => Array.isArray(a) && a.length === 8 &&
+    a.every((p,i) => player(p) && p.i === i && p.side === i >> 2 && p.k === i % 4),
+  puck
+});
+function stateValidator(teamCount) {
+  return record({
+    lineup:pair(integer(0, teamCount - 1)), uniform:pair(integer(0,2)), round:count, paused:bool,
+    view: optional(v => view(v) && !!v.duel === ['fight','decision'].includes(v.mode) &&
+      (v.mode !== 'goal' || team(v.scorer)) && (v.mode !== 'final' || team(v.winner)))
+  });
+}
+
+function connect(ws, rooms, validState) {
   let room, slot;
   let count = 0, start = Date.now();
   const send = (peer, data) => {
@@ -89,8 +139,8 @@ function connect(ws, rooms) {
       const input = readControls(message.input);
       if (input) return send(room.players.get(0), JSON.stringify({ type: 'input', slot, input }));
     }
-    if (slot === 0 && message.type === 'state' && object(message.state)) {
-      const data = bytes.toString();
+    if (slot === 0 && message.type === 'state' && validState(message.state)) {
+      const data = JSON.stringify({ type: 'state', state: message.state });
       for (const [position, peer] of room.players) if (position !== 0) send(peer, data);
       return;
     }
@@ -111,6 +161,12 @@ const types = {
 
 // The filesystem is never addressed with a request URL. Only these reviewed
 // files and roster-specific PNGs are copied into memory when the host starts.
+function readRoster(files) {
+  const source = files.get('/teams.js').toString().trim()
+    .replace(/^window\.CODE3_TEAMS\s*=\s*/, '').replace(/;$/, '');
+  return JSON.parse(source);
+}
+
 export function assets(root) {
   const publicRoot = realpathSync(root);
   const read = name => {
@@ -120,9 +176,7 @@ export function assets(root) {
   };
   const files = new Map();
   for (const name of gameFiles) files.set('/' + name, read('games/code-3-ice/' + name));
-  const roster = files.get('/teams.js').toString().trim()
-    .replace(/^window\.CODE3_TEAMS\s*=\s*/, '').replace(/;$/, '');
-  for (const { id } of JSON.parse(roster)) {
+  for (const { id } of readRoster(files)) {
     if (typeof id !== 'string' || !/^[a-z0-9-]+$/.test(id)) throw new Error('Invalid team ID');
     const name = 'assets/logos/' + id + '.png';
     try {
@@ -138,6 +192,7 @@ export function assets(root) {
 
 export function createHost({ root = resolve(import.meta.dirname, '../../public'), tls, name } = {}) {
   const files = assets(root);
+  const validState = stateValidator(readRoster(files).length);
   files.set('/lan-config.js', Buffer.from('window.CODE3_LAN=true;'));
   const page = files.get('/index.html').toString();
   if (!page.includes('<head>')) throw new Error('Missing game page head');
@@ -178,7 +233,7 @@ export function createHost({ root = resolve(import.meta.dirname, '../../public')
         req.headers.origin !== scheme + '://' + req.headers.host) {
       return socket.end('HTTP/1.1 403 Forbidden\r\nConnection: close\r\n\r\n');
     }
-    sockets.handleUpgrade(req, socket, head, ws => connect(ws, rooms));
+    sockets.handleUpgrade(req, socket, head, ws => connect(ws, rooms, validState));
   });
   const heartbeat = setInterval(() => {
     for (const ws of sockets.clients) {

@@ -36,7 +36,7 @@ export class Match {
   }
   phase(mode,t){this.mode=mode;this.delay=t}
   faceoff(){
-    this.phase('drop',1.65);this.history=[];
+    this.phase('drop',1.65);this.history=[];this.loose=0;
     this.players=Array.from({length:8},(_,i)=>{
       const side=i>>2,k=i%4,d=sign(side);
       return {i,side,k,x:-d*[1.9,6.7,9.3,22.85][k],z:[0,-6.3,6.3,0][k],vx:0,vz:0,dx:d,dz:0,
@@ -118,6 +118,8 @@ export class Match {
     const b=this.puck,o=this.players[b.owner],d=sign(p.side),side=p.side;
     const enemy=this.nearest(1-side,p),near=dist(p,enemy);
     const ready=this.nearest(side,b),toNet=LINE-d*p.x;
+    const cover=!o && this.loose>.72 && ids(side).filter(i=>this.slot(i)==null)
+      .sort((a,c)=>dist(this.players[a],b)-dist(this.players[c],b))[0]===p.i;
     let target=b,shoot=false,boost=false,pass=false,check=false,deke=false;
     if(o===p){
       target={x:d*21,z:Math.sin(p.i+this.tick*.035)*2.9};
@@ -130,7 +132,7 @@ export class Match {
     }else if(o?.side===side){
       target={x:clamp(o.x+d*(p.k===2?-6:6),-18,18),z:o.z>0?-5.7:5.7};
       if(p.k===2)target.z=-target.z*.72;
-    }else if(p===ready || (this.slot(ready.i)!=null && p===this.nearest(side,b,ready.i) && dist(ready,b)>4)){
+    }else if(cover || p===ready || (this.slot(ready.i)!=null && p===this.nearest(side,b,ready.i) && dist(ready,b)>4)){
       target={x:b.x+b.vx*.10,z:b.z+b.vz*.10};
       check=!!o && dist(p,o)<2.7 && !p.lock && this.rng()<.055;
       boost=dist(p,b)>6 && p.energy>.22;
@@ -194,7 +196,7 @@ export class Match {
     const move=clamp(target-p.z,-.115,.115);
     p.vz=move/STEP;p.z+=move;p.dx=d;p.dz=clamp((b.z-p.z)*.1,-.6,.6);
     const front=b.x*d>=-23.6;
-    if(!front || dist(p,b)>(b.power&&b.shot>=0?1.08:1.46) || b.owner>=0 || b.safe>0)return;
+    if(!front || dist(p,b)>(b.power&&b.shot>=0?1.08:1.46) || b.owner>=0 || (b.safe>0&&b.last===p.i))return;
     if(b.shot===1-p.side){
       p.save=.33;this.totals[p.side].saves++;this.cue('save',p.side,p.x,p.z);
       if(this.rng()<.45){this.release(p,d,(this.rng()-.5)*2.8,16);return}
@@ -213,6 +215,8 @@ export class Match {
       b.x=p.x+p.dx*.94;b.z=p.z+p.dz*.94;b.vx=p.vx;b.vz=p.vz;
       boards(b,.22,0);return;
     }
+    // A loose puck behind a cage must stay reachable, even in sudden death.
+    if(Math.abs(b.x)>LINE&&Math.abs(b.z)<POST+.42&&Math.abs(b.vz)<3)b.vz=b.z<0?-6:6;
     const oldX=b.x;
     b.x+=b.vx*STEP;b.z+=b.vz*STEP;b.vx*=.993;b.vz*=.993;
     if(Math.abs(b.z)<POST && Math.abs(oldX)<LINE && Math.abs(b.x)>=LINE){
@@ -222,10 +226,14 @@ export class Match {
       b.x=Math.sign(b.x)*(LINE+1.81);b.vx=Math.sign(b.x)*Math.abs(b.vx);
     }
     if(boards(b,.21,.82)>0){b.pass=-1;b.shot=-1}
-    if(b.safe>0)return;
+    if(b.safe>0 && b.pass<0)return;
     const available=this.players.filter(q=>q.k<3&&!q.down&&dist(q,b)<(q.i===b.pass?1.95:1.22)
       && !(b.shot>=0 && (q.side===b.shot || dist(q,b)>.60)) && !(q.i===b.last&&b.pass>=0));
-    if(available.length)this.take(available.sort((a,c)=>dist(a,b)-dist(c,b))[0]);
+    available.sort((a,c)=>dist(a,b)-dist(c,b));
+    if(available.length){
+      const tie=available.length>1&&Math.abs(dist(available[0],b)-dist(available[1],b))<.02;
+      this.take(available[tie&&this.rng()<.5?1:0]);
+    }
   }
   endPeriod(){
     this.cue('buzzer',-1);
@@ -254,6 +262,8 @@ export class Match {
       }
       this.phase('play',0);return;
     }
+    this.loose=this.puck.owner===-1?this.loose+STEP:0;
+    if(this.loose>5){this.faceoff();return}
     this.tick++;this.cool=Math.max(0,this.cool-STEP);
     if(this.period<4 && (this.time=Math.max(0,this.time-STEP))<=1e-8){this.time=0;this.endPeriod();return}
     if(this.period===4)this.time+=STEP;
@@ -272,7 +282,7 @@ export class Match {
       const sep=dist(p,q);
       if(sep>1.95)continue;
       if(p.k!==3&&q.k!==3&&q.side!==p.side&&!p.dodge&&!q.dodge&&(p.wind||q.wind)){
-        p.wind?this.hit(p,q):this.hit(q,p);
+        if(p.wind&&(!q.wind||this.rng()<.5))this.hit(p,q);else this.hit(q,p);
         if(this.mode==='fight')return;
       }else if(sep<1.42){
         const v=point(p,q),push=(1.42-sep)*.5;
