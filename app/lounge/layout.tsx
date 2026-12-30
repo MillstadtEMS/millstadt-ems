@@ -4,7 +4,7 @@ import PortalSurface from "@/components/lounge/PortalSurface";
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  themeColor: "#08121c",
+  themeColor: "#000000",
   viewportFit: "cover",
 };
 

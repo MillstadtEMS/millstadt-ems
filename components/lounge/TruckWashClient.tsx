@@ -185,7 +185,7 @@ export default function TruckWashClient({ currentUser }: { currentUser: CurrentU
 
       {status && (
         <div role={status.kind === "err" ? "alert" : "status"} style={{
-          marginTop: 12, padding: 12, borderRadius: 12,
+          marginTop: 12, padding: 12, borderRadius: 6,
           background: status.kind === "ok" ? "rgba(134,239,172,0.12)" : "rgba(252,165,165,0.12)",
           border: `1px solid ${status.kind === "ok" ? "rgba(134,239,172,0.30)" : "rgba(252,165,165,0.30)"}`,
           color: status.kind === "ok" ? "#86efac" : "#fca5a5",
@@ -235,7 +235,7 @@ export default function TruckWashClient({ currentUser }: { currentUser: CurrentU
               <button type="button" onClick={addCrewManual} style={ghostBtn}>+ Add Someone Off-Roster</button>
             </div>
           ) : (
-            <div style={{ marginTop: 10, padding: 10, background: "#040d1a", border: "1px solid rgba(240,180,41,0.30)", borderRadius: 10 }}>
+            <div style={{ marginTop: 10, padding: 10, background: "#000000", border: "1px solid rgba(245,191,70,0.30)", borderRadius: 6 }}>
               <input
                 aria-label="Search roster"
                 value={pickerSearch}
@@ -246,7 +246,7 @@ export default function TruckWashClient({ currentUser }: { currentUser: CurrentU
               />
               <div style={{ marginTop: 8, maxHeight: 220, overflow: "auto", display: "grid", gap: 4 }}>
                 {filteredPicker.length === 0 ? (
-                  <div style={{ color: "#64748b", fontSize: 13, padding: 8 }}>No matches.</div>
+                  <div style={{ color: "#9c9c9c", fontSize: 13, padding: 8 }}>No matches.</div>
                 ) : filteredPicker.map((m) => (
                   <button
                     key={m.id}
@@ -256,7 +256,7 @@ export default function TruckWashClient({ currentUser }: { currentUser: CurrentU
                   >
                     <span style={{ fontWeight: 800, fontSize: 14 }}>{m.firstName} {m.lastName}</span>
                     {m.certification && (
-                      <span style={{ color: "#94a3b8", fontSize: 12, marginLeft: 8 }}>· {m.certification}</span>
+                      <span style={{ color: "#ababab", fontSize: 12, marginLeft: 8 }}>· {m.certification}</span>
                     )}
                   </button>
                 ))}
@@ -274,7 +274,7 @@ export default function TruckWashClient({ currentUser }: { currentUser: CurrentU
           <input type="checkbox" checked={exempt} onChange={(e) => setExempt(e.target.checked)} style={checkbox} />
           <div>
             <div style={{ color: "white", fontWeight: 800, fontSize: 14 }}>Wash not performed (exempt)</div>
-            <div style={{ color: "#94a3b8", fontSize: 12, marginTop: 4 }}>
+            <div style={{ color: "#ababab", fontSize: 12, marginTop: 4 }}>
               Check this if the wash could not be performed — e.g. inclement weather, truck out of service. Pick a reason below.
             </div>
           </div>
@@ -294,7 +294,7 @@ export default function TruckWashClient({ currentUser }: { currentUser: CurrentU
               <input type="checkbox" aria-required="true" checked={truckExteriorWashed} onChange={(e) => setTruckExteriorWashed(e.target.checked)} style={checkbox} />
               <div>
                 <div style={{ color: "white", fontWeight: 800, fontSize: 14 }}>Truck exterior washed</div>
-                <div style={{ color: "#94a3b8", fontSize: 12, marginTop: 4 }}>
+                <div style={{ color: "#ababab", fontSize: 12, marginTop: 4 }}>
                   By confirming, you affirm that you have thoroughly washed the ambulance exterior.
                 </div>
               </div>
@@ -303,7 +303,7 @@ export default function TruckWashClient({ currentUser }: { currentUser: CurrentU
               <input type="checkbox" aria-required="true" checked={interiorFloorsMopped} onChange={(e) => setInteriorFloorsMopped(e.target.checked)} style={checkbox} />
               <div>
                 <div style={{ color: "white", fontWeight: 800, fontSize: 14 }}>Inside floors mopped</div>
-                <div style={{ color: "#94a3b8", fontSize: 12, marginTop: 4 }}>
+                <div style={{ color: "#ababab", fontSize: 12, marginTop: 4 }}>
                   By confirming, you affirm that you have mopped the interior floors of the patient compartment.
                 </div>
               </div>
@@ -323,13 +323,13 @@ export default function TruckWashClient({ currentUser }: { currentUser: CurrentU
       </Card>
 
       <Card title="Sign to submit">
-        <p style={{ color: "#94a3b8", fontSize: 13, lineHeight: 1.5, margin: "0 0 12px" }}>
+        <p style={{ color: "#ababab", fontSize: 13, lineHeight: 1.5, margin: "0 0 12px" }}>
           Your signature certifies that the information above is accurate.
         </p>
         <SignaturePad value={signature} onChange={setSignature} label="Submitter signature" height={160} />
 
         {!canSubmit && (
-          <p id="wash-required" style={{ fontSize: 14, lineHeight: 1.5, color: "#cbd5e1", margin: "12px 0 0" }}>
+          <p id="wash-required" style={{ fontSize: 14, lineHeight: 1.5, color: "#d6d6d6", margin: "12px 0 0" }}>
             Required · {[
               !unit && "Truck",
               exempt && !exemptReason && "Reason",
@@ -346,7 +346,7 @@ export default function TruckWashClient({ currentUser }: { currentUser: CurrentU
           disabled={!canSubmit || submitting}
           style={{
             ...submitBtn,
-            background: canSubmit && !submitting ? "#f0b429" : "rgba(240,180,41,0.40)",
+            background: canSubmit && !submitting ? "#f5bf46" : "rgba(245,191,70,0.40)",
             cursor: canSubmit && !submitting ? "pointer" : "not-allowed",
           }}
         >
@@ -363,11 +363,11 @@ export default function TruckWashClient({ currentUser }: { currentUser: CurrentU
                   <div style={{ fontWeight: 800, color: "white", fontSize: 14 }}>
                     {l.unit} — {new Date(l.washedAt).toLocaleDateString()}
                   </div>
-                  <div style={{ color: "#94a3b8", fontSize: 12, marginTop: 2 }}>
+                  <div style={{ color: "#ababab", fontSize: 12, marginTop: 2 }}>
                     {l.exempt ? `Exempt — ${l.exemptReason}` : "Washed + mopped"} · {l.crew.map(c => `${c.firstName} ${c.lastName}`).join(", ")}
                   </div>
                 </div>
-                <div style={{ color: "#64748b", fontSize: 12 }}>
+                <div style={{ color: "#9c9c9c", fontSize: 12 }}>
                   by {l.submittedBy.firstName} {l.submittedBy.lastName}
                 </div>
               </li>
@@ -382,7 +382,7 @@ export default function TruckWashClient({ currentUser }: { currentUser: CurrentU
 // ── UI primitives ────────────────────────────────────────────────────────
 function Card({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <section style={{ marginTop: 18, background: "#071428", border: "1px solid rgba(255,255,255,0.06)", borderRadius: 16, padding: "22px 22px 24px" }}>
+    <section style={{ marginTop: 18, background: "#101010", border: "1px solid #343434", borderRadius: 6, padding: "22px 22px 24px" }}>
       <h2 style={{ margin: "0 0 16px", color: "white", fontSize: 15, fontWeight: 900, letterSpacing: "0.08em", textTransform: "uppercase" }}>
         {title}
       </h2>
@@ -397,8 +397,8 @@ function Notice({ children }: { children: React.ReactNode }) {
       background: "rgba(251,191,36,0.06)",
       border: "1px solid rgba(251,191,36,0.30)",
       borderLeft: "4px solid #fbbf24",
-      borderRadius: 12,
-      color: "#e2e8f0", fontSize: 13.5, lineHeight: 1.55,
+      borderRadius: 6,
+      color: "#eeeeee", fontSize: 13.5, lineHeight: 1.55,
     }}>{children}</div>
   );
 }
@@ -411,23 +411,23 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
   );
 }
 
-const fieldLabel: React.CSSProperties = { color: "#94a3b8", fontSize: 11, fontWeight: 800, letterSpacing: "0.14em", textTransform: "uppercase" };
+const fieldLabel: React.CSSProperties = { color: "#ababab", fontSize: 11, fontWeight: 800, letterSpacing: "0.14em", textTransform: "uppercase" };
 const inp: React.CSSProperties = {
   width: "100%", minWidth: 0, padding: "12px 14px",
-  background: "#040d1a", border: "1px solid rgba(255,255,255,0.10)",
-  color: "white", borderRadius: 10, fontSize: 16, fontFamily: "inherit",
+  background: "#000000", border: "1px solid #343434",
+  color: "white", borderRadius: 6, fontSize: 16, fontFamily: "inherit",
 };
 const checkRow: React.CSSProperties = {
   display: "flex", gap: 14, alignItems: "flex-start",
   padding: "12px 14px", marginTop: 12,
-  background: "#040d1a", border: "1px solid rgba(255,255,255,0.08)", borderRadius: 12,
+  background: "#000000", border: "1px solid #343434", borderRadius: 6,
   cursor: "pointer",
 };
-const checkbox: React.CSSProperties = { width: 22, height: 22, marginTop: 2, accentColor: "#f0b429", flexShrink: 0 };
+const checkbox: React.CSSProperties = { width: 22, height: 22, marginTop: 2, accentColor: "#f5bf46", flexShrink: 0 };
 const crewRow: React.CSSProperties = {
   overflowWrap: "anywhere",
   display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10,
-  padding: "12px 14px", background: "#040d1a", border: "1px solid rgba(255,255,255,0.08)", borderRadius: 12,
+  padding: "12px 14px", background: "#000000", border: "1px solid #343434", borderRadius: 6,
 };
 const removeBtn: React.CSSProperties = {
   flexShrink: 0, width: 44, height: 44, borderRadius: 999,
@@ -436,26 +436,26 @@ const removeBtn: React.CSSProperties = {
 };
 const plusBtn: React.CSSProperties = {
   minHeight: 44,
-  padding: "10px 16px", background: "#f0b429", color: "#040d1a", border: 0, borderRadius: 12,
+  padding: "10px 16px", background: "#f5bf46", color: "#000000", border: 0, borderRadius: 6,
   fontFamily: "inherit", fontSize: 13, fontWeight: 900, letterSpacing: "0.10em", textTransform: "uppercase", cursor: "pointer",
 };
 const ghostBtn: React.CSSProperties = {
   minHeight: 44,
-  padding: "10px 16px", background: "transparent", border: "1px solid rgba(255,255,255,0.12)",
-  color: "#cbd5e1", borderRadius: 12, fontFamily: "inherit", fontSize: 13, fontWeight: 800, cursor: "pointer",
+  padding: "10px 16px", background: "transparent", border: "1px solid #343434",
+  color: "#d6d6d6", borderRadius: 6, fontFamily: "inherit", fontSize: 13, fontWeight: 800, cursor: "pointer",
 };
 const pickerItem: React.CSSProperties = {
   minHeight: 44, overflowWrap: "anywhere",
   display: "block", textAlign: "left", padding: "10px 12px",
-  background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.06)",
+  background: "rgba(255,255,255,0.03)", border: "1px solid #343434",
   color: "white", borderRadius: 8, fontFamily: "inherit", fontSize: 14, cursor: "pointer",
 };
 const submitBtn: React.CSSProperties = {
   marginTop: 14, width: "100%", padding: "14px 18px",
-  color: "#040d1a", border: 0, borderRadius: 14,
+  color: "#000000", border: 0, borderRadius: 6,
   fontFamily: "inherit", fontSize: 14, fontWeight: 900, letterSpacing: "0.12em", textTransform: "uppercase",
 };
 const recentRow: React.CSSProperties = {
   display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10,
-  padding: "10px 12px", background: "#040d1a", border: "1px solid rgba(255,255,255,0.06)", borderRadius: 10,
+  padding: "10px 12px", background: "#000000", border: "1px solid #343434", borderRadius: 6,
 };

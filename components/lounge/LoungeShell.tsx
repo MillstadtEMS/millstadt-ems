@@ -319,13 +319,13 @@ export default function LoungeShell({
     >
       <a className="lounge-skip" href="#lounge-content">Skip to content</a>
       <style>{`
-        .lounge-skip { position: fixed; left: 12px; top: 8px; z-index: 90; transform: translateY(-160%); padding: 12px; background: #ffc640; color: #08121c; }
+        .lounge-skip { position: fixed; left: 12px; top: 8px; z-index: 90; transform: translateY(-160%); padding: 12px; background: #f5bf46; color: #000000; }
         .lounge-skip:focus { transform: none; }
         .lounge-sidebar-desktop {
-          background: #08121c;
+          background: #000000;
           max-height: 100dvh !important;
           scrollbar-width: thin;
-          scrollbar-color: #38516c transparent;
+          scrollbar-color: #505050 transparent;
           overscroll-behavior: contain;
         }
         .lounge-mobile-drawer {
@@ -340,18 +340,18 @@ export default function LoungeShell({
           border: 0;
           overflow: hidden;
           background: transparent;
-          color: #f7f8f8;
+          color: #ffffff;
         }
         .lounge-mobile-drawer::backdrop {
-          background: rgb(2 6 12 / .68);
+          background: rgb(0 0 0 / .75);
           animation: lounge-drawer-fade 160ms ease-out;
         }
         .lounge-drawer-panel {
           width: min(360px, calc(100vw - 24px));
           height: 100%;
           padding: 0 14px max(18px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
-          background: #08121c;
-          border-right: 1px solid #31455d;
+          background: #000000;
+          border-right: 1px solid #343434;
           box-shadow: 8px 0 40px rgb(0 0 0 / .28);
           overflow-y: auto;
           overscroll-behavior: contain;
@@ -371,10 +371,10 @@ export default function LoungeShell({
           top: 0;
           z-index: 1;
           padding-top: max(14px, env(safe-area-inset-top));
-          background: #08121c;
+          background: #000000;
         }
         .lounge-brand-label {
-          color: #ffc640;
+          color: #f5bf46;
           font: 750 10.5px/1.35 var(--mas-font-body, system-ui);
           letter-spacing: .1em;
           text-transform: uppercase;
@@ -385,13 +385,13 @@ export default function LoungeShell({
           place-items: center;
           width: 44px;
           height: 44px;
-          color: #e2e8f0;
-          background: #142330;
-          border: 1px solid #34516b;
+          color: #eeeeee;
+          background: #101010;
+          border: 1px solid #343434;
           border-radius: 6px;
           cursor: pointer;
         }
-        .lounge-menu-groups, .lounge-menu-settings { display: grid; gap: 6px; margin-top: 16px; }
+        .lounge-menu-groups, .lounge-menu-settings { display: grid; gap: 2px; margin-top: 16px; }
         .lounge-menu-settings { gap: 10px; padding-top: 14px; border-top: 1px solid rgb(226 232 240 / .13); }
         .lounge-menu-settings > div { margin-top: 0 !important; }
         :is(.lounge-menu-settings, .lounge-mobile-bar) button { min-height: 44px; }
@@ -404,38 +404,38 @@ export default function LoungeShell({
           min-height: 44px;
           border-radius: 6px;
           padding: 9px 11px;
-          font: 700 14px/1.35 var(--mas-font-body, system-ui);
+          font: 600 14px/1.35 var(--mas-font-body, system-ui);
           letter-spacing: .005em;
           text-align: left;
           cursor: pointer;
-          color: #dce8f6;
-          background: #101c27;
-          border: 1px solid #314350;
+          color: #eeeeee;
+          background: transparent;
+          border: 1px solid transparent;
         }
-        .lounge-nav-heading svg { flex-shrink: 0; color: #a9c0db; transition: transform .15s ease; }
-        .lounge-nav-heading[aria-expanded="true"] { background: #1e3242; border-color: #526677; color: #fff; }
-        .lounge-nav-heading[aria-expanded="true"] svg { transform: rotate(90deg); color: #ffc640; }
-        .lounge-nav-heading[data-current] { box-shadow: inset 3px 0 #ffc640; }
+        .lounge-nav-heading svg { flex-shrink: 0; color: #c7c7c7; transition: transform .15s ease; }
+        .lounge-nav-heading[aria-expanded="true"] { background: #1b1b1b; border-color: #787878; color: #fff; }
+        .lounge-nav-heading[aria-expanded="true"] svg { transform: rotate(90deg); color: #f5bf46; }
+        .lounge-nav-heading[data-current] { box-shadow: inset 3px 0 #f5bf46; }
         .lounge-nav-group > div:not([hidden]) { display: grid; gap: 2px; padding-block: 4px; }
-        .lounge-flyout { margin: 0 0 4px 20px; padding-left: 8px; border-left: 1px solid #526677; }
+        .lounge-flyout { margin: 0 0 4px 20px; padding-left: 8px; border-left: 1px solid #787878; }
         .lounge-flyout .lounge-nav-heading {
           padding-inline: 9px;
           font-size: 13px;
-          background: #142330;
-          border-color: #314350;
+          background: #101010;
+          border-color: #343434;
         }
         .lounge-flyout-link {
           font-size: 13px;
           font-weight: 600;
           text-decoration: none;
           padding-inline: 9px;
-          color: #becad4;
+          color: #c7c7c7;
           background: transparent;
           border-color: transparent;
         }
-        .lounge-flyout-link[aria-current] { color: #ffc640; background: rgb(255 198 64 / .12); }
+        .lounge-flyout-link[aria-current] { color: #f5bf46; background: rgb(245 191 70 / .12); }
         :is(.lounge-sidebar-desktop, .lounge-mobile-drawer, .lounge-mobile-bar, .lounge-bottom-nav) :is(a, button):focus-visible {
-          outline: 3px solid #ffc640;
+          outline: 3px solid #f5bf46;
           outline-offset: 2px;
         }
         .lounge-identity-compact { max-width: min(37vw, 225px); }
@@ -445,9 +445,9 @@ export default function LoungeShell({
           text-overflow: ellipsis;
         }
         @media (hover: hover) {
-          .lounge-nav-heading:hover, .lounge-drawer-close:hover { border-color: #6493bd; }
+          .lounge-nav-heading:hover, .lounge-drawer-close:hover { border-color: #858585; }
           .lounge-nav-link:not([aria-current]):hover, .lounge-flyout-link:not([aria-current]):hover {
-            background: rgb(148 190 231 / .12) !important;
+            background: rgb(255 255 255 / .08) !important;
           }
         }
         @media (max-width: 520px) {
@@ -484,8 +484,8 @@ export default function LoungeShell({
           position: "sticky",
           top: 0,
           zIndex: 30,
-          background: "#08121c",
-          borderBottom: "1px solid rgba(255,255,255,0.06)",
+          background: "#000000",
+          borderBottom: "1px solid #343434",
           padding: "max(9px, env(safe-area-inset-top)) 12px 9px",
           alignItems: "center",
           gap: 8,
@@ -505,10 +505,10 @@ export default function LoungeShell({
             display: "inline-flex",
             alignItems: "center",
             justifyContent: "center",
-            background: "rgba(255,198,64,0.10)",
-            border: "1px solid rgba(255,198,64,0.24)",
+            background: "rgba(245,191,70,0.10)",
+            border: "1px solid rgba(245,191,70,0.24)",
             borderRadius: 6,
-            color: "#ffc640",
+            color: "#f5bf46",
             cursor: "pointer",
             padding: 0,
           }}
@@ -516,7 +516,7 @@ export default function LoungeShell({
           <LoungeIcon name="menu" size={20} />
         </button>
         <div style={{ display: "grid", flex: 1, minWidth: 0, gap: 3, lineHeight: 1.2 }}>
-          <span style={{ color: "#ffc640", fontSize: 12, fontWeight: 700, letterSpacing: ".1em", textTransform: "uppercase" }}>
+          <span style={{ color: "#f5bf46", fontSize: 12, fontWeight: 700, letterSpacing: ".1em", textTransform: "uppercase" }}>
             {me.isAdmin && pathname.startsWith("/admin") ? "Admin Console" : "Virtual Breakroom"}
           </span>
           <span style={{ fontSize: 15, fontWeight: 750, color: "white", overflowWrap: "anywhere" }}>
@@ -559,7 +559,7 @@ export default function LoungeShell({
         <aside
           className="lounge-sidebar-desktop"
           style={{
-            borderRight: "1px solid rgba(255,255,255,0.06)",
+            borderRight: "1px solid #343434",
             padding: "20px 14px",
             position: "sticky",
             top: 0,
@@ -594,8 +594,8 @@ export default function LoungeShell({
           left: 0,
           right: 0,
           bottom: 0,
-          background: "#08121c",
-          borderTop: "1px solid rgba(255,198,64,0.18)",
+          background: "#000000",
+          borderTop: "1px solid rgba(245,191,70,0.18)",
           paddingBottom: "max(env(safe-area-inset-bottom), 6px)",
           zIndex: 70,
         }}
@@ -610,7 +610,7 @@ export default function LoungeShell({
               alignItems: "center",
               gap: 2,
               padding: "8px 6px 9px",
-              color: active ? "#ffc640" : "#becad4",
+              color: active ? "#f5bf46" : "#c7c7c7",
               textDecoration: "none",
               background: "transparent",
               border: 0,
@@ -650,7 +650,7 @@ export default function LoungeShell({
                       fontSize: 11,
                       fontWeight: 700,
                       lineHeight: 1,
-                      boxShadow: "0 0 0 2px rgba(2,9,18,0.96)",
+                      boxShadow: "0 0 0 2px rgba(0,0,0,0.96)",
                     }}
                   >
                     {bottomBadge > 99 ? "99+" : bottomBadge}
@@ -729,7 +729,7 @@ function BottomTabIndicator() {
         bottom: 1,
         height: 3,
         borderRadius: 999,
-        background: "#ffc640",
+        background: "#f5bf46",
       }}
     />
   );
@@ -859,9 +859,9 @@ function ModeSwitchButton({ adminMode, onNavigate }: { adminMode: boolean; onNav
       style={{
         display: "flex", alignItems: "center", gap: 8, marginTop: 12, minHeight: 44,
         padding: "10px 12px", borderRadius: 6,
-        background: adminMode ? "rgba(148,163,184,0.10)" : "rgba(255,198,64,0.12)",
-        border: `1px solid ${adminMode ? "rgba(148,163,184,0.28)" : "rgba(255,198,64,0.34)"}`,
-        color: adminMode ? "#becad4" : "#ffc640",
+        background: adminMode ? "rgba(170,170,170,0.10)" : "rgba(245,191,70,0.12)",
+        border: `1px solid ${adminMode ? "rgba(170,170,170,0.28)" : "rgba(245,191,70,0.34)"}`,
+        color: adminMode ? "#c7c7c7" : "#f5bf46",
         fontWeight: 700, fontSize: 12.5, letterSpacing: "0.04em",
         textDecoration: "none", textTransform: "uppercase",
         fontFamily: "inherit",
@@ -915,14 +915,14 @@ function SidebarPulse({
   const title = isAdmin ? "Operations inbox" : "Lounge alerts";
   return (
     <section aria-label={title} style={{ marginTop: 16 }}>
-      <h2 style={{ display: "flex", justifyContent: "space-between", color: "#ffc640", fontWeight: 650, fontSize: 14 }}>
+      <h2 style={{ display: "flex", justifyContent: "space-between", color: "#f5bf46", fontWeight: 650, fontSize: 14 }}>
         <span>{title}</span> <span>{pulseTotal}</span>
       </h2>
       {items.map(item => (
         <Link key={item.href + item.label} href={item.href} onClick={onNavigate}
-          style={{ display: "flex", alignItems: "center", justifyContent: "space-between", minHeight: 44, color: "#becad4", fontSize: 14, borderBottom: "1px solid #314350" }}>
+          style={{ display: "flex", alignItems: "center", justifyContent: "space-between", minHeight: 44, color: "#c7c7c7", fontSize: 14, borderBottom: "1px solid #343434" }}>
           <span>{item.label}</span>
-          <strong style={{ color: "#f7f8f8" }}>{item.value > 99 ? "99+" : item.value}</strong>
+          <strong style={{ color: "#ffffff" }}>{item.value > 99 ? "99+" : item.value}</strong>
         </Link>
       ))}
     </section>
@@ -1107,7 +1107,7 @@ function FormsSubList({ pathname, onNavigate }: { pathname: string; onNavigate?:
         >
           <span style={{ flex: 1, minWidth: 0, overflowWrap: "anywhere" }}>{r.label}</span>
           {r.bulkAssignable && (
-            <span style={{ color: "#ffc640", fontSize: 8, fontWeight: 700, letterSpacing: "0.14em", background: "rgba(255,198,64,0.10)", border: "1px solid rgba(255,198,64,0.30)", padding: "1px 5px", borderRadius: 4 }}>BULK</span>
+            <span style={{ color: "#f5bf46", fontSize: 8, fontWeight: 700, letterSpacing: "0.14em", background: "rgba(245,191,70,0.10)", border: "1px solid rgba(245,191,70,0.30)", padding: "1px 5px", borderRadius: 4 }}>BULK</span>
           )}
         </Link>
       ))}
@@ -1138,7 +1138,7 @@ function CrewFormsSubList({ pathname, onNavigate }: { pathname: string; onNaviga
   const active = pathname.startsWith("/lounge/forms");
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 1, marginTop: 2 }}>
-      <div style={{ color: "#becad4", fontSize: 11, fontWeight: 700, letterSpacing: "0.08em", textTransform: "uppercase", padding: "2px 10px 4px" }}>
+      <div style={{ color: "#c7c7c7", fontSize: 11, fontWeight: 700, letterSpacing: "0.08em", textTransform: "uppercase", padding: "2px 10px 4px" }}>
         Request a form
       </div>
       {catalog.map((c) => (
@@ -1229,12 +1229,12 @@ function NavRow({ item, active, onNavigate, badge = 0 }: { item: NavItem; active
         lineHeight: 1.35,
         padding: "8px 10px",
         borderRadius: 6,
-        color: active ? "#ffc640" : "#becad4",
-        background: active ? "rgba(255,198,64,0.12)" : "transparent",
+        color: active ? "#f5bf46" : "#c7c7c7",
+        background: active ? "rgba(245,191,70,0.12)" : "transparent",
         textDecoration: "none",
         fontWeight: active ? 800 : 600,
         fontSize: 14,
-        border: active ? "1px solid rgba(255,198,64,0.30)" : "1px solid transparent",
+        border: active ? "1px solid rgba(245,191,70,0.30)" : "1px solid transparent",
         transition: "background 0.12s, color 0.12s",
         position: "relative",
       }}
@@ -1245,7 +1245,7 @@ function NavRow({ item, active, onNavigate, badge = 0 }: { item: NavItem; active
           position: "relative",
           width: 28, height: 28, borderRadius: 6, flexShrink: 0,
           display: "inline-flex", alignItems: "center", justifyContent: "center",
-          color: active ? "#ffc640" : "#becad4",
+          color: active ? "#f5bf46" : "#c7c7c7",
         }}
       >
         <LoungeIcon name={item.icon} size={19} />
@@ -1254,7 +1254,7 @@ function NavRow({ item, active, onNavigate, badge = 0 }: { item: NavItem; active
       <span style={{ flex: 1, minWidth: 0, overflowWrap: "anywhere" }}>{item.label}</span>
       {badge > 0 && <UnreadPill count={badge} />}
       {item.external && (
-        <span aria-hidden style={{ fontSize: 12, color: "#a0b1bf" }}>↗</span>
+        <span aria-hidden style={{ fontSize: 12, color: "#ababab" }}>↗</span>
       )}
     </Destination>
   );
@@ -1284,7 +1284,7 @@ function UnreadPill({ count }: { count: number }) {
         fontWeight: 700,
         letterSpacing: 0,
         lineHeight: 1,
-        boxShadow: "0 0 0 2px #08121c",
+        boxShadow: "0 0 0 2px #000000",
       }}
     >
       {label}
@@ -1310,7 +1310,7 @@ function UnreadDot({ corner, count }: { corner?: boolean; count?: number }) {
           height: 8,
           borderRadius: "50%",
           background: "#bd2d37",
-          boxShadow: "0 0 0 2px #08121c",
+          boxShadow: "0 0 0 2px #000000",
         }}
       />
     );
@@ -1381,9 +1381,9 @@ function IdentityChip({ me, compact }: { me: SidebarMe; compact?: boolean }) {
           borderRadius: "50%",
           overflow: "hidden",
           flexShrink: 0,
-          background: "rgba(255,198,64,0.14)",
-          border: "1px solid rgba(255,198,64,0.30)",
-          color: "#ffc640",
+          background: "rgba(245,191,70,0.14)",
+          border: "1px solid rgba(245,191,70,0.30)",
+          color: "#f5bf46",
           display: "flex",
           alignItems: "center",
           justifyContent: "center",
@@ -1413,9 +1413,9 @@ function IdentityChip({ me, compact }: { me: SidebarMe; compact?: boolean }) {
             textTransform: "uppercase",
             padding: "2px 8px",
             borderRadius: 999,
-            background: me.isAdmin ? "rgba(255,198,64,0.18)" : "rgba(148,163,184,0.15)",
-            color: me.isAdmin ? "#ffc640" : "#becad4",
-            border: `1px solid ${me.isAdmin ? "rgba(255,198,64,0.35)" : "rgba(148,163,184,0.30)"}`,
+            background: me.isAdmin ? "rgba(245,191,70,0.18)" : "rgba(170,170,170,0.15)",
+            color: me.isAdmin ? "#f5bf46" : "#c7c7c7",
+            border: `1px solid ${me.isAdmin ? "rgba(245,191,70,0.35)" : "rgba(170,170,170,0.30)"}`,
           }}
         >
           {accessLabel}

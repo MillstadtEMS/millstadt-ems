@@ -60,7 +60,7 @@ export default function AdminHospitalSuggestions({
       </div>
 
       {visible.length === 0 ? (
-        <p style={{ color: "#64748b", fontSize: 14 }}>Nothing in the queue.</p>
+        <p style={{ color: "#9c9c9c", fontSize: 14 }}>Nothing in the queue.</p>
       ) : (
         <div style={{ display: "grid", gap: 10 }}>
           {visible.map((s) => {
@@ -75,14 +75,14 @@ export default function AdminHospitalSuggestions({
                       {isCode ? "Code change" : "New facility"}
                     </div>
                     <h3 style={{ margin: "4px 0 2px", fontSize: 16, fontWeight: 900, color: "white" }}>{target}</h3>
-                    <div style={{ color: "#94a3b8", fontSize: 12.5, marginTop: 2 }}>
+                    <div style={{ color: "#ababab", fontSize: 12.5, marginTop: 2 }}>
                       Submitted by {s.submittedBy.firstName} {s.submittedBy.lastName} · {new Date(s.createdAt).toLocaleString()}
                     </div>
                   </div>
                   <span style={statusPill(s.status)}>{s.status}</span>
                 </div>
 
-                <div style={{ marginTop: 10, padding: "10px 12px", background: "#040d1a", border: "1px solid rgba(255,255,255,0.06)", borderRadius: 10 }}>
+                <div style={{ marginTop: 10, padding: "10px 12px", background: "#000000", border: "1px solid #343434", borderRadius: 6 }}>
                   {isCode ? (
                     <>
                       <Row label="Code type"  value={String(payload.codeKind ?? "—")} />
@@ -103,8 +103,8 @@ export default function AdminHospitalSuggestions({
                 </div>
 
                 {s.adminNotes && (
-                  <div style={{ marginTop: 8, color: "#94a3b8", fontSize: 12.5 }}>
-                    Admin notes: <span style={{ color: "#cbd5e1" }}>{s.adminNotes}</span>
+                  <div style={{ marginTop: 8, color: "#ababab", fontSize: 12.5 }}>
+                    Admin notes: <span style={{ color: "#d6d6d6" }}>{s.adminNotes}</span>
                   </div>
                 )}
 
@@ -130,7 +130,7 @@ export default function AdminHospitalSuggestions({
 function Row({ label, value, mono }: { label: string; value: string; mono?: boolean }) {
   return (
     <div style={{ display: "flex", gap: 10, alignItems: "baseline", padding: "4px 0" }}>
-      <div style={{ color: "#94a3b8", fontSize: 11, fontWeight: 700, letterSpacing: "0.12em", textTransform: "uppercase", minWidth: 110 }}>
+      <div style={{ color: "#ababab", fontSize: 11, fontWeight: 700, letterSpacing: "0.12em", textTransform: "uppercase", minWidth: 110 }}>
         {label}
       </div>
       <div style={{ color: "white", fontSize: 14, fontFamily: mono ? "ui-monospace, SFMono-Regular, monospace" : "inherit", fontWeight: mono ? 900 : 500 }}>
@@ -143,10 +143,10 @@ function Row({ label, value, mono }: { label: string; value: string; mono?: bool
 function chip(active: boolean): React.CSSProperties {
   return {
     padding: "8px 14px",
-    background: active ? "rgba(240,180,41,0.12)" : "transparent",
-    color: active ? "#f0b429" : "#94a3b8",
-    border: `1px solid ${active ? "rgba(240,180,41,0.30)" : "rgba(255,255,255,0.10)"}`,
-    borderRadius: 10,
+    background: active ? "rgba(245,191,70,0.12)" : "transparent",
+    color: active ? "#f5bf46" : "#ababab",
+    border: `1px solid ${active ? "rgba(245,191,70,0.30)" : "rgba(255,255,255,0.10)"}`,
+    borderRadius: 6,
     fontFamily: "inherit",
     fontSize: 12,
     fontWeight: 800,
@@ -161,9 +161,9 @@ function card(status: Suggestion["status"]): React.CSSProperties {
     status === "rejected" ? "rgba(252,165,165,0.25)" :
     "rgba(255,255,255,0.06)";
   return {
-    background: "#071428",
+    background: "#101010",
     border: `1px solid ${borderColor}`,
-    borderRadius: 14,
+    borderRadius: 6,
     padding: "14px 16px",
   };
 }
@@ -171,7 +171,7 @@ function statusPill(status: Suggestion["status"]): React.CSSProperties {
   const colors =
     status === "approved" ? { bg: "rgba(134,239,172,0.12)", fg: "#86efac" } :
     status === "rejected" ? { bg: "rgba(252,165,165,0.12)", fg: "#fca5a5" } :
-                            { bg: "rgba(240,180,41,0.12)", fg: "#f0b429" };
+                            { bg: "rgba(245,191,70,0.12)", fg: "#f5bf46" };
   return {
     padding: "4px 10px",
     borderRadius: 999,
@@ -188,7 +188,7 @@ const approveBtn: React.CSSProperties = {
   background: "#86efac",
   color: "#022c1d",
   border: 0,
-  borderRadius: 10,
+  borderRadius: 6,
   fontFamily: "inherit",
   fontSize: 12,
   fontWeight: 900,
@@ -201,7 +201,7 @@ const rejectBtn: React.CSSProperties = {
   background: "transparent",
   color: "#fca5a5",
   border: "1px solid rgba(252,165,165,0.30)",
-  borderRadius: 10,
+  borderRadius: 6,
   fontFamily: "inherit",
   fontSize: 12,
   fontWeight: 800,

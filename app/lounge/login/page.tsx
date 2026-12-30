@@ -215,13 +215,13 @@ export default function LoungeLogin() {
           }}
         />
       )}
-      <div style={{ width: "min(100%, 460px)", padding: "clamp(18px,5vw,36px)", background: "var(--mas-surface)", borderTop: "4px solid var(--mas-brand-gold)", overflowWrap: "anywhere" }}>
+      <div style={{ width: "min(100%, 460px)", padding: "clamp(18px,5vw,36px)", background: "var(--mas-surface-1)", borderTop: "4px solid var(--mas-brand-gold)", overflowWrap: "anywhere" }}>
         <header style={{ display: "flex", alignItems: "center", gap: 14, marginBottom: 24 }}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src="/images/millstadt-ems/crest.png" alt="" width={64} height={64} style={{ flexShrink: 0 }} />
           <div>
-            <p style={{ color: "#ffc640", fontSize: 12, fontWeight: 700, letterSpacing: ".08em", textTransform: "uppercase" }}>Millstadt EMS</p>
-            <h1 style={{ color: "#f7f8f8", fontWeight: 750, fontSize: "clamp(1.3rem,5vw,1.65rem)", lineHeight: 1.15, margin: "4px 0 0", letterSpacing: "-.035em" }}>Employee Lounge</h1>
+            <p style={{ color: "#f5bf46", fontSize: 12, fontWeight: 700, letterSpacing: ".08em", textTransform: "uppercase" }}>Millstadt EMS</p>
+            <h1 style={{ color: "#ffffff", fontWeight: 750, fontSize: "clamp(1.3rem,5vw,1.65rem)", lineHeight: 1.15, margin: "4px 0 0", letterSpacing: "-.035em" }}>Employee Lounge</h1>
           </div>
         </header>
 
@@ -281,9 +281,9 @@ export default function LoungeLogin() {
             onSubmit={(e) => { e.preventDefault(); submitCode("/api/lounge/sms-login-code/verify"); }}
             style={{ display: "grid", gap: 14 }}
           >
-            <p style={{ color: "#becad4", fontSize: 14, lineHeight: 1.55, margin: 0 }}>
+            <p style={{ color: "#c7c7c7", fontSize: 14, lineHeight: 1.55, margin: 0 }}>
               We just texted a 6-digit code to{" "}
-              <strong style={{ color: "#ffc640" }}>(•••) •••-•{phoneTail ?? "••••"}</strong>.
+              <strong style={{ color: "#f5bf46" }}>(•••) •••-•{phoneTail ?? "••••"}</strong>.
               Enter it below to finish signing in.
             </p>
             <input
@@ -300,9 +300,9 @@ export default function LoungeLogin() {
               style={{ ...inputStyle, fontVariantNumeric: "tabular-nums", letterSpacing: "0.42em", textAlign: "center", fontSize: 24, padding: "16px 16px" }}
             />
             {devCode && (
-              <div style={{ padding: 10, background: "rgba(255,198,64,0.10)", border: "1px solid rgba(255,198,64,0.30)", borderRadius: 6, textAlign: "center", color: "#becad4", fontSize: 12 }}>
+              <div style={{ padding: 10, background: "rgba(245,191,70,0.10)", border: "1px solid rgba(245,191,70,0.30)", borderRadius: 6, textAlign: "center", color: "#c7c7c7", fontSize: 12 }}>
                 SMS sender isn&apos;t configured yet — code:{" "}
-                <span style={{ color: "#ffc640", fontWeight: 700, letterSpacing: "0.32em", fontSize: 18, marginLeft: 4 }}>{devCode}</span>
+                <span style={{ color: "#f5bf46", fontWeight: 700, letterSpacing: "0.32em", fontSize: 18, marginLeft: 4 }}>{devCode}</span>
               </div>
             )}
             {error && <ErrorBanner>{error}</ErrorBanner>}
@@ -314,11 +314,11 @@ export default function LoungeLogin() {
               {resending ? "Sending…" : "Resend code"}
             </button>
             {canUseTotp && (
-              <button type="button" onClick={useTotpInstead} disabled={loading} style={{ ...ghostBtn, color: "#becad4" }}>
+              <button type="button" onClick={useTotpInstead} disabled={loading} style={{ ...ghostBtn, color: "#c7c7c7" }}>
                 Use authenticator app instead
               </button>
             )}
-            <button type="button" disabled={loading || resending} onClick={() => { setStep("password"); setCode(""); setError(""); }} style={{ ...ghostBtn, color: "#a0b1bf" }}>← Back</button>
+            <button type="button" disabled={loading || resending} onClick={() => { setStep("password"); setCode(""); setError(""); }} style={{ ...ghostBtn, color: "#ababab" }}>← Back</button>
           </form>
         )}
 
@@ -327,8 +327,8 @@ export default function LoungeLogin() {
             onSubmit={(e) => { e.preventDefault(); submitCode("/api/lounge/verify-2fa"); }}
             style={{ display: "grid", gap: 14 }}
           >
-            <p style={{ color: "#becad4", fontSize: 14, lineHeight: 1.55, margin: 0 }}>
-              Open <strong style={{ color: "#ffc640" }}>Microsoft Authenticator</strong> and enter the 6-digit code for <strong style={{ color: "#ffc640" }}>Millstadt EMS Employee Lounge</strong>.
+            <p style={{ color: "#c7c7c7", fontSize: 14, lineHeight: 1.55, margin: 0 }}>
+              Open <strong style={{ color: "#f5bf46" }}>Microsoft Authenticator</strong> and enter the 6-digit code for <strong style={{ color: "#f5bf46" }}>Millstadt EMS Employee Lounge</strong>.
             </p>
             <input
               type="text"
@@ -366,12 +366,12 @@ export default function LoungeLogin() {
             ) : setupError ? (
               <ErrorBanner>{setupError}</ErrorBanner>
             ) : (
-              <div style={{ color: "#becad4", textAlign: "center", padding: 22 }}>Generating QR…</div>
+              <div style={{ color: "#c7c7c7", textAlign: "center", padding: 22 }}>Generating QR…</div>
             )}
             {secret && (
-              <div style={{ color: "#becad4", fontSize: 12, textAlign: "center" }}>
+              <div style={{ color: "#c7c7c7", fontSize: 12, textAlign: "center" }}>
                 Can&apos;t scan? In Microsoft Authenticator, choose manual entry and use this secret:<br />
-                <code style={{ color: "#ffc640", fontSize: 13, letterSpacing: "0.08em", display: "inline-block", marginTop: 4 }}>{secret}</code>
+                <code style={{ color: "#f5bf46", fontSize: 13, letterSpacing: "0.08em", display: "inline-block", marginTop: 4 }}>{secret}</code>
               </div>
             )}
             <input
@@ -397,7 +397,7 @@ export default function LoungeLogin() {
 
         <p
           style={{
-            color: "#becad4",
+            color: "#c7c7c7",
             fontSize: "0.875rem",
             textAlign: "center",
             marginTop: 22,
@@ -427,18 +427,17 @@ function AuthenticatorSetupGuide() {
         padding: 14,
         borderRadius: 6,
         background: "var(--mas-surface-well)",
-        border: "1px solid rgba(56,189,248,0.25)",
-        boxShadow: "inset 0 1px 0 rgba(255,255,255,0.05)",
+        border: "1px solid #343434",
       }}
     >
       <div>
-        <div style={{ color: "#ffc640", fontSize: 10, fontWeight: 700, letterSpacing: "0.09em", textTransform: "uppercase" }}>
+        <div style={{ color: "#f5bf46", fontSize: 10, fontWeight: 700, letterSpacing: "0.09em", textTransform: "uppercase" }}>
           First-time authenticator setup
         </div>
         <h2 style={{ margin: "5px 0 0", color: "white", fontSize: 18, lineHeight: 1.1, fontWeight: 700 }}>
           Connect Microsoft Authenticator
         </h2>
-        <p style={{ color: "#becad4", fontSize: 13, lineHeight: 1.5, margin: "8px 0 0" }}>
+        <p style={{ color: "#c7c7c7", fontSize: 13, lineHeight: 1.5, margin: "8px 0 0" }}>
           The Lounge uses Microsoft Authenticator for rotating 6-digit codes.
           Set it up once, then use the code from the app whenever the Lounge asks.
         </p>
@@ -455,15 +454,15 @@ function AuthenticatorSetupGuide() {
                 alignItems: "center",
                 justifyContent: "center",
                 borderRadius: 999,
-                background: "#ffc640",
-                color: "#08121c",
+                background: "#f5bf46",
+                color: "#000000",
                 fontSize: 12,
                 fontWeight: 700,
               }}
             >
               {index + 1}
             </span>
-            <span style={{ color: "#dbeafe", fontSize: 13, lineHeight: 1.45 }}>{step}</span>
+            <span style={{ color: "#eeeeee", fontSize: 13, lineHeight: 1.45 }}>{step}</span>
           </div>
         ))}
       </div>
@@ -512,10 +511,10 @@ function TrustDeviceCheckbox({
         alignItems: "center",
         gap: 10,
         padding: "10px 12px",
-        background: "rgba(56,189,248,0.06)",
-        border: "1px solid rgba(56,189,248,0.20)",
+        background: "#101010",
+        border: "1px solid #343434",
         borderRadius: 6,
-        color: "#becad4",
+        color: "#c7c7c7",
         fontSize: 13,
         cursor: "pointer",
         userSelect: "none",
@@ -525,11 +524,11 @@ function TrustDeviceCheckbox({
         type="checkbox"
         checked={trustDevice}
         onChange={(e) => setTrustDevice(e.target.checked)}
-        style={{ width: 18, height: 18, accentColor: "#ffc640" }}
+        style={{ width: 18, height: 18, accentColor: "#f5bf46" }}
       />
       <span>
         Skip verification codes on this browser for 30 days.
-        <span style={{ color: "#becad4", display: "block", fontSize: 11.5, marginTop: 2 }}>
+        <span style={{ color: "#c7c7c7", display: "block", fontSize: 11.5, marginTop: 2 }}>
         You’ll still need your password after your session expires. Only use this on a private device.
         </span>
       </span>
@@ -558,7 +557,7 @@ function ErrorBanner({ children }: { children: React.ReactNode }) {
 const ghostBtn: React.CSSProperties = {
   background: "transparent",
   border: 0,
-  color: "#becad4",
+  color: "#c7c7c7",
   fontSize: 12,
   fontWeight: 700,
   letterSpacing: "0.10em",
@@ -571,8 +570,8 @@ const ghostBtn: React.CSSProperties = {
 const inputStyle: React.CSSProperties = {
   width: "100%",
   padding: "14px 16px",
-  background: "#08121c",
-  border: "1px solid #667c8d",
+  background: "#000000",
+  border: "1px solid #787878",
   borderRadius: 6,
   color: "white",
   fontSize: "1rem",
@@ -583,8 +582,8 @@ const inputStyle: React.CSSProperties = {
 const buttonStyle: React.CSSProperties = {
   width: "100%",
   padding: "14px 16px",
-  background: "#ffc640",
-  color: "#08121c",
+  background: "#f5bf46",
+  color: "#000000",
   fontWeight: 700,
   fontSize: "0.95rem",
   borderRadius: 6,
@@ -601,8 +600,8 @@ const authGuideLink: React.CSSProperties = {
   padding: "0 12px",
   borderRadius: 999,
   background: "rgba(255,255,255,0.06)",
-  border: "1px solid rgba(255,255,255,0.12)",
-  color: "#ffc640",
+  border: "1px solid #343434",
+  color: "#f5bf46",
   textDecoration: "none",
   fontSize: 12,
   fontWeight: 700,
@@ -678,8 +677,8 @@ function BiometricSignIn({
         width: "100%",
         padding: "12px 16px",
         background: "transparent",
-        color: "#ffc640",
-        border: "1px solid rgba(255,198,64,0.40)",
+        color: "#f5bf46",
+        border: "1px solid rgba(245,191,70,0.40)",
         borderRadius: 6,
         fontWeight: 700,
         fontSize: 12,

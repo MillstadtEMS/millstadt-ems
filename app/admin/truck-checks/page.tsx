@@ -53,22 +53,22 @@ export default async function TruckChecksPage() {
   `) as unknown as Row[];
 
   return (
-    <main className="min-h-screen bg-[#040d1a] py-10">
+    <main className="min-h-screen bg-[#000000] py-10">
       <div className="wrap">
         <div className="flex items-center justify-between mb-8">
           <div>
-            <Link href="/admin" className="text-[#f0b429] text-xs font-black uppercase tracking-widest">← Admin</Link>
+            <Link href="/admin" className="text-[#f5bf46] text-xs font-black uppercase tracking-widest">← Admin</Link>
             <h1 className="text-3xl font-black text-white mt-2">Truck Checks</h1>
           </div>
           <div className="text-slate-400 text-sm">{rows.length} submission{rows.length === 1 ? "" : "s"}</div>
         </div>
 
         {rows.length === 0 ? (
-          <div className="p-10 rounded-2xl bg-[#071428] border border-white/8 text-center text-slate-400">
+          <div className="p-10 rounded-2xl bg-[#101010] border border-white/8 text-center text-slate-400">
             No truck checks submitted yet.
           </div>
         ) : (
-          <div className="overflow-x-auto border border-white/8 bg-[#071428]">
+          <div className="overflow-x-auto border border-white/8 bg-[#101010]">
             <table className="w-full text-sm max-md:block">
               <thead className="bg-white/5 text-slate-400 uppercase tracking-wider text-xs max-md:sr-only">
                 <tr>
@@ -109,7 +109,7 @@ export default async function TruckChecksPage() {
                         )}
                       </td>
                       <td className="px-5 py-4 text-right">
-                        <Link href={`/admin/truck-checks/${r.id}`} className="text-[#f0b429] inline-flex items-center justify-center min-h-11 min-w-16 font-black text-xs uppercase tracking-wider hover:underline">
+                        <Link href={`/admin/truck-checks/${r.id}`} className="text-[#f5bf46] inline-flex items-center justify-center min-h-11 min-w-16 font-black text-xs uppercase tracking-wider hover:underline">
                           View →
                         </Link>
                       </td>

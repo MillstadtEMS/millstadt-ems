@@ -324,7 +324,7 @@ const LANDING_CSS = `
 }
 .mas-station-links a svg { flex-shrink: 0; color: var(--mas-ink-muted); }
 .mas-station-links .mas-dispatch { color: var(--mas-brand-navy); background: var(--mas-brand-gold); border-color: var(--mas-brand-gold); }
-.mas-station-links .mas-stock { color: var(--mas-ink-on-light); background: var(--mas-paper); border-color: var(--mas-paper); }
+.mas-station-links .mas-stock { color: var(--mas-brand-gold); background: var(--mas-surface-1); border-color: var(--mas-brand-gold); }
 .mas-station-links :is(.mas-dispatch,.mas-stock) svg { color: currentColor; }
 .mas-station-links a:hover { text-decoration: underline; text-underline-offset: 3px; }
 .mas-station-links a:not(.mas-dispatch,.mas-stock):hover { background: var(--mas-surface-2); }
@@ -333,7 +333,7 @@ const LANDING_CSS = `
 .mas-cert-strip {
   display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr) auto;
   align-items: center; gap: 12px; padding: 14px 16px;
-  border-left: 4px solid var(--mas-warn); background: var(--mas-surface-well);
+  border-left: 4px solid var(--mas-warn); background: var(--mas-surface-1);
 }
 .mas-cert-strip.is-critical { border-color: var(--mas-critical); }
 .mas-cert-strip.is-critical .mas-cert-strip-kicker { color: #ffaaaa; }

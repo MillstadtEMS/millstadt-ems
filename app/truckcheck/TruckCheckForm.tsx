@@ -381,7 +381,7 @@ export default function TruckCheckForm({ employeeId, catalog, recent }: {
           {/* Additional attendants */}
           <div style={{ marginTop: 16 }}>
             <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between" }}>
-              <span style={{ color: "#f0b429", fontSize: 11, fontWeight: 800, letterSpacing: "0.14em", textTransform: "uppercase" }}>
+              <span style={{ color: "#f5bf46", fontSize: 11, fontWeight: 800, letterSpacing: "0.14em", textTransform: "uppercase" }}>
                 Additional attendants ({attendants.length})
               </span>
               <button type="button" onClick={addAttendant} style={addAttendantBtn}>
@@ -389,12 +389,12 @@ export default function TruckCheckForm({ employeeId, catalog, recent }: {
               </button>
             </div>
             {attendants.length === 0 && (
-              <p style={{ color: "#a9bad0", fontSize: 12, margin: "6px 0 0" }}>
+              <p style={{ color: "#b9b9b9", fontSize: 12, margin: "6px 0 0" }}>
                 You&apos;re signing as attendant 1. Use this to add anyone else who walked the truck with you — each picks their name and signs.
               </p>
             )}
             {attendants.map((a, i) => (
-              <div key={i} style={{ marginTop: 12, padding: 12, background: "#040d1a", border: "1px solid rgba(255,255,255,0.10)", borderRadius: 12 }}>
+              <div key={i} style={{ marginTop: 12, padding: 12, background: "#000000", border: "1px solid #343434", borderRadius: 6 }}>
                 <div style={{ display: "flex", gap: 8, alignItems: "center", marginBottom: 10 }}>
                   <select
                     value={a.id ?? ""}
@@ -419,7 +419,7 @@ export default function TruckCheckForm({ employeeId, catalog, recent }: {
                 {a.name ? (
                   <SignaturePad label={`Signature — ${a.name}`} value={a.signature} onChange={(s) => patchAttendant(i, { signature: s })} />
                 ) : (
-                  <p style={{ color: "#a9bad0", fontSize: 12, margin: 0 }}>Pick a name to enable the signature pad.</p>
+                  <p style={{ color: "#b9b9b9", fontSize: 12, margin: 0 }}>Pick a name to enable the signature pad.</p>
                 )}
               </div>
             ))}
@@ -447,7 +447,7 @@ export default function TruckCheckForm({ employeeId, catalog, recent }: {
         ))}
 
         <Card title="Vehicle Equipment / Maintenance Refill Request">
-          <p style={{ color: "#94a3b8", fontSize: 13, marginTop: 0, marginBottom: 10 }}>
+          <p style={{ color: "#ababab", fontSize: 13, marginTop: 0, marginBottom: 10 }}>
             List anything we need to order, refill, repair, or restock. This goes straight to
             management on the report.
           </p>
@@ -462,13 +462,13 @@ export default function TruckCheckForm({ employeeId, catalog, recent }: {
 
         {/* Photos */}
         <Card title={`Photos (${photos.length})`}>
-          <p style={{ color: "#94a3b8", fontSize: 13, marginTop: 0, marginBottom: 12 }}>
+          <p style={{ color: "#ababab", fontSize: 13, marginTop: 0, marginBottom: 12 }}>
             Snap evidence of fluid levels, damage, low PSI, or anything you flagged for follow-up.
           </p>
           <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
             <button type="button" onClick={() => pickPhoto(true)}  style={photoBtn} disabled={uploadingPhoto}>Take photo</button>
             <button type="button" onClick={() => pickPhoto(false)} style={photoBtn} disabled={uploadingPhoto}>Upload photo</button>
-            {uploadingPhoto && <span style={{ color: "#f0b429", alignSelf: "center", fontSize: 13 }}>Uploading…</span>}
+            {uploadingPhoto && <span style={{ color: "#f5bf46", alignSelf: "center", fontSize: 13 }}>Uploading…</span>}
           </div>
           <input
             ref={fileInputRef}
@@ -480,7 +480,7 @@ export default function TruckCheckForm({ employeeId, catalog, recent }: {
           {photos.length > 0 && (
             <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(140px, 1fr))", gap: 12, marginTop: 14 }}>
               {photos.map((p, i) => (
-                <div key={p.url} style={{ background: "#040d1a", border: "1px solid rgba(255,255,255,0.08)", borderRadius: 10, padding: 8 }}>
+                <div key={p.url} style={{ background: "#000000", border: "1px solid #343434", borderRadius: 6, padding: 8 }}>
                   <img src={p.url} alt="" style={{ width: "100%", height: 110, objectFit: "cover", borderRadius: 6, display: "block" }} />
                   <input
                     value={p.caption}
@@ -515,8 +515,8 @@ export default function TruckCheckForm({ employeeId, catalog, recent }: {
 
         {/* Signatures */}
         <Card title="Signatures">
-          <p style={{ color: "#cbd5e1", fontSize: 13, lineHeight: 1.55, margin: "0 0 14px", background: "rgba(240,180,41,0.06)", border: "1px solid rgba(240,180,41,0.20)", borderRadius: 10, padding: "12px 14px" }}>
-            <strong style={{ color: "#f0b429" }}>Certification:</strong> By signing below, I confirm that the
+          <p style={{ color: "#d6d6d6", fontSize: 13, lineHeight: 1.55, margin: "0 0 14px", background: "rgba(245,191,70,0.06)", border: "1px solid rgba(245,191,70,0.20)", borderRadius: 6, padding: "12px 14px" }}>
+            <strong style={{ color: "#f5bf46" }}>Certification:</strong> By signing below, I confirm that the
             information I have provided is true, accurate, and complete to the best of my knowledge. I understand
             that this information may be used for documentation, verification, scheduling, credentialing,
             administrative, or operational purposes. If any information changes or if I later realize something
@@ -525,7 +525,7 @@ export default function TruckCheckForm({ employeeId, catalog, recent }: {
           <div style={{ display: "grid", gap: 22 }}>
             <SignaturePad label="Attendant 1 (you)" value={attendantSignature} onChange={setAttendantSignature} />
             {attendants.filter((a) => a.name.trim().length > 0).length > 0 && (
-              <div style={{ color: "#a9bad0", fontSize: 12 }}>
+              <div style={{ color: "#b9b9b9", fontSize: 12 }}>
                 Additional attendant signatures are captured above in the Crew section.
               </div>
             )}
@@ -548,7 +548,7 @@ export default function TruckCheckForm({ employeeId, catalog, recent }: {
         {reauth && <a href="/api/lounge/sso/truckcheck" style={{ color: "#ffda7f", textDecoration: "underline" }}
           target="_blank" rel="noopener noreferrer">Sign in again without closing this check</a>}
         {error && (
-          <div role="alert" style={{ padding: 14, borderRadius: 12, background: "rgba(239,68,68,0.12)", border: "1px solid rgba(239,68,68,0.45)", color: "#fecaca", fontWeight: 600 }}>
+          <div role="alert" style={{ padding: 14, borderRadius: 6, background: "rgba(239,68,68,0.12)", border: "1px solid rgba(239,68,68,0.45)", color: "#fecaca", fontWeight: 600 }}>
             {error}
           </div>
         )}
@@ -558,9 +558,9 @@ export default function TruckCheckForm({ employeeId, catalog, recent }: {
           disabled={submitting}
           style={{
             padding: "20px 24px",
-            borderRadius: 16,
-            background: submitting ? "#a07a1c" : "#f0b429",
-            color: "#040d1a",
+            borderRadius: 6,
+            background: submitting ? "#a07a1c" : "#f5bf46",
+            color: "#000000",
             fontWeight: 900,
             fontSize: 18,
             letterSpacing: "0.04em",
@@ -607,9 +607,9 @@ function Category({
         style={{ background: "transparent", border: 0, padding: 0, minHeight: 44, color: "white", display: "flex", alignItems: "baseline", justifyContent: "space-between", width: "100%", cursor: "pointer", fontFamily: "inherit" }}
       >
         <h2 style={{ ...cardTitle, marginBottom: 0 }}>{cat.category}</h2>
-        <span style={{ color: "#94a3b8", fontSize: 12, letterSpacing: "0.1em" }}>{expanded ? "▼" : "▶"}</span>
+        <span style={{ color: "#ababab", fontSize: 12, letterSpacing: "0.1em" }}>{expanded ? "▼" : "▶"}</span>
       </button>
-      {cat.description && <p style={{ color: "#94a3b8", fontSize: 13, marginTop: 8, marginBottom: 0 }}>{cat.description}</p>}
+      {cat.description && <p style={{ color: "#ababab", fontSize: 13, marginTop: 8, marginBottom: 0 }}>{cat.description}</p>}
       {expanded && (
         <>
           <div style={{ display: "flex", flexDirection: "column", gap: 10, marginTop: 16 }}>
@@ -630,7 +630,7 @@ function Category({
             ))}
           </div>
           <div style={{ marginTop: 16 }}>
-            <label style={{ display: "block", color: "#f0b429", fontSize: 11, fontWeight: 800, letterSpacing: "0.14em", textTransform: "uppercase", marginBottom: 6 }}>
+            <label style={{ display: "block", color: "#f5bf46", fontSize: 11, fontWeight: 800, letterSpacing: "0.14em", textTransform: "uppercase", marginBottom: 6 }}>
               Section comments
             </label>
             <textarea
@@ -724,7 +724,7 @@ function FluidRow({ item, value, onPatch }: { item: FluidItem; value: ItemValue;
             onChange={(e) => onPatch(item.itemKey, { amountAdded: e.target.value === "" ? null : Number(e.target.value) })}
             style={{ ...inp, maxWidth: 160 }}
           />
-          <span style={{ color: "#94a3b8", fontSize: 13 }}>{item.amountUnit ?? ""}</span>
+          <span style={{ color: "#ababab", fontSize: 13 }}>{item.amountUnit ?? ""}</span>
         </div>
       )}
       {value.status && item.commentRequiredOn.includes(value.status) && (
@@ -752,10 +752,10 @@ function NumericRow({ item, value, onPatch }: { item: NumericItem; value: ItemVa
           onChange={(e) => onPatch(item.itemKey, { numericValue: e.target.value === "" ? null : Number(e.target.value) })}
           style={{ ...inp, maxWidth: 220 }}
         />
-        <span style={{ color: "#94a3b8", fontSize: 14 }}>{item.unitOfMeasure}</span>
+        <span style={{ color: "#ababab", fontSize: 14 }}>{item.unitOfMeasure}</span>
       </div>
       {(item.min !== undefined || item.max !== undefined) && (
-        <p style={{ color: "#a9bad0", fontSize: 11, marginTop: 6, marginBottom: 0 }}>
+        <p style={{ color: "#b9b9b9", fontSize: 11, marginTop: 6, marginBottom: 0 }}>
           Normal range {item.min ?? "?"}{item.unitOfMeasure} – {item.max ?? "?"}{item.unitOfMeasure}
         </p>
       )}
@@ -774,10 +774,10 @@ function TirePsiRow({ unit, items, onPatch }: { unit: UnitSpec; items: ItemState
           const v = items[`tire_${tp.key}`]?.numericValue ?? null;
           const abnormal = v !== null && (v < tp.minPsi || v > tp.maxPsi);
           return (
-            <div key={tp.key} style={{ background: "#040d1a", border: "1px solid rgba(255,255,255,0.08)", borderRadius: 10, padding: 10 }}>
+            <div key={tp.key} style={{ background: "#000000", border: "1px solid #343434", borderRadius: 6, padding: 10 }}>
               <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "center", marginBottom: 6 }}>
-                <span style={{ color: "#cbd5e1", fontWeight: 700, fontSize: 14 }}>{tp.label}</span>
-                <span style={{ color: "#a9bad0", fontSize: 11 }}>{tp.minPsi}–{tp.maxPsi} psi</span>
+                <span style={{ color: "#d6d6d6", fontWeight: 700, fontSize: 14 }}>{tp.label}</span>
+                <span style={{ color: "#b9b9b9", fontSize: 11 }}>{tp.minPsi}–{tp.maxPsi} psi</span>
               </div>
               <div style={{ display: "flex", gap: 6, alignItems: "center" }}>
                 <input
@@ -827,13 +827,13 @@ function FridgeTempRow({ item, value, onPatch }: { item: NumericItem; value: Ite
           onChange={(e) => onPatch(item.itemKey, { numericValue: e.target.value === "" ? null : Number(e.target.value) })}
           style={{ ...inp, maxWidth: 180 }}
         />
-        <span style={{ color: "#94a3b8", fontSize: 14 }}>{item.unitOfMeasure}</span>
+        <span style={{ color: "#ababab", fontSize: 14 }}>{item.unitOfMeasure}</span>
       </div>
-      <p style={{ color: "#a9bad0", fontSize: 11, marginTop: 6, marginBottom: 0 }}>
+      <p style={{ color: "#b9b9b9", fontSize: 11, marginTop: 6, marginBottom: 0 }}>
         Acceptable range {item.min}–{item.max} {item.unitOfMeasure}
       </p>
       {!inRange && v !== null && (
-        <div style={{ marginTop: 10, background: "rgba(239,68,68,0.10)", border: "1px solid rgba(239,68,68,0.45)", borderRadius: 10, padding: "10px 12px" }}>
+        <div style={{ marginTop: 10, background: "rgba(239,68,68,0.10)", border: "1px solid rgba(239,68,68,0.45)", borderRadius: 6, padding: "10px 12px" }}>
           <div style={{ color: "#fca5a5", fontSize: 12, fontWeight: 900, letterSpacing: "0.10em", textTransform: "uppercase" }}>
             Notify management
           </div>
@@ -844,7 +844,7 @@ function FridgeTempRow({ item, value, onPatch }: { item: NumericItem; value: Ite
             value={value.comment}
             onChange={(e) => onPatch(item.itemKey, { comment: e.target.value })}
             placeholder="Add detail (current reading, action taken)…"
-            style={{ ...inp, marginTop: 8, fontSize: 13, background: "#040d1a", border: "1px solid rgba(239,68,68,0.40)" }}
+            style={{ ...inp, marginTop: 8, fontSize: 13, background: "#000000", border: "1px solid rgba(239,68,68,0.40)" }}
           />
         </div>
       )}
@@ -863,7 +863,7 @@ function RepeatableNumericRow({ item, entries, onAdd, onPatch, onRemove }: {
     <ItemFrame label={`${item.label} (${entries.length})`}>
       <div style={{ display: "grid", gap: 10 }}>
         {entries.length === 0 && (
-          <p style={{ color: "#94a3b8", fontSize: 12, margin: 0 }}>None added. Tap below to add one.</p>
+          <p style={{ color: "#ababab", fontSize: 12, margin: 0 }}>None added. Tap below to add one.</p>
         )}
         {entries.map((e, idx) => {
           const abnormal =
@@ -872,9 +872,9 @@ function RepeatableNumericRow({ item, entries, onAdd, onPatch, onRemove }: {
               (item.max !== undefined && e.value > item.max)
             );
           return (
-            <div key={e.id} style={{ background: "#040d1a", border: `1px solid ${abnormal ? "rgba(239,68,68,0.40)" : "rgba(255,255,255,0.08)"}`, borderRadius: 10, padding: 10 }}>
+            <div key={e.id} style={{ background: "#000000", border: `1px solid ${abnormal ? "rgba(239,68,68,0.40)" : "rgba(255,255,255,0.08)"}`, borderRadius: 6, padding: 10 }}>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", marginBottom: 6 }}>
-                <span style={{ color: "#cbd5e1", fontWeight: 700, fontSize: 13 }}>{item.entryLabel}{idx + 1}</span>
+                <span style={{ color: "#d6d6d6", fontWeight: 700, fontSize: 13 }}>{item.entryLabel}{idx + 1}</span>
                 {entries.length > 0 && (
                   <button type="button" aria-label={`Remove ${item.entryLabel}${idx + 1}`} onClick={() => onRemove(item.itemKey, e.id)} style={removeBtn}>
                     Remove
@@ -890,10 +890,10 @@ function RepeatableNumericRow({ item, entries, onAdd, onPatch, onRemove }: {
                   onChange={(ev) => onPatch(item.itemKey, e.id, { value: ev.target.value === "" ? null : Number(ev.target.value) })}
                   style={{ ...inp, padding: "10px 12px", fontSize: 16 }}
                 />
-                <span style={{ color: "#94a3b8", fontSize: 13 }}>{item.unitOfMeasure}</span>
+                <span style={{ color: "#ababab", fontSize: 13 }}>{item.unitOfMeasure}</span>
               </div>
               {(item.min !== undefined || item.max !== undefined) && (
-                <p style={{ color: "#a9bad0", fontSize: 11, marginTop: 6, marginBottom: 0 }}>
+                <p style={{ color: "#b9b9b9", fontSize: 11, marginTop: 6, marginBottom: 0 }}>
                   Normal range {item.min ?? "?"}–{item.max ?? "?"} {item.unitOfMeasure}
                 </p>
               )}
@@ -946,14 +946,14 @@ function PhotoStrip({ photos, itemKey, onAdd, onRemove }: { photos: string[]; it
           {uploading ? "Uploading…" : "Add photo"}
         </button>
         {photos.length > 0 && (
-          <span style={{ color: "#94a3b8", fontSize: 11 }}>{photos.length} attached</span>
+          <span style={{ color: "#ababab", fontSize: 11 }}>{photos.length} attached</span>
         )}
         <input ref={inputRef} type="file" accept="image/*" capture="environment" multiple style={{ display: "none" }} onChange={(e) => onFiles(e.target.files)} />
       </div>
       {photos.length > 0 && (
         <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginTop: 8 }}>
           {photos.map((u, index) => (
-            <div key={u} style={{ width: 90, borderRadius: 6, overflow: "hidden", background: "#040d1a", border: "1px solid rgba(255,255,255,0.10)" }}>
+            <div key={u} style={{ width: 90, borderRadius: 6, overflow: "hidden", background: "#000000", border: "1px solid #343434" }}>
               <img src={u} alt="" style={{ width: "100%", height: 70, objectFit: "cover" }} />
               <button type="button" aria-label={`Remove attached photo ${index + 1}`} onClick={() => onRemove(itemKey, u)} style={{ ...removeBtn, width: "100%" }}>
                 Remove
@@ -981,7 +981,7 @@ function StockRow({ item, value, onPatch }: { item: StockItem; value: ItemValue;
             onChange={(e) => onPatch(item.itemKey, { amountAdded: e.target.value === "" ? null : Number(e.target.value) })}
             style={{ ...inp, maxWidth: 160 }}
           />
-          <span style={{ color: "#94a3b8", fontSize: 13 }}>{item.amountUnit ?? "items"}</span>
+          <span style={{ color: "#ababab", fontSize: 13 }}>{item.amountUnit ?? "items"}</span>
         </div>
       )}
       {value.status && ["Low", "Missing", "Restocked", "Expired", "Not Checked"].includes(value.status) && (
@@ -1000,14 +1000,14 @@ function ItemFrame({ label, status, children }: { label: string; status?: string
     : status === "Filled" || status === "Added Oil" || status === "Restocked" ? "filled"
     : status ? "warn"
     : "neutral";
-  const bg = tone === "ok" ? "rgba(34,197,94,0.08)" : tone === "bad" ? "rgba(239,68,68,0.10)" : tone === "filled" ? "rgba(240,180,41,0.08)" : tone === "warn" ? "rgba(249,115,22,0.10)" : "#040d1a";
-  const border = tone === "ok" ? "rgba(34,197,94,0.30)" : tone === "bad" ? "rgba(239,68,68,0.45)" : tone === "filled" ? "rgba(240,180,41,0.35)" : tone === "warn" ? "rgba(249,115,22,0.40)" : "rgba(255,255,255,0.08)";
+  const bg = tone === "ok" ? "rgba(34,197,94,0.08)" : tone === "bad" ? "rgba(239,68,68,0.10)" : tone === "filled" ? "rgba(245,191,70,0.08)" : tone === "warn" ? "rgba(249,115,22,0.10)" : "#000000";
+  const border = tone === "ok" ? "rgba(34,197,94,0.30)" : tone === "bad" ? "rgba(239,68,68,0.45)" : tone === "filled" ? "rgba(245,191,70,0.35)" : tone === "warn" ? "rgba(249,115,22,0.40)" : "rgba(255,255,255,0.08)";
   return (
     <div style={{ background: bg, borderLeft: `3px solid ${border}`, padding: "14px 10px" }}>
       <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: 12 }}>
         <span style={{ color: "white", fontWeight: 700, fontSize: 15 }}>{label}</span>
         {status && (
-          <span style={{ color: tone === "ok" ? "#22c55e" : tone === "bad" ? "#fca5a5" : tone === "filled" ? "#f0b429" : "#fdba74", fontSize: 11, fontWeight: 900, letterSpacing: "0.10em", textTransform: "uppercase" }}>
+          <span style={{ color: tone === "ok" ? "#22c55e" : tone === "bad" ? "#fca5a5" : tone === "filled" ? "#f5bf46" : "#fdba74", fontSize: 11, fontWeight: 900, letterSpacing: "0.10em", textTransform: "uppercase" }}>
             {status}
           </span>
         )}
@@ -1032,9 +1032,9 @@ function PillGroup({ options, value, onChange }: { options: string[]; value: str
               padding: "10px 14px",
               minHeight: 44,
               borderRadius: 6,
-              background: active ? "#f0b429" : "rgba(255,255,255,0.06)",
-              color: active ? "#040d1a" : "#cbd5e1",
-              border: `1px solid ${active ? "#f0b429" : "rgba(255,255,255,0.10)"}`,
+              background: active ? "#f5bf46" : "rgba(255,255,255,0.06)",
+              color: active ? "#000000" : "#d6d6d6",
+              border: `1px solid ${active ? "#f5bf46" : "rgba(255,255,255,0.10)"}`,
               fontSize: 13,
               fontWeight: 800,
               cursor: "pointer",
@@ -1059,7 +1059,7 @@ function CommentInput({ value, onChange, placeholder, required, small }: { value
       style={{
         ...inp,
         marginTop: 8,
-        background: required && !value ? "rgba(239,68,68,0.06)" : "#040d1a",
+        background: required && !value ? "rgba(239,68,68,0.06)" : "#000000",
         border: `1px solid ${required && !value ? "rgba(239,68,68,0.45)" : "rgba(255,255,255,0.12)"}`,
         fontSize: small ? 13 : 14,
         padding: small ? "8px 10px" : "10px 12px",
@@ -1080,7 +1080,7 @@ function Card({ title, children }: { title: string; children: React.ReactNode })
 function Field({ label, required, children }: { label: string; required?: boolean; children: React.ReactNode }) {
   return (
     <label style={{ display: "block", flex: 1, minWidth: 0 }}>
-      <div style={{ color: "#f0b429", fontSize: 11, fontWeight: 800, letterSpacing: "0.14em", textTransform: "uppercase", marginBottom: 6 }}>
+      <div style={{ color: "#f5bf46", fontSize: 11, fontWeight: 800, letterSpacing: "0.14em", textTransform: "uppercase", marginBottom: 6 }}>
         {label}{required && <span style={{ color: "#fca5a5", marginLeft: 4 }}>*</span>}
       </div>
       {children}
@@ -1090,8 +1090,8 @@ function Field({ label, required, children }: { label: string; required?: boolea
 
 function SummaryRow({ label, value, bad }: { label: string; value: string; bad?: boolean }) {
   return (
-    <div style={{ display: "flex", justifyContent: "space-between", padding: "6px 0", borderTop: "1px solid rgba(255,255,255,0.06)" }}>
-      <span style={{ color: "#94a3b8", fontSize: 13 }}>{label}</span>
+    <div style={{ display: "flex", justifyContent: "space-between", padding: "6px 0", borderTop: "1px solid #343434" }}>
+      <span style={{ color: "#ababab", fontSize: 13 }}>{label}</span>
       <span style={{ color: bad ? "#fca5a5" : "white", fontWeight: 800, fontSize: 14 }}>{value}</span>
     </div>
   );
@@ -1101,10 +1101,10 @@ function SummaryRow({ label, value, bad }: { label: string; value: string; bad?:
 
 const secondaryBtn: React.CSSProperties = {
   background: "transparent",
-  color: "#cbd5e1",
-  border: "1px solid rgba(255,255,255,0.10)",
+  color: "#d6d6d6",
+  border: "1px solid #343434",
   padding: "6px 12px",
-  borderRadius: 10,
+  borderRadius: 6,
   fontSize: 12,
   fontWeight: 800,
   cursor: "pointer",
@@ -1324,7 +1324,7 @@ const card: React.CSSProperties = {
   padding: "16px 0",
   minWidth: 0,
   scrollMarginTop: 80,
-  borderTop: "1px solid #455c79",
+  borderTop: "1px solid #343434",
 };
 const cardTitle: React.CSSProperties = {
   color: "white",
@@ -1336,9 +1336,9 @@ const cardTitle: React.CSSProperties = {
 const inp: React.CSSProperties = {
   width: "100%",
   padding: "12px 14px",
-  background: "#040d1a",
-  border: "1px solid rgba(255,255,255,0.12)",
-  borderRadius: 12,
+  background: "#000000",
+  border: "1px solid #343434",
+  borderRadius: 6,
   color: "white",
   fontSize: 16,
   fontFamily: "inherit",
@@ -1356,11 +1356,11 @@ const removeBtn: React.CSSProperties = {
 };
 const addAttendantBtn: React.CSSProperties = {
   minHeight: 44,
-  background: "#040d1a",
-  border: "1px solid rgba(240,180,41,0.30)",
-  color: "#f0b429",
+  background: "#000000",
+  border: "1px solid rgba(245,191,70,0.30)",
+  color: "#f5bf46",
   padding: "8px 12px",
-  borderRadius: 10,
+  borderRadius: 6,
   fontSize: 12,
   fontWeight: 800,
   letterSpacing: "0.10em",
@@ -1370,10 +1370,10 @@ const addAttendantBtn: React.CSSProperties = {
 };
 const photoBtn: React.CSSProperties = {
   padding: "12px 16px",
-  background: "#040d1a",
-  border: "1px solid rgba(240,180,41,0.30)",
-  borderRadius: 12,
-  color: "#f0b429",
+  background: "#000000",
+  border: "1px solid rgba(245,191,70,0.30)",
+  borderRadius: 6,
+  color: "#f5bf46",
   fontSize: 14,
   fontWeight: 800,
   cursor: "pointer",

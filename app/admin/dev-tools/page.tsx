@@ -110,7 +110,7 @@ export default function DevToolsPage() {
     } finally { setBusy(null); }
   }
 
-  if (!me) return <p style={{ color: "#94a3b8", padding: 22 }}>Loading…</p>;
+  if (!me) return <p style={{ color: "#ababab", padding: 22 }}>Loading…</p>;
 
   return (
     <div>
@@ -121,7 +121,7 @@ export default function DevToolsPage() {
         <h1 style={{ margin: "4px 0 0", fontSize: "1.85rem", fontWeight: 900, letterSpacing: "-0.015em" }}>
           Test against the dummy account
         </h1>
-        <p style={{ color: "#94a3b8", fontSize: "0.92rem", marginTop: 4, lineHeight: 1.55 }}>
+        <p style={{ color: "#ababab", fontSize: "0.92rem", marginTop: 4, lineHeight: 1.55 }}>
           Push forms, write-ups, acknowledgments, and notifications to the synthetic <strong>@testuser</strong> account
           so you can verify the employee-facing experience without spamming real crew. Sign in to test accounts through
           the same password and authenticator flow used by every employee.
@@ -129,11 +129,11 @@ export default function DevToolsPage() {
       </header>
 
       {loading ? (
-        <p style={{ color: "#94a3b8" }}>Loading test user…</p>
+        <p style={{ color: "#ababab" }}>Loading test user…</p>
       ) : !tu ? (
         <div style={emptyCard}>
           <h2 style={{ color: "white", fontSize: 18, fontWeight: 900, margin: 0 }}>No test user found</h2>
-          <p style={{ color: "#94a3b8", marginTop: 6, fontSize: 13 }}>
+          <p style={{ color: "#ababab", marginTop: 6, fontSize: 13 }}>
             Run <code style={code}>npx tsx scripts/ensure-test-user.ts</code> locally with the production
             <code style={code}>DATABASE_URL</code> to create the dummy account.
           </p>
@@ -145,10 +145,10 @@ export default function DevToolsPage() {
               <div>
                 <div style={{ color: "#34d399", fontSize: 10, fontWeight: 900, letterSpacing: "0.18em", textTransform: "uppercase" }}>Dummy account</div>
                 <div style={{ color: "white", fontSize: 18, fontWeight: 900, marginTop: 4 }}>{tu.firstName} {tu.lastName}</div>
-                <div style={{ color: "#94a3b8", fontSize: 13, marginTop: 4 }}>
+                <div style={{ color: "#ababab", fontSize: 13, marginTop: 4 }}>
                   @{tu.username}{tu.certification ? ` · ${tu.certification}` : ""}{tu.position ? ` · ${tu.position}` : ""}
                 </div>
-                {tu.email && <div style={{ color: "#94a3b8", fontSize: 12, marginTop: 2 }}>{tu.email}</div>}
+                {tu.email && <div style={{ color: "#ababab", fontSize: 12, marginTop: 2 }}>{tu.email}</div>}
               </div>
               <Link
                 href={`/admin/employees/${tu.id}`}
@@ -160,7 +160,7 @@ export default function DevToolsPage() {
           </section>
 
           {status && (
-            <div style={{ padding: 12, borderRadius: 10, fontSize: 13, marginBottom: 12, background: status.kind === "ok" ? "rgba(16,185,129,0.12)" : "rgba(248,113,113,0.12)", color: status.kind === "ok" ? "#34d399" : "#fca5a5" }}>
+            <div style={{ padding: 12, borderRadius: 6, fontSize: 13, marginBottom: 12, background: status.kind === "ok" ? "rgba(16,185,129,0.12)" : "rgba(248,113,113,0.12)", color: status.kind === "ok" ? "#34d399" : "#fca5a5" }}>
               {status.text}
             </div>
           )}
@@ -223,28 +223,28 @@ export default function DevToolsPage() {
 }
 
 const card: React.CSSProperties = {
-  background: "#071428", border: "1px solid rgba(255,255,255,0.06)", borderRadius: 14, padding: "16px 18px", marginBottom: 12,
+  background: "#101010", border: "1px solid #343434", borderRadius: 6, padding: "16px 18px", marginBottom: 12,
 };
 const emptyCard: React.CSSProperties = {
-  background: "#071428", border: "1px solid rgba(255,255,255,0.06)", borderRadius: 14, padding: "32px 24px", textAlign: "center" as const,
+  background: "#101010", border: "1px solid #343434", borderRadius: 6, padding: "32px 24px", textAlign: "center" as const,
 };
 const cardTitle: React.CSSProperties = {
-  color: "#f0b429", fontSize: 11, fontWeight: 900, letterSpacing: "0.22em", textTransform: "uppercase", margin: "0 0 4px",
+  color: "#f5bf46", fontSize: 11, fontWeight: 900, letterSpacing: "0.22em", textTransform: "uppercase", margin: "0 0 4px",
 };
 const cardHelp: React.CSSProperties = {
-  color: "#cbd5e1", fontSize: 13, lineHeight: 1.55, margin: "0 0 4px",
+  color: "#d6d6d6", fontSize: 13, lineHeight: 1.55, margin: "0 0 4px",
 };
 const primaryBtn: React.CSSProperties = {
   display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 6,
-  background: "#f0b429", color: "#040d1a", border: 0, padding: "10px 16px",
-  borderRadius: 10, fontWeight: 900, fontSize: 12, letterSpacing: "0.12em",
+  background: "#f5bf46", color: "#000000", border: 0, padding: "10px 16px",
+  borderRadius: 6, fontWeight: 900, fontSize: 12, letterSpacing: "0.12em",
   textTransform: "uppercase", cursor: "pointer", fontFamily: "inherit", textDecoration: "none",
 };
 const dangerBtn: React.CSSProperties = {
-  background: "rgba(248,113,113,0.16)", color: "#fca5a5", border: "1px solid rgba(248,113,113,0.35)", padding: "10px 16px", borderRadius: 10, fontWeight: 900, fontSize: 12, letterSpacing: "0.12em", textTransform: "uppercase", cursor: "pointer", fontFamily: "inherit",
+  background: "rgba(248,113,113,0.16)", color: "#fca5a5", border: "1px solid rgba(248,113,113,0.35)", padding: "10px 16px", borderRadius: 6, fontWeight: 900, fontSize: 12, letterSpacing: "0.12em", textTransform: "uppercase", cursor: "pointer", fontFamily: "inherit",
 };
 const ghostBtn: React.CSSProperties = {
-  background: "rgba(255,255,255,0.05)", color: "#cbd5e1", border: "1px solid rgba(255,255,255,0.10)", padding: "8px 12px", borderRadius: 10, fontWeight: 800, fontSize: 11, letterSpacing: "0.12em", textTransform: "uppercase", textDecoration: "none",
+  background: "rgba(255,255,255,0.05)", color: "#d6d6d6", border: "1px solid #343434", padding: "8px 12px", borderRadius: 6, fontWeight: 800, fontSize: 11, letterSpacing: "0.12em", textTransform: "uppercase", textDecoration: "none",
 };
 const code: React.CSSProperties = {
   fontFamily: "ui-monospace, SFMono-Regular, Menlo, Monaco, monospace",

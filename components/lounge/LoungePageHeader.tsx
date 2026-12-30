@@ -74,12 +74,16 @@ const HEADER_CSS = `
   isolation: isolate;
   border-radius: var(--mas-r-3, 14px);
   border: 1px solid var(--mas-border, rgba(248,250,252,0.07));
-  background: var(--mas-surface-1, #081626);
+  background: var(--mas-surface-1, #101010);
   padding: 22px 24px;
   margin-bottom: 20px;
   overflow: hidden;
   box-shadow: var(--mas-shadow-1, 0 1px 0 rgba(255,255,255,0.04) inset, 0 1px 2px rgba(0,0,0,0.24));
-  animation: mas-page-header-in 220ms cubic-bezier(0.16, 1, 0.3, 1) both;
+
+}
+.mas-page-header.is-flat {
+  border: 0; border-radius: 0; border-bottom: 1px solid var(--mas-border);
+  padding: 0 0 18px; background: transparent;
 }
 .mas-page-header.is-photo {
   min-height: 168px;
@@ -97,15 +101,8 @@ const HEADER_CSS = `
 }
 .mas-page-header-veil {
   position: absolute; inset: 0;
-  background:
-    linear-gradient(95deg, rgba(4,13,26,0.92) 0%, rgba(4,13,26,0.68) 48%, rgba(4,13,26,0.10) 92%);
+  background: rgb(0 0 0 / .72);
   z-index: 0;
-}
-.mas-page-header.is-photo::after {
-  content: "";
-  position: absolute; left: 0; right: 0; bottom: 0; height: 2px;
-  background: linear-gradient(90deg, var(--mas-brand-gold, #f0b429), transparent 65%);
-  z-index: 1;
 }
 .mas-page-header-inner {
   position: relative;
@@ -118,7 +115,7 @@ const HEADER_CSS = `
 .mas-page-header-copy { min-width: 0; max-width: 680px; }
 .mas-page-header-kicker {
   display: block;
-  color: var(--mas-brand-gold, #f0b429);
+  color: var(--mas-brand-gold, #f5bf46);
   font-family: var(--font-mas-mono, ui-monospace, monospace);
   font-size: 11px;
   letter-spacing: 0.18em;
@@ -128,7 +125,7 @@ const HEADER_CSS = `
 .mas-page-header-title {
   margin: 6px 0 0;
   font-family: var(--font-mas-display, inherit);
-  color: var(--mas-ink, #f8fafc);
+  color: var(--mas-ink, #ffffff);
   font-size: clamp(1.65rem, 2.6vw, 2.1rem);
   line-height: 1.12;
   letter-spacing: -0.02em;
@@ -136,7 +133,7 @@ const HEADER_CSS = `
 }
 .mas-page-header-desc {
   margin: 10px 0 0;
-  color: var(--mas-ink-muted, #cbd5e1);
+  color: var(--mas-ink-muted, #d6d6d6);
   font-size: 0.94rem;
   line-height: 1.55;
   max-width: 60ch;
@@ -156,16 +153,10 @@ const HEADER_CSS = `
   .mas-page-header-actions > :is(button, a) { flex: 1 1 9rem; text-align: center; }
 }
 
-@keyframes mas-page-header-in {
-  from { opacity: 0; transform: translate3d(0, 6px, 0); }
-  to   { opacity: 1; transform: translate3d(0, 0, 0); }
-}
+
 
 @media (max-width: 720px) {
   .mas-page-header { padding: 18px 18px; margin-bottom: 16px; }
   .mas-page-header.is-photo { padding: 22px 18px; min-height: 150px; }
-  .mas-page-header-veil {
-    background: linear-gradient(180deg, rgba(4,13,26,0.84) 0%, rgba(4,13,26,0.96) 100%);
-  }
 }
 `;

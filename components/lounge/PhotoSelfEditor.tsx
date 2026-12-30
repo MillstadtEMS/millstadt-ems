@@ -139,12 +139,12 @@ export default function PhotoSelfEditor({ initialPhotoUrl, firstName, lastName }
 
 const card: React.CSSProperties = {
   padding: 20,
-  background: "rgba(7,20,40,0.55)",
-  border: "1px solid rgba(255,255,255,0.08)",
-  borderRadius: 16,
+  background: "#101010",
+  border: "1px solid #343434",
+  borderRadius: 6,
 };
 const kicker: React.CSSProperties = {
-  color: "#f0b429",
+  color: "#f5bf46",
   fontSize: 10,
   fontWeight: 900,
   letterSpacing: "0.24em",
@@ -159,7 +159,7 @@ const heading: React.CSSProperties = {
   margin: "4px 0 6px",
 };
 const lede: React.CSSProperties = {
-  color: "#cbd5e1",
+  color: "#d6d6d6",
   fontSize: 13.5,
   lineHeight: 1.55,
   margin: 0,
@@ -169,9 +169,9 @@ const avatar: React.CSSProperties = {
   height: 96,
   borderRadius: "50%",
   overflow: "hidden",
-  background: "rgba(240,180,41,0.16)",
-  border: "1px solid rgba(240,180,41,0.30)",
-  color: "#f0b429",
+  background: "rgba(245,191,70,0.16)",
+  border: "1px solid rgba(245,191,70,0.30)",
+  color: "#f5bf46",
   display: "flex",
   alignItems: "center",
   justifyContent: "center",
@@ -182,10 +182,10 @@ const initialsStyle: React.CSSProperties = {
 };
 const primary: React.CSSProperties = {
   padding: "10px 16px",
-  background: "#f0b429",
-  color: "#040d1a",
+  background: "#f5bf46",
+  color: "#000000",
   border: 0,
-  borderRadius: 11,
+  borderRadius: 6,
   fontWeight: 900,
   fontSize: 13,
   letterSpacing: "0.10em",
@@ -196,9 +196,9 @@ const primary: React.CSSProperties = {
 const ghost: React.CSSProperties = {
   padding: "10px 14px",
   background: "transparent",
-  color: "#cbd5e1",
-  border: "1px solid rgba(255,255,255,0.10)",
-  borderRadius: 11,
+  color: "#d6d6d6",
+  border: "1px solid #343434",
+  borderRadius: 6,
   fontWeight: 800,
   fontSize: 13,
   cursor: "pointer",
@@ -209,14 +209,14 @@ const destructive: React.CSSProperties = {
   background: "transparent",
   color: "#fca5a5",
   border: "1px solid rgba(239,68,68,0.30)",
-  borderRadius: 11,
+  borderRadius: 6,
   fontWeight: 800,
   fontSize: 13,
   cursor: "pointer",
   fontFamily: "inherit",
 };
 const hint: React.CSSProperties = {
-  color: "#94a3b8",
+  color: "#ababab",
   fontSize: 12,
   margin: 0,
 };

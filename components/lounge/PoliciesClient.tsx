@@ -110,7 +110,7 @@ export default function PoliciesClient() {
     }
   }
 
-  if (!me) return <div style={pageStyle}><p style={{ color: "#94a3b8" }}>Loading…</p></div>;
+  if (!me) return <div style={pageStyle}><p style={{ color: "#ababab" }}>Loading…</p></div>;
 
   return (
     <div style={pageStyle}>
@@ -121,7 +121,7 @@ export default function PoliciesClient() {
           <div>
             <div style={eyebrowStyle}>SOPs &amp; Reference</div>
             <h1 style={titleStyle}>Policies</h1>
-            <p style={{ color: "#94a3b8", fontSize: "0.92rem", marginTop: 6 }}>
+            <p style={{ color: "#ababab", fontSize: "0.92rem", marginTop: 6 }}>
               Search the library. Save the ones you reference often.
             </p>
           </div>
@@ -153,7 +153,7 @@ export default function PoliciesClient() {
         </section>
 
         {loading ? (
-          <p style={{ color: "#64748b", marginTop: 24 }}>Loading…</p>
+          <p style={{ color: "#9c9c9c", marginTop: 24 }}>Loading…</p>
         ) : loadFailed ? (
           <p role="alert">Couldn’t load policies. <button type="button" style={ghostBtn} onClick={load}>Try again</button></p>
         ) : visible.length === 0 ? (
@@ -206,9 +206,9 @@ function FilterChip({ label, active, onClick }: { label: string; active: boolean
         minHeight: 44,
         padding: "8px 12px",
         borderRadius: 999,
-        border: `1px solid ${active ? "#f0b429" : "rgba(255,255,255,0.10)"}`,
-        background: active ? "rgba(240,180,41,0.15)" : "rgba(255,255,255,0.03)",
-        color: active ? "#f0b429" : "#cbd5e1",
+        border: `1px solid ${active ? "#f5bf46" : "rgba(255,255,255,0.10)"}`,
+        background: active ? "rgba(245,191,70,0.15)" : "rgba(255,255,255,0.03)",
+        color: active ? "#f5bf46" : "#d6d6d6",
         fontSize: "0.72rem",
         fontWeight: 800,
         letterSpacing: "0.10em",
@@ -236,9 +236,9 @@ function PolicyCard({
   return (
     <article
       style={{
-        background: "#071428",
-        border: "1px solid rgba(255,255,255,0.06)",
-        borderRadius: 14,
+        background: "#101010",
+        border: "1px solid #343434",
+        borderRadius: 6,
         padding: "16px 18px",
         overflowWrap: "anywhere",
         minWidth: 0,
@@ -252,7 +252,7 @@ function PolicyCard({
             {policy.version && <span style={versionPillStyle}>v{policy.version}</span>}
           </div>
           {policy.summary && (
-            <p style={{ color: "#cbd5e1", fontSize: "0.9rem", lineHeight: 1.5, marginTop: 8, whiteSpace: "pre-wrap" }}>
+            <p style={{ color: "#d6d6d6", fontSize: "0.9rem", lineHeight: 1.5, marginTop: 8, whiteSpace: "pre-wrap" }}>
               {policy.summary}
             </p>
           )}
@@ -274,7 +274,7 @@ function PolicyCard({
             background: "transparent",
             border: 0,
             cursor: "pointer",
-            color: policy.savedByMe ? "#f0b429" : "#94a3b8",
+            color: policy.savedByMe ? "#f5bf46" : "#ababab",
             fontSize: "1.4rem",
             lineHeight: 1,
             padding: 4,
@@ -288,7 +288,7 @@ function PolicyCard({
         style={{
           marginTop: 12,
           paddingTop: 10,
-          borderTop: "1px solid rgba(255,255,255,0.06)",
+          borderTop: "1px solid #343434",
           display: "flex",
           alignItems: "center",
           justifyContent: "space-between",
@@ -296,7 +296,7 @@ function PolicyCard({
           flexWrap: "wrap",
         }}
       >
-        <div style={{ color: "#64748b", fontSize: "0.76rem" }}>
+        <div style={{ color: "#9c9c9c", fontSize: "0.76rem" }}>
           {policy.updatedBy
             ? `Updated by ${policy.updatedBy.firstName} ${policy.updatedBy.lastName}`
             : `Posted by ${policy.createdBy.firstName} ${policy.createdBy.lastName}`}{" "}
@@ -365,9 +365,9 @@ function Composer({
     <section
       style={{
         marginTop: 16,
-        background: "#071428",
-        border: "1px solid rgba(255,255,255,0.06)",
-        borderRadius: 16,
+        background: "#101010",
+        border: "1px solid #343434",
+        borderRadius: 6,
         padding: 16,
         display: "grid",
         gap: 10,
@@ -411,7 +411,7 @@ function Composer({
         rows={4}
         style={{ ...inputStyle, resize: "vertical", minHeight: 96, fontFamily: "inherit" }}
       />
-      <label style={{ display: "grid", gap: 6, fontSize: "0.78rem", color: "#94a3b8" }}>
+      <label style={{ display: "grid", gap: 6, fontSize: "0.78rem", color: "#ababab" }}>
         Document (PDF preferred, ≤25 MB)
         <input
           disabled={busy} type="file"
@@ -450,11 +450,11 @@ const pageStyle: React.CSSProperties = {
   padding: "28px 18px 80px",
   minHeight: "100vh",
   background:
-    "radial-gradient(900px 500px at 50% -10%, rgba(240,180,41,0.06), transparent 60%), #040d1a",
+    "#000000",
   color: "white",
 };
 const backLinkStyle: React.CSSProperties = {
-  color: "#94a3b8",
+  color: "#ababab",
   fontSize: "0.7rem",
   fontWeight: 800,
   letterSpacing: "0.18em",
@@ -462,7 +462,7 @@ const backLinkStyle: React.CSSProperties = {
   textDecoration: "none",
 };
 const eyebrowStyle: React.CSSProperties = {
-  color: "#f0b429",
+  color: "#f5bf46",
   fontSize: "0.7rem",
   fontWeight: 900,
   letterSpacing: "0.22em",
@@ -477,9 +477,9 @@ const titleStyle: React.CSSProperties = {
 const inputStyle: React.CSSProperties = {
   width: "100%",
   padding: "12px 14px",
-  background: "#040d1a",
-  border: "1px solid rgba(255,255,255,0.10)",
-  borderRadius: 10,
+  background: "#000000",
+  border: "1px solid #343434",
+  borderRadius: 6,
   color: "white",
   fontSize: "0.95rem",
   minWidth: 0,
@@ -488,13 +488,13 @@ const inputStyle: React.CSSProperties = {
 const goldBtn: React.CSSProperties = {
   minHeight: 44,
   padding: "10px 16px",
-  background: "#f0b429",
-  color: "#040d1a",
+  background: "#f5bf46",
+  color: "#000000",
   fontWeight: 900,
   fontSize: "0.74rem",
   letterSpacing: "0.14em",
   textTransform: "uppercase",
-  borderRadius: 10,
+  borderRadius: 6,
   border: 0,
   cursor: "pointer",
   fontFamily: "inherit",
@@ -503,9 +503,9 @@ const ghostBtn: React.CSSProperties = {
   minHeight: 44,
   padding: "10px 14px",
   background: "rgba(255,255,255,0.05)",
-  border: "1px solid rgba(255,255,255,0.10)",
+  border: "1px solid #343434",
   color: "white",
-  borderRadius: 10,
+  borderRadius: 6,
   fontSize: "0.72rem",
   fontWeight: 700,
   letterSpacing: "0.12em",
@@ -517,9 +517,9 @@ const emptyStyle: React.CSSProperties = {
   marginTop: 28,
   padding: "44px 22px",
   textAlign: "center",
-  background: "#071428",
+  background: "#101010",
   border: "1px dashed rgba(255,255,255,0.10)",
-  borderRadius: 16,
+  borderRadius: 6,
 };
 const categoryPillStyle: React.CSSProperties = {
   fontSize: "0.6rem",
@@ -529,7 +529,7 @@ const categoryPillStyle: React.CSSProperties = {
   padding: "3px 8px",
   borderRadius: 999,
   background: "rgba(255,255,255,0.06)",
-  color: "#94a3b8",
+  color: "#ababab",
 };
 const versionPillStyle: React.CSSProperties = {
   fontSize: "0.6rem",
@@ -537,8 +537,8 @@ const versionPillStyle: React.CSSProperties = {
   letterSpacing: "0.14em",
   padding: "3px 8px",
   borderRadius: 999,
-  background: "rgba(240,180,41,0.15)",
-  color: "#f0b429",
+  background: "rgba(245,191,70,0.15)",
+  color: "#f5bf46",
 };
 const tagPillStyle: React.CSSProperties = {
   fontSize: "0.7rem",
@@ -546,5 +546,5 @@ const tagPillStyle: React.CSSProperties = {
   padding: "3px 8px",
   borderRadius: 999,
   background: "rgba(255,255,255,0.04)",
-  color: "#94a3b8",
+  color: "#ababab",
 };

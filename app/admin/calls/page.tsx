@@ -68,11 +68,11 @@ function CallRow({
             value={editValue}
             onChange={e => onEditChange(e.target.value)}
             onKeyDown={e => { if (e.key === "Enter") onSave(c.id); if (e.key === "Escape") onCancel(); }}
-            className="w-full bg-[#040d1a] border border-[#f0b429]/50 rounded-xl px-4 py-3 text-white text-sm focus:outline-none focus:border-[#f0b429]/80"
+            className="w-full bg-[#000000] border border-[#f5bf46]/50 rounded-xl px-4 py-3 text-white text-sm focus:outline-none focus:border-[#f5bf46]/80"
           />
           <div className="flex items-center gap-2">
             <button onClick={() => onSave(c.id)} disabled={saving}
-              className="flex-1 sm:flex-none bg-[#f0b429] hover:bg-[#f5c842] disabled:opacity-50 text-[#020810] font-semibold px-5 py-2.5 rounded-xl text-sm transition-colors">
+              className="flex-1 sm:flex-none bg-[#f5bf46] hover:bg-[#f5c842] disabled:opacity-50 text-[#000000] font-semibold px-5 py-2.5 rounded-xl text-sm transition-colors">
               {saving ? "Saving…" : "Save"}
             </button>
             <button onClick={onCancel}
@@ -117,12 +117,12 @@ function CallRow({
               onClick={() => onToggleActive(c)}
               disabled={toggling}
               title={highlight ? "Mark as completed (remove from ticker)" : "Mark as active (show on ticker)"}
-              className={`flex-1 sm:flex-none min-h-[36px] sm:min-w-[100px] text-[10px] font-semibold uppercase tracking-widest px-3 py-1.5 rounded border transition-colors disabled:opacity-50 ${highlight ? "text-red-300 bg-red-400/10 border-red-400/25 hover:bg-red-400/20" : "text-slate-400 bg-white/3 border-white/8 hover:text-[#f0b429] hover:border-[#f0b429]/40"}`}
+              className={`flex-1 sm:flex-none min-h-[36px] sm:min-w-[100px] text-[10px] font-semibold uppercase tracking-widest px-3 py-1.5 rounded border transition-colors disabled:opacity-50 ${highlight ? "text-red-300 bg-red-400/10 border-red-400/25 hover:bg-red-400/20" : "text-slate-400 bg-white/3 border-white/8 hover:text-[#f5bf46] hover:border-[#f5bf46]/40"}`}
             >
               {toggling ? "…" : highlight ? "On ticker" : "Show ticker"}
             </button>
             <button onClick={() => onEdit(c)} title="Edit call description" aria-label="Edit"
-              className="text-slate-500 hover:text-[#f0b429] transition-colors min-h-[36px] min-w-[36px] flex items-center justify-center rounded-lg hover:bg-white/[0.03] shrink-0">
+              className="text-slate-500 hover:text-[#f5bf46] transition-colors min-h-[36px] min-w-[36px] flex items-center justify-center rounded-lg hover:bg-white/[0.03] shrink-0">
               <svg viewBox="0 0 24 24" className="w-4 h-4 fill-current" aria-hidden><path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04c.39-.39.39-1.02 0-1.41l-2.34-2.34c-.39-.39-1.02-.39-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/></svg>
             </button>
             <button onClick={() => onDelete(c.id)} title="Remove from log" aria-label="Delete"
@@ -136,7 +136,7 @@ function CallRow({
   );
 }
 
-const inp = "w-full bg-[#040d1a] border border-white/15 rounded-xl px-4 py-2.5 text-white text-sm focus:outline-none focus:border-[#f0b429]/50 placeholder:text-slate-600 transition-colors";
+const inp = "w-full bg-[#000000] border border-white/15 rounded-xl px-4 py-2.5 text-white text-sm focus:outline-none focus:border-[#f5bf46]/50 placeholder:text-slate-600 transition-colors";
 const lbl = "block text-slate-300 text-xs font-semibold mb-1.5 uppercase tracking-wide";
 
 export default function CallsAdmin() {
@@ -328,8 +328,8 @@ export default function CallsAdmin() {
     <div className="max-w-5xl">
       <div className="mb-6 sm:mb-8">
         <div className="flex items-center gap-3 mb-2">
-          <span className="h-px w-8 bg-[#f0b429]/70" />
-          <span className="text-[#f0b429] text-[11px] font-semibold tracking-[0.12em] uppercase">Dispatch</span>
+          <span className="h-px w-8 bg-[#f5bf46]/70" />
+          <span className="text-[#f5bf46] text-[11px] font-semibold tracking-[0.12em] uppercase">Dispatch</span>
         </div>
         <div className="flex flex-col gap-4 xl:flex-row xl:items-end xl:justify-between">
           <div>
@@ -348,7 +348,7 @@ export default function CallsAdmin() {
             </Link>
             <button
               onClick={() => setShowAdd(v => !v)}
-              className="flex items-center justify-center gap-2 bg-[#f0b429]/10 hover:bg-[#f0b429]/20 border border-[#f0b429]/25 text-[#f0b429] font-semibold text-sm px-4 py-3 sm:py-2.5 rounded-xl transition-colors"
+              className="flex items-center justify-center gap-2 bg-[#f5bf46]/10 hover:bg-[#f5bf46]/20 border border-[#f5bf46]/25 text-[#f5bf46] font-semibold text-sm px-4 py-3 sm:py-2.5 rounded-xl transition-colors"
             >
               <svg viewBox="0 0 24 24" className="w-4 h-4 fill-current" aria-hidden><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg>
               Add ticker/log item
@@ -368,8 +368,8 @@ export default function CallsAdmin() {
           <strong className="block text-white text-xl sm:text-2xl mt-1 tabular-nums">{complete.length}</strong>
           <p className="text-slate-500 text-[10px] sm:text-xs mt-1 leading-tight hidden sm:block">Stored history, not on the ticker.</p>
         </div>
-        <div className="rounded-xl sm:rounded-2xl border border-[#f0b429]/20 bg-[#f0b429]/5 p-3 sm:p-4">
-          <span className="text-[#f0b429] text-[9px] sm:text-[10px] font-semibold uppercase tracking-[0.16em] sm:tracking-[0.2em] leading-tight block">Refresh</span>
+        <div className="rounded-xl sm:rounded-2xl border border-[#f5bf46]/20 bg-[#f5bf46]/5 p-3 sm:p-4">
+          <span className="text-[#f5bf46] text-[9px] sm:text-[10px] font-semibold uppercase tracking-[0.16em] sm:tracking-[0.2em] leading-tight block">Refresh</span>
           <strong className="block text-white text-xl sm:text-2xl mt-1 tabular-nums">30s</strong>
           <p className="text-slate-500 text-[10px] sm:text-xs mt-1 leading-tight hidden sm:block">Ticker refresh window after edits.</p>
         </div>
@@ -399,7 +399,7 @@ export default function CallsAdmin() {
 
       {/* Add call form */}
       {showAdd && (
-        <div className="bg-[#071428] border border-[#f0b429]/20 rounded-2xl p-4 sm:p-6 mb-6 sm:mb-8">
+        <div className="bg-[#101010] border border-[#f5bf46]/20 rounded-2xl p-4 sm:p-6 mb-6 sm:mb-8">
           <h2 className="text-white font-semibold text-base mb-2">Add ticker / log item</h2>
           <p className="text-slate-400 text-sm mb-5">
             Build the entry from the structured fields below — the public ticker line is generated automatically so the format stays consistent. Gmail polling and cron jobs are unchanged.
@@ -424,7 +424,7 @@ export default function CallsAdmin() {
               type="checkbox"
               checked={addForm.active}
               onChange={e => setAddForm(f => ({...f, active: e.target.checked}))}
-              className="mt-1 h-4 w-4 accent-[#f0b429]"
+              className="mt-1 h-4 w-4 accent-[#f5bf46]"
             />
             <span>
               <span className="block text-white text-sm font-semibold">Show on live ticker immediately</span>
@@ -444,7 +444,7 @@ export default function CallsAdmin() {
               Cancel
             </button>
             <button onClick={addCall} disabled={adding}
-              className="bg-[#f0b429] hover:bg-[#f5c842] disabled:opacity-40 text-[#020810] font-semibold px-6 py-3 sm:py-2.5 rounded-xl text-sm transition-colors">
+              className="bg-[#f5bf46] hover:bg-[#f5c842] disabled:opacity-40 text-[#000000] font-semibold px-6 py-3 sm:py-2.5 rounded-xl text-sm transition-colors">
               {adding ? "Adding…" : addForm.active ? "Add to live ticker" : "Add to log"}
             </button>
           </div>
@@ -493,7 +493,7 @@ export default function CallsAdmin() {
           onClick={closeStructuredEdit}
           style={{
             position: "fixed", inset: 0, zIndex: 200,
-            background: "rgba(2,9,18,0.75)",
+            background: "rgba(0,0,0,0.75)",
             display: "flex", alignItems: "flex-start", justifyContent: "center",
             padding: "32px 12px 12px", overflowY: "auto",
           }}
@@ -502,8 +502,8 @@ export default function CallsAdmin() {
             onClick={(e) => e.stopPropagation()}
             style={{
               width: "100%", maxWidth: 640,
-              background: "#071428", border: "1px solid rgba(240,180,41,0.25)",
-              borderRadius: 16, padding: 20,
+              background: "#101010", border: "1px solid rgba(245,191,70,0.25)",
+              borderRadius: 6, padding: 20,
               boxShadow: "0 30px 80px rgba(0,0,0,0.55)",
             }}
           >
@@ -513,39 +513,39 @@ export default function CallsAdmin() {
                 <div style={{ color: "white", fontSize: 14, fontWeight: 800, marginTop: 4, fontFamily: "ui-monospace, SFMono-Regular, Menlo, Monaco, monospace" }}>
                   {structEditCall.dispatchDate} · {structEditCall.dispatchTime}
                 </div>
-                <div style={{ color: "#94a3b8", fontSize: 12, marginTop: 4 }}>
-                  Originally: <span style={{ color: "#cbd5e1", fontFamily: "ui-monospace, SFMono-Regular, Menlo, Monaco, monospace" }}>{structEditCall.dispatchNature}</span>
+                <div style={{ color: "#ababab", fontSize: 12, marginTop: 4 }}>
+                  Originally: <span style={{ color: "#d6d6d6", fontFamily: "ui-monospace, SFMono-Regular, Menlo, Monaco, monospace" }}>{structEditCall.dispatchNature}</span>
                 </div>
               </div>
-              <button onClick={closeStructuredEdit} aria-label="Close" style={{ background: "transparent", border: 0, color: "#94a3b8", fontSize: 22, lineHeight: 1, cursor: "pointer" }}>×</button>
+              <button onClick={closeStructuredEdit} aria-label="Close" style={{ background: "transparent", border: 0, color: "#ababab", fontSize: 22, lineHeight: 1, cursor: "pointer" }}>×</button>
             </div>
 
             {structEditLoading ? (
-              <p style={{ color: "#94a3b8", padding: 16 }}>Loading structured fields…</p>
+              <p style={{ color: "#ababab", padding: 16 }}>Loading structured fields…</p>
             ) : (
               <>
                 <StructuredCallForm value={structEditValue} onChange={setStructEditValue} />
 
                 {/* Call closed time — admin override for wrong/auto close times */}
-                <div style={{ marginTop: 16, padding: 12, borderRadius: 12, background: "rgba(2,9,18,0.55)", border: "1px solid rgba(255,255,255,0.10)" }}>
+                <div style={{ marginTop: 16, padding: 12, borderRadius: 6, background: "rgba(0,0,0,0.55)", border: "1px solid #343434" }}>
                   <label style={{ display: "block", color: "#8b98ac", fontSize: 11, fontWeight: 600, letterSpacing: "0.01em", marginBottom: 5 }}>
-                    Call closed at <span style={{ color: "#64748b", fontWeight: 600, textTransform: "none", letterSpacing: 0 }}>(leave blank if not closed / unknown)</span>
+                    Call closed at <span style={{ color: "#9c9c9c", fontWeight: 600, textTransform: "none", letterSpacing: 0 }}>(leave blank if not closed / unknown)</span>
                   </label>
                   <div style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center" }}>
                     <input
                       type="datetime-local"
                       value={closedAtInput}
                       onChange={(e) => setClosedAtInput(e.target.value)}
-                      style={{ flex: "1 1 220px", minWidth: 200, background: "#0a1422", border: "1px solid rgba(255,255,255,0.12)", borderRadius: 10, padding: "9px 11px", color: "white", fontSize: 13, fontFamily: "inherit" }}
+                      style={{ flex: "1 1 220px", minWidth: 200, background: "#101010", border: "1px solid #343434", borderRadius: 6, padding: "9px 11px", color: "white", fontSize: 13, fontFamily: "inherit" }}
                     />
                     {closedAtInput && (
                       <button type="button" onClick={() => setClosedAtInput("")}
-                        style={{ background: "rgba(255,255,255,0.02)", color: "#fca5a5", border: "1px solid rgba(248,113,113,0.30)", padding: "9px 14px", borderRadius: 10, fontWeight: 600, fontSize: 12.5, cursor: "pointer", fontFamily: "inherit" }}>
+                        style={{ background: "rgba(255,255,255,0.02)", color: "#fca5a5", border: "1px solid rgba(248,113,113,0.30)", padding: "9px 14px", borderRadius: 6, fontWeight: 600, fontSize: 12.5, cursor: "pointer", fontFamily: "inherit" }}>
                         Clear
                       </button>
                     )}
                   </div>
-                  <div style={{ color: "#64748b", fontSize: 11, marginTop: 6, lineHeight: 1.45 }}>
+                  <div style={{ color: "#9c9c9c", fontSize: 11, marginTop: 6, lineHeight: 1.45 }}>
                     Sets the public &ldquo;call closed&rdquo; time + total call time. Clearing it re-opens the call.
                   </div>
                 </div>
@@ -553,18 +553,18 @@ export default function CallsAdmin() {
             )}
 
             {structEditError && (
-              <div style={{ marginTop: 12, padding: "10px 12px", borderRadius: 10, fontSize: 13, background: "rgba(239,68,68,0.10)", border: "1px solid rgba(239,68,68,0.30)", color: "#fecaca" }}>
+              <div style={{ marginTop: 12, padding: "10px 12px", borderRadius: 6, fontSize: 13, background: "rgba(239,68,68,0.10)", border: "1px solid rgba(239,68,68,0.30)", color: "#fecaca" }}>
                 {structEditError}
               </div>
             )}
 
             <div style={{ marginTop: 16, display: "flex", flexWrap: "wrap", gap: 10, justifyContent: "flex-end" }}>
               <button onClick={closeStructuredEdit} disabled={structEditSaving}
-                style={{ background: "transparent", color: "#cbd5e1", border: "1px solid rgba(255,255,255,0.12)", padding: "9px 16px", borderRadius: 10, fontWeight: 800, fontSize: 12, letterSpacing: "0.10em", textTransform: "uppercase", cursor: "pointer", fontFamily: "inherit" }}>
+                style={{ background: "transparent", color: "#d6d6d6", border: "1px solid #343434", padding: "9px 16px", borderRadius: 6, fontWeight: 800, fontSize: 12, letterSpacing: "0.10em", textTransform: "uppercase", cursor: "pointer", fontFamily: "inherit" }}>
                 Cancel
               </button>
               <button onClick={saveStructuredEdit} disabled={structEditSaving || structEditLoading}
-                style={{ background: "#f0b429", color: "#040d1a", border: 0, padding: "9px 18px", borderRadius: 10, fontWeight: 900, fontSize: 12, letterSpacing: "0.12em", textTransform: "uppercase", cursor: "pointer", fontFamily: "inherit", opacity: structEditSaving || structEditLoading ? 0.6 : 1 }}>
+                style={{ background: "#f5bf46", color: "#000000", border: 0, padding: "9px 18px", borderRadius: 6, fontWeight: 900, fontSize: 12, letterSpacing: "0.12em", textTransform: "uppercase", cursor: "pointer", fontFamily: "inherit", opacity: structEditSaving || structEditLoading ? 0.6 : 1 }}>
                 {structEditSaving ? "Saving…" : "Save changes"}
               </button>
             </div>
@@ -627,7 +627,7 @@ function PhoneEditorButton() {
     const u = `${window.location.origin}/lounge/ticker-control`;
     setUrl(u);
     import("qrcode")
-      .then(QR => QR.toDataURL(u, { width: 260, margin: 1, color: { dark: "#020912", light: "#ffffff" } }))
+      .then(QR => QR.toDataURL(u, { width: 260, margin: 1, color: { dark: "#000000", light: "#ffffff" } }))
       .then(setQr)
       .catch(() => setQr(""));
   }, [open]);
@@ -644,24 +644,24 @@ function PhoneEditorButton() {
 
       {open && (
         <div role="dialog" aria-modal="true" onClick={() => setOpen(false)}
-          style={{ position: "fixed", inset: 0, zIndex: 200, background: "rgba(2,9,18,0.78)", display: "flex", alignItems: "center", justifyContent: "center", padding: 16 }}>
+          style={{ position: "fixed", inset: 0, zIndex: 200, background: "rgba(0,0,0,0.78)", display: "flex", alignItems: "center", justifyContent: "center", padding: 16 }}>
           <div onClick={e => e.stopPropagation()}
-            style={{ width: "100%", maxWidth: 360, background: "#071428", border: "1px solid rgba(45,212,191,0.30)", borderRadius: 18, padding: 22, textAlign: "center", boxShadow: "0 30px 80px rgba(0,0,0,0.55)" }}>
+            style={{ width: "100%", maxWidth: 360, background: "#101010", border: "1px solid rgba(45,212,191,0.30)", borderRadius: 6, padding: 22, textAlign: "center", boxShadow: "0 30px 80px rgba(0,0,0,0.55)" }}>
             <div style={{ color: "#5eead4", fontSize: 11, fontWeight: 800, letterSpacing: "0.16em", textTransform: "uppercase", marginBottom: 4 }}>Mobile Ticker Editor</div>
             <h2 style={{ color: "white", fontSize: 18, fontWeight: 800, margin: "0 0 12px" }}>Add it to your phone</h2>
             {qr
               // Generated locally as a data URL.
               // eslint-disable-next-line @next/next/no-img-element
-              ? <img src={qr} alt="QR code" width={220} height={220} style={{ width: 220, height: 220, borderRadius: 12, margin: "0 auto", display: "block" }} />
-              : <div style={{ height: 220, display: "flex", alignItems: "center", justifyContent: "center", color: "#64748b", fontSize: 13 }}>Generating QR…</div>}
-            <ol style={{ textAlign: "left", color: "#cbd5e1", fontSize: 13, lineHeight: 1.6, margin: "14px 0 0", paddingLeft: 20 }}>
+              ? <img src={qr} alt="QR code" width={220} height={220} style={{ width: 220, height: 220, borderRadius: 6, margin: "0 auto", display: "block" }} />
+              : <div style={{ height: 220, display: "flex", alignItems: "center", justifyContent: "center", color: "#9c9c9c", fontSize: 13 }}>Generating QR…</div>}
+            <ol style={{ textAlign: "left", color: "#d6d6d6", fontSize: 13, lineHeight: 1.6, margin: "14px 0 0", paddingLeft: 20 }}>
               <li>Scan this QR with your phone&apos;s camera.</li>
               <li>It opens the editor — sign in with your lounge login.</li>
               <li>Tap <strong>Share → Add to Home Screen</strong>.</li>
             </ol>
-            <div style={{ marginTop: 12, padding: "8px 10px", background: "rgba(255,255,255,0.04)", borderRadius: 10, color: "#7dd3fc", fontSize: 11.5, fontFamily: "ui-monospace, SFMono-Regular, Menlo, Monaco, monospace", wordBreak: "break-all" }}>{url}</div>
+            <div style={{ marginTop: 12, padding: "8px 10px", background: "rgba(255,255,255,0.04)", borderRadius: 6, color: "#7dd3fc", fontSize: 11.5, fontFamily: "ui-monospace, SFMono-Regular, Menlo, Monaco, monospace", wordBreak: "break-all" }}>{url}</div>
             <button onClick={() => setOpen(false)}
-              style={{ marginTop: 16, background: "#f0b429", color: "#06101f", border: 0, padding: "10px 18px", borderRadius: 10, fontWeight: 800, fontSize: 13, cursor: "pointer", fontFamily: "inherit" }}>
+              style={{ marginTop: 16, background: "#f5bf46", color: "#000000", border: 0, padding: "10px 18px", borderRadius: 6, fontWeight: 800, fontSize: 13, cursor: "pointer", fontFamily: "inherit" }}>
               Done
             </button>
           </div>
@@ -726,9 +726,9 @@ function HoverFieldsPanel() {
               const on = cfg[f.key];
               return (
                 <button key={f.key} type="button" onClick={() => toggle(f.key)}
-                  className={`flex items-center gap-2.5 px-3 py-2.5 rounded-xl border text-left text-sm transition-colors ${on ? "bg-[#f0b429]/10 border-[#f0b429]/35 text-white" : "bg-white/[0.02] border-white/10 text-slate-400"}`}>
-                  <span className={`w-4 h-4 rounded shrink-0 flex items-center justify-center border ${on ? "bg-[#f0b429] border-[#f0b429]" : "border-white/25"}`}>
-                    {on && <svg viewBox="0 0 24 24" className="w-3 h-3 fill-[#06101f]"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg>}
+                  className={`flex items-center gap-2.5 px-3 py-2.5 rounded-xl border text-left text-sm transition-colors ${on ? "bg-[#f5bf46]/10 border-[#f5bf46]/35 text-white" : "bg-white/[0.02] border-white/10 text-slate-400"}`}>
+                  <span className={`w-4 h-4 rounded shrink-0 flex items-center justify-center border ${on ? "bg-[#f5bf46] border-[#f5bf46]" : "border-white/25"}`}>
+                    {on && <svg viewBox="0 0 24 24" className="w-3 h-3 fill-[#000000]"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg>}
                   </span>
                   {f.label}
                 </button>
@@ -737,7 +737,7 @@ function HoverFieldsPanel() {
           </div>
           <div className="flex items-center gap-3 mt-3">
             <button onClick={save} disabled={saving}
-              className="bg-[#f0b429] text-[#06101f] font-semibold text-sm px-5 py-2.5 rounded-xl disabled:opacity-60">
+              className="bg-[#f5bf46] text-[#000000] font-semibold text-sm px-5 py-2.5 rounded-xl disabled:opacity-60">
               {saving ? "Saving…" : "Save visibility"}
             </button>
             {saved && !err && <span className="text-emerald-400 text-xs font-semibold">Saved — live on the ticker within 30s</span>}

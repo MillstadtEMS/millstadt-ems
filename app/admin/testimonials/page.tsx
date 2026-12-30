@@ -143,13 +143,13 @@ export default function TestimonialsAdmin() {
   return (
     <div className="max-w-3xl">
       <div className="mb-8">
-        <div className="flex items-center gap-3 mb-2"><span className="h-px w-8 bg-[#f0b429]" /><span className="text-[#f0b429] text-xs font-black tracking-[0.25em] uppercase">CMS</span></div>
+        <div className="flex items-center gap-3 mb-2"><span className="h-px w-8 bg-[#f5bf46]" /><span className="text-[#f5bf46] text-xs font-black tracking-[0.25em] uppercase">CMS</span></div>
         <h1 className="text-3xl font-black text-white">Testimonials</h1>
         <p className="text-slate-400 text-sm mt-1.5">Approve or deny testimonials submitted by the public.</p>
       </div>
 
       {legacyLink && (
-        <div className="mb-5 border border-[#f0b429]/30 bg-[#f0b429]/10 px-4 py-3 text-sm text-slate-200">
+        <div className="mb-5 border border-[#f5bf46]/30 bg-[#f5bf46]/10 px-4 py-3 text-sm text-slate-200">
           The email link opened this protected review page. No testimonial was changed automatically.
         </div>
       )}
@@ -163,7 +163,7 @@ export default function TestimonialsAdmin() {
       {loading ? (
         <div className="text-slate-500 text-sm py-10 text-center">Loading…</div>
       ) : items.length === 0 ? (
-        <div className="bg-[#071428] border border-white/10 rounded-2xl p-12 text-center text-slate-500 text-sm">No testimonials yet.</div>
+        <div className="bg-[#101010] border border-white/10 rounded-2xl p-12 text-center text-slate-500 text-sm">No testimonials yet.</div>
       ) : (
         <div className="space-y-8">
           {pending.length > 0 && (
@@ -203,8 +203,8 @@ export default function TestimonialsAdmin() {
 }
 
 function Section({ title, accent, children }: { title: string; accent: "gold" | "muted"; children: React.ReactNode }) {
-  const dot   = accent === "gold" ? "bg-[#f0b429]" : "bg-slate-700";
-  const label = accent === "gold" ? "text-[#f0b429] text-sm font-black uppercase tracking-widest" : "text-slate-500 text-xs font-semibold uppercase tracking-widest";
+  const dot   = accent === "gold" ? "bg-[#f5bf46]" : "bg-slate-700";
+  const label = accent === "gold" ? "text-[#f5bf46] text-sm font-black uppercase tracking-widest" : "text-slate-500 text-xs font-semibold uppercase tracking-widest";
   return (
     <div>
       <div className="flex items-center gap-3 mb-4">
@@ -226,12 +226,12 @@ function TestimonialRow({ t, busy, focused, onSetStatus, onDelete }: {
   const borderClass =
     t.status === "approved" ? "border-emerald-500/20"
     : t.status === "denied"   ? "border-red-500/20"
-    : "border-[#f0b429]/20";
+    : "border-[#f5bf46]/20";
 
   return (
     <div
       id={`testimonial-${t.id}`}
-      className={`bg-[#071428] border rounded-2xl p-6 flex gap-5 items-start ${focused ? "ring-2 ring-[#f0b429]" : ""} ${borderClass}`}
+      className={`bg-[#101010] border rounded-2xl p-6 flex gap-5 items-start ${focused ? "ring-2 ring-[#f5bf46]" : ""} ${borderClass}`}
     >
       <div className="flex-1 min-w-0">
         <div className="flex items-center gap-3 mb-1.5 flex-wrap">
@@ -281,7 +281,7 @@ function StatusPill({ status }: { status: Testimonial["status"] }) {
   const styles =
     status === "approved" ? "bg-emerald-500/15 text-emerald-300 border-emerald-500/30"
     : status === "denied"   ? "bg-red-500/15 text-red-300 border-red-500/30"
-    : "bg-[#f0b429]/15 text-[#f0b429] border-[#f0b429]/30";
+    : "bg-[#f5bf46]/15 text-[#f5bf46] border-[#f5bf46]/30";
   return (
     <span className={`text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full border ${styles}`}>
       {status}

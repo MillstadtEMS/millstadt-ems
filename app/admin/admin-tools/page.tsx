@@ -21,11 +21,11 @@ export default async function AdminToolsPage() {
   return (
     <>
       <header style={{ marginBottom: 22 }}>
-        <div style={{ color: "#f0b429", fontSize: "0.7rem", fontWeight: 900, letterSpacing: "0.22em", textTransform: "uppercase" }}>
+        <div style={{ color: "#f5bf46", fontSize: "0.7rem", fontWeight: 900, letterSpacing: "0.22em", textTransform: "uppercase" }}>
           Admin
         </div>
         <h1 style={{ margin: "4px 0 0", fontSize: "1.85rem", fontWeight: 900, letterSpacing: "-0.015em" }}>Admin Tools</h1>
-        <p style={{ color: "#94a3b8", fontSize: "0.92rem", marginTop: 4 }}>
+        <p style={{ color: "#ababab", fontSize: "0.92rem", marginTop: 4 }}>
           Insights + operational dashboards.
         </p>
       </header>
@@ -37,19 +37,19 @@ export default async function AdminToolsPage() {
             href={t.href}
             style={{
               display: "block",
-              background: "#071428",
-              border: "1px solid rgba(255,255,255,0.06)",
-              borderRadius: 16,
+              background: "#101010",
+              border: "1px solid #343434",
+              borderRadius: 6,
               padding: "20px 22px",
               textDecoration: "none",
               color: "white",
             }}
           >
-            <div style={{ color: "#f0b429", fontSize: 11, fontWeight: 900, letterSpacing: "0.18em", textTransform: "uppercase" }}>
+            <div style={{ color: "#f5bf46", fontSize: 11, fontWeight: 900, letterSpacing: "0.18em", textTransform: "uppercase" }}>
               Open
             </div>
             <div style={{ fontWeight: 900, fontSize: 17, marginTop: 6 }}>{t.label}</div>
-            <p style={{ color: "#94a3b8", fontSize: 13, marginTop: 8, lineHeight: 1.5 }}>{t.description}</p>
+            <p style={{ color: "#ababab", fontSize: 13, marginTop: 8, lineHeight: 1.5 }}>{t.description}</p>
           </Link>
         ))}
       </div>

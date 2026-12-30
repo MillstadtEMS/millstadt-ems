@@ -15,7 +15,7 @@ const SEV_STYLE: Record<string, string> = {
 };
 
 const blank = { title: "", body: "", severity: "info" as const, active: true };
-const inp   = "w-full bg-[#040d1a] border border-white/15 rounded-xl px-4 py-3 text-white text-sm focus:outline-none focus:border-[#f0b429]/50 placeholder:text-slate-600 transition-colors";
+const inp   = "w-full bg-[#000000] border border-white/15 rounded-xl px-4 py-3 text-white text-sm focus:outline-none focus:border-[#f5bf46]/50 placeholder:text-slate-600 transition-colors";
 const lbl   = "block text-slate-300 text-sm font-semibold mb-2";
 
 export default function AnnouncementsAdmin() {
@@ -52,13 +52,13 @@ export default function AnnouncementsAdmin() {
     <div className="max-w-3xl">
       {/* Header */}
       <div className="mb-8">
-        <div className="flex items-center gap-3 mb-2"><span className="h-px w-8 bg-[#f0b429]" /><span className="text-[#f0b429] text-xs font-black tracking-[0.25em] uppercase">Site Alerts</span></div>
+        <div className="flex items-center gap-3 mb-2"><span className="h-px w-8 bg-[#f5bf46]" /><span className="text-[#f5bf46] text-xs font-black tracking-[0.25em] uppercase">Site Alerts</span></div>
         <h1 className="text-3xl font-black text-white">Announcements</h1>
         <p className="text-slate-400 text-sm mt-1.5">Active announcements appear as a banner to all site visitors.</p>
       </div>
 
       {/* New form */}
-      <div className="bg-[#071428] border border-white/10 rounded-2xl p-7 mb-8">
+      <div className="bg-[#101010] border border-white/10 rounded-2xl p-7 mb-8">
         <h2 className="text-white font-black text-lg mb-6">New Announcement</h2>
         <div className="space-y-5">
           <div>
@@ -72,11 +72,11 @@ export default function AnnouncementsAdmin() {
           <div className="flex flex-wrap gap-5 items-end">
             <div>
               <label className={lbl}>Severity</label>
-              <select value={form.severity} onChange={e => setForm(f => ({...f, severity: e.target.value as typeof form.severity}))} className="bg-[#040d1a] border border-white/15 rounded-xl px-4 py-3 text-white text-sm outline-none focus:border-[#f0b429]/50 transition-colors">
-                {SEV.map(s => <option key={s} value={s} className="bg-[#020810] capitalize">{s.charAt(0).toUpperCase()+s.slice(1)}</option>)}
+              <select value={form.severity} onChange={e => setForm(f => ({...f, severity: e.target.value as typeof form.severity}))} className="bg-[#000000] border border-white/15 rounded-xl px-4 py-3 text-white text-sm outline-none focus:border-[#f5bf46]/50 transition-colors">
+                {SEV.map(s => <option key={s} value={s} className="bg-[#000000] capitalize">{s.charAt(0).toUpperCase()+s.slice(1)}</option>)}
               </select>
             </div>
-            <button onClick={save} disabled={saving || !form.title || !form.body} className="bg-[#f0b429] hover:bg-[#f5c842] disabled:opacity-40 text-[#020810] font-black px-7 py-3 rounded-xl text-sm transition-colors">
+            <button onClick={save} disabled={saving || !form.title || !form.body} className="bg-[#f5bf46] hover:bg-[#f5c842] disabled:opacity-40 text-[#000000] font-black px-7 py-3 rounded-xl text-sm transition-colors">
               {saving ? "Posting…" : "Post Announcement"}
             </button>
           </div>
@@ -87,11 +87,11 @@ export default function AnnouncementsAdmin() {
       {loading ? (
         <div className="text-slate-500 text-sm py-10 text-center">Loading…</div>
       ) : items.length === 0 ? (
-        <div className="bg-[#071428] border border-white/10 rounded-2xl p-12 text-center text-slate-500 text-sm">No announcements yet.</div>
+        <div className="bg-[#101010] border border-white/10 rounded-2xl p-12 text-center text-slate-500 text-sm">No announcements yet.</div>
       ) : (
         <div className="space-y-3">
           {items.map(a => (
-            <div key={a.id} className={`bg-[#071428] border rounded-2xl p-6 flex gap-4 items-start transition-opacity ${a.active ? "border-white/10" : "border-white/5 opacity-60"}`}>
+            <div key={a.id} className={`bg-[#101010] border rounded-2xl p-6 flex gap-4 items-start transition-opacity ${a.active ? "border-white/10" : "border-white/5 opacity-60"}`}>
               <span className={`text-[10px] font-black uppercase tracking-widest px-2.5 py-1.5 rounded-lg border shrink-0 mt-0.5 ${SEV_STYLE[a.severity]}`}>{a.severity}</span>
               <div className="flex-1 min-w-0">
                 <div className="text-white font-bold mb-1.5">{a.title}</div>

@@ -51,7 +51,7 @@ export default function NewPollClient() {
     <div>
       <header style={{ marginBottom: 16, textAlign: "center" }}>
         <h1 style={{ margin: 0, fontSize: "1.6rem", fontWeight: 900, color: "white" }}>New poll</h1>
-        <p style={{ color: "#94a3b8", fontSize: 13, marginTop: 6 }}>
+        <p style={{ color: "#ababab", fontSize: 13, marginTop: 6 }}>
           Each active employee gets one response. Free-text polls collect open feedback.
         </p>
       </header>
@@ -91,11 +91,11 @@ export default function NewPollClient() {
           </div>
         )}
 
-        <label style={{ display: "flex", alignItems: "center", gap: 12, padding: "10px 14px", background: "#040d1a", border: "1px solid rgba(255,255,255,0.08)", borderRadius: 10, marginTop: 4 }}>
-          <input type="checkbox" checked={allowComment} onChange={(e) => setAllowComment(e.target.checked)} style={{ width: 18, height: 18, accentColor: "#f0b429" }} />
+        <label style={{ display: "flex", alignItems: "center", gap: 12, padding: "10px 14px", background: "#000000", border: "1px solid #343434", borderRadius: 6, marginTop: 4 }}>
+          <input type="checkbox" checked={allowComment} onChange={(e) => setAllowComment(e.target.checked)} style={{ width: 18, height: 18, accentColor: "#f5bf46" }} />
           <div>
             <div style={{ color: "white", fontWeight: 800, fontSize: 13.5 }}>Allow a free-text comment alongside the answer</div>
-            <div style={{ color: "#94a3b8", fontSize: 12, marginTop: 2 }}>
+            <div style={{ color: "#ababab", fontSize: 12, marginTop: 2 }}>
               Useful when you want a quick why behind the vote.
             </div>
           </div>
@@ -103,7 +103,7 @@ export default function NewPollClient() {
       </section>
 
       {error && (
-        <div style={{ marginTop: 14, padding: 12, borderRadius: 12, background: "rgba(252,165,165,0.10)", border: "1px solid rgba(252,165,165,0.30)", color: "#fca5a5", fontWeight: 700, fontSize: 13 }}>{error}</div>
+        <div style={{ marginTop: 14, padding: 12, borderRadius: 6, background: "rgba(252,165,165,0.10)", border: "1px solid rgba(252,165,165,0.30)", color: "#fca5a5", fontWeight: 700, fontSize: 13 }}>{error}</div>
       )}
 
       <div style={{ display: "flex", gap: 12, marginTop: 22, flexWrap: "wrap" }}>
@@ -128,18 +128,18 @@ function KindPill({ active, onClick, children }: { active: boolean; onClick: () 
   return (
     <button type="button" onClick={onClick} style={{
       padding: "8px 16px", borderRadius: 999,
-      background: active ? "#f0b429" : "transparent",
-      color: active ? "#040d1a" : "#cbd5e1",
-      border: `1px solid ${active ? "#f0b429" : "rgba(255,255,255,0.14)"}`,
+      background: active ? "#f5bf46" : "transparent",
+      color: active ? "#000000" : "#d6d6d6",
+      border: `1px solid ${active ? "#f5bf46" : "rgba(255,255,255,0.14)"}`,
       fontFamily: "inherit", fontSize: 13, fontWeight: 800, cursor: "pointer",
     }}>
       {children}
     </button>
   );
 }
-const card: React.CSSProperties = { background: "#071428", border: "1px solid rgba(255,255,255,0.06)", borderRadius: 16, padding: "18px 18px 20px", display: "grid", gap: 14 };
-const fieldLabel: React.CSSProperties = { color: "#94a3b8", fontSize: 11, fontWeight: 800, letterSpacing: "0.14em", textTransform: "uppercase" };
-const inp: React.CSSProperties = { width: "100%", padding: "13px 14px", background: "#040d1a", border: "1px solid rgba(255,255,255,0.10)", color: "white", borderRadius: 10, fontSize: 14, outline: "none", fontFamily: "inherit" };
-const cancelBtn: React.CSSProperties = { padding: "12px 22px", background: "transparent", border: "1px solid rgba(255,255,255,0.14)", color: "#cbd5e1", borderRadius: 12, fontFamily: "inherit", fontWeight: 800, fontSize: 14, cursor: "pointer" };
-const saveBtn: React.CSSProperties = { padding: "12px 28px", background: "#f0b429", color: "#040d1a", border: 0, borderRadius: 12, fontFamily: "inherit", fontWeight: 900, fontSize: 14, cursor: "pointer" };
-const ghostBtn: React.CSSProperties = { padding: "8px 14px", background: "transparent", color: "#cbd5e1", border: "1px solid rgba(255,255,255,0.14)", borderRadius: 10, fontFamily: "inherit", fontSize: 13, fontWeight: 800, cursor: "pointer" };
+const card: React.CSSProperties = { background: "#101010", border: "1px solid #343434", borderRadius: 6, padding: "18px 18px 20px", display: "grid", gap: 14 };
+const fieldLabel: React.CSSProperties = { color: "#ababab", fontSize: 11, fontWeight: 800, letterSpacing: "0.14em", textTransform: "uppercase" };
+const inp: React.CSSProperties = { width: "100%", padding: "13px 14px", background: "#000000", border: "1px solid #343434", color: "white", borderRadius: 6, fontSize: 14, outline: "none", fontFamily: "inherit" };
+const cancelBtn: React.CSSProperties = { padding: "12px 22px", background: "transparent", border: "1px solid rgba(255,255,255,0.14)", color: "#d6d6d6", borderRadius: 6, fontFamily: "inherit", fontWeight: 800, fontSize: 14, cursor: "pointer" };
+const saveBtn: React.CSSProperties = { padding: "12px 28px", background: "#f5bf46", color: "#000000", border: 0, borderRadius: 6, fontFamily: "inherit", fontWeight: 900, fontSize: 14, cursor: "pointer" };
+const ghostBtn: React.CSSProperties = { padding: "8px 14px", background: "transparent", color: "#d6d6d6", border: "1px solid rgba(255,255,255,0.14)", borderRadius: 6, fontFamily: "inherit", fontSize: 13, fontWeight: 800, cursor: "pointer" };

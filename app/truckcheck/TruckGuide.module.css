@@ -1,5 +1,5 @@
 .guide {
-  color: #f8fafc;
+  color: #ffffff;
   min-width: 0;
   overflow-wrap: anywhere;
 }
@@ -14,17 +14,17 @@
   font-weight: 700;
   text-align: center;
   text-decoration: none;
-  border: 1px solid #627592;
+  border: 1px solid #787878;
   border-radius: 6px;
   cursor: pointer;
-  color: #f8fafc;
-  background: #10223a;
+  color: #ffffff;
+  background: #1b1b1b;
 }
 .guide a.open {
   width: 100%;
-  color: #081627;
-  background: #f0b429;
-  border-color: #f0b429;
+  color: #000000;
+  background: #f5bf46;
+  border-color: #f5bf46;
 }
 .guide :is(input, a, button):focus-visible {
   outline: 2px solid #ffde87;
@@ -32,7 +32,7 @@
 }
 .guide p, .guide [role="status"] {
   margin: 6px 0;
-  color: #cbd5e1;
+  color: #d6d6d6;
   font-size: 14px;
   line-height: 1.45;
 }
@@ -49,13 +49,13 @@
   padding: 8px 10px;
   font-size: 16px;
   font-weight: 400;
-  background: #040d1a;
-  border: 1px solid #627592;
+  background: #000000;
+  border: 1px solid #787878;
   color: #fff;
   border-radius: 6px;
 }
 .result {
-  border-bottom: 1px solid #435571;
+  border-bottom: 1px solid #343434;
   padding: 12px 0;
 }
 .guide .flag { color: #ffde87; }

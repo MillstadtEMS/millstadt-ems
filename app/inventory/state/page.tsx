@@ -248,7 +248,7 @@ export default function StateInventoryDashboard() {
       {/* ══ HEADER ══ */}
       <header className="shrink-0 bg-slate-900 border-b border-slate-700">
         <div className="max-w-[1200px] mx-auto px-4 sm:px-8 py-2.5 flex items-center justify-between gap-3">
-          <div className="flex items-center gap-2.5 shrink-0">
+          <div className="flex min-w-0 items-center gap-2.5">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src="/images/millstadt-ems/crest.png"
@@ -257,21 +257,21 @@ export default function StateInventoryDashboard() {
             />
             <div>
               <div className="text-white font-black text-sm leading-none">State Inventory</div>
-              <div className="text-yellow-400/60 text-[9px] font-bold uppercase tracking-widest mt-0.5">Millstadt EMS</div>
+              <div className="text-yellow-400 text-[10px] font-bold uppercase tracking-widest mt-0.5">Millstadt EMS</div>
             </div>
           </div>
 
-          <div className="flex items-center gap-1.5">
+          <div className="flex shrink-0 items-center gap-1.5">
             {supported && (
-              <button onClick={() => { toggleSpeech(); if (!listening) { const fil = getFiltered(); const item = fil[focusedIdx]; if (item) setTimeout(() => speak(item.name), 500); } }} className={`h-9 rounded-xl flex items-center gap-1.5 px-3 text-sm font-bold transition ${listening ? "bg-red-500/25 text-red-400 ring-2 ring-red-500/50" : "bg-slate-800 text-slate-400 active:bg-slate-700"}`}>
+              <button aria-label="Microphone" aria-pressed={listening} onClick={() => { toggleSpeech(); if (!listening) { const fil = getFiltered(); const item = fil[focusedIdx]; if (item) setTimeout(() => speak(item.name), 500); } }} className={`h-9 rounded-xl flex items-center gap-1.5 px-3 text-sm font-bold transition ${listening ? "bg-red-500/25 text-red-400 ring-2 ring-red-500/50" : "bg-slate-800 text-slate-400 active:bg-slate-700"}`}>
                 <svg viewBox="0 0 24 24" className={`w-5 h-5 fill-current ${listening ? "animate-pulse" : ""}`}><path d="M12 14c1.66 0 3-1.34 3-3V5c0-1.66-1.34-3-3-3S9 3.34 9 5v6c0 1.66 1.34 3 3 3zm5-3c0 2.76-2.24 5-5 5s-5-2.24-5-5H5c0 3.53 2.61 6.43 6 6.92V21h2v-3.08c3.39-.49 6-3.39 6-6.92h-2z"/></svg>
-                {listening ? "LIVE" : "Mic"}
+                <span className="hidden sm:inline">{listening ? "LIVE" : "Mic"}</span>
               </button>
             )}
-            <button onClick={() => setShowSubmit(true)} className="h-9 w-9 rounded-xl bg-emerald-500/15 text-emerald-400 active:bg-emerald-500/30 flex items-center justify-center">
+            <button aria-label="Review and submit inventory" onClick={() => setShowSubmit(true)} className="h-11 w-11 rounded-xl bg-emerald-500/15 text-emerald-400 active:bg-emerald-500/30 flex items-center justify-center">
               <svg viewBox="0 0 24 24" className="w-5 h-5 fill-current"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41L9 16.17z"/></svg>
             </button>
-            <button onClick={logout} className="h-9 w-9 rounded-xl bg-slate-800 text-slate-400 active:text-white flex items-center justify-center">
+            <button aria-label="Back to inventory menu" onClick={logout} className="h-11 w-11 rounded-xl bg-slate-800 text-slate-400 active:text-white flex items-center justify-center">
               <svg viewBox="0 0 24 24" className="w-5 h-5 fill-current"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/></svg>
             </button>
           </div>
@@ -332,7 +332,7 @@ export default function StateInventoryDashboard() {
             return groups.map((g, gi) => (
               <div key={gi} className="mb-3">
                 {/* Section header */}
-                <div className="sticky top-0 z-10 bg-slate-950/95 backdrop-blur-sm py-1.5">
+                <div className="sticky top-0 z-10 bg-slate-950 py-1.5">
                   <div className="bg-slate-800 border-l-4 border-yellow-400 rounded-r-lg px-4 py-2 flex items-center gap-2">
                     <svg viewBox="0 0 24 24" className="w-3.5 h-3.5 fill-yellow-400 shrink-0"><path d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4z"/></svg>
                     <span className="text-yellow-400 text-[11px] font-bold uppercase tracking-wide flex-1">{g.loc}</span>

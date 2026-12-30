@@ -39,11 +39,10 @@ export default function BirthdayBanner({ people }: { people: BirthdayPerson[] })
         position: "relative",
         marginBottom: 14,
         padding: "14px 0",
-        background: "linear-gradient(90deg, rgba(240,180,41,0.18), rgba(56,189,248,0.16), rgba(52,211,153,0.14), rgba(240,180,41,0.18))",
-        border: "1px solid rgba(240,180,41,0.30)",
-        borderRadius: 14,
+        background: "#101010",
+        border: "1px solid rgba(245,191,70,0.30)",
+        borderRadius: 6,
         overflow: "hidden",
-        boxShadow: "0 6px 28px rgba(240,180,41,0.18)",
       }}
     >
       <style>{`
@@ -53,8 +52,8 @@ export default function BirthdayBanner({ people }: { people: BirthdayPerson[] })
         }
       `}</style>
       <div style={{ display: "flex", gap: 64, whiteSpace: "nowrap", animation: "lounge-birthday-marquee 32s linear infinite", willChange: "transform" }}>
-        <span style={{ color: "white", fontWeight: 900, fontSize: 22, letterSpacing: "0.01em", paddingLeft: 32 }}>{phrase}</span>
-        <span aria-hidden style={{ color: "white", fontWeight: 900, fontSize: 22, letterSpacing: "0.01em" }}>{phrase}</span>
+        <span style={{ color: "white", fontWeight: 650, fontSize: 17, letterSpacing: "0.01em", paddingLeft: 32 }}>{phrase}</span>
+        <span aria-hidden style={{ color: "white", fontWeight: 650, fontSize: 17, letterSpacing: "0.01em" }}>{phrase}</span>
       </div>
     </div>
   );

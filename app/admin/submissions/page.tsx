@@ -97,7 +97,7 @@ function SubmissionsContent() {
     return (
       <div className="max-w-4xl">
         <div className="mb-8">
-          <div className="flex items-center gap-3 mb-2"><span className="h-px w-8 bg-[#f0b429]" /><span className="text-[#f0b429] text-xs font-black tracking-[0.25em] uppercase">Forms</span></div>
+          <div className="flex items-center gap-3 mb-2"><span className="h-px w-8 bg-[#f5bf46]" /><span className="text-[#f5bf46] text-xs font-black tracking-[0.25em] uppercase">Forms</span></div>
           <div className="flex items-center gap-4">
             <h1 className="text-3xl font-black text-white">Form Submissions</h1>
             {totalUnread > 0 && <span className="bg-red-500 text-white text-xs font-black px-2.5 py-1 rounded-full">{totalUnread} unread</span>}
@@ -111,13 +111,13 @@ function SubmissionsContent() {
               const isEmpty = cat.total === 0;
               return (
                 <Link key={cat.formType} href={`/admin/submissions?type=${encodeURIComponent(cat.formType)}`}
-                  className={`group bg-[#071428] border border-white/10 hover:border-[#f0b429]/30 rounded-2xl p-6 flex items-start gap-4 transition-colors ${isEmpty ? "opacity-60 hover:opacity-100" : ""}`}>
+                  className={`group bg-[#101010] border border-white/10 hover:border-[#f5bf46]/30 rounded-2xl p-6 flex items-start gap-4 transition-colors ${isEmpty ? "opacity-60 hover:opacity-100" : ""}`}>
                   <div className={`relative w-12 h-12 rounded-xl flex items-center justify-center border ${m.color}`}>
                     <SiteIcon name={m.icon} className="w-6 h-6" />
                     {cat.unread > 0 && (
                       <span
                         aria-hidden
-                        className="absolute -top-1 -right-1 w-3 h-3 rounded-full bg-red-500 ring-2 ring-[#071428]"
+                        className="absolute -top-1 -right-1 w-3 h-3 rounded-full bg-red-500 ring-2 ring-[#101010]"
                       />
                     )}
                   </div>
@@ -152,7 +152,7 @@ function SubmissionsContent() {
           <svg viewBox="0 0 20 20" className="w-4 h-4 fill-current"><path fillRule="evenodd" d="M9.707 16.707a1 1 0 01-1.414 0l-6-6a1 1 0 010-1.414l6-6a1 1 0 011.414 1.414L5.414 9H17a1 1 0 110 2H5.414l4.293 4.293a1 1 0 010 1.414z" clipRule="evenodd"/></svg>
           All Forms
         </Link>
-        <div className="flex items-center gap-3 mb-2"><span className="h-px w-8 bg-[#f0b429]" /><span className="text-[#f0b429] text-xs font-black tracking-[0.25em] uppercase">Submissions</span></div>
+        <div className="flex items-center gap-3 mb-2"><span className="h-px w-8 bg-[#f5bf46]" /><span className="text-[#f5bf46] text-xs font-black tracking-[0.25em] uppercase">Submissions</span></div>
         <h1 className="text-3xl font-black text-white">{meta!.short}</h1>
         <p className="text-slate-400 text-sm mt-1">{submissions.length} submission{submissions.length !== 1 ? "s" : ""}</p>
       </div>
@@ -183,8 +183,8 @@ function SubmissionsContent() {
               <button key={s.key} type="button" onClick={() => setStatusFilter(s.key)}
                 className={`rounded-lg border-2 px-3 py-1.5 text-xs font-black uppercase tracking-wider transition ${
                   active
-                    ? "border-[#f0b429] bg-[#f0b429] text-[#040d1a]"
-                    : "border-white/15 bg-[#071428] text-slate-300 hover:border-[#f0b429]/40"
+                    ? "border-[#f5bf46] bg-[#f5bf46] text-[#000000]"
+                    : "border-white/15 bg-[#101010] text-slate-300 hover:border-[#f5bf46]/40"
                 }`}>
                 {s.label} <span className="ml-1 opacity-70">{count}</span>
               </button>
@@ -195,7 +195,7 @@ function SubmissionsContent() {
       })()}
 
       {loading ? <div className="text-slate-500 text-sm py-12 text-center">Loading…</div> : submissions.length === 0 ? (
-        <div className="bg-[#071428] border border-white/10 rounded-2xl p-12 text-center">
+        <div className="bg-[#101010] border border-white/10 rounded-2xl p-12 text-center">
           <p className="text-slate-500 text-sm">No submissions yet.</p>
         </div>
       ) : (
@@ -214,12 +214,12 @@ function SubmissionsContent() {
               className={`group flex items-center gap-4 border rounded-2xl px-6 py-5 transition-colors ${
                 flagCount > 0
                   ? "bg-red-950/20 border-red-500/40 hover:border-red-500/60"
-                  : "bg-[#071428] border-white/10 hover:border-[#f0b429]/30"
+                  : "bg-[#101010] border-white/10 hover:border-[#f5bf46]/30"
               }`}>
               <div className="flex-1 min-w-0">
                 <div className="flex items-center gap-3 mb-1 flex-wrap">
                   <span className="text-white font-bold text-sm">{nameFromFields(sub.fields)}</span>
-                  {!sub.readAt && <span className="w-2 h-2 rounded-full bg-[#f0b429] shrink-0" title="Unread" />}
+                  {!sub.readAt && <span className="w-2 h-2 rounded-full bg-[#f5bf46] shrink-0" title="Unread" />}
                   {flagCount > 0 && (
                     <span className="inline-flex items-center gap-1 rounded-md bg-red-500/20 border border-red-500/40 px-2 py-0.5 text-[10px] font-black uppercase tracking-wider text-red-300">
                       <svg viewBox="0 0 24 24" className="w-3 h-3 fill-current"><path d="M1 21h22L12 2 1 21zm12-3h-2v-2h2v2zm0-4h-2v-4h2v4z"/></svg>

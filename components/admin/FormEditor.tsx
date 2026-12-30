@@ -234,7 +234,7 @@ export default function FormEditor({ form, spec, audit, basePath }: {
                       setF((s) => ({ ...s, refusedToSign: refusedNext, signatures: next }));
                       await persist({ refusedToSign: refusedNext, signatures: next });
                     }}
-                    style={{ accentColor: "#f0b429", width: 18, height: 18 }} />
+                    style={{ accentColor: "#f5bf46", width: 18, height: 18 }} />
                   <span>{sigSpec.who === "employee" ? "Employee declined to sign" : "Signer declined to sign"}</span>
                 </label>
               )}
@@ -248,19 +248,19 @@ export default function FormEditor({ form, spec, audit, basePath }: {
           Choose how this finalized form is shared. Defaults reflect the form type — adjust per record before you finalize.
         </p>
         <label style={refusalRow}>
-          <input type="checkbox" disabled={locked} checked={f.share.saveToFile} onChange={(e) => setShare({ saveToFile: e.target.checked })} style={{ accentColor: "#f0b429", width: 18, height: 18 }} />
+          <input type="checkbox" disabled={locked} checked={f.share.saveToFile} onChange={(e) => setShare({ saveToFile: e.target.checked })} style={{ accentColor: "#f5bf46", width: 18, height: 18 }} />
           <span>Save PDF to this employee&apos;s personnel file</span>
         </label>
         <label style={refusalRow}>
-          <input type="checkbox" disabled={locked} checked={f.share.visibleToEmployee} onChange={(e) => setShare({ visibleToEmployee: e.target.checked })} style={{ accentColor: "#f0b429", width: 18, height: 18 }} />
+          <input type="checkbox" disabled={locked} checked={f.share.visibleToEmployee} onChange={(e) => setShare({ visibleToEmployee: e.target.checked })} style={{ accentColor: "#f5bf46", width: 18, height: 18 }} />
           <span>Make the PDF visible to the employee in their lounge file</span>
         </label>
         <label style={refusalRow}>
-          <input type="checkbox" disabled={locked} checked={f.share.emailEmployee} onChange={(e) => setShare({ emailEmployee: e.target.checked })} style={{ accentColor: "#f0b429", width: 18, height: 18 }} />
+          <input type="checkbox" disabled={locked} checked={f.share.emailEmployee} onChange={(e) => setShare({ emailEmployee: e.target.checked })} style={{ accentColor: "#f5bf46", width: 18, height: 18 }} />
           <span>Email the PDF to the employee&apos;s email on file</span>
         </label>
         <label style={refusalRow}>
-          <input type="checkbox" disabled={locked} checked={f.share.emailAdminInbox} onChange={(e) => setShare({ emailAdminInbox: e.target.checked })} style={{ accentColor: "#f0b429", width: 18, height: 18 }} />
+          <input type="checkbox" disabled={locked} checked={f.share.emailAdminInbox} onChange={(e) => setShare({ emailAdminInbox: e.target.checked })} style={{ accentColor: "#f5bf46", width: 18, height: 18 }} />
           <span>Email the PDF to millstadtems@gmail.com</span>
         </label>
       </Step>
@@ -291,7 +291,7 @@ export default function FormEditor({ form, spec, audit, basePath }: {
           <label style={fieldLabelStyle}>Reason for rescinding *</label>
           <textarea rows={3} value={rescindReason} onChange={(e) => setRescindReason(e.target.value)} style={inputStyle} />
           <label style={refusalRow}>
-            <input type="checkbox" checked={rescindEmail} onChange={(e) => setRescindEmail(e.target.checked)} style={{ accentColor: "#f0b429", width: 18, height: 18 }} />
+            <input type="checkbox" checked={rescindEmail} onChange={(e) => setRescindEmail(e.target.checked)} style={{ accentColor: "#f5bf46", width: 18, height: 18 }} />
             <span>Send rescind notice to the same recipients (when applicable)</span>
           </label>
           <div style={{ display: "flex", gap: 8 }}>
@@ -309,9 +309,9 @@ export default function FormEditor({ form, spec, audit, basePath }: {
             {auditLog.map((a) => (
               <li key={a.id} style={auditRow}>
                 <strong style={{ color: "white" }}>{a.action.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase())}</strong>
-                <span style={{ color: "#94a3b8" }}>{a.actorName ?? "—"}</span>
-                <span style={{ color: "#64748b", fontSize: 12 }}>{new Date(a.createdAt).toLocaleString()}</span>
-                {a.details && <span style={{ color: "#cbd5e1", fontSize: 12, gridColumn: "1 / -1" }}>{a.details}</span>}
+                <span style={{ color: "#ababab" }}>{a.actorName ?? "—"}</span>
+                <span style={{ color: "#9c9c9c", fontSize: 12 }}>{new Date(a.createdAt).toLocaleString()}</span>
+                {a.details && <span style={{ color: "#d6d6d6", fontSize: 12, gridColumn: "1 / -1" }}>{a.details}</span>}
               </li>
             ))}
           </ul>
@@ -363,7 +363,7 @@ function FormField({ field, data, disabled, onChange }: {
     const checked = Boolean(raw);
     return (
       <label key={field.key} style={refusalRow}>
-        <input type="checkbox" disabled={disabled} checked={checked} onChange={(e) => onChange(field.key, e.target.checked)} style={{ accentColor: "#f0b429", width: 18, height: 18 }} />
+        <input type="checkbox" disabled={disabled} checked={checked} onChange={(e) => onChange(field.key, e.target.checked)} style={{ accentColor: "#f5bf46", width: 18, height: 18 }} />
         <span>{field.label}</span>
       </label>
     );
@@ -444,7 +444,7 @@ function LockedBanner({ finalizedAt, pdfUrl, pdfFilename }: { finalizedAt: strin
     <div style={greenBanner}>
       <div style={{ flex: 1, minWidth: 0 }}>
         <div style={{ color: "#86efac", fontWeight: 900, fontSize: 13, letterSpacing: "0.10em", textTransform: "uppercase" }}>Finalized · locked</div>
-        <div style={{ color: "#cbd5e1", fontSize: 13, marginTop: 4 }}>Finalized {finalizedAt ? new Date(finalizedAt).toLocaleString() : "—"}.</div>
+        <div style={{ color: "#d6d6d6", fontSize: 13, marginTop: 4 }}>Finalized {finalizedAt ? new Date(finalizedAt).toLocaleString() : "—"}.</div>
       </div>
       {pdfUrl && (<a href={pdfUrl} target="_blank" rel="noopener noreferrer" style={primaryBtn as React.CSSProperties}>Open final PDF{pdfFilename ? ` (${pdfFilename})` : ""}</a>)}
     </div>
@@ -455,7 +455,7 @@ function RescindedBanner({ rescindedAt, reason, byName, pdfUrl }: { rescindedAt:
     <div style={redBanner}>
       <div style={{ flex: 1, minWidth: 0 }}>
         <div style={{ color: "#fca5a5", fontWeight: 900, fontSize: 13, letterSpacing: "0.10em", textTransform: "uppercase" }}>Rescinded · void</div>
-        <div style={{ color: "#cbd5e1", fontSize: 13, marginTop: 4 }}>
+        <div style={{ color: "#d6d6d6", fontSize: 13, marginTop: 4 }}>
           {rescindedAt ? `Rescinded ${new Date(rescindedAt).toLocaleString()}` : "Rescinded"}{byName ? ` by ${byName}` : ""}.
           {reason ? ` Reason: ${reason}` : ""}
         </div>
@@ -466,17 +466,17 @@ function RescindedBanner({ rescindedAt, reason, byName, pdfUrl }: { rescindedAt:
 }
 
 // ── Styles ─────────────────────────────────────────────────────────────
-const card: React.CSSProperties = { padding: 20, background: "rgba(7,20,40,0.55)", border: "1px solid rgba(255,255,255,0.08)", borderRadius: 16 };
+const card: React.CSSProperties = { padding: 20, background: "#101010", border: "1px solid #343434", borderRadius: 6 };
 const heading: React.CSSProperties = { color: "white", fontSize: 18, fontWeight: 900, letterSpacing: "-0.015em", margin: 0 };
 const labelBox: React.CSSProperties = { display: "flex", flexDirection: "column", gap: 4 };
-const fieldLabelStyle: React.CSSProperties = { color: "#94a3b8", fontSize: 11, fontWeight: 700, letterSpacing: "0.10em", textTransform: "uppercase" };
-const helpText: React.CSSProperties = { color: "#94a3b8", fontSize: 12, margin: "0 0 6px", lineHeight: 1.5 };
-const inputStyle: React.CSSProperties = { width: "100%", padding: "10px 12px", background: "rgba(255,255,255,0.04)", border: "1px solid rgba(255,255,255,0.10)", borderRadius: 10, color: "white", fontSize: 14, fontFamily: "inherit" };
-const refusalRow: React.CSSProperties = { display: "flex", alignItems: "center", gap: 10, padding: "10px 12px", background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.06)", borderRadius: 10, color: "#cbd5e1", fontSize: 13.5, cursor: "pointer" };
-const sigBlock: React.CSSProperties = { padding: 14, background: "rgba(255,255,255,0.02)", border: "1px solid rgba(255,255,255,0.06)", borderRadius: 12 };
-const primaryBtn: React.CSSProperties = { padding: "10px 16px", background: "#f0b429", color: "#040d1a", border: 0, borderRadius: 11, fontWeight: 900, fontSize: 13, letterSpacing: "0.10em", textTransform: "uppercase", cursor: "pointer", fontFamily: "inherit", textDecoration: "none", display: "inline-block" };
-const ghostBtn: React.CSSProperties = { padding: "10px 14px", background: "transparent", color: "#cbd5e1", border: "1px solid rgba(255,255,255,0.12)", borderRadius: 11, fontWeight: 800, fontSize: 13, cursor: "pointer", fontFamily: "inherit" };
-const destructiveBtn: React.CSSProperties = { padding: "10px 14px", background: "transparent", color: "#fca5a5", border: "1px solid rgba(239,68,68,0.30)", borderRadius: 11, fontWeight: 800, fontSize: 13, cursor: "pointer", fontFamily: "inherit" };
-const auditRow: React.CSSProperties = { display: "grid", gridTemplateColumns: "minmax(160px,200px) 1fr auto", gap: 10, padding: "8px 12px", background: "rgba(255,255,255,0.025)", border: "1px solid rgba(255,255,255,0.05)", borderRadius: 10, fontSize: 13, color: "#cbd5e1" };
-const greenBanner: React.CSSProperties = { padding: "12px 16px", background: "linear-gradient(180deg, rgba(34,197,94,0.10), rgba(34,197,94,0.04))", border: "1px solid rgba(34,197,94,0.30)", borderRadius: 12, display: "flex", gap: 14, alignItems: "center", flexWrap: "wrap" };
-const redBanner: React.CSSProperties = { padding: "12px 16px", background: "linear-gradient(180deg, rgba(239,68,68,0.10), rgba(239,68,68,0.04))", border: "1px solid rgba(239,68,68,0.30)", borderRadius: 12, display: "flex", gap: 14, alignItems: "center", flexWrap: "wrap" };
+const fieldLabelStyle: React.CSSProperties = { color: "#ababab", fontSize: 11, fontWeight: 700, letterSpacing: "0.10em", textTransform: "uppercase" };
+const helpText: React.CSSProperties = { color: "#ababab", fontSize: 12, margin: "0 0 6px", lineHeight: 1.5 };
+const inputStyle: React.CSSProperties = { width: "100%", padding: "10px 12px", background: "rgba(255,255,255,0.04)", border: "1px solid #343434", borderRadius: 6, color: "white", fontSize: 14, fontFamily: "inherit" };
+const refusalRow: React.CSSProperties = { display: "flex", alignItems: "center", gap: 10, padding: "10px 12px", background: "rgba(255,255,255,0.03)", border: "1px solid #343434", borderRadius: 6, color: "#d6d6d6", fontSize: 13.5, cursor: "pointer" };
+const sigBlock: React.CSSProperties = { padding: 14, background: "rgba(255,255,255,0.02)", border: "1px solid #343434", borderRadius: 6 };
+const primaryBtn: React.CSSProperties = { padding: "10px 16px", background: "#f5bf46", color: "#000000", border: 0, borderRadius: 6, fontWeight: 900, fontSize: 13, letterSpacing: "0.10em", textTransform: "uppercase", cursor: "pointer", fontFamily: "inherit", textDecoration: "none", display: "inline-block" };
+const ghostBtn: React.CSSProperties = { padding: "10px 14px", background: "transparent", color: "#d6d6d6", border: "1px solid #343434", borderRadius: 6, fontWeight: 800, fontSize: 13, cursor: "pointer", fontFamily: "inherit" };
+const destructiveBtn: React.CSSProperties = { padding: "10px 14px", background: "transparent", color: "#fca5a5", border: "1px solid rgba(239,68,68,0.30)", borderRadius: 6, fontWeight: 800, fontSize: 13, cursor: "pointer", fontFamily: "inherit" };
+const auditRow: React.CSSProperties = { display: "grid", gridTemplateColumns: "minmax(160px,200px) 1fr auto", gap: 10, padding: "8px 12px", background: "rgba(255,255,255,0.025)", border: "1px solid rgba(255,255,255,0.05)", borderRadius: 6, fontSize: 13, color: "#d6d6d6" };
+const greenBanner: React.CSSProperties = { padding: "12px 16px", background: "rgba(34,197,94,0.08)", border: "1px solid rgba(34,197,94,0.30)", borderRadius: 6, display: "flex", gap: 14, alignItems: "center", flexWrap: "wrap" };
+const redBanner: React.CSSProperties = { padding: "12px 16px", background: "rgba(239,68,68,0.08)", border: "1px solid rgba(239,68,68,0.30)", borderRadius: 6, display: "flex", gap: 14, alignItems: "center", flexWrap: "wrap" };

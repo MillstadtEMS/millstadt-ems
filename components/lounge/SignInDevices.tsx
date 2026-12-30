@@ -136,7 +136,7 @@ export default function SignInDevices() {
                 <div style={{ color: "white", fontWeight: 800, fontSize: 14 }}>
                   {c.deviceLabel ?? "Unnamed device"}
                 </div>
-                <div style={{ color: "#94a3b8", fontSize: 12, marginTop: 2 }}>
+                <div style={{ color: "#ababab", fontSize: 12, marginTop: 2 }}>
                   Added {fmtDate(c.createdAt)}
                   {c.lastUsedAt ? ` · last used ${fmtDate(c.lastUsedAt)}` : " · never used"}
                 </div>
@@ -183,12 +183,12 @@ export default function SignInDevices() {
 // ── Styles ────────────────────────────────────────────────────────────────
 const card: React.CSSProperties = {
   padding: 20,
-  background: "rgba(7,20,40,0.55)",
-  border: "1px solid rgba(255,255,255,0.08)",
-  borderRadius: 16,
+  background: "#101010",
+  border: "1px solid #343434",
+  borderRadius: 6,
 };
 const kicker: React.CSSProperties = {
-  color: "#f0b429",
+  color: "#f5bf46",
   fontSize: 10,
   fontWeight: 900,
   letterSpacing: "0.24em",
@@ -203,7 +203,7 @@ const heading: React.CSSProperties = {
   margin: "4px 0 6px",
 };
 const lede: React.CSSProperties = {
-  color: "#cbd5e1",
+  color: "#d6d6d6",
   fontSize: 13.5,
   lineHeight: 1.55,
   margin: 0,
@@ -214,18 +214,18 @@ const row: React.CSSProperties = {
   gap: 12,
   padding: "10px 12px",
   background: "rgba(255,255,255,0.03)",
-  border: "1px solid rgba(255,255,255,0.06)",
-  borderRadius: 12,
+  border: "1px solid #343434",
+  borderRadius: 6,
 };
 const addBtn: React.CSSProperties = {
   display: "inline-flex",
   alignItems: "center",
   justifyContent: "center",
   padding: "10px 16px",
-  background: "#f0b429",
-  color: "#040d1a",
+  background: "#f5bf46",
+  color: "#000000",
   border: 0,
-  borderRadius: 11,
+  borderRadius: 6,
   fontWeight: 900,
   fontSize: 13,
   letterSpacing: "0.10em",
@@ -237,7 +237,7 @@ const removeBtn: React.CSSProperties = {
   background: "transparent",
   color: "#fca5a5",
   border: "1px solid rgba(239,68,68,0.30)",
-  borderRadius: 10,
+  borderRadius: 6,
   fontWeight: 800,
   fontSize: 11,
   letterSpacing: "0.10em",
@@ -246,7 +246,7 @@ const removeBtn: React.CSSProperties = {
   fontFamily: "inherit",
 };
 const emptyMuted: React.CSSProperties = {
-  color: "#94a3b8",
+  color: "#ababab",
   fontSize: 13,
   padding: "8px 0",
 };
@@ -257,5 +257,5 @@ const notice: React.CSSProperties = {
   border: "1px solid rgba(239,68,68,0.30)",
   color: "#fecaca",
   fontSize: 12.5,
-  borderRadius: 10,
+  borderRadius: 6,
 };

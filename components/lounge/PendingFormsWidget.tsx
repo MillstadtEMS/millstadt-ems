@@ -33,7 +33,7 @@ export default function PendingFormsWidget() {
       <button type="button" onClick={load} style={{ ...row, cursor: "pointer" }}>Try again</button>
     </section>
   );
-  if (pending === null) return <p role="status" style={{ color: "#becad4" }}>Checking for forms…</p>;
+  if (pending === null) return <p role="status" style={{ color: "#c7c7c7" }}>Checking for forms…</p>;
   if (pending.length === 0) return null;
   return (
     <section style={card}>
@@ -43,7 +43,7 @@ export default function PendingFormsWidget() {
           <li key={f.id}>
             <Link href={`/lounge/forms/${f.id}`} style={row}>
               <span style={{ color: "white", fontWeight: 700 }}>{f.formLabel}</span>
-              <span style={{ color: "#becad4", fontSize: 13, marginLeft: "auto", flexShrink: 0 }}>
+              <span style={{ color: "#c7c7c7", fontSize: 13, marginLeft: "auto", flexShrink: 0 }}>
                 Open →
               </span>
             </Link>
@@ -62,7 +62,7 @@ const card: React.CSSProperties = {
   borderLeft: "4px solid var(--mas-brand-gold)",
 };
 const heading: React.CSSProperties = {
-  color: "#ffc640",
+  color: "#f5bf46",
   fontSize: 16,
   fontWeight: 700,
   letterSpacing: "-0.01em",
@@ -75,9 +75,9 @@ const row: React.CSSProperties = {
   gap: 10,
   padding: "10px 12px",
   background: "var(--mas-surface-1)",
-  border: "1px solid rgba(255,255,255,0.06)",
+  border: "1px solid #343434",
   borderRadius: 6,
   textDecoration: "none",
-  color: "#becad4",
+  color: "#c7c7c7",
   fontSize: 14,
 };

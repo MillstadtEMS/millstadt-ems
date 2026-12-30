@@ -108,7 +108,7 @@ export default function InventoryMenuClient({ m3935 = false, viewer = false, lou
             />
             <div>
               <div className="text-white font-black text-lg leading-none">Inventory</div>
-              <div className="text-yellow-400/60 text-[10px] font-bold uppercase tracking-widest mt-0.5">Millstadt EMS</div>
+              <div className="text-yellow-400 text-[10px] font-bold uppercase tracking-widest mt-0.5">Millstadt EMS</div>
             </div>
           </div>
           <button type="button" disabled={signOutStatus === "pending"}
@@ -126,17 +126,17 @@ export default function InventoryMenuClient({ m3935 = false, viewer = false, lou
       {/* Menu */}
       <div className="flex-1 min-h-0 overflow-y-auto flex flex-col items-center px-3 sm:px-6 py-5">
         <div className="w-full max-w-lg my-auto">
-          <h2 className="text-white text-xl font-black text-center mb-2">Choose an inventory or training activity</h2>
-          <p className="text-slate-500 text-sm text-center mb-8">Practice in the walkthrough or open a checklist to count</p>
+          <h2 className="text-white text-xl font-bold mb-2">Choose an inventory or training activity</h2>
+          <p className="text-slate-400 text-sm mb-6">Practice in the walkthrough or open a checklist to count</p>
 
           <div className="space-y-3">
             {readyLocations.map(loc => (
               <div key={loc.id}>
                 <a
                   href={loc.href}
-                  className="w-full flex items-center gap-3 focus-visible:outline-2 focus-visible:outline-yellow-400 sm:gap-4 px-3 sm:px-5 py-4 rounded-2xl border text-left transition bg-slate-900 border-slate-700 hover:bg-slate-800 active:bg-slate-800 hover:border-yellow-500/30 cursor-pointer"
+                  className="w-full flex items-center gap-3 focus-visible:outline-2 focus-visible:outline-yellow-400 sm:gap-4 px-3 sm:px-5 py-4 rounded-md border text-left transition bg-slate-900 border-slate-700 hover:bg-slate-800 active:bg-slate-800 hover:border-yellow-500/30 cursor-pointer"
                 >
-                  <div className="w-12 h-12 rounded-xl flex items-center justify-center shrink-0 bg-yellow-500/15 text-yellow-400">
+                  <div className="w-12 h-12 rounded-xl flex items-center justify-center shrink-0 text-yellow-400">
                     {loc.icon}
                   </div>
                   <div className="flex-1 min-w-0">

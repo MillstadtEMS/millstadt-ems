@@ -78,7 +78,7 @@ export default function TrustedDevices() {
                 <div style={{ color: "white", fontWeight: 800, fontSize: 14 }}>
                   {d.deviceLabel ?? "Unnamed device"}
                 </div>
-                <div style={{ color: "#94a3b8", fontSize: 12, marginTop: 2 }}>
+                <div style={{ color: "#ababab", fontSize: 12, marginTop: 2 }}>
                   Added {fmtDate(d.createdAt)}
                   {d.lastUsedAt ? ` · last used ${fmtDate(d.lastUsedAt)}` : " · not used yet"}
                   {" · "}{fmtCountdown(d.expiresAt)}
@@ -116,12 +116,12 @@ export default function TrustedDevices() {
 
 const card: React.CSSProperties = {
   padding: 20,
-  background: "rgba(7,20,40,0.55)",
-  border: "1px solid rgba(255,255,255,0.08)",
-  borderRadius: 16,
+  background: "#101010",
+  border: "1px solid #343434",
+  borderRadius: 6,
 };
 const kicker: React.CSSProperties = {
-  color: "#f0b429",
+  color: "#f5bf46",
   fontSize: 10,
   fontWeight: 900,
   letterSpacing: "0.24em",
@@ -136,7 +136,7 @@ const heading: React.CSSProperties = {
   margin: "4px 0 6px",
 };
 const lede: React.CSSProperties = {
-  color: "#cbd5e1",
+  color: "#d6d6d6",
   fontSize: 13.5,
   lineHeight: 1.55,
   margin: 0,
@@ -147,11 +147,11 @@ const row: React.CSSProperties = {
   gap: 12,
   padding: "10px 12px",
   background: "rgba(255,255,255,0.03)",
-  border: "1px solid rgba(255,255,255,0.06)",
-  borderRadius: 12,
+  border: "1px solid #343434",
+  borderRadius: 6,
 };
 const emptyMuted: React.CSSProperties = {
-  color: "#94a3b8",
+  color: "#ababab",
   fontSize: 13,
   padding: "8px 0",
 };
@@ -160,7 +160,7 @@ const revokeBtn: React.CSSProperties = {
   background: "transparent",
   color: "#fca5a5",
   border: "1px solid rgba(239,68,68,0.30)",
-  borderRadius: 10,
+  borderRadius: 6,
   fontWeight: 800,
   fontSize: 11,
   letterSpacing: "0.10em",

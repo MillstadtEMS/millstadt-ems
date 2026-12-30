@@ -234,17 +234,17 @@ const dashboardStyles = `
 .admin-home h1 { margin: .25rem 0 0; font-size: clamp(1.8rem, 3vw, 2.7rem); font-weight: 750; line-height: 1.08; letter-spacing: -.04em; }
 .admin-home h2 { margin: 0 0 10px; font-size: 1.25rem; font-weight: 700; }
 .admin-summary, .admin-directory { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 28px; }
-.admin-inbox { background: var(--mas-surface-well); border-top: 3px solid var(--mas-brand-gold); padding: 16px 18px; }
+.admin-inbox { background: var(--mas-surface-1); border-top: 3px solid var(--mas-brand-gold); padding: 16px 18px; }
 .admin-inbox p { margin: 0 0 10px; color: var(--mas-ink-muted); }
 .admin-home a { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 46px; text-decoration: none; color: inherit; border-top: 1px solid var(--mas-border); }
 .admin-home a:hover { color: var(--mas-brand-gold); text-decoration: underline; text-underline-offset: 3px; }
 .admin-queue { font-size: .95rem; }
 .admin-queue strong { color: var(--mas-ink-muted); font-variant-numeric: tabular-nums; }
 .admin-queue strong[data-pending="true"] { color: var(--mas-brand-gold); }
-.admin-activity { color: var(--mas-ink-on-light); background: var(--mas-paper); padding: 19px 20px; }
+.admin-activity { background: var(--mas-surface-1); border-top: 3px solid var(--mas-border-strong); padding: 16px 20px; }
 .admin-activity dl { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 0 20px; }
-.admin-activity dl div { border-top: 1px solid #b7c1c6; padding: 11px 0; }
-.admin-activity dt { color: #3e505d; font-size: .85rem; font-weight: 600; }
+.admin-activity dl div { border-top: 1px solid var(--mas-border); padding: 11px 0; }
+.admin-activity dt { color: var(--mas-ink-muted); font-size: .85rem; font-weight: 600; }
 .admin-activity dd { font-size: 1.55rem; font-weight: 700; font-variant-numeric: tabular-nums; }
 .admin-activity dd span { font-size: .85rem; }
 .admin-directory a { padding-block: 11px; }

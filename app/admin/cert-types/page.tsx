@@ -97,7 +97,7 @@ export default function CertTypesAdminPage() {
     }
   }
 
-  if (!authed) return <div style={pageStyle}><p style={{ color: "#94a3b8" }}>Loading…</p></div>;
+  if (!authed) return <div style={pageStyle}><p style={{ color: "#ababab" }}>Loading…</p></div>;
 
   const builtIn = types.filter((t) => t.isBuiltIn);
   const custom = types.filter((t) => !t.isBuiltIn);
@@ -107,7 +107,7 @@ export default function CertTypesAdminPage() {
       <div style={{ maxWidth: 960, margin: "0 auto" }}>
         <Link href="/lounge" style={backLinkStyle}>← Back to Lounge</Link>
         <h1 style={titleStyle}>Certification Types</h1>
-        <p style={{ color: "#94a3b8", fontSize: "0.92rem", marginTop: 6 }}>
+        <p style={{ color: "#ababab", fontSize: "0.92rem", marginTop: 6 }}>
           Built-in types can&apos;t be deleted (built into the schema), but their
           alert thresholds are editable. Add your own custom types below.
         </p>
@@ -127,7 +127,7 @@ export default function CertTypesAdminPage() {
                 type="checkbox"
                 checked={newReqExp}
                 onChange={(e) => setNewReqExp(e.target.checked)}
-                style={{ accentColor: "#f0b429" }}
+                style={{ accentColor: "#f5bf46" }}
               />
               <span>Requires an expiration date</span>
             </label>
@@ -152,7 +152,7 @@ export default function CertTypesAdminPage() {
                     </button>
                   ))}
                 </div>
-                <div style={{ color: "#64748b", fontSize: "0.78rem" }}>
+                <div style={{ color: "#9c9c9c", fontSize: "0.78rem" }}>
                   Final 7 days fire daily automatically. Expired status fires daily until renewal.
                 </div>
               </>
@@ -180,7 +180,7 @@ export default function CertTypesAdminPage() {
         <section style={{ marginTop: 28 }}>
           <div style={{ ...eyebrowStyle, marginBottom: 10 }}>Custom ({custom.length})</div>
           {custom.length === 0 ? (
-            <p style={{ color: "#64748b", fontSize: "0.88rem" }}>None yet.</p>
+            <p style={{ color: "#9c9c9c", fontSize: "0.88rem" }}>None yet.</p>
           ) : (
             <div style={{ display: "grid", gap: 8 }}>
               {custom.map((t) => (
@@ -217,16 +217,16 @@ function CertTypeRow({
   return (
     <div
       style={{
-        background: "#071428",
-        border: "1px solid rgba(255,255,255,0.06)",
-        borderRadius: 12,
+        background: "#101010",
+        border: "1px solid #343434",
+        borderRadius: 6,
         padding: "12px 14px",
       }}
     >
       <div style={{ display: "flex", alignItems: "center", gap: 10, justifyContent: "space-between" }}>
         <div style={{ flex: 1, minWidth: 0 }}>
           <div style={{ fontSize: "0.95rem", fontWeight: 800 }}>{t.name}</div>
-          <div style={{ color: "#94a3b8", fontSize: "0.78rem", marginTop: 2 }}>
+          <div style={{ color: "#ababab", fontSize: "0.78rem", marginTop: 2 }}>
             {t.requiresExpiration
               ? `Tracks expiration · ${t.alertThresholds.join(" / ")} day notices`
               : "No expiration tracking"}
@@ -240,7 +240,7 @@ function CertTypeRow({
       </div>
 
       {open && (
-        <div style={{ marginTop: 12, paddingTop: 12, borderTop: "1px solid rgba(255,255,255,0.06)", display: "grid", gap: 10 }}>
+        <div style={{ marginTop: 12, paddingTop: 12, borderTop: "1px solid #343434", display: "grid", gap: 10 }}>
           <label style={toggleRowStyle}>
             <input
               type="checkbox"
@@ -249,7 +249,7 @@ function CertTypeRow({
                 setReqExp(e.target.checked);
                 onPatch({ requiresExpiration: e.target.checked });
               }}
-              style={{ accentColor: "#f0b429" }}
+              style={{ accentColor: "#f5bf46" }}
             />
             <span>Requires an expiration date</span>
           </label>
@@ -282,11 +282,11 @@ function CertTypeRow({
 const pageStyle: React.CSSProperties = {
   padding: "32px 28px 80px",
   minHeight: "100vh",
-  background: "#040d1a",
+  background: "#000000",
   color: "white",
 };
 const backLinkStyle: React.CSSProperties = {
-  color: "#94a3b8",
+  color: "#ababab",
   fontSize: "0.7rem",
   fontWeight: 800,
   letterSpacing: "0.18em",
@@ -301,20 +301,20 @@ const titleStyle: React.CSSProperties = {
 };
 const cardStyle: React.CSSProperties = {
   marginTop: 22,
-  background: "#071428",
-  border: "1px solid rgba(255,255,255,0.06)",
-  borderRadius: 14,
+  background: "#101010",
+  border: "1px solid #343434",
+  borderRadius: 6,
   padding: "18px 20px",
 };
 const eyebrowStyle: React.CSSProperties = {
-  color: "#f0b429",
+  color: "#f5bf46",
   fontSize: "0.7rem",
   fontWeight: 900,
   letterSpacing: "0.22em",
   textTransform: "uppercase",
 };
 const fieldLabelStyle: React.CSSProperties = {
-  color: "#94a3b8",
+  color: "#ababab",
   fontSize: "0.7rem",
   fontWeight: 800,
   letterSpacing: "0.14em",
@@ -326,15 +326,15 @@ const toggleRowStyle: React.CSSProperties = {
   gap: 10,
   padding: "10px 12px",
   background: "rgba(255,255,255,0.03)",
-  borderRadius: 10,
+  borderRadius: 6,
   cursor: "pointer",
   fontSize: "0.92rem",
 };
 const inputStyle: React.CSSProperties = {
   padding: "12px 14px",
-  background: "#040d1a",
-  border: "1px solid rgba(255,255,255,0.10)",
-  borderRadius: 10,
+  background: "#000000",
+  border: "1px solid #343434",
+  borderRadius: 6,
   color: "white",
   fontSize: "0.93rem",
   outline: "none",
@@ -342,13 +342,13 @@ const inputStyle: React.CSSProperties = {
 };
 const goldBtn: React.CSSProperties = {
   padding: "12px 18px",
-  background: "#f0b429",
-  color: "#040d1a",
+  background: "#f5bf46",
+  color: "#000000",
   fontWeight: 900,
   fontSize: "0.78rem",
   letterSpacing: "0.14em",
   textTransform: "uppercase",
-  borderRadius: 10,
+  borderRadius: 6,
   border: 0,
   cursor: "pointer",
   fontFamily: "inherit",
@@ -356,7 +356,7 @@ const goldBtn: React.CSSProperties = {
 const smallBtn: React.CSSProperties = {
   padding: "8px 12px",
   background: "rgba(255,255,255,0.05)",
-  border: "1px solid rgba(255,255,255,0.10)",
+  border: "1px solid #343434",
   color: "white",
   borderRadius: 8,
   fontWeight: 700,
@@ -368,9 +368,9 @@ const smallBtn: React.CSSProperties = {
 };
 const presetBtn: React.CSSProperties = {
   padding: "6px 10px",
-  background: "rgba(240,180,41,0.10)",
-  border: "1px solid rgba(240,180,41,0.25)",
-  color: "#f0b429",
+  background: "rgba(245,191,70,0.10)",
+  border: "1px solid rgba(245,191,70,0.25)",
+  color: "#f5bf46",
   borderRadius: 8,
   fontWeight: 700,
   fontSize: "0.7rem",

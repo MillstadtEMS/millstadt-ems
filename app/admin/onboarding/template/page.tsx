@@ -161,17 +161,17 @@ export default function TemplateEditorPage() {
       {notice && <p role="status" style={{ ...card, padding: 12 }}>{notice}</p>}
     </div>
   );
-  if (!me || !ready) return error ? feedback : <p role="status" style={{ color: "#becad4", padding: 22 }}>Loading…</p>;
+  if (!me || !ready) return error ? feedback : <p role="status" style={{ color: "#c7c7c7", padding: 22 }}>Loading…</p>;
 
   return (
     <div>
       <header style={{ marginBottom: 18, display: "flex", justifyContent: "space-between", alignItems: "flex-end", flexWrap: "wrap", gap: 12 }}>
         <div>
-          <Link href="/admin/onboarding" style={{ color: "#becad4", fontSize: 12, textDecoration: "none", letterSpacing: "0.14em", textTransform: "uppercase", fontWeight: 700 }}>
+          <Link href="/admin/onboarding" style={{ color: "#c7c7c7", fontSize: 12, textDecoration: "none", letterSpacing: "0.14em", textTransform: "uppercase", fontWeight: 700 }}>
             ← Onboarding
           </Link>
           <h1 style={{ margin: "6px 0 0", fontSize: "1.6rem", fontWeight: 900 }}>Onboarding template</h1>
-          <p style={{ color: "#becad4", fontSize: 13, marginTop: 4 }}>
+          <p style={{ color: "#c7c7c7", fontSize: 13, marginTop: 4 }}>
             Edit the sections, items, sharing rules, and order of the official checklist. Changes apply to future records.
           </p>
         </div>
@@ -200,9 +200,9 @@ export default function TemplateEditorPage() {
           <section key={sec.id} style={card}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, padding: "14px 16px", flexWrap: "wrap" }}>
               <button aria-expanded={isOpen} onClick={() => setOpenSection(isOpen ? null : sec.id)} style={{ flex: 1, minWidth: 160, textAlign: "left" as const, background: "transparent", border: 0, color: "white", cursor: "pointer", fontFamily: "inherit", padding: 0 }}>
-                <span style={{ color: "#becad4", fontSize: 11, fontWeight: 800, letterSpacing: "0.14em", textTransform: "uppercase", marginRight: 8 }}>Section {idx + 1}</span>
+                <span style={{ color: "#c7c7c7", fontSize: 11, fontWeight: 800, letterSpacing: "0.14em", textTransform: "uppercase", marginRight: 8 }}>Section {idx + 1}</span>
                 <span style={{ fontWeight: 900, fontSize: 15 }}>{sec.title}</span>
-                <span style={{ color: "#becad4", fontSize: 12, marginLeft: 10 }}>({its.length} items){!sec.active && " · Hidden"}</span>
+                <span style={{ color: "#c7c7c7", fontSize: 12, marginLeft: 10 }}>({its.length} items){!sec.active && " · Hidden"}</span>
               </button>
               <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
                 <button aria-label={`Move section ${sec.title} up`} onClick={() => moveSection(sec.id, "up")} disabled={idx === 0} style={miniBtn}>↑</button>
@@ -313,7 +313,7 @@ function ItemEditor({
             {chip(item.shareEmailAdmin,     () => onPatch({ shareEmailAdmin:     !item.shareEmailAdmin }),     "Email admin")}
           </div>
           <label>
-            <span style={{ display: "block", color: "#becad4", fontSize: 10, fontWeight: 800, letterSpacing: "0.14em", textTransform: "uppercase", marginBottom: 4 }}>Section</span>
+            <span style={{ display: "block", color: "#c7c7c7", fontSize: 10, fontWeight: 800, letterSpacing: "0.14em", textTransform: "uppercase", marginBottom: 4 }}>Section</span>
             <select value={item.sectionId} onChange={(e) => onPatch({ sectionId: e.target.value })} style={fieldStyle}>
               {sections.map((s) => <option key={s.id} value={s.id}>{s.title}</option>)}
             </select>
@@ -325,16 +325,16 @@ function ItemEditor({
 }
 
 const card: React.CSSProperties = {
-  background: "#101c27", border: "1px solid rgba(255,255,255,0.06)", borderRadius: 6, marginBottom: 10, overflow: "hidden",
+  background: "#101010", border: "1px solid #343434", borderRadius: 6, marginBottom: 10, overflow: "hidden",
 };
 const fieldStyle: React.CSSProperties = {
-  width: "100%", minHeight: 44, background: "#08121c", border: "1px solid rgba(255,255,255,0.08)", borderRadius: 6, padding: "9px 12px", color: "white", fontSize: 13, fontFamily: "inherit",
+  width: "100%", minHeight: 44, background: "#000000", border: "1px solid #343434", borderRadius: 6, padding: "9px 12px", color: "white", fontSize: 13, fontFamily: "inherit",
 };
 const primaryBtn: React.CSSProperties = {
-  background: "#ffc640", color: "#040d1a", border: 0, padding: "9px 14px", borderRadius: 6, fontWeight: 900, fontSize: 12, letterSpacing: "0.10em", textTransform: "uppercase", cursor: "pointer", minHeight: 44, minWidth: 44, fontFamily: "inherit",
+  background: "#f5bf46", color: "#000000", border: 0, padding: "9px 14px", borderRadius: 6, fontWeight: 900, fontSize: 12, letterSpacing: "0.10em", textTransform: "uppercase", cursor: "pointer", minHeight: 44, minWidth: 44, fontFamily: "inherit",
 };
 const miniBtn: React.CSSProperties = {
-  background: "transparent", color: "#cbd5e1", border: "1px solid rgba(255,255,255,0.10)", padding: "5px 10px", borderRadius: 6, fontSize: 13, fontWeight: 700, cursor: "pointer", minHeight: 44, minWidth: 44, fontFamily: "inherit",
+  background: "transparent", color: "#d6d6d6", border: "1px solid #343434", padding: "5px 10px", borderRadius: 6, fontSize: 13, fontWeight: 700, cursor: "pointer", minHeight: 44, minWidth: 44, fontFamily: "inherit",
 };
 const dangerMini: React.CSSProperties = {
   background: "transparent", color: "#fca5a5", border: "1px solid rgba(248,113,113,0.30)", padding: "5px 10px", borderRadius: 6, fontSize: 13, fontWeight: 700, cursor: "pointer", minHeight: 44, minWidth: 44, fontFamily: "inherit",
@@ -343,8 +343,8 @@ const chipBase: React.CSSProperties = {
   border: "1px solid", borderRadius: 999, padding: "4px 10px", fontSize: 13, fontWeight: 700, cursor: "pointer", minHeight: 44, minWidth: 44, fontFamily: "inherit",
 };
 const chipOn: React.CSSProperties = {
-  borderColor: "#ffc640", color: "#040d1a", background: "#ffc640",
+  borderColor: "#f5bf46", color: "#000000", background: "#f5bf46",
 };
 const chipOff: React.CSSProperties = {
-  borderColor: "rgba(255,255,255,0.12)", color: "#becad4", background: "transparent",
+  borderColor: "rgba(255,255,255,0.12)", color: "#c7c7c7", background: "transparent",
 };

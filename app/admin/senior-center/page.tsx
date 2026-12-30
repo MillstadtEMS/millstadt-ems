@@ -91,10 +91,10 @@ export default function SeniorCenterAdmin() {
             aria-label="Month" disabled={busy}
             value={month}
             onChange={e => { setMonth(e.target.value); setStatuses({}); }}
-            className="w-full bg-white/5 border border-white/10 rounded-lg px-4 py-3 text-white capitalize focus:outline-none focus:border-[#f0b429]/50"
+            className="w-full bg-white/5 border border-white/10 rounded-lg px-4 py-3 text-white capitalize focus:outline-none focus:border-[#f5bf46]/50"
           >
             {MONTHS.map(m => (
-              <option key={m} value={m} className="bg-[#020810] capitalize">
+              <option key={m} value={m} className="bg-[#000000] capitalize">
                 {m.charAt(0).toUpperCase() + m.slice(1)}
               </option>
             ))}
@@ -106,10 +106,10 @@ export default function SeniorCenterAdmin() {
             aria-label="Year" disabled={busy}
             value={year}
             onChange={e => { setYear(e.target.value); setStatuses({}); }}
-            className="w-full bg-white/5 border border-white/10 rounded-lg px-4 py-3 text-white focus:outline-none focus:border-[#f0b429]/50"
+            className="w-full bg-white/5 border border-white/10 rounded-lg px-4 py-3 text-white focus:outline-none focus:border-[#f5bf46]/50"
           >
             {archiveYears(2025, today.year).map(y => (
-              <option key={y} value={y} className="bg-[#020810]">{y}</option>
+              <option key={y} value={y} className="bg-[#000000]">{y}</option>
             ))}
           </select>
         </div>

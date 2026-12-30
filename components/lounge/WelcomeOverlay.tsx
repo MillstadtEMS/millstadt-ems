@@ -94,8 +94,8 @@ export default function WelcomeOverlay({ name, username, customImage }: { name: 
             width: crestOk ? 200 : 96,
             height: crestOk ? 200 : 96,
             borderRadius: crestOk ? 24 : "50%",
-            background: crestOk ? "transparent" : "rgba(240,180,41,0.10)",
-            border: crestOk ? "none" : "1px solid rgba(240,180,41,0.35)",
+            background: crestOk ? "transparent" : "rgba(245,191,70,0.10)",
+            border: crestOk ? "none" : "1px solid rgba(245,191,70,0.35)",
             display: "flex",
             alignItems: "center",
             justifyContent: "center",
@@ -117,7 +117,7 @@ export default function WelcomeOverlay({ name, username, customImage }: { name: 
                 width: "100%",
                 height: "100%",
                 objectFit: "contain",
-                filter: "drop-shadow(0 12px 30px rgba(0,0,0,0.6)) drop-shadow(0 0 30px rgba(240,180,41,0.45))",
+                filter: "drop-shadow(0 12px 30px rgba(0,0,0,0.6)) drop-shadow(0 0 30px rgba(245,191,70,0.45))",
               }}
             />
           ) : (
@@ -125,7 +125,7 @@ export default function WelcomeOverlay({ name, username, customImage }: { name: 
               <rect x="14" y="2" width="4" height="28" rx="2" fill="white" opacity="0.95" />
               <rect x="14" y="2" width="4" height="28" rx="2" fill="white" opacity="0.95" transform="rotate(60 16 16)" />
               <rect x="14" y="2" width="4" height="28" rx="2" fill="white" opacity="0.95" transform="rotate(120 16 16)" />
-              <circle cx="16" cy="16" r="3.5" fill="#f0b429" />
+              <circle cx="16" cy="16" r="3.5" fill="#f5bf46" />
             </svg>
           )}
         </div>
@@ -141,7 +141,7 @@ export default function WelcomeOverlay({ name, username, customImage }: { name: 
             opacity: 0,
             transform: "translateY(14px)",
             animation: "lounge-rise 1000ms 1000ms cubic-bezier(0.22,0.61,0.36,1) forwards",
-            textShadow: "0 4px 28px rgba(240,180,41,0.45)",
+            textShadow: "0 4px 28px rgba(245,191,70,0.45)",
           }}
         >
           Hi, {name}.
@@ -150,7 +150,7 @@ export default function WelcomeOverlay({ name, username, customImage }: { name: 
         {/* Lounge welcome copy */}
         <p
           style={{
-            color: "#f0b429",
+            color: "#f5bf46",
             margin: "16px 0 0",
             fontWeight: 800,
             fontSize: "clamp(0.85rem, 1.7vw, 1.1rem)",
@@ -165,7 +165,7 @@ export default function WelcomeOverlay({ name, username, customImage }: { name: 
         </p>
         <p
           style={{
-            color: "#e2e8f0",
+            color: "#eeeeee",
             margin: "10px 0 0",
             fontWeight: 900,
             fontSize: "clamp(1rem, 2vw, 1.35rem)",
@@ -191,8 +191,8 @@ const KEYFRAMES = `
   100% { opacity: 1; transform: scale(1);    filter: blur(0); }
 }
 @keyframes lounge-pulse {
-  0%, 100% { box-shadow: 0 0 60px rgba(240,180,41,0.45), 0 0 130px rgba(240,180,41,0.22); }
-  50%      { box-shadow: 0 0 100px rgba(240,180,41,0.75), 0 0 200px rgba(240,180,41,0.45); }
+  0%, 100% { box-shadow: 0 0 60px rgba(245,191,70,0.45), 0 0 130px rgba(245,191,70,0.22); }
+  50%      { box-shadow: 0 0 100px rgba(245,191,70,0.75), 0 0 200px rgba(245,191,70,0.45); }
 }
 @keyframes lounge-rise {
   to { opacity: 1; transform: translateY(0); }

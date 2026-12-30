@@ -39,9 +39,9 @@ interface Category {
   name: string;
 }
 
-const NAVY = "#040d1a";
-const PANEL = "#071428";
-const GOLD = "#f0b429";
+const NAVY = "#000000";
+const PANEL = "#101010";
+const GOLD = "#f5bf46";
 const BORDER = "rgba(255,255,255,0.10)";
 const NO_AREA = "Unsorted";
 
@@ -270,7 +270,7 @@ export default function InventoryEditorPage() {
 
   // ── Render ──────────────────────────────────────────────────────────────
   if (loading) {
-    return <div style={{ padding: 40, color: "#94a3b8" }}>Loading inventory…</div>;
+    return <div style={{ padding: 40, color: "#ababab" }}>Loading inventory…</div>;
   }
 
   return (
@@ -280,8 +280,8 @@ export default function InventoryEditorPage() {
           Inventory
         </div>
         <h1 style={{ color: "#fff", fontSize: 26, fontWeight: 900, margin: "4px 0 6px" }}>Edit Ordering Sheet</h1>
-        <p style={{ color: "#94a3b8", fontSize: 13.5, lineHeight: 1.5, margin: 0 }}>
-          Tap a name to rename. Use <strong style={{ color: "#cbd5e1" }}>−/＋</strong> to set the PAR (target stock that
+        <p style={{ color: "#ababab", fontSize: 13.5, lineHeight: 1.5, margin: 0 }}>
+          Tap a name to rename. Use <strong style={{ color: "#d6d6d6" }}>−/＋</strong> to set the PAR (target stock that
           drives the order). Drag the <span style={{ color: GOLD }}>⠿</span> handle to reorder or move an item into another
           area, or use the area dropdown. This does not affect the counting or voice-ordering screens.
         </p>
@@ -296,8 +296,8 @@ export default function InventoryEditorPage() {
               key={c.slug}
               onClick={() => setActiveCat(c.slug)}
               style={{
-                flexShrink: 0, padding: "8px 14px", borderRadius: 11, border: `1px solid ${on ? GOLD : BORDER}`,
-                background: on ? GOLD : "rgba(255,255,255,0.04)", color: on ? NAVY : "#cbd5e1",
+                flexShrink: 0, padding: "8px 14px", borderRadius: 6, border: `1px solid ${on ? GOLD : BORDER}`,
+                background: on ? GOLD : "rgba(255,255,255,0.04)", color: on ? NAVY : "#d6d6d6",
                 fontSize: 12.5, fontWeight: 800, cursor: "pointer", whiteSpace: "nowrap", fontFamily: "inherit",
               }}
             >
@@ -328,13 +328,13 @@ export default function InventoryEditorPage() {
             key={area}
             data-area-zone={area}
             style={{
-              border: `1px solid ${BORDER}`, borderRadius: 14, background: PANEL, marginBottom: 14, overflow: "hidden",
+              border: `1px solid ${BORDER}`, borderRadius: 6, background: PANEL, marginBottom: 14, overflow: "hidden",
               outline: drop && drop.area === area && drop.id === null ? `2px dashed ${GOLD}` : "none",
             }}
           >
-            <div style={{ display: "flex", alignItems: "center", gap: 8, padding: "10px 14px", background: "rgba(240,180,41,0.07)", borderBottom: `1px solid ${BORDER}` }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 8, padding: "10px 14px", background: "rgba(245,191,70,0.07)", borderBottom: `1px solid ${BORDER}` }}>
               <span style={{ color: GOLD, fontSize: 12.5, fontWeight: 900, letterSpacing: "0.04em", flex: 1 }}>
-                {area} <span style={{ color: "#64748b", fontWeight: 600 }}>· {rows.length}</span>
+                {area} <span style={{ color: "#9c9c9c", fontWeight: 600 }}>· {rows.length}</span>
               </span>
               {area !== NO_AREA && (
                 <button onClick={() => renameArea(area)} title="Rename area" aria-label="Rename area" style={miniBtn}><Pencil size={16} aria-hidden /></button>
@@ -361,7 +361,7 @@ export default function InventoryEditorPage() {
                     style={{
                       display: "flex", alignItems: "center", gap: 10, padding: "10px 12px",
                       borderTop: `1px solid rgba(255,255,255,0.05)`, opacity: isDragging ? 0.4 : 1,
-                      background: isDragging ? "rgba(240,180,41,0.06)" : "transparent",
+                      background: isDragging ? "rgba(245,191,70,0.06)" : "transparent",
                     }}
                   >
                     {/* Drag handle */}
@@ -383,7 +383,7 @@ export default function InventoryEditorPage() {
                         onKeyDown={(e) => { if (e.key === "Enter") (e.target as HTMLInputElement).blur(); }}
                         style={{
                           width: "100%", background: "transparent", border: "none", borderBottom: "1px solid transparent",
-                          color: item.skipOrder ? "#64748b" : "#f1f5f9", fontSize: 14, fontWeight: 600, fontFamily: "inherit",
+                          color: item.skipOrder ? "#9c9c9c" : "#f1f5f9", fontSize: 14, fontWeight: 600, fontFamily: "inherit",
                           padding: "2px 0", outline: "none", textDecoration: item.skipOrder ? "line-through" : "none",
                         }}
                         onFocus={(e) => (e.target.style.borderBottom = `1px solid ${GOLD}`)}
@@ -398,7 +398,7 @@ export default function InventoryEditorPage() {
                             relocate(item, e.target.value);
                           }}
                           style={{
-                            background: "rgba(255,255,255,0.05)", border: `1px solid ${BORDER}`, color: "#94a3b8",
+                            background: "rgba(255,255,255,0.05)", border: `1px solid ${BORDER}`, color: "#ababab",
                             borderRadius: 8, fontSize: 11.5, padding: "3px 6px", fontFamily: "inherit", maxWidth: 200,
                           }}
                         >
@@ -408,7 +408,7 @@ export default function InventoryEditorPage() {
                         <button onClick={() => toggleSkip(item)} style={{ ...tagBtn, color: item.skipOrder ? "#fca5a5" : "#475569", borderColor: item.skipOrder ? "rgba(239,68,68,0.4)" : BORDER }}>
                           {item.skipOrder ? "Skipped" : "Skip"}
                         </button>
-                        <button onClick={() => removeItem(item)} style={{ ...tagBtn, color: "#64748b" }}>Delete</button>
+                        <button onClick={() => removeItem(item)} style={{ ...tagBtn, color: "#9c9c9c" }}>Delete</button>
                       </div>
                     </div>
 
@@ -442,14 +442,14 @@ export default function InventoryEditorPage() {
       )}
 
       {toast && (
-        <div style={{ position: "fixed", bottom: 24, left: "50%", transform: "translateX(-50%)", background: "#1e293b", border: `1px solid ${BORDER}`, color: "#fff", padding: "10px 18px", borderRadius: 12, fontSize: 13.5, fontWeight: 600, zIndex: 50, boxShadow: "0 10px 30px rgba(0,0,0,0.5)" }}>
+        <div style={{ position: "fixed", bottom: 24, left: "50%", transform: "translateX(-50%)", background: "#1b1b1b", border: `1px solid ${BORDER}`, color: "#fff", padding: "10px 18px", borderRadius: 6, fontSize: 13.5, fontWeight: 600, zIndex: 50, boxShadow: "0 10px 30px rgba(0,0,0,0.5)" }}>
           {toast}
         </div>
       )}
 
-      <p style={{ marginTop: 24, padding: "12px 14px", border: `1px solid ${BORDER}`, borderRadius: 12, color: "#64748b", fontSize: 12, lineHeight: 1.5 }}>
+      <p style={{ marginTop: 24, padding: "12px 14px", border: `1px solid ${BORDER}`, borderRadius: 6, color: "#9c9c9c", fontSize: 12, lineHeight: 1.5 }}>
         PAR is the target quantity. The order asks for enough to bring usable stock (on-hand − expired) back up to PAR.
-        Counting and voice ordering on <span style={{ color: "#94a3b8" }}>/inventory</span> are unaffected by edits here.
+        Counting and voice ordering on <span style={{ color: "#ababab" }}>/inventory</span> are unaffected by edits here.
       </p>
     </div>
   );
@@ -460,16 +460,16 @@ function DropLine() {
 }
 
 const primaryBtn: React.CSSProperties = {
-  padding: "9px 16px", borderRadius: 11, border: "none", background: GOLD, color: NAVY,
+  padding: "9px 16px", borderRadius: 6, border: "none", background: GOLD, color: NAVY,
   fontSize: 13, fontWeight: 900, cursor: "pointer", fontFamily: "inherit",
 };
 const ghostBtn: React.CSSProperties = {
-  padding: "9px 16px", borderRadius: 11, border: `1px solid ${BORDER}`, background: "rgba(255,255,255,0.04)",
-  color: "#cbd5e1", fontSize: 13, fontWeight: 800, cursor: "pointer", fontFamily: "inherit",
+  padding: "9px 16px", borderRadius: 6, border: `1px solid ${BORDER}`, background: "rgba(255,255,255,0.04)",
+  color: "#d6d6d6", fontSize: 13, fontWeight: 800, cursor: "pointer", fontFamily: "inherit",
 };
 const miniBtn: React.CSSProperties = {
   width: 28, height: 28, borderRadius: 8, border: `1px solid ${BORDER}`, background: "rgba(255,255,255,0.05)",
-  color: "#cbd5e1", fontSize: 14, fontWeight: 800, cursor: "pointer", fontFamily: "inherit", lineHeight: 1,
+  color: "#d6d6d6", fontSize: 14, fontWeight: 800, cursor: "pointer", fontFamily: "inherit", lineHeight: 1,
 };
 const stepBtn: React.CSSProperties = {
   width: 34, height: 34, borderRadius: 9, border: `1px solid ${BORDER}`, background: "rgba(255,255,255,0.06)",

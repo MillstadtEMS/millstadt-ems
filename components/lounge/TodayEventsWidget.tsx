@@ -48,10 +48,10 @@ export default function TodayEventsWidget() {
   return (
     <section style={{
       marginTop: 14,
-      background: "linear-gradient(140deg, rgba(56,189,248,0.06), rgba(240,180,41,0.05))",
+      background: "#101010",
       border: "1px solid rgba(56,189,248,0.20)",
       borderLeft: "4px solid #38bdf8",
-      borderRadius: 14,
+      borderRadius: 6,
       padding: "16px 18px",
     }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, flexWrap: "wrap", marginBottom: 10 }}>
@@ -87,7 +87,7 @@ export default function TodayEventsWidget() {
                 </div>
                 <div style={{ minWidth: 0, flex: 1 }}>
                   <div style={{ fontWeight: 800, color: "white", fontSize: 14 }}>{ev.title}</div>
-                  <div style={{ color: "#94a3b8", fontSize: 12, marginTop: 2 }}>
+                  <div style={{ color: "#ababab", fontSize: 12, marginTop: 2 }}>
                     {!ev.allDay && (
                       <span>{ev.startLabel}{ev.endLabel ? ` – ${ev.endLabel}` : ""}</span>
                     )}
@@ -105,20 +105,20 @@ export default function TodayEventsWidget() {
   );
 }
 
-const muted: React.CSSProperties = { color: "#94a3b8", fontSize: 13.5, margin: 0 };
+const muted: React.CSSProperties = { color: "#ababab", fontSize: 13.5, margin: 0 };
 const row: React.CSSProperties = {
   padding: "10px 12px",
-  background: "rgba(2,9,18,0.55)",
-  border: "1px solid rgba(255,255,255,0.06)",
-  borderRadius: 10,
+  background: "rgba(0,0,0,0.55)",
+  border: "1px solid #343434",
+  borderRadius: 6,
 };
 function timePill(allDay: boolean): React.CSSProperties {
   return {
     flexShrink: 0,
     padding: "4px 10px",
-    background: allDay ? "rgba(240,180,41,0.15)" : "rgba(56,189,248,0.12)",
-    color: allDay ? "#f0b429" : "#7dd3fc",
-    border: `1px solid ${allDay ? "rgba(240,180,41,0.30)" : "rgba(56,189,248,0.25)"}`,
+    background: allDay ? "rgba(245,191,70,0.15)" : "rgba(56,189,248,0.12)",
+    color: allDay ? "#f5bf46" : "#7dd3fc",
+    border: `1px solid ${allDay ? "rgba(245,191,70,0.30)" : "rgba(56,189,248,0.25)"}`,
     borderRadius: 999,
     fontSize: 11,
     fontWeight: 900,

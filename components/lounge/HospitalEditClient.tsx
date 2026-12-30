@@ -188,9 +188,9 @@ export default function HospitalEditClient({ hospital }: { hospital: HospitalRec
         <button type="button" onClick={addCode} style={addBtn}>+ Add</button>
       }>
         {codes.length === 0 ? (
-          <p style={{ color: "#64748b", fontSize: 13, margin: 0 }}>No codes on file. Tap +&nbsp;Add to record one.</p>
+          <p style={{ color: "#9c9c9c", fontSize: 13, margin: 0 }}>No codes on file. Tap +&nbsp;Add to record one.</p>
         ) : codes.map((c, i) => (
-          <div key={i} style={{ marginTop: i === 0 ? 0 : 14, padding: 12, background: "#040d1a", border: "1px solid rgba(255,255,255,0.06)", borderRadius: 12 }}>
+          <div key={i} style={{ marginTop: i === 0 ? 0 : 14, padding: 12, background: "#000000", border: "1px solid #343434", borderRadius: 6 }}>
             <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 8 }}>
               {ACCESS_KINDS.map((k) => (
                 <button
@@ -245,7 +245,7 @@ export default function HospitalEditClient({ hospital }: { hospital: HospitalRec
         <label style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "10px 0", marginTop: 6 }}>
           <div>
             <div style={{ color: "white", fontWeight: 800, fontSize: 14 }}>Flag for review</div>
-            <div style={{ color: "#94a3b8", fontSize: 12, marginTop: 4 }}>
+            <div style={{ color: "#ababab", fontSize: 12, marginTop: 4 }}>
               Shown with a banner in the list so another admin can double-check.
             </div>
           </div>
@@ -253,14 +253,14 @@ export default function HospitalEditClient({ hospital }: { hospital: HospitalRec
             type="checkbox"
             checked={form.flagForReview}
             onChange={(e) => setField("flagForReview", e.target.checked)}
-            style={{ width: 36, height: 22, accentColor: "#f0b429" }}
+            style={{ width: 36, height: 22, accentColor: "#f5bf46" }}
           />
         </label>
       </Card>
 
       {status && (
         <div style={{
-          marginTop: 12, padding: 12, borderRadius: 12,
+          marginTop: 12, padding: 12, borderRadius: 6,
           background: status.kind === "ok" ? "rgba(134,239,172,0.10)" : "rgba(252,165,165,0.10)",
           border: `1px solid ${status.kind === "ok" ? "rgba(134,239,172,0.30)" : "rgba(252,165,165,0.30)"}`,
           color: status.kind === "ok" ? "#86efac" : "#fca5a5",
@@ -282,11 +282,11 @@ export default function HospitalEditClient({ hospital }: { hospital: HospitalRec
 
 function Card({ icon: Icon, title, right, children }: { icon: LucideIcon; title: string; right?: React.ReactNode; children: React.ReactNode }) {
   return (
-    <section style={{ background: "#071428", border: "1px solid rgba(255,255,255,0.06)", borderRadius: 16, padding: "18px 18px 20px", marginTop: 14 }}>
+    <section style={{ background: "#101010", border: "1px solid #343434", borderRadius: 6, padding: "18px 18px 20px", marginTop: 14 }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 14 }}>
         <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
           <Icon aria-hidden size={18} />
-          <span style={{ color: "#94a3b8", fontSize: 11, fontWeight: 900, letterSpacing: "0.20em", textTransform: "uppercase" }}>{title}</span>
+          <span style={{ color: "#ababab", fontSize: 11, fontWeight: 900, letterSpacing: "0.20em", textTransform: "uppercase" }}>{title}</span>
         </div>
         {right}
       </div>
@@ -306,19 +306,19 @@ function pill(active: boolean): React.CSSProperties {
   return {
     padding: "8px 16px",
     borderRadius: 999,
-    background: active ? "#f0b429" : "transparent",
-    color: active ? "#040d1a" : "#cbd5e1",
-    border: `1px solid ${active ? "#f0b429" : "rgba(255,255,255,0.14)"}`,
+    background: active ? "#f5bf46" : "transparent",
+    color: active ? "#000000" : "#d6d6d6",
+    border: `1px solid ${active ? "#f5bf46" : "rgba(255,255,255,0.14)"}`,
     fontFamily: "inherit",
     fontSize: 13,
     fontWeight: 800,
     cursor: "pointer",
   };
 }
-const fieldLabel: React.CSSProperties = { color: "#94a3b8", fontSize: 11, fontWeight: 800, letterSpacing: "0.14em", textTransform: "uppercase" };
-const inp: React.CSSProperties = { width: "100%", padding: "13px 14px", background: "#040d1a", border: "1px solid rgba(255,255,255,0.10)", color: "white", borderRadius: 10, fontSize: 14, outline: "none", fontFamily: "inherit" };
+const fieldLabel: React.CSSProperties = { color: "#ababab", fontSize: 11, fontWeight: 800, letterSpacing: "0.14em", textTransform: "uppercase" };
+const inp: React.CSSProperties = { width: "100%", padding: "13px 14px", background: "#000000", border: "1px solid #343434", color: "white", borderRadius: 6, fontSize: 14, outline: "none", fontFamily: "inherit" };
 const twoCol: React.CSSProperties = { display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(160px, 1fr))", gap: 14 };
-const addBtn: React.CSSProperties = { padding: "6px 14px", background: "transparent", color: "#f0b429", border: "1px solid rgba(240,180,41,0.35)", borderRadius: 999, fontSize: 12, fontWeight: 800, cursor: "pointer", fontFamily: "inherit" };
-const cancelBtn: React.CSSProperties = { padding: "12px 22px", background: "transparent", border: "1px solid rgba(255,255,255,0.14)", color: "#cbd5e1", borderRadius: 12, fontFamily: "inherit", fontWeight: 800, fontSize: 14, cursor: "pointer" };
-const saveBtn: React.CSSProperties = { padding: "12px 28px", background: "#f0b429", color: "#040d1a", border: 0, borderRadius: 12, fontFamily: "inherit", fontWeight: 900, fontSize: 14, cursor: "pointer" };
-const deleteBtn: React.CSSProperties = { padding: "12px 18px", background: "transparent", color: "#fca5a5", border: "1px solid rgba(252,165,165,0.30)", borderRadius: 12, fontFamily: "inherit", fontWeight: 800, fontSize: 13, cursor: "pointer" };
+const addBtn: React.CSSProperties = { padding: "6px 14px", background: "transparent", color: "#f5bf46", border: "1px solid rgba(245,191,70,0.35)", borderRadius: 999, fontSize: 12, fontWeight: 800, cursor: "pointer", fontFamily: "inherit" };
+const cancelBtn: React.CSSProperties = { padding: "12px 22px", background: "transparent", border: "1px solid rgba(255,255,255,0.14)", color: "#d6d6d6", borderRadius: 6, fontFamily: "inherit", fontWeight: 800, fontSize: 14, cursor: "pointer" };
+const saveBtn: React.CSSProperties = { padding: "12px 28px", background: "#f5bf46", color: "#000000", border: 0, borderRadius: 6, fontFamily: "inherit", fontWeight: 900, fontSize: 14, cursor: "pointer" };
+const deleteBtn: React.CSSProperties = { padding: "12px 18px", background: "transparent", color: "#fca5a5", border: "1px solid rgba(252,165,165,0.30)", borderRadius: 6, fontFamily: "inherit", fontWeight: 800, fontSize: 13, cursor: "pointer" };

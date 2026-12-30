@@ -1,3 +1,4 @@
+import "@/app/crew.css";
 import { loungeMono } from "@/app/fonts";
 
 /** Keep crew and admin typography, interaction states and touch targets in sync. */
@@ -16,21 +17,21 @@ const LOUNGE_TOKENS = `
   --mas-font-display: var(--mas-font-body);
   --font-mas-display: var(--mas-font-body);
   --mas-font-mono: var(--font-mas-mono), ui-monospace, monospace;
-  --mas-ink: #f7f8f8;
-  --mas-ink-muted: #becad4;
-  --mas-ink-soft: #b5c3cd;
-  --mas-ink-faint: #a0b1bf;
-  --mas-ink-on-light: #08121c;
-  --mas-surface: #101c27;
-  --mas-surface-1: #142330;
-  --mas-surface-2: #1e3242;
-  --mas-surface-well: #08121c;
+  --mas-ink: #ffffff;
+  --mas-ink-muted: #c7c7c7;
+  --mas-ink-soft: #b9b9b9;
+  --mas-ink-faint: #ababab;
+  --mas-ink-on-light: #000000;
+  --mas-surface: #000000;
+  --mas-surface-1: #101010;
+  --mas-surface-2: #1b1b1b;
+  --mas-surface-well: #000000;
   --mas-paper: #f8f7f2;
-  --mas-border: #314350;
-  --mas-border-strong: #526677;
-  --mas-border-focus: #ffc640;
-  --mas-brand-navy: #08121c;
-  --mas-brand-gold: #ffc640;
+  --mas-border: #343434;
+  --mas-border-strong: #787878;
+  --mas-border-focus: #f5bf46;
+  --mas-brand-navy: #000000;
+  --mas-brand-gold: #f5bf46;
   --mas-brand-gold-2: #e1a316;
 
   /* Semantic */
@@ -40,7 +41,7 @@ const LOUNGE_TOKENS = `
   --mas-info:     #7dd3fc;
 
   /* Wall subject tints — kept here so any widget can render the same chip. */
-  --mas-subj-announcements: #ffc640;
+  --mas-subj-announcements: #f5bf46;
   --mas-subj-new-hires:     #86efac;
   --mas-subj-promotions:    #a78bfa;
   --mas-subj-saves:         #fb7185;
@@ -141,7 +142,7 @@ html[data-lounge-view="desktop"] body {
 }
 
 .lounge-root :is(a,button,input,select,textarea,summary,[tabindex]):focus-visible {
-  outline: 3px solid var(--mas-brand-gold, #ffc640);
+  outline: 3px solid var(--mas-brand-gold, #f5bf46);
   outline-offset: 3px;
   scroll-margin-block: 6rem;
 }

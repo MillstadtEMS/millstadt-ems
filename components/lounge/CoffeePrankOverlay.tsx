@@ -98,7 +98,7 @@ export default function CoffeePrankOverlay({ name, username }: { name: string; u
         inset: 0,
         zIndex: 9999,
         pointerEvents: "none",
-        background: "#040d1a",
+        background: "#000000",
         display: "flex",
         flexDirection: "column",
         alignItems: "center",
@@ -131,7 +131,7 @@ export default function CoffeePrankOverlay({ name, username }: { name: string; u
           fontSize: "clamp(1.6rem, 5vw, 2.8rem)",
           letterSpacing: "-0.01em",
           textAlign: "center",
-          textShadow: "0 4px 22px rgba(240,180,41,0.35)",
+          textShadow: "0 4px 22px rgba(245,191,70,0.35)",
         }}
       >
         Hi, {name}.
@@ -139,7 +139,7 @@ export default function CoffeePrankOverlay({ name, username }: { name: string; u
 
       <p
         style={{
-          color: "#f0b429",
+          color: "#f5bf46",
           margin: "10px 0 0",
           fontWeight: 800,
           fontSize: "clamp(0.78rem, 1.5vw, 1rem)",
@@ -153,7 +153,7 @@ export default function CoffeePrankOverlay({ name, username }: { name: string; u
 
       <p
         style={{
-          color: "#e2e8f0",
+          color: "#eeeeee",
           margin: "8px 0 0",
           fontWeight: 900,
           fontSize: "clamp(0.92rem, 1.8vw, 1.2rem)",
@@ -167,7 +167,7 @@ export default function CoffeePrankOverlay({ name, username }: { name: string; u
 
       <p
         style={{
-          color: "#94a3b8",
+          color: "#ababab",
           margin: "14px 0 0",
           fontWeight: 700,
           fontSize: "clamp(0.7rem, 1.2vw, 0.85rem)",

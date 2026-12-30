@@ -40,24 +40,24 @@ export default function AdminFormEditorPage() {
 
   if (error) {
     return (
-      <div className="min-h-screen bg-[#040d1a] text-slate-100 p-8">
+      <div className="min-h-screen bg-[#000000] text-slate-100 p-8">
         <p className="text-red-300">{error}</p>
-        <Link href={`/admin/employees/${id}#forms`} className="text-[#f0b429] underline mt-4 inline-block">← Back to employee</Link>
+        <Link href={`/admin/employees/${id}#forms`} className="text-[#f5bf46] underline mt-4 inline-block">← Back to employee</Link>
       </div>
     );
   }
   if (!form || !spec) {
-    return <div className="min-h-screen bg-[#040d1a] text-slate-400 p-8">Loading form…</div>;
+    return <div className="min-h-screen bg-[#000000] text-slate-400 p-8">Loading form…</div>;
   }
   return (
-    <div className="min-h-screen bg-[#040d1a] text-slate-100" style={{ paddingTop: "env(safe-area-inset-top)", paddingBottom: "env(safe-area-inset-bottom)" }}>
-      <header className="border-b border-white/10 bg-[#071428]/80 backdrop-blur sticky top-0 z-20">
+    <div className="min-h-screen bg-[#000000] text-slate-100" style={{ paddingTop: "env(safe-area-inset-top)", paddingBottom: "env(safe-area-inset-bottom)" }}>
+      <header className="border-b border-white/10 bg-[#101010] sticky top-0 z-20">
         <div className="max-w-4xl mx-auto px-5 py-4 flex items-center gap-4">
           <Link href={`/admin/employees/${id}#forms`} className="text-slate-400 hover:text-slate-200 text-sm">← Back</Link>
           <div className="ml-auto text-xs uppercase tracking-[0.18em] text-slate-500">{form.status}</div>
         </div>
         <div className="max-w-4xl mx-auto px-5 pb-4">
-          <div className="text-[10px] font-black uppercase tracking-[0.22em] text-[#f0b429]">{spec.label}</div>
+          <div className="text-[10px] font-black uppercase tracking-[0.22em] text-[#f5bf46]">{spec.label}</div>
           <h1 className="text-2xl font-black text-white mt-1">{spec.pdfTitle}</h1>
         </div>
       </header>
@@ -152,7 +152,7 @@ function ApprovalActionsBar({ form, onUpdated }: { form: FormDto; onUpdated: (f:
         <button
           disabled={busy !== null}
           onClick={approve}
-          className="px-4 py-2 bg-[#f0b429] text-[#040d1a] rounded-lg text-xs font-black uppercase tracking-[0.12em] hover:bg-[#fbbf3a] disabled:opacity-60"
+          className="px-4 py-2 bg-[#f5bf46] text-[#000000] rounded-lg text-xs font-black uppercase tracking-[0.12em] hover:bg-[#fbbf3a] disabled:opacity-60"
         >
           {busy === "approve" ? "Saving…" : "Approve"}
         </button>

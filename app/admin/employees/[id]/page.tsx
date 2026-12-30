@@ -262,7 +262,7 @@ export default function EmployeeDetailPage() {
   if (loading || !emp) {
     return (
       <div style={pageStyle}>
-        <p style={{ color: "#94a3b8" }}>Loading…</p>
+        <p style={{ color: "#ababab" }}>Loading…</p>
       </div>
     );
   }
@@ -276,9 +276,9 @@ export default function EmployeeDetailPage() {
         <section
           style={{
             marginTop: 16,
-            background: "#071428",
-            border: "1px solid rgba(255,255,255,0.06)",
-            borderRadius: 18,
+            background: "#101010",
+            border: "1px solid #343434",
+            borderRadius: 6,
             padding: "26px 26px",
             display: "flex",
             gap: 22,
@@ -298,11 +298,11 @@ export default function EmployeeDetailPage() {
               <h1 style={{ margin: 0, fontSize: "1.7rem", fontWeight: 900, letterSpacing: "-0.01em" }}>
                 {emp.firstName} {emp.lastName}
               </h1>
-              {emp.isAdmin && <Badge color="#f0b429">Admin</Badge>}
-              {!emp.isActive && <Badge color="#94a3b8">Inactive</Badge>}
+              {emp.isAdmin && <Badge color="#f5bf46">Admin</Badge>}
+              {!emp.isActive && <Badge color="#ababab">Inactive</Badge>}
               {emp.mustChangePassword && <Badge color="#38bdf8">Pending First Login</Badge>}
             </div>
-            <div style={{ color: "#94a3b8", marginTop: 6, fontSize: "0.92rem" }}>
+            <div style={{ color: "#ababab", marginTop: 6, fontSize: "0.92rem" }}>
               {emp.certification || "—"} · @{emp.username}
             </div>
 
@@ -463,9 +463,9 @@ export default function EmployeeDetailPage() {
         {/* ── Classes (drives cert requirements) ── */}
         <Card title="Classes (drives required certifications)">
           {allClasses.length === 0 ? (
-            <p style={{ color: "#64748b", fontSize: "0.88rem" }}>
+            <p style={{ color: "#9c9c9c", fontSize: "0.88rem" }}>
               No classes defined yet.{" "}
-              <a href="/admin/classes" style={{ color: "#f0b429", fontWeight: 700 }}>
+              <a href="/admin/classes" style={{ color: "#f5bf46", fontWeight: 700 }}>
                 Create one
               </a>
               .
@@ -488,10 +488,10 @@ export default function EmployeeDetailPage() {
                       alignItems: "center",
                       gap: 8,
                       padding: "10px 12px",
-                      background: checked ? "rgba(240,180,41,0.10)" : "rgba(255,255,255,0.03)",
+                      background: checked ? "rgba(245,191,70,0.10)" : "rgba(255,255,255,0.03)",
                       border: checked
-                        ? "1px solid rgba(240,180,41,0.35)"
-                        : "1px solid rgba(255,255,255,0.06)",
+                        ? "1px solid rgba(245,191,70,0.35)"
+                        : "1px solid #343434",
                       borderRadius: 8,
                       cursor: "pointer",
                     }}
@@ -505,12 +505,12 @@ export default function EmployeeDetailPage() {
                         else next.delete(c.id);
                         saveClasses(next);
                       }}
-                      style={{ accentColor: "#f0b429" }}
+                      style={{ accentColor: "#f5bf46" }}
                     />
                     <div style={{ minWidth: 0 }}>
                       <div style={{ fontWeight: 800, fontSize: "0.9rem" }}>{c.name}</div>
                       {c.description && (
-                        <div style={{ color: "#94a3b8", fontSize: "0.74rem", marginTop: 2 }}>
+                        <div style={{ color: "#ababab", fontSize: "0.74rem", marginTop: 2 }}>
                           {c.description}
                         </div>
                       )}
@@ -525,9 +525,9 @@ export default function EmployeeDetailPage() {
         {/* ── Cert status overview ── */}
         <Card title="Certification status">
           {empCerts.length === 0 ? (
-            <p style={{ color: "#64748b", fontSize: "0.88rem" }}>
+            <p style={{ color: "#9c9c9c", fontSize: "0.88rem" }}>
               No certifications uploaded yet. Employee adds these from{" "}
-              <span style={{ color: "#cbd5e1" }}>Lounge → My Certifications</span>.
+              <span style={{ color: "#d6d6d6" }}>Lounge → My Certifications</span>.
             </p>
           ) : (
             <div style={{ display: "grid", gap: 6 }}>
@@ -551,7 +551,7 @@ export default function EmployeeDetailPage() {
                     <div style={{ flex: 1, minWidth: 0 }}>
                       <div style={{ fontWeight: 700, fontSize: "0.9rem" }}>{c.certTypeName}</div>
                       {c.expiresOn && (
-                        <div style={{ color: "#94a3b8", fontSize: "0.74rem", marginTop: 1 }}>
+                        <div style={{ color: "#ababab", fontSize: "0.74rem", marginTop: 1 }}>
                           Expires {new Date(c.expiresOn).toLocaleDateString()}
                         </div>
                       )}
@@ -605,9 +605,9 @@ export default function EmployeeDetailPage() {
               bottom: 24,
               left: "50%",
               transform: "translateX(-50%)",
-              background: "#071428",
-              border: "1px solid rgba(255,255,255,0.12)",
-              borderRadius: 10,
+              background: "#101010",
+              border: "1px solid #343434",
+              borderRadius: 6,
               padding: "10px 16px",
               color: "white",
               fontSize: "0.88rem",
@@ -649,12 +649,12 @@ function PhotoBlock({
           height: 120,
           borderRadius: "50%",
           overflow: "hidden",
-          background: "rgba(240,180,41,0.10)",
-          border: "1px solid rgba(240,180,41,0.25)",
+          background: "rgba(245,191,70,0.10)",
+          border: "1px solid rgba(245,191,70,0.25)",
           display: "flex",
           alignItems: "center",
           justifyContent: "center",
-          color: "#f0b429",
+          color: "#f5bf46",
           fontWeight: 900,
           fontSize: "2rem",
         }}
@@ -695,22 +695,22 @@ function Card({ title, children }: { title: string; children: React.ReactNode })
     <section
       style={{
         marginTop: 22,
-        background: "#071428",
-        border: "1px solid rgba(255,255,255,0.06)",
-        borderRadius: 18,
+        background: "#101010",
+        border: "1px solid #343434",
+        borderRadius: 6,
         padding: "28px 30px",
       }}
     >
       <div
         style={{
-          color: "#f0b429",
+          color: "#f5bf46",
           fontSize: "0.72rem",
           fontWeight: 900,
           letterSpacing: "0.22em",
           textTransform: "uppercase",
           marginBottom: 22,
           paddingBottom: 14,
-          borderBottom: "1px solid rgba(255,255,255,0.06)",
+          borderBottom: "1px solid #343434",
         }}
       >
         {title}
@@ -724,7 +724,7 @@ function SubHeading({ children }: { children: React.ReactNode }) {
   return (
     <div
       style={{
-        color: "#f0b429",
+        color: "#f5bf46",
         fontSize: 12,
         fontWeight: 900,
         letterSpacing: "0.18em",
@@ -831,21 +831,21 @@ function Toggle({
         alignItems: "center",
         padding: "12px 14px",
         background: "rgba(255,255,255,0.03)",
-        borderRadius: 10,
+        borderRadius: 6,
         cursor: disabled ? "not-allowed" : "pointer",
         opacity: disabled ? 0.55 : 1,
       }}
     >
       <div>
         <div style={{ fontWeight: 800, fontSize: "0.95rem" }}>{label}</div>
-        <div style={{ color: "#94a3b8", fontSize: "0.8rem", marginTop: 2 }}>{description}</div>
+        <div style={{ color: "#ababab", fontSize: "0.8rem", marginTop: 2 }}>{description}</div>
       </div>
       <input
         type="checkbox"
         checked={value}
         disabled={disabled}
         onChange={(e) => onChange(e.target.checked)}
-        style={{ width: 22, height: 22, accentColor: "#f0b429" }}
+        style={{ width: 22, height: 22, accentColor: "#f5bf46" }}
       />
     </label>
   );
@@ -899,7 +899,7 @@ function FileUploader({
       style={{
         background: "rgba(255,255,255,0.03)",
         border: "1px dashed rgba(255,255,255,0.12)",
-        borderRadius: 12,
+        borderRadius: 6,
         padding: "14px 14px",
         display: "grid",
         gap: 10,
@@ -945,13 +945,13 @@ function FileUploader({
         disabled={uploading || !title.trim()}
         style={{
           padding: "10px 16px",
-          background: title.trim() ? "#f0b429" : "rgba(255,255,255,0.06)",
-          color: title.trim() ? "#040d1a" : "#475569",
+          background: title.trim() ? "#f5bf46" : "rgba(255,255,255,0.06)",
+          color: title.trim() ? "#000000" : "#475569",
           fontWeight: 900,
           fontSize: "0.78rem",
           letterSpacing: "0.16em",
           textTransform: "uppercase",
-          borderRadius: 10,
+          borderRadius: 6,
           border: 0,
           cursor: title.trim() ? "pointer" : "not-allowed",
           fontFamily: "inherit",
@@ -971,7 +971,7 @@ function FilesList({
   onDelete: (id: string) => void;
 }) {
   if (files.length === 0) {
-    return <p style={{ color: "#64748b", fontSize: "0.88rem", marginTop: 4 }}>No files yet.</p>;
+    return <p style={{ color: "#9c9c9c", fontSize: "0.88rem", marginTop: 4 }}>No files yet.</p>;
   }
   return (
     <div style={{ display: "grid", gap: 8, marginTop: 4 }}>
@@ -984,7 +984,7 @@ function FilesList({
             alignItems: "center",
             padding: "12px 14px",
             background: "rgba(255,255,255,0.03)",
-            borderRadius: 10,
+            borderRadius: 6,
           }}
         >
           <span
@@ -999,12 +999,12 @@ function FilesList({
                 f.fileType === "writeup" ? "rgba(239,68,68,0.18)" :
                 f.fileType === "license" ? "rgba(34,197,94,0.18)" :
                 f.fileType === "cert"    ? "rgba(56,189,248,0.18)" :
-                                            "rgba(148,163,184,0.18)",
+                                            "rgba(170,170,170,0.18)",
               color:
                 f.fileType === "writeup" ? "#fca5a5" :
                 f.fileType === "license" ? "#86efac" :
                 f.fileType === "cert"    ? "#7dd3fc" :
-                                            "#cbd5e1",
+                                            "#d6d6d6",
             }}
           >
             {f.fileType}
@@ -1018,7 +1018,7 @@ function FilesList({
             >
               {f.title}
             </a>
-            <div style={{ color: "#64748b", fontSize: "0.74rem", marginTop: 2 }}>
+            <div style={{ color: "#9c9c9c", fontSize: "0.74rem", marginTop: 2 }}>
               Uploaded {new Date(f.uploadedAt).toLocaleDateString()}
               {f.expiresOn && ` · Expires ${new Date(f.expiresOn).toLocaleDateString()}`}
             </div>
@@ -1074,7 +1074,7 @@ function Button({
         background: danger ? "rgba(239,68,68,0.10)" : "rgba(255,255,255,0.06)",
         border: `1px solid ${danger ? "rgba(239,68,68,0.30)" : "rgba(255,255,255,0.10)"}`,
         color: danger ? "#fca5a5" : "white",
-        borderRadius: 10,
+        borderRadius: 6,
         fontWeight: 800,
         fontSize: "0.78rem",
         letterSpacing: "0.12em",
@@ -1112,7 +1112,7 @@ function certColor(s: EmpCertDto["status"]): string {
     case "120":       return "#22d3ee";
     case "no_expiration":
     case "good":      return "#22c55e";
-    default:          return "#64748b";
+    default:          return "#9c9c9c";
   }
 }
 function certStatusLabel(c: EmpCertDto): string {
@@ -1127,11 +1127,11 @@ function certStatusLabel(c: EmpCertDto): string {
 const pageStyle: React.CSSProperties = {
   padding: "32px 28px 80px",
   minHeight: "100vh",
-  background: "#040d1a",
+  background: "#000000",
   color: "white",
 };
 const backLinkStyle: React.CSSProperties = {
-  color: "#94a3b8",
+  color: "#ababab",
   fontSize: "0.7rem",
   fontWeight: 800,
   letterSpacing: "0.18em",
@@ -1139,7 +1139,7 @@ const backLinkStyle: React.CSSProperties = {
   textDecoration: "none",
 };
 const fieldLabelStyle: React.CSSProperties = {
-  color: "#94a3b8",
+  color: "#ababab",
   fontSize: "0.72rem",
   fontWeight: 800,
   letterSpacing: "0.16em",
@@ -1148,9 +1148,9 @@ const fieldLabelStyle: React.CSSProperties = {
 const fieldInputStyle: React.CSSProperties = {
   width: "100%",
   padding: "14px 16px",
-  background: "#040d1a",
-  border: "1px solid rgba(255,255,255,0.10)",
-  borderRadius: 10,
+  background: "#000000",
+  border: "1px solid #343434",
+  borderRadius: 6,
   color: "white",
   fontSize: "0.95rem",
   outline: "none",
@@ -1160,7 +1160,7 @@ const fieldInputStyle: React.CSSProperties = {
 const smallBtn: React.CSSProperties = {
   padding: "6px 12px",
   background: "rgba(255,255,255,0.06)",
-  border: "1px solid rgba(255,255,255,0.10)",
+  border: "1px solid #343434",
   color: "white",
   borderRadius: 8,
   fontWeight: 700,

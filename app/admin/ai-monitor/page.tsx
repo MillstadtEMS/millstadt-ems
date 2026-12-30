@@ -40,7 +40,7 @@ export default async function AiMonitorPage() {
   return (
     <main className="mx-auto max-w-5xl px-4 py-8 text-slate-100">
       <header className="mb-6 border-b border-white/10 pb-5">
-        <p className="text-xs font-bold uppercase text-[#f0b429]">Administration</p>
+        <p className="text-xs font-bold uppercase text-[#f5bf46]">Administration</p>
         <h1 className="mt-1 text-2xl font-black">Site Monitor</h1>
         <p className="mt-2 text-sm text-slate-400">
           Read-only nightly security and weekly aggregate analytics reports.
@@ -48,17 +48,17 @@ export default async function AiMonitorPage() {
       </header>
 
       <section className="mb-6 grid gap-3 sm:grid-cols-3">
-        <div className="border border-white/10 bg-[#071428] p-4">
+        <div className="border border-white/10 bg-[#101010] p-4">
           <div className="text-xs uppercase text-slate-500">Status</div>
           <div className="mt-1 font-bold">
             {config.ready ? "Ready" : config.enabled ? "Needs setup" : "Disabled"}
           </div>
         </div>
-        <div className="border border-white/10 bg-[#071428] p-4">
+        <div className="border border-white/10 bg-[#101010] p-4">
           <div className="text-xs uppercase text-slate-500">Monthly estimate</div>
           <div className="mt-1 font-bold">{"$" + microsToDollars(spentMicros).toFixed(4)}</div>
         </div>
-        <div className="border border-white/10 bg-[#071428] p-4">
+        <div className="border border-white/10 bg-[#101010] p-4">
           <div className="text-xs uppercase text-slate-500">Application cutoff</div>
           <div className="mt-1 font-bold">{"$" + config.monthlyBudgetUsd.toFixed(2)}</div>
         </div>
@@ -74,13 +74,13 @@ export default async function AiMonitorPage() {
       <section>
         <h2 className="mb-3 text-lg font-bold">Recent reports</h2>
         {runs.length === 0 ? (
-          <p className="border border-white/10 bg-[#071428] p-5 text-sm text-slate-400">
+          <p className="border border-white/10 bg-[#101010] p-5 text-sm text-slate-400">
             No monitor runs have been recorded.
           </p>
         ) : (
           <div className="space-y-3">
             {runs.map((run) => (
-              <article key={run.id} className="border border-white/10 bg-[#071428] p-5">
+              <article key={run.id} className="border border-white/10 bg-[#101010] p-5">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
                     <div className="text-xs uppercase text-slate-500">

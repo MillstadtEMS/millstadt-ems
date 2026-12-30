@@ -114,7 +114,7 @@ export default function SignaturePad({ label, value, onChange }: Props) {
   return (
     <div>
       <div className="flex items-center justify-between gap-2" style={{ marginBottom: 8 }}>
-        <span className="min-w-0 [overflow-wrap:anywhere] text-[#ffc640] text-sm font-black uppercase tracking-widest">{label}</span>
+        <span className="min-w-0 [overflow-wrap:anywhere] text-[#f5bf46] text-sm font-black uppercase tracking-widest">{label}</span>
         <button
           type="button"
           onClick={clear}
@@ -135,7 +135,7 @@ export default function SignaturePad({ label, value, onChange }: Props) {
           onPointerUp={onPointerUp}
           onPointerCancel={onPointerUp}
           onPointerLeave={onPointerUp}
-          style={{ width: "100%", display: "block", borderRadius: 12, touchAction: "none", cursor: "crosshair" }}
+          style={{ width: "100%", display: "block", borderRadius: 6, touchAction: "none", cursor: "crosshair" }}
         />
       </div>
       {!hasInk && !value && (

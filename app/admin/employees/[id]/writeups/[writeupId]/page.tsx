@@ -46,19 +46,19 @@ export default function WriteUpEditorPage() {
 
   if (error) {
     return (
-      <div className="min-h-screen bg-[#040d1a] text-slate-100 p-8">
+      <div className="min-h-screen bg-[#000000] text-slate-100 p-8">
         <p className="text-red-300">{error}</p>
-        <Link href={`/admin/employees/${id}#writeups`} className="text-[#f0b429] underline mt-4 inline-block">← Back to employee</Link>
+        <Link href={`/admin/employees/${id}#writeups`} className="text-[#f5bf46] underline mt-4 inline-block">← Back to employee</Link>
       </div>
     );
   }
   if (!writeup) {
-    return <div className="min-h-screen bg-[#040d1a] text-slate-400 p-8">Loading write-up…</div>;
+    return <div className="min-h-screen bg-[#000000] text-slate-400 p-8">Loading write-up…</div>;
   }
 
   return (
-    <div className="min-h-screen bg-[#040d1a] text-slate-100" style={{ paddingTop: "env(safe-area-inset-top)", paddingBottom: "env(safe-area-inset-bottom)" }}>
-      <header className="border-b border-white/10 bg-[#071428]/80 backdrop-blur sticky top-0 z-20">
+    <div className="min-h-screen bg-[#000000] text-slate-100" style={{ paddingTop: "env(safe-area-inset-top)", paddingBottom: "env(safe-area-inset-bottom)" }}>
+      <header className="border-b border-white/10 bg-[#101010] sticky top-0 z-20">
         <div className="max-w-4xl mx-auto px-5 py-4 flex items-center gap-4">
           <Link href={`/admin/employees/${id}#writeups`} className="text-slate-400 hover:text-slate-200 text-sm">
             ← {writeup.employeeFullName || "Employee"}
@@ -68,7 +68,7 @@ export default function WriteUpEditorPage() {
           </div>
         </div>
         <div className="max-w-4xl mx-auto px-5 pb-4">
-          <div className="text-[10px] font-black uppercase tracking-[0.22em] text-[#f0b429]">Corrective Action</div>
+          <div className="text-[10px] font-black uppercase tracking-[0.22em] text-[#f5bf46]">Corrective Action</div>
           <h1 className="text-2xl font-black text-white mt-1">Employee Write-Up</h1>
           <p className="text-slate-400 text-sm mt-1">
             For <span className="text-slate-200 font-semibold">{writeup.employeeFullName}</span>

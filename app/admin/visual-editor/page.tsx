@@ -382,7 +382,7 @@ export default function VisualEditorPage() {
     if (iframeRef.current) iframeRef.current.src = previewUrl(true);
   }
 
-  const inp  = "w-full bg-[#040d1a] border border-white/15 rounded-xl px-4 py-3 text-white text-sm focus:outline-none focus:border-[#f0b429]/50 placeholder:text-slate-600 transition-colors";
+  const inp  = "w-full bg-[#000000] border border-white/15 rounded-xl px-4 py-3 text-white text-sm focus:outline-none focus:border-[#f5bf46]/50 placeholder:text-slate-600 transition-colors";
   const lbl  = "block text-slate-300 text-sm font-semibold mb-2";
 
   // ── Password gate ─────────────────────────────────────────────────────────
@@ -392,10 +392,10 @@ export default function VisualEditorPage() {
     return (
       <div className="flex items-center justify-center min-h-[60vh]">
         <div className="w-full max-w-sm">
-          <div className="bg-[#071428] border border-[#f0b429]/20 rounded-2xl p-8">
+          <div className="bg-[#101010] border border-[#f5bf46]/20 rounded-2xl p-8">
             <div className="flex items-center gap-3 mb-6">
-              <div className="w-10 h-10 rounded-xl bg-[#f0b429]/10 border border-[#f0b429]/20 flex items-center justify-center">
-                <svg viewBox="0 0 24 24" className="w-5 h-5 fill-current text-[#f0b429]"><path d="M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm-6 9c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zm3.1-9H8.9V6c0-1.71 1.39-3.1 3.1-3.1 1.71 0 3.1 1.39 3.1 3.1v2z"/></svg>
+              <div className="w-10 h-10 rounded-xl bg-[#f5bf46]/10 border border-[#f5bf46]/20 flex items-center justify-center">
+                <svg viewBox="0 0 24 24" className="w-5 h-5 fill-current text-[#f5bf46]"><path d="M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm-6 9c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zm3.1-9H8.9V6c0-1.71 1.39-3.1 3.1-3.1 1.71 0 3.1 1.39 3.1 3.1v2z"/></svg>
               </div>
               <div>
                 <div className="text-white font-black text-lg">Visual Editor</div>
@@ -415,7 +415,7 @@ export default function VisualEditorPage() {
               />
               {pwError && <p className="text-red-400 text-xs mt-2">{pwError}</p>}
             </div>
-            <button onClick={unlock} disabled={unlocking || !password} className="w-full bg-[#f0b429] hover:bg-[#f5c842] disabled:opacity-40 text-[#020810] font-black py-3 rounded-xl transition-colors">
+            <button onClick={unlock} disabled={unlocking || !password} className="w-full bg-[#f5bf46] hover:bg-[#f5c842] disabled:opacity-40 text-[#000000] font-black py-3 rounded-xl transition-colors">
               {unlocking ? "Verifying…" : "Unlock Editor"}
             </button>
             <p className="text-slate-600 text-xs mt-4 text-center">This is separate from your main admin login.</p>
@@ -429,9 +429,9 @@ export default function VisualEditorPage() {
   return (
     <div className="flex gap-0 -m-6 md:-m-8 h-[calc(100vh-3.5rem)]">
       {/* Left: page navigator */}
-      <aside className="w-52 shrink-0 bg-[#020f24] border-r border-white/8 flex flex-col overflow-y-auto">
+      <aside className="w-52 shrink-0 bg-[#101010] border-r border-white/8 flex flex-col overflow-y-auto">
         <div className="px-4 pt-5 pb-3 border-b border-white/8">
-          <div className="text-[#f0b429] text-[10px] font-black tracking-[0.2em] uppercase mb-0.5">Visual Editor</div>
+          <div className="text-[#f5bf46] text-[10px] font-black tracking-[0.2em] uppercase mb-0.5">Visual Editor</div>
           <div className="text-white font-black text-sm">Page Navigator</div>
         </div>
         <nav className="flex-1 px-2 py-3 space-y-0.5">
@@ -439,7 +439,7 @@ export default function VisualEditorPage() {
             <button
               key={p.id}
               onClick={() => setSelectedPage(p)}
-              className={`w-full text-left flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-sm transition-all ${selectedPage.id === p.id ? "bg-[#f0b429]/15 text-[#f0b429] font-bold" : "text-slate-400 hover:text-slate-200 hover:bg-white/5"}`}
+              className={`w-full text-left flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-sm transition-all ${selectedPage.id === p.id ? "bg-[#f5bf46]/15 text-[#f5bf46] font-bold" : "text-slate-400 hover:text-slate-200 hover:bg-white/5"}`}
             >
               <svg viewBox="0 0 24 24" className="w-4 h-4 fill-current shrink-0"><path d="M14 2H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V8l-6-6zm4 18H6V4h7v5h5v11z"/></svg>
               {p.label}
@@ -456,16 +456,16 @@ export default function VisualEditorPage() {
       </aside>
 
       {/* Center: live preview iframe */}
-      <div className="flex-1 flex flex-col bg-[#010c1e] overflow-hidden">
+      <div className="flex-1 flex flex-col bg-[#000000] overflow-hidden">
         <div className="h-10 border-b border-white/8 flex items-center px-4 gap-3 shrink-0">
           <span className="text-slate-500 text-xs font-mono">{selectedPage.path}</span>
-          <span className="text-[#f0b429]/60 text-xs">— Draft preview</span>
+          <span className="text-[#f5bf46]/60 text-xs">— Draft preview</span>
           <label className="ml-auto flex items-center gap-2 text-xs text-slate-500">
             Season
             <select
               value={seasonPreview}
               onChange={(event) => setSeasonPreview(event.target.value)}
-              className="h-8 border border-white/10 bg-[#020f24] px-2 text-xs text-slate-200 focus:outline-none focus:border-[#f0b429]"
+              className="h-8 border border-white/10 bg-[#101010] px-2 text-xs text-slate-200 focus:outline-none focus:border-[#f5bf46]"
             >
               {SEASON_PREVIEWS.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
             </select>
@@ -483,7 +483,7 @@ export default function VisualEditorPage() {
       </div>
 
       {/* Right: edit panel */}
-      <aside className="w-80 shrink-0 bg-[#020f24] border-l border-white/8 flex flex-col overflow-y-auto">
+      <aside className="w-80 shrink-0 bg-[#101010] border-l border-white/8 flex flex-col overflow-y-auto">
         {/* Header + actions */}
         <div className="px-5 pt-5 pb-4 border-b border-white/8 shrink-0">
           <div className="text-white font-black text-base mb-1">{selectedPage.label}</div>
@@ -492,20 +492,20 @@ export default function VisualEditorPage() {
             <button
               onClick={saveDrafts}
               disabled={!anyEdits || saving}
-              className="flex-1 bg-[#071428] border border-white/10 hover:border-white/20 disabled:opacity-40 text-slate-300 font-bold py-2.5 rounded-xl text-xs transition-colors"
+              className="flex-1 bg-[#101010] border border-white/10 hover:border-white/20 disabled:opacity-40 text-slate-300 font-bold py-2.5 rounded-xl text-xs transition-colors"
             >
               {saving ? "Saving…" : "Save Draft"}
             </button>
             <button
               onClick={publish}
               disabled={!anyDrafts || publishing}
-              className="flex-1 bg-[#f0b429] hover:bg-[#f5c842] disabled:opacity-40 text-[#020810] font-black py-2.5 rounded-xl text-xs transition-colors"
+              className="flex-1 bg-[#f5bf46] hover:bg-[#f5c842] disabled:opacity-40 text-[#000000] font-black py-2.5 rounded-xl text-xs transition-colors"
             >
               {publishing ? "Publishing…" : "Publish"}
             </button>
           </div>
           {saveMsg && <p className="text-emerald-400 text-xs mt-2 text-center font-semibold">{saveMsg}</p>}
-          {anyDrafts && !saveMsg && <p className="text-[#f0b429] text-xs mt-2 text-center">Unpublished changes</p>}
+          {anyDrafts && !saveMsg && <p className="text-[#f5bf46] text-xs mt-2 text-center">Unpublished changes</p>}
         </div>
 
         {/* Fields */}
@@ -513,8 +513,8 @@ export default function VisualEditorPage() {
           {selectedPage.sections.map(section => (
             <div key={section.title}>
               <div className="flex items-center gap-2 mb-4">
-                <span className="h-px w-5 bg-[#f0b429]" />
-                <span className="text-[#f0b429] text-[10px] font-black tracking-widest uppercase">{section.title}</span>
+                <span className="h-px w-5 bg-[#f5bf46]" />
+                <span className="text-[#f5bf46] text-[10px] font-black tracking-widest uppercase">{section.title}</span>
               </div>
               <div className="space-y-4">
                 {section.fields.map(field => {
@@ -524,7 +524,7 @@ export default function VisualEditorPage() {
                     <div key={field.key}>
                       <div className="flex items-center gap-2 mb-1.5">
                         <label className="text-slate-300 text-xs font-semibold">{field.label}</label>
-                        {draft && <span className="text-[#f0b429] text-[9px] font-black uppercase tracking-widest bg-[#f0b429]/10 px-1.5 py-0.5 rounded">Draft</span>}
+                        {draft && <span className="text-[#f5bf46] text-[9px] font-black uppercase tracking-widest bg-[#f5bf46]/10 px-1.5 py-0.5 rounded">Draft</span>}
                       </div>
                       {field.hint && <p className="text-slate-600 text-xs mb-1.5">{field.hint}</p>}
                       {field.type === "textarea" ? (
@@ -532,14 +532,14 @@ export default function VisualEditorPage() {
                           value={val}
                           onChange={e => setEdits(prev => ({ ...prev, [field.key]: e.target.value }))}
                           rows={3}
-                          className="w-full bg-[#040d1a] border border-white/15 rounded-xl px-3 py-2.5 text-white text-xs focus:outline-none focus:border-[#f0b429]/50 placeholder:text-slate-600 resize-none transition-colors"
+                          className="w-full bg-[#000000] border border-white/15 rounded-xl px-3 py-2.5 text-white text-xs focus:outline-none focus:border-[#f5bf46]/50 placeholder:text-slate-600 resize-none transition-colors"
                         />
                       ) : (
                         <input
                           type={field.type}
                           value={val}
                           onChange={e => setEdits(prev => ({ ...prev, [field.key]: e.target.value }))}
-                          className="w-full bg-[#040d1a] border border-white/15 rounded-xl px-3 py-2.5 text-white text-xs focus:outline-none focus:border-[#f0b429]/50 placeholder:text-slate-600 transition-colors"
+                          className="w-full bg-[#000000] border border-white/15 rounded-xl px-3 py-2.5 text-white text-xs focus:outline-none focus:border-[#f5bf46]/50 placeholder:text-slate-600 transition-colors"
                         />
                       )}
                       {(field.key in edits) && edits[field.key] !== field.fallback && (

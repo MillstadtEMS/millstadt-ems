@@ -17,13 +17,13 @@ export default async function AdminHospitalsPage() {
   return (
     <>
       <header style={{ marginBottom: 22 }}>
-        <div style={{ color: "#f0b429", fontSize: "0.7rem", fontWeight: 900, letterSpacing: "0.22em", textTransform: "uppercase" }}>
+        <div style={{ color: "#f5bf46", fontSize: "0.7rem", fontWeight: 900, letterSpacing: "0.22em", textTransform: "uppercase" }}>
           Admin
         </div>
         <h1 style={{ margin: "4px 0 0", fontSize: "1.85rem", fontWeight: 900, letterSpacing: "-0.015em" }}>
           Hospitals
         </h1>
-        <p style={{ color: "#94a3b8", fontSize: "0.92rem", marginTop: 4, lineHeight: 1.55 }}>
+        <p style={{ color: "#ababab", fontSize: "0.92rem", marginTop: 4, lineHeight: 1.55 }}>
           Edit door codes, patch numbers, fax lines, and notes. Edits go live for the crew immediately.
         </p>
       </header>
@@ -31,13 +31,13 @@ export default async function AdminHospitalsPage() {
       <div style={{ marginBottom: 14, display: "flex", gap: 10, flexWrap: "wrap" }}>
         <Link
           href="/admin/hospitals/new"
-          style={{ display: "inline-block", padding: "10px 18px", background: "#f0b429", color: "#040d1a", borderRadius: 12, fontWeight: 900, fontSize: 13, letterSpacing: "0.10em", textTransform: "uppercase", textDecoration: "none" }}
+          style={{ display: "inline-block", padding: "10px 18px", background: "#f5bf46", color: "#000000", borderRadius: 6, fontWeight: 900, fontSize: 13, letterSpacing: "0.10em", textTransform: "uppercase", textDecoration: "none" }}
         >
           + New Hospital
         </Link>
         <Link
           href="/admin/hospitals/suggestions"
-          style={{ display: "inline-block", padding: "10px 18px", background: "transparent", border: "1px solid rgba(56,189,248,0.40)", color: "#7dd3fc", borderRadius: 12, fontWeight: 900, fontSize: 13, letterSpacing: "0.10em", textTransform: "uppercase", textDecoration: "none" }}
+          style={{ display: "inline-block", padding: "10px 18px", background: "transparent", border: "1px solid rgba(56,189,248,0.40)", color: "#7dd3fc", borderRadius: 6, fontWeight: 900, fontSize: 13, letterSpacing: "0.10em", textTransform: "uppercase", textDecoration: "none" }}
         >
           Crew Suggestions
         </Link>
@@ -48,11 +48,11 @@ export default async function AdminHospitalsPage() {
           <li key={h.id}>
             <Link
               href={`/admin/hospitals/${h.id}`}
-              style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10, padding: "14px 16px", background: "#071428", border: "1px solid rgba(255,255,255,0.06)", borderRadius: 14, color: "white", textDecoration: "none" }}
+              style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10, padding: "14px 16px", background: "#101010", border: "1px solid #343434", borderRadius: 6, color: "white", textDecoration: "none" }}
             >
               <div>
                 <div style={{ fontWeight: 800, fontSize: 15 }}>{h.name}</div>
-                <div style={{ color: "#94a3b8", fontSize: 12.5, marginTop: 2 }}>
+                <div style={{ color: "#ababab", fontSize: 12.5, marginTop: 2 }}>
                   {h.city}, {h.state}{h.doorCode ? ` · door ${h.doorCode}` : ""}
                 </div>
               </div>

@@ -8,15 +8,15 @@ export default function BudgetDocumentsAdmin() {
   if (viewing) {
     return (
       <div className="fixed inset-0 z-[300] bg-white flex flex-col">
-        <div className="bg-[#0f1b2d] px-6 py-3 flex items-center justify-between shrink-0">
+        <div className="bg-[#101010] px-6 py-3 flex items-center justify-between shrink-0">
           <div className="flex items-center gap-3">
-            <svg viewBox="0 0 24 24" className="w-5 h-5 fill-current text-[#f0b429]">
+            <svg viewBox="0 0 24 24" className="w-5 h-5 fill-current text-[#f5bf46]">
               <path d="M14 2H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V8l-6-6zm4 18H6V4h7v5h5v11zm-2-8H8v-2h8v2zm0 4H8v-2h8v2z"/>
             </svg>
             <span className="text-white font-bold text-sm">
               Draft Annual Budget &amp; Strategic Overview — FY 2025–2026
             </span>
-            <span className="text-[#f0b429] text-xs font-black tracking-widest uppercase ml-2 bg-[#f0b429]/10 px-2 py-0.5 rounded">
+            <span className="text-[#f5bf46] text-xs font-black tracking-widest uppercase ml-2 bg-[#f5bf46]/10 px-2 py-0.5 rounded">
               DRAFT
             </span>
           </div>
@@ -50,8 +50,8 @@ export default function BudgetDocumentsAdmin() {
     <div className="max-w-2xl">
       <div className="mb-8">
         <div className="flex items-center gap-3 mb-2">
-          <span className="h-px w-8 bg-[#f0b429]" />
-          <span className="text-[#f0b429] text-xs font-black tracking-[0.25em] uppercase">
+          <span className="h-px w-8 bg-[#f5bf46]" />
+          <span className="text-[#f5bf46] text-xs font-black tracking-[0.25em] uppercase">
             Internal Documents
           </span>
         </div>
@@ -66,10 +66,10 @@ export default function BudgetDocumentsAdmin() {
       </div>
 
       {/* Document card */}
-      <div className="bg-[#071428] border border-white/10 rounded-2xl p-7 mb-6">
+      <div className="bg-[#101010] border border-white/10 rounded-2xl p-7 mb-6">
         <div className="flex items-start gap-5">
-          <div className="w-14 h-14 rounded-xl bg-[#f0b429]/10 border border-[#f0b429]/20 flex items-center justify-center shrink-0">
-            <svg viewBox="0 0 24 24" className="w-7 h-7 fill-current text-[#f0b429]">
+          <div className="w-14 h-14 rounded-xl bg-[#f5bf46]/10 border border-[#f5bf46]/20 flex items-center justify-center shrink-0">
+            <svg viewBox="0 0 24 24" className="w-7 h-7 fill-current text-[#f5bf46]">
               <path d="M14 2H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V8l-6-6zm4 18H6V4h7v5h5v11zm-2-8H8v-2h8v2zm0 4H8v-2h8v2z"/>
             </svg>
           </div>
@@ -81,7 +81,7 @@ export default function BudgetDocumentsAdmin() {
               Annual Budget &amp; Strategic Overview — Fiscal Year 2025–2026
             </p>
             <div className="flex items-center gap-3 mt-3">
-              <span className="text-[#f0b429] text-xs font-black tracking-widest uppercase bg-[#f0b429]/10 px-2.5 py-1 rounded">
+              <span className="text-[#f5bf46] text-xs font-black tracking-widest uppercase bg-[#f5bf46]/10 px-2.5 py-1 rounded">
                 DRAFT
               </span>
               <span className="text-slate-600 text-xs">
@@ -94,7 +94,7 @@ export default function BudgetDocumentsAdmin() {
         <div className="mt-6 flex gap-3">
           <button
             onClick={() => setViewing(true)}
-            className="flex-1 bg-[#f0b429] hover:bg-[#f5c842] text-[#040d1a] font-black py-3.5 rounded-xl transition-colors text-sm"
+            className="flex-1 bg-[#f5bf46] hover:bg-[#f5c842] text-[#000000] font-black py-3.5 rounded-xl transition-colors text-sm"
           >
             View Document
           </button>
@@ -111,15 +111,15 @@ export default function BudgetDocumentsAdmin() {
 
       {/* Quick stats */}
       <div className="grid grid-cols-3 gap-3 mb-6">
-        <div className="bg-[#071428] border border-white/10 rounded-xl p-4 text-center">
-          <p className="text-[#f0b429] text-2xl font-black">879</p>
+        <div className="bg-[#101010] border border-white/10 rounded-xl p-4 text-center">
+          <p className="text-[#f5bf46] text-2xl font-black">879</p>
           <p className="text-slate-500 text-xs mt-1">Calls (2025)</p>
         </div>
-        <div className="bg-[#071428] border border-white/10 rounded-xl p-4 text-center">
+        <div className="bg-[#101010] border border-white/10 rounded-xl p-4 text-center">
           <p className="text-red-400 text-2xl font-black">-$157K</p>
           <p className="text-slate-500 text-xs mt-1">Projected Deficit</p>
         </div>
-        <div className="bg-[#071428] border border-white/10 rounded-xl p-4 text-center">
+        <div className="bg-[#101010] border border-white/10 rounded-xl p-4 text-center">
           <p className="text-emerald-400 text-2xl font-black">35%</p>
           <p className="text-slate-500 text-xs mt-1">Levy Utilization</p>
         </div>

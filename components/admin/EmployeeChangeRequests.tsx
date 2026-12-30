@@ -163,7 +163,7 @@ export default function EmployeeChangeRequests({ employeeId }: { employeeId: str
                         toggleShare(req, e.target.checked);
                       }
                     }}
-                    style={{ accentColor: "#f0b429" }}
+                    style={{ accentColor: "#f5bf46" }}
                   />
                   Share with employee
                 </label>
@@ -177,7 +177,7 @@ export default function EmployeeChangeRequests({ employeeId }: { employeeId: str
                   onChange={(e) => patchDraft(req.id, { notes: e.target.value })}
                   placeholder="Note to the employee (optional)…"
                   rows={2}
-                  className="w-full bg-[#040d1a] border border-white/10 rounded-lg px-3 py-2 text-sm text-slate-200"
+                  className="w-full bg-[#000000] border border-white/10 rounded-lg px-3 py-2 text-sm text-slate-200"
                 />
                 {req.proposedValue && (
                   <label className="flex items-center gap-2 text-xs text-slate-300">
@@ -185,7 +185,7 @@ export default function EmployeeChangeRequests({ employeeId }: { employeeId: str
                       type="checkbox"
                       checked={d.applyValue}
                       onChange={(e) => patchDraft(req.id, { applyValue: e.target.checked })}
-                      style={{ accentColor: "#f0b429" }}
+                      style={{ accentColor: "#f5bf46" }}
                     />
                     Apply the requested value to {req.fieldLabel} when approving.
                   </label>

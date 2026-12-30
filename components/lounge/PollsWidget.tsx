@@ -78,13 +78,13 @@ function PollCard({ poll, onResponded }: { poll: PollForViewer; onResponded: (id
   }
 
   return (
-    <article aria-label={poll.title} style={{ minWidth: 0, overflowWrap: "anywhere", background: "rgba(2,9,18,0.6)", border: "1px solid rgba(255,255,255,0.06)", borderRadius: 6, padding: "12px 14px" }}>
+    <article aria-label={poll.title} style={{ minWidth: 0, overflowWrap: "anywhere", background: "rgba(0,0,0,0.6)", border: "1px solid #343434", borderRadius: 6, padding: "12px 14px" }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 10, flexWrap: "wrap" }}>
         <h3 style={{ margin: 0, fontSize: 15, fontWeight: 700, color: "white" }}>{poll.title}</h3>
-        <span style={{ color: "#becad4", fontSize: 11 }}>{poll.responseCount} / {poll.totalEligible} responded</span>
+        <span style={{ color: "#c7c7c7", fontSize: 11 }}>{poll.responseCount} / {poll.totalEligible} responded</span>
       </div>
       {poll.description && (
-        <p style={{ color: "#becad4", fontSize: 13, lineHeight: 1.55, margin: "8px 0 0" }}>{poll.description}</p>
+        <p style={{ color: "#c7c7c7", fontSize: 13, lineHeight: 1.55, margin: "8px 0 0" }}>{poll.description}</p>
       )}
 
       {poll.kind !== "free_text" && (
@@ -103,8 +103,8 @@ function PollCard({ poll, onResponded }: { poll: PollForViewer; onResponded: (id
                 onClick={() => toggle(o.id)}
                 style={{
                   minHeight: 44, overflowWrap: "anywhere", textAlign: "left", padding: "10px 12px",
-                  background: active ? "rgba(255,198,64,0.15)" : "rgba(255,255,255,0.04)",
-                  border: `1px solid ${active ? "rgba(255,198,64,0.35)" : "rgba(255,255,255,0.10)"}`,
+                  background: active ? "rgba(245,191,70,0.15)" : "rgba(255,255,255,0.04)",
+                  border: `1px solid ${active ? "rgba(245,191,70,0.35)" : "rgba(255,255,255,0.10)"}`,
                   color: "white", borderRadius: 6, cursor: "pointer", fontFamily: "inherit",
                   fontSize: 14, fontWeight: 700,
                 }}
@@ -124,7 +124,7 @@ function PollCard({ poll, onResponded }: { poll: PollForViewer; onResponded: (id
           onChange={(e) => setComment(e.target.value)}
           rows={3}
           placeholder={poll.kind === "free_text" ? "Your answer…" : "Add a comment (optional)…"}
-          style={{ width: "100%", marginTop: 10, padding: "10px 12px", background: "#08121c", border: "1px solid rgba(255,255,255,0.10)", color: "white", borderRadius: 6, fontSize: 16, minWidth: 0, fontFamily: "inherit", resize: "vertical", minHeight: 60 }}
+          style={{ width: "100%", marginTop: 10, padding: "10px 12px", background: "#000000", border: "1px solid #343434", color: "white", borderRadius: 6, fontSize: 16, minWidth: 0, fontFamily: "inherit", resize: "vertical", minHeight: 60 }}
         />
       )}
 
@@ -134,8 +134,8 @@ function PollCard({ poll, onResponded }: { poll: PollForViewer; onResponded: (id
 
       <button type="button" onClick={submit} disabled={busy} style={{
         minHeight: 44, marginTop: 12, padding: "10px 18px",
-        background: busy ? "rgba(255,198,64,0.4)" : "#ffc640",
-        color: "#08121c", border: 0, borderRadius: 6,
+        background: busy ? "rgba(245,191,70,0.4)" : "#f5bf46",
+        color: "#000000", border: 0, borderRadius: 6,
         fontFamily: "inherit", fontSize: 13, fontWeight: 700,
         letterSpacing: "0.10em", textTransform: "uppercase",
         cursor: busy ? "wait" : "pointer",

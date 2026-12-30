@@ -366,7 +366,7 @@ export default function WriteUpEditor({
                 checked={w.responseStatus === opt.value}
                 disabled={locked}
                 onChange={() => scheduleAutosave("responseStatus", opt.value)}
-                style={{ accentColor: "#f0b429" }}
+                style={{ accentColor: "#f5bf46" }}
               />
               <span>{opt.label}</span>
             </label>
@@ -431,12 +431,12 @@ export default function WriteUpEditor({
               if (ok) setW((s) => ({ ...s, ...patch }));
               await reloadAudit();
             }}
-            style={{ accentColor: "#f0b429", width: 18, height: 18 }}
+            style={{ accentColor: "#f5bf46", width: 18, height: 18 }}
           />
           <span>Employee refused to sign</span>
         </label>
 
-        <div style={{ borderTop: "1px solid rgba(255,255,255,0.06)", paddingTop: 12, marginTop: 8 }}>
+        <div style={{ borderTop: "1px solid #343434", paddingTop: 12, marginTop: 8 }}>
           <div style={subheading}>Witness signature (optional)</div>
           {w.witnessSignature ? (
             <SignatureCapture
@@ -475,7 +475,7 @@ export default function WriteUpEditor({
       {/* Step 7 — Save & finalize */}
       <Step number={7} title="Save & finalize">
         <div style={{ display: "grid", gap: 10, marginBottom: 10 }}>
-          <div style={{ fontSize: 11, fontWeight: 900, color: "#f0b429", letterSpacing: "0.20em", textTransform: "uppercase" }}>
+          <div style={{ fontSize: 11, fontWeight: 900, color: "#f5bf46", letterSpacing: "0.20em", textTransform: "uppercase" }}>
             Who can see this when finalized?
           </div>
           <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
@@ -487,9 +487,9 @@ export default function WriteUpEditor({
             >
               <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 6 }}>
                 <LockKeyhole size={18} aria-hidden />
-                <strong style={{ color: !w.saveToFile ? "#fda4af" : "#cbd5e1", fontSize: 14, letterSpacing: "0.02em" }}>Admin only</strong>
+                <strong style={{ color: !w.saveToFile ? "#fda4af" : "#d6d6d6", fontSize: 14, letterSpacing: "0.02em" }}>Admin only</strong>
               </div>
-              <p style={{ color: "#94a3b8", fontSize: 12, margin: 0, lineHeight: 1.45 }}>
+              <p style={{ color: "#ababab", fontSize: 12, margin: 0, lineHeight: 1.45 }}>
                 The PDF stays internal. The employee will <strong>not</strong> see this write-up on their personnel file.
               </p>
             </button>
@@ -501,9 +501,9 @@ export default function WriteUpEditor({
             >
               <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 6 }}>
                 <UserRound size={18} aria-hidden />
-                <strong style={{ color: w.saveToFile ? "#86efac" : "#cbd5e1", fontSize: 14, letterSpacing: "0.02em" }}>Visible to employee</strong>
+                <strong style={{ color: w.saveToFile ? "#86efac" : "#d6d6d6", fontSize: 14, letterSpacing: "0.02em" }}>Visible to employee</strong>
               </div>
-              <p style={{ color: "#94a3b8", fontSize: 12, margin: 0, lineHeight: 1.45 }}>
+              <p style={{ color: "#ababab", fontSize: 12, margin: 0, lineHeight: 1.45 }}>
                 Saves the PDF to the employee&apos;s personnel file. They will see it on <em>My File</em> in the lounge.
               </p>
             </button>
@@ -560,9 +560,9 @@ export default function WriteUpEditor({
             {audit.map((a) => (
               <li key={a.id} style={auditRow}>
                 <strong style={{ color: "white" }}>{auditLabel(a.action)}</strong>
-                <span style={{ color: "#94a3b8" }}>{a.actorName ?? "—"}</span>
-                <span style={{ color: "#64748b", fontSize: 12 }}>{new Date(a.createdAt).toLocaleString()}</span>
-                {a.details && <span style={{ color: "#cbd5e1", fontSize: 12, gridColumn: "1 / -1" }}>{a.details}</span>}
+                <span style={{ color: "#ababab" }}>{a.actorName ?? "—"}</span>
+                <span style={{ color: "#9c9c9c", fontSize: 12 }}>{new Date(a.createdAt).toLocaleString()}</span>
+                {a.details && <span style={{ color: "#d6d6d6", fontSize: 12, gridColumn: "1 / -1" }}>{a.details}</span>}
               </li>
             ))}
           </ul>
@@ -724,9 +724,9 @@ function LockedBanner({ finalizedAt, pdfUrl, pdfFilename }: { finalizedAt: strin
   return (
     <div style={{
       padding: "12px 16px",
-      background: "linear-gradient(180deg, rgba(34,197,94,0.10), rgba(34,197,94,0.04))",
+      background: "rgba(34,197,94,0.08)",
       border: "1px solid rgba(34,197,94,0.30)",
-      borderRadius: 12,
+      borderRadius: 6,
       display: "flex",
       gap: 14,
       alignItems: "center",
@@ -736,7 +736,7 @@ function LockedBanner({ finalizedAt, pdfUrl, pdfFilename }: { finalizedAt: strin
         <div style={{ color: "#86efac", fontWeight: 900, fontSize: 13, letterSpacing: "0.10em", textTransform: "uppercase" }}>
           Finalized · locked
         </div>
-        <div style={{ color: "#cbd5e1", fontSize: 13, marginTop: 4 }}>
+        <div style={{ color: "#d6d6d6", fontSize: 13, marginTop: 4 }}>
           Finalized {finalizedAt ? new Date(finalizedAt).toLocaleString() : "—"}. This write-up is read-only.
         </div>
       </div>
@@ -752,9 +752,9 @@ function LockedBanner({ finalizedAt, pdfUrl, pdfFilename }: { finalizedAt: strin
 // ── Styles ─────────────────────────────────────────────────────────────
 const card: React.CSSProperties = {
   padding: 20,
-  background: "rgba(7,20,40,0.55)",
-  border: "1px solid rgba(255,255,255,0.08)",
-  borderRadius: 16,
+  background: "#101010",
+  border: "1px solid #343434",
+  borderRadius: 6,
 };
 const stepBadge: React.CSSProperties = {
   display: "inline-flex",
@@ -763,11 +763,11 @@ const stepBadge: React.CSSProperties = {
   borderRadius: 8,
   alignItems: "center",
   justifyContent: "center",
-  background: "rgba(240,180,41,0.16)",
-  color: "#f0b429",
+  background: "rgba(245,191,70,0.16)",
+  color: "#f5bf46",
   fontWeight: 900,
   fontSize: 13,
-  border: "1px solid rgba(240,180,41,0.30)",
+  border: "1px solid rgba(245,191,70,0.30)",
   fontFamily: "var(--font-mas-mono), ui-monospace, monospace",
 };
 const heading: React.CSSProperties = {
@@ -778,7 +778,7 @@ const heading: React.CSSProperties = {
   margin: 0,
 };
 const subheading: React.CSSProperties = {
-  color: "#cbd5e1",
+  color: "#d6d6d6",
   fontSize: 12,
   fontWeight: 700,
   letterSpacing: "0.16em",
@@ -791,14 +791,14 @@ const labelBox: React.CSSProperties = {
   gap: 4,
 };
 const fieldLabel: React.CSSProperties = {
-  color: "#94a3b8",
+  color: "#ababab",
   fontSize: 11,
   fontWeight: 700,
   letterSpacing: "0.10em",
   textTransform: "uppercase",
 };
 const helpText: React.CSSProperties = {
-  color: "#94a3b8",
+  color: "#ababab",
   fontSize: 12,
   margin: "0 0 6px",
   lineHeight: 1.5,
@@ -807,8 +807,8 @@ const input: React.CSSProperties = {
   width: "100%",
   padding: "10px 12px",
   background: "rgba(255,255,255,0.04)",
-  border: "1px solid rgba(255,255,255,0.10)",
-  borderRadius: 10,
+  border: "1px solid #343434",
+  borderRadius: 6,
   color: "white",
   fontSize: 14,
   fontFamily: "inherit",
@@ -819,9 +819,9 @@ const radioRow: React.CSSProperties = {
   alignItems: "center",
   padding: "8px 12px",
   background: "rgba(255,255,255,0.03)",
-  border: "1px solid rgba(255,255,255,0.06)",
-  borderRadius: 10,
-  color: "#cbd5e1",
+  border: "1px solid #343434",
+  borderRadius: 6,
+  color: "#d6d6d6",
   fontSize: 13.5,
   cursor: "pointer",
 };
@@ -831,21 +831,21 @@ const refusalRow: React.CSSProperties = {
   gap: 10,
   padding: "10px 12px",
   background: "rgba(255,255,255,0.03)",
-  border: "1px solid rgba(255,255,255,0.06)",
-  borderRadius: 10,
-  color: "#cbd5e1",
+  border: "1px solid #343434",
+  borderRadius: 6,
+  color: "#d6d6d6",
   fontSize: 13.5,
   cursor: "pointer",
 };
 const visibilityCardIdle: React.CSSProperties = {
   textAlign: "left",
   background: "rgba(255,255,255,0.025)",
-  border: "1px solid rgba(255,255,255,0.10)",
-  borderRadius: 12,
+  border: "1px solid #343434",
+  borderRadius: 6,
   padding: "14px 16px",
   cursor: "pointer",
   fontFamily: "inherit",
-  color: "#cbd5e1",
+  color: "#d6d6d6",
   transition: "border-color 0.15s, background 0.15s",
 };
 function visibilityCardActive(accent: string): React.CSSProperties {
@@ -859,15 +859,15 @@ function visibilityCardActive(accent: string): React.CSSProperties {
 const sigBlock: React.CSSProperties = {
   padding: 14,
   background: "rgba(255,255,255,0.02)",
-  border: "1px solid rgba(255,255,255,0.06)",
-  borderRadius: 12,
+  border: "1px solid #343434",
+  borderRadius: 6,
 };
 const primaryBtn: React.CSSProperties = {
   padding: "10px 16px",
-  background: "#f0b429",
-  color: "#040d1a",
+  background: "#f5bf46",
+  color: "#000000",
   border: 0,
-  borderRadius: 11,
+  borderRadius: 6,
   fontWeight: 900,
   fontSize: 13,
   letterSpacing: "0.10em",
@@ -880,9 +880,9 @@ const primaryBtn: React.CSSProperties = {
 const ghostBtn: React.CSSProperties = {
   padding: "10px 14px",
   background: "transparent",
-  color: "#cbd5e1",
-  border: "1px solid rgba(255,255,255,0.12)",
-  borderRadius: 11,
+  color: "#d6d6d6",
+  border: "1px solid #343434",
+  borderRadius: 6,
   fontWeight: 800,
   fontSize: 13,
   cursor: "pointer",
@@ -893,7 +893,7 @@ const destructiveBtn: React.CSSProperties = {
   background: "transparent",
   color: "#fca5a5",
   border: "1px solid rgba(239,68,68,0.30)",
-  borderRadius: 11,
+  borderRadius: 6,
   fontWeight: 800,
   fontSize: 13,
   cursor: "pointer",
@@ -903,7 +903,7 @@ const missingBox: React.CSSProperties = {
   padding: "10px 12px",
   background: "rgba(239,68,68,0.06)",
   border: "1px solid rgba(239,68,68,0.20)",
-  borderRadius: 10,
+  borderRadius: 6,
   color: "#fecaca",
   fontSize: 13,
 };
@@ -914,7 +914,7 @@ const auditRow: React.CSSProperties = {
   padding: "8px 12px",
   background: "rgba(255,255,255,0.025)",
   border: "1px solid rgba(255,255,255,0.05)",
-  borderRadius: 10,
+  borderRadius: 6,
   fontSize: 13,
-  color: "#cbd5e1",
+  color: "#d6d6d6",
 };

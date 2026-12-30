@@ -117,7 +117,7 @@ export default function PasskeyPrompt() {
 }
 
 const ghost: React.CSSProperties = {
-  minHeight: 44, padding: "8px 10px", background: "transparent", color: "#becad4",
+  minHeight: 44, padding: "8px 10px", background: "transparent", color: "#c7c7c7",
   border: "1px solid var(--mas-border-strong)", borderRadius: 6,
   fontWeight: 600, fontSize: 13, cursor: "pointer", fontFamily: "inherit",
 };

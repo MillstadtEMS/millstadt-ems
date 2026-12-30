@@ -40,10 +40,10 @@ export default function ViewModeToggle() {
       marginTop: 18,
       padding: "10px 12px",
       background: "rgba(255,255,255,0.04)",
-      border: "1px solid rgba(255,255,255,0.08)",
+      border: "1px solid #343434",
       borderRadius: 6,
     }}>
-      <div style={{ color: "#becad4", fontSize: 10, fontWeight: 700, letterSpacing: "0.09em", textTransform: "uppercase", marginBottom: 6 }}>
+      <div style={{ color: "#c7c7c7", fontSize: 10, fontWeight: 700, letterSpacing: "0.09em", textTransform: "uppercase", marginBottom: 6 }}>
         View mode
       </div>
       <div style={{ display: "flex", gap: 6 }}>
@@ -73,9 +73,9 @@ function pillStyle(active: boolean): React.CSSProperties {
     flex: 1,
     padding: "6px 10px",
     borderRadius: 6,
-    background: active ? "#ffc640" : "transparent",
-    color: active ? "#08121c" : "#becad4",
-    border: `1px solid ${active ? "#ffc640" : "rgba(255,255,255,0.12)"}`,
+    background: active ? "#f5bf46" : "transparent",
+    color: active ? "#000000" : "#c7c7c7",
+    border: `1px solid ${active ? "#f5bf46" : "rgba(255,255,255,0.12)"}`,
     fontFamily: "inherit",
     fontSize: 12,
     fontWeight: 800,

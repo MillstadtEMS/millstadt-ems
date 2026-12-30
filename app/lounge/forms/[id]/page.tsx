@@ -73,7 +73,7 @@ function EmployeeForm({ id }: { id: string }) {
 
   if (!form || !spec) {
     return (
-      <main className="min-h-screen bg-[#040d1a] text-slate-200 p-8">
+      <main className="min-h-screen bg-[#000000] text-slate-200 p-8">
         {status ? (
           <>
             <p role="alert">{status.text}</p>
@@ -90,14 +90,14 @@ function EmployeeForm({ id }: { id: string }) {
   const finalized = form.status !== "draft";
 
   return (
-    <div className="min-h-screen bg-[#040d1a] text-slate-100" style={{ paddingTop: "env(safe-area-inset-top)", paddingBottom: "env(safe-area-inset-bottom)" }}>
-      <header className="border-b border-white/10 bg-[#071428]/80 backdrop-blur sticky top-0 z-20">
+    <div className="min-h-screen bg-[#000000] text-slate-100" style={{ paddingTop: "env(safe-area-inset-top)", paddingBottom: "env(safe-area-inset-bottom)" }}>
+      <header className="border-b border-white/10 bg-[#101010] sticky top-0 z-20">
         <div className="max-w-3xl mx-auto px-5 py-1 flex items-center gap-4">
           <Link href="/lounge" className="inline-flex min-h-11 items-center pr-3 text-slate-300 hover:text-white text-sm">← Lounge</Link>
           <div className="ml-auto text-xs uppercase tracking-[0.18em] text-slate-500">{form.status}</div>
         </div>
         <div className="max-w-3xl mx-auto px-5 pb-4">
-          <div className="text-[10px] font-black uppercase tracking-[0.22em] text-[#f0b429]">{spec.label}</div>
+          <div className="text-[10px] font-black uppercase tracking-[0.22em] text-[#f5bf46]">{spec.label}</div>
           <h1 className="text-2xl font-black text-white mt-1">{spec.pdfTitle}</h1>
         </div>
       </header>
@@ -106,14 +106,14 @@ function EmployeeForm({ id }: { id: string }) {
         {finalized && form.pdfUrl && (
           <div className="rounded-2xl bg-emerald-500/10 border border-emerald-500/30 p-4 text-sm">
             <strong className="text-emerald-300">Signed and on file.</strong>{" "}
-            <a className="text-[#f0b429] underline" href={form.pdfUrl} target="_blank" rel="noopener noreferrer">Open PDF</a>
+            <a className="text-[#f5bf46] underline" href={form.pdfUrl} target="_blank" rel="noopener noreferrer">Open PDF</a>
           </div>
         )}
 
         <fieldset disabled={busy} className="grid min-w-0 gap-4">
         {spec.sections.map((section) => {
           return (
-          <section key={section.title} className="bg-[rgba(7,20,40,0.55)] border border-white/8 rounded-2xl p-5">
+          <section key={section.title} className="bg-[#101010] border border-white/8 rounded-2xl p-5">
             <h2 className="text-white font-black text-lg">{section.title}</h2>
             {section.intro && <p className="text-slate-400 text-sm mt-1">{section.intro}</p>}
             <div className="mt-3 grid gap-3">
@@ -147,7 +147,7 @@ function EmployeeForm({ id }: { id: string }) {
                   if (field.type === "checkbox") {
                     return (
                       <label key={field.key} className="flex items-center gap-2 text-sm text-slate-300">
-                        <input type="checkbox" checked={Boolean(value)} onChange={(e) => setData(field.key, e.target.checked)} style={{ accentColor: "#f0b429" }} />
+                        <input type="checkbox" checked={Boolean(value)} onChange={(e) => setData(field.key, e.target.checked)} style={{ accentColor: "#f5bf46" }} />
                         <span>{field.label}{field.required && " *"}</span>
                       </label>
                     );
@@ -231,7 +231,7 @@ function EmployeeSign({ spec, busy, onSign }: { spec: SignatureSpec; busy: boole
   const [data, setData] = useState<string | null>(null);
   const padRef = useRef<HTMLDivElement | null>(null);
   return (
-    <section className="bg-[rgba(7,20,40,0.55)] border border-white/8 rounded-2xl p-5">
+    <section className="bg-[#101010] border border-white/8 rounded-2xl p-5">
       <h2 className="text-white font-black text-lg">{spec.label}{spec.required && " *"}</h2>
       <p className="text-slate-400 text-sm mt-1">{spec.certificationText}</p>
       <div className="mt-3 grid sm:grid-cols-2 gap-3">
@@ -252,7 +252,7 @@ function EmployeeSign({ spec, busy, onSign }: { spec: SignatureSpec; busy: boole
       <button type="button"
         disabled={busy || !printedName.trim() || !data}
         onClick={() => onSign({ printedName: printedName.trim(), signatureDataUrl: data!, role: role.trim() || "Employee", signedAt: new Date().toISOString() })}
-        className="mt-3 bg-[#f0b429] hover:bg-[#fbbf3a] text-[#040d1a] font-black uppercase tracking-wider text-xs px-5 py-2.5 rounded-lg disabled:opacity-50">
+        className="mt-3 bg-[#f5bf46] hover:bg-[#fbbf3a] text-[#000000] font-black uppercase tracking-wider text-xs px-5 py-2.5 rounded-lg disabled:opacity-50">
         {busy ? "Submitting…" : "Sign & submit"}
       </button>
     </section>

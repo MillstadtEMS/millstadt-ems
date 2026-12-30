@@ -950,7 +950,7 @@ const WALL_CSS = `
 }
 .mas-composer:focus-within {
   border-color: var(--mas-border-focus);
-  box-shadow: 0 0 0 3px rgba(240,180,41,0.10);
+  box-shadow: 0 0 0 3px rgba(245,191,70,0.10);
 }
 .mas-composer-row {
   display: flex; gap: var(--mas-s-3); align-items: flex-start; position: relative;
@@ -1181,7 +1181,7 @@ const WALL_CSS = `
 .mas-post:hover { border-color: var(--mas-border-strong); }
 .mas-post.is-pinned {
   border-color: color-mix(in srgb, var(--mas-brand-gold) 35%, transparent);
-  background: linear-gradient(180deg, color-mix(in srgb, var(--mas-brand-gold) 6%, var(--mas-surface)) 0%, var(--mas-surface) 60%);
+  background: var(--mas-surface-1);
 }
 .mas-post.is-pinned::before {
   content: ""; position: absolute; left: -1px; top: 14px; bottom: 14px; width: 2px;

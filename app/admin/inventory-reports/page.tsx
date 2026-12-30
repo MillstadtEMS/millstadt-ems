@@ -107,15 +107,15 @@ export default function InventoryReportsPage() {
       {/* Header */}
       <div className="mb-8">
         <div className="flex items-center gap-3 mb-3">
-          <span className="h-px w-8 bg-[#f0b429]" />
-          <span className="text-[#f0b429] text-xs font-black tracking-[0.25em] uppercase">Inventory</span>
+          <span className="h-px w-8 bg-[#f5bf46]" />
+          <span className="text-[#f5bf46] text-xs font-black tracking-[0.25em] uppercase">Inventory</span>
         </div>
         <h1 className="text-2xl font-black text-white">Reports & History</h1>
         <p className="text-slate-400 text-sm mt-1">Generate reports, view audit log, and track submissions</p>
       </div>
 
       {/* Tabs */}
-      <div className="grid grid-cols-2 gap-1 mb-6 bg-[#08121c] rounded-md p-1 sm:flex sm:flex-wrap sm:w-fit">
+      <div className="grid grid-cols-2 gap-1 mb-6 bg-[#000000] rounded-md p-1 sm:flex sm:flex-wrap sm:w-fit">
         {(["generate", "saved", "audit", "history"] as const).map(t => (
           <button
             key={t}
@@ -129,7 +129,7 @@ export default function InventoryReportsPage() {
             }}
             className={`px-2 py-2 rounded-md text-sm font-semibold transition-all ${
               tab === t
-                ? "bg-[#f0b429]/15 text-[#f0b429]"
+                ? "bg-[#f5bf46]/15 text-[#f5bf46]"
                 : "text-slate-400 hover:text-white"
             }`}
           >
@@ -159,7 +159,7 @@ export default function InventoryReportsPage() {
                 onClick={() => generateReport(rt.key)}
                 disabled={!!generating}
                 aria-label={`Generate PDF · ${rt.label}`}
-                className="col-span-2 sm:col-span-1 px-4 py-2.5 bg-[#f0b429] hover:bg-[#d4a127] text-[#040d1a] font-bold text-sm rounded-md transition-colors disabled:opacity-50"
+                className="col-span-2 sm:col-span-1 px-4 py-2.5 bg-[#f5bf46] hover:bg-[#d4a127] text-[#000000] font-bold text-sm rounded-md transition-colors disabled:opacity-50"
               >
                 {generating === rt.key ? "Generating..." : "Generate PDF"}
               </button>
@@ -174,7 +174,7 @@ export default function InventoryReportsPage() {
           {Object.entries(groupedReports()).map(([label, rpts]) => (
             <div key={label}>
               <div className="flex items-center gap-2 mb-3">
-                <svg viewBox="0 0 24 24" className="w-5 h-5 fill-[#f0b429]"><path d="M10 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2h-8l-2-2z"/></svg>
+                <svg viewBox="0 0 24 24" className="w-5 h-5 fill-[#f5bf46]"><path d="M10 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2h-8l-2-2z"/></svg>
                 <span className="text-white font-bold text-sm">{label}</span>
                 <span className="text-slate-300 text-xs">({rpts.length})</span>
               </div>
@@ -185,7 +185,7 @@ export default function InventoryReportsPage() {
                     href={r.blobUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="flex items-center gap-3 bg-[#071428] border border-white/8 rounded-md px-4 py-3 hover:border-[#f0b429]/30 transition-colors"
+                    className="flex items-center gap-3 bg-[#101010] border border-white/8 rounded-md px-4 py-3 hover:border-[#f5bf46]/30 transition-colors"
                   >
                     <svg viewBox="0 0 24 24" className="w-5 h-5 fill-red-400 shrink-0"><path d="M14 2H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V8l-6-6zm-1 9h-2v4h-2v-4H7v-2h6v2zm3-4V3.5L18.5 9H16z"/></svg>
                     <div className="flex-1 min-w-0">
@@ -206,9 +206,9 @@ export default function InventoryReportsPage() {
 
       {/* Audit log tab */}
       {tab === "audit" && !loading && !error && (
-        <div className="bg-[#071428] border border-white/10 rounded-md overflow-x-auto">
+        <div className="bg-[#101010] border border-white/10 rounded-md overflow-x-auto">
           <table className="w-full text-sm">
-            <thead className="bg-[#040d1a]">
+            <thead className="bg-[#000000]">
               <tr>
                 <th className="text-left px-4 py-3 text-slate-300 text-xs uppercase">Time</th>
                 <th className="text-left px-4 py-3 text-slate-300 text-xs uppercase">Item</th>
@@ -241,7 +241,7 @@ export default function InventoryReportsPage() {
       {tab === "history" && !loading && !error && (
         <div className="space-y-3">
           {submissions.map(s => (
-            <div key={s.id} className="bg-[#071428] border border-white/10 rounded-md px-5 py-4">
+            <div key={s.id} className="bg-[#101010] border border-white/10 rounded-md px-5 py-4">
               <div className="flex items-center justify-between mb-2">
                 <div className="flex items-center gap-2">
                   <span className="text-emerald-400 font-bold text-sm">{s.submittedBy}</span>
