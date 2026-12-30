@@ -14,7 +14,7 @@ import { fullTitle, title } from "@/lib/games/medic-munch/copy";
 
 export const metadata = {
   title: "Games",
-  description: "Play District 39: Emergency Response, Rescue Roll, Station Bowl, Medics vs Nurses, " + clearTitle + ", Millstadt Kart Rush, Redline EMS, Escape the Ambulance, Siren Run, " + GAME_NAME + ", " + titles["stand-clear"] + ", " + titles["scene-safe"] + " and " + fullTitle + ", try the Lead II cardiac monitor simulator or visit Kids Club for 68 family games.",
+  description: "Play District 39: Emergency Response, Rescue Roll, Station Bowl, Medics vs Nurses, " + clearTitle + ", Millstadt Kart Rush, Redline EMS, Escape the Ambulance, Code Yellow: Millstadt Medic, Siren Run, " + GAME_NAME + ", " + titles["stand-clear"] + ", " + titles["scene-safe"] + " and " + fullTitle + ", try the Lead II cardiac monitor simulator or visit Kids Club for 68 family games.",
 };
 
 export default function GamesPage() {
@@ -125,6 +125,17 @@ export default function GamesPage() {
           <small>Play together with touch, mouse, keyboard or controller. Take your time and ask Patch for a hint anytime.</small>
         </div>
       </Link>
+      <a href="/games/code-yellow.html" data-snow-own-click="" aria-label="Play Code Yellow: Millstadt Medic" className={styles.scene}>
+        <Image src="/games/code-yellow-cover.png" width={300} height={270} unoptimized
+          alt="A pixel art medic jumps past the Goose King outside the Millstadt ambulance bay."
+          className="h-full w-full object-cover [image-rendering:pixelated]" />
+        <div>
+          <h2>Code Yellow: Millstadt Medic</h2>
+          <p>Jump over runaway stretchers and stomp germs to reach your patient by M3935. Take on the Goose King on calls 5, 10 and 15.</p>
+          <span><Play size={19} aria-hidden /> Play Code Yellow</span>
+          <small>Play with touch or a controller. On a keyboard, use the arrows to move, Space to jump and Shift or Z to run.</small>
+        </div>
+      </a>
       <Link href="/games/siren-run" data-snow-own-click="" prefetch={false} aria-label="Play Siren Run"
         className={styles.scene}>
         <Image src="/games/siren-run/cover.webp" width={1672} height={941} alt="Millstadt ambulance M3935 jumping the hills by the water tower"

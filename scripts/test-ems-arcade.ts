@@ -154,6 +154,19 @@ test("the public Games page preserves its games and keeps winter taps out of the
   assert.match(readFileSync("components/analytics/AnalyticsTracker.tsx", "utf8"), /EXCLUDED.*"\/games"/);
 });
 
+test("Code Yellow opens its standalone game directly from the public arcade", () => {
+  const hub = readFileSync("app/games/page.tsx", "utf8");
+  const tile = hub.match(/<a\b[^>]*href="\/games\/code-yellow\.html"[^>]*>[\s\S]*?<\/a>/)?.[0];
+  assert.ok(tile);
+  assert.match(tile, /data-snow-own-click/);
+  assert.match(tile, /aria-label="Play Code Yellow: Millstadt Medic"/);
+  assert.match(tile, /src="\/games\/code-yellow-cover\.png"/);
+  assert.ok(readFileSync("public/games/code-yellow-cover.png").length > 0);
+  const html = readFileSync("public/games/code-yellow.html", "utf8");
+  assert.match(html, /<canvas\b/i);
+  assert.doesNotMatch(html, /<(?:script\b[^>]*\bsrc=|link\b[^>]*\brel=["']stylesheet["'])/i);
+});
+
 test("leaving discards a run or a paused countdown, preserves best and starts one fresh clock", async () => {
   const { controller } = await import("../components/ems-arcade/controller");
   const doc = Object.assign(new EventTarget(), { hidden: false });
