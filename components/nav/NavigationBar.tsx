@@ -1,6 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
-import { Gamepad2, KeyRound, Menu, X } from "lucide-react";
+import { Gamepad2, Menu, X } from "lucide-react";
 import { useEffect, useState, type MouseEventHandler, type ReactNode, type Ref } from "react";
 import CommunityAlertTicker, { CommunityAlertProvider } from "../CommunityAlertTicker";
 import brandStyles from "../BrandPlacement.module.css";
@@ -69,15 +69,6 @@ export default function NavigationBar({ menuButtonRef, open, toggleMenu, activeH
               className="flex flex-col items-center justify-center shrink-0 md:mr-1.5 text-slate-200 hover:text-[#ffca54] aria-[current=page]:text-[#ffca54]">
               <Gamepad2 aria-hidden className="size-8 md:size-[clamp(36px,4.6vw,52px)]" strokeWidth={1.8} />
               <span className={`${styles.label} ${winter?.styles.label ?? ""}`}>Games</span>
-            </Link>
-            <Link href="/lounge" aria-label="Employee Lounge"
-              className="lounge-hover-expand shrink-0 flex flex-col items-center group relative md:mr-1.5">
-              {!winter && <KeyRound aria-hidden size={20} />}
-              <span data-mems-brand="lounge" className={brandStyles.lounge}>
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src="/lounge/lounge-button.png" alt="" className="lounge-hover-expand-img" />
-              </span>
-              <span className={`text-[#f0b429] ${styles.label} ${winter?.styles.label ?? ""}`}>Lounge</span>
             </Link>
             <button
               ref={menuButtonRef}
