@@ -47,6 +47,12 @@ export const calls = {
     'Get the ice crew! This team’s melting it!', 'Three straight for {team}!',
     'Hot sticks! Three in a row!', 'Somebody turn the freezer up!', 'Three straight! Even the posts are hot!'
   ],
+  rally: [
+    'One goal back! Keep pushing!', '{team} cuts the lead to one!', 'A one-goal game again!',
+    'That goal puts them within one!', 'They’re closing in! One more to tie!',
+    'There’s the spark for {team}!', 'Right back on their heels!', 'One behind and gaining!',
+    'Hear that? The rally’s on!', 'Just one goal between them!'
+  ],
   comeback: [
     'All square! Here comes {team}!', 'Tie game! Listen to this place!', 'We’re level again!',
     'That lead just disappeared!', '{team} pulls even!', 'Back on level ice!',
@@ -83,9 +89,9 @@ export const calls = {
     'A little shimmy on the ice!', 'Cuts across in a hurry!', 'That’s a quick pair of blades!'
   ],
   hit: [
-    'That’s a shoulder check!', 'Somebody count the teeth!', 'Big contact for {team}!',
+    'That’s a shoulder check!', 'They meet shoulder to shoulder!', 'Big contact for {team}!',
     'The whole bench felt that!', 'A little more room on the ice!', 'What a collision!',
-    'Down goes the other sweater!', 'That hit shook the rafters!', 'Shoulder first! Lights out!',
+    'Down goes the other sweater!', 'That hit shook the rafters!', 'Listen to that shoulder check!',
     'The rink just moved six inches!'
   ],
   glass: [
@@ -120,8 +126,8 @@ export const calls = {
   ],
   last: [
     'Ten seconds in regulation!', 'Watch that clock!', 'Time for one last rush!',
-    'Seconds left! Move it!', 'Regulation’s almost gone!', 'Last ticks of the third!',
-    'Listen for that horn!', 'Time’s running out on the third!', 'Down to the final seconds!',
+    'Seconds left! Move it!', 'Regulation’s almost gone!', 'Final seconds on the ice!',
+    'Listen for that horn!', 'Race that last horn!', 'Down to the final seconds!',
     'Just a handful of ticks left!'
   ],
   win: [

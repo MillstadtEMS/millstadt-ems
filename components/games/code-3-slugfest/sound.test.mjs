@@ -35,7 +35,7 @@ test('the recorded commentary index covers all agency names and baseball calls',
     voices.add(voice)
     keys.add(key)
   }
-  assert.equal(voices.size, 3)
+  assert.deepEqual([...voices], [0])
   for (const team of teams) assert.ok(clubs.has(team.name.replace(/–/g, '-')), team.name)
   for (const key of ['slugfestIntro', 'pitch', 'homer', 'basehit', 'strike', 'strikeout', 'out', 'robbery', 'slugfestScore', 'extras', 'win']) {
     assert.ok(keys.has(key), key)
@@ -110,6 +110,7 @@ test('actual pitches and results agree on LAN and locally, with one call per eve
       sound.cue(frame)
       assert.deepEqual(game, before)
       assert.equal(calls.length, 1)
+      assert.equal(calls[0].play, eventFor(frame).event)
       return calls.pop()
     }
     action(game, roles(game).pitch, 'a')
@@ -125,7 +126,9 @@ test('actual pitches and results agree on LAN and locally, with one call per eve
       }
     }
     tickUntil('result')
-    assert.equal(cue().detail, expected)
+    const result = cue()
+    assert.equal(result.detail, expected)
+    if (swing == null) assert.equal(result.looking, true)
     if (game.highlight) {
       tickUntil('replay')
       sound.cue(game)
@@ -146,7 +149,7 @@ test('grand slams, lead changes, strikeout streaks, pressure and extra innings t
   const { sound, calls } = mixer()
   sound.start()
   sound.cue(game)
-  assert.deepEqual(calls.pop(), {key: 'fire', away: false, detail: 'strikeout'})
+  assert.deepEqual(calls.pop(), {key: 'fire', away: false, detail: 'strikeout', play: 'hotArm'})
   Object.assign(game, { half: 9, outs: 2, phase: 'set' })
   assert.equal(eventFor(game).event, 'last')
   assert.equal(atmosphere(game).late, 1)
@@ -218,7 +221,7 @@ test('derby calls rotate through four hitters, flag the final pitch, and resolve
     const name = teams[id].name
     const caption = sound.cue(publicState(game))
     if (i) assert.ok(caption.includes(name))
-    assert.deepEqual(calls.pop(), { key: i ? 'break' : 'intro', hitter: name, away: false })
+    assert.deepEqual(calls.pop(), { key: i ? 'break' : 'intro', hitter: name, away: false, play: i ? 'derbyTurn' : 'derbyIntro' })
     game.phase = 'set'
     game.serial++
     game.derby.rounds[i].shots = Array(9).fill(0)
@@ -229,7 +232,7 @@ test('derby calls rotate through four hitters, flag the final pitch, and resolve
     game.play = { type: 'blast', distance: 150 }
     assert.equal(eventFor(game).event, 'moonshot')
     sound.cue(game)
-    assert.deepEqual(calls.pop(), { key: 'score', away: false, detail: 'homer' })
+    assert.deepEqual(calls.pop(), { key: 'score', away: false, detail: 'homer', play: 'moonshot' })
     game.play = { type: 'gap', distance: 83 }
     sound.cue(game)
     assert.equal(calls.pop().key, 'miss')
@@ -239,13 +242,42 @@ test('derby calls rotate through four hitters, flag the final pitch, and resolve
   }
   game.phase = 'end'
   sound.cue(game)
-  assert.deepEqual(calls.pop(), { key: 'win', away: false, tie: true })
+  assert.deepEqual(calls.pop(), { key: 'win', away: false, tie: true, play: 'derbyEnd' })
   game.derby.rounds[1].hr = 1
   const champion = teams[entrants[1]].name
   assert.ok(sound.cue(game).includes(champion))
-  assert.deepEqual(calls.pop(), { key: 'win', away: false, winner: champion })
+  assert.deepEqual(calls.pop(), { key: 'win', away: false, winner: champion, play: 'derbyWin' })
   game.derby.rounds.splice(1)
   game.derby.index = 0
   sound.cue(game)
-  assert.deepEqual(calls.pop(), { key: 'win', away: false, solo: true })
+  assert.deepEqual(calls.pop(), { key: 'win', away: false, solo: true, play: 'derbyEnd' })
+})
+
+test('The mixer preview respects mute and cannot stop a later live game', () => {
+  const { sound, calls, events } = mixer()
+  sound.preview()
+  assert.deepEqual(calls.pop(), { key: 'score', detail: 'homer', play: 'homer', away: false })
+  sound.toggle()
+  sound.preview()
+  assert.equal(calls.length, 0)
+  sound.toggle()
+  sound.preview()
+  sound.start()
+  assert.deepEqual(events.slice(-2), ['stop', 'start'])
+  sound.preview()
+  assert.equal(calls.length, 1)
+  sound.dispose()
+})
+
+test('Taken derby pitches never get a swing call or a strikeout', () => {
+  const { sound, calls } = mixer()
+  const s = newGame([true], { teams: [0, 1], kits: [0, 0], entrants: [0] })
+  Object.assign(s, { phase: 'result', serial: 5, swing: null })
+  sound.start()
+  assert.ok(lines.derbyTake.includes(sound.cue(s)))
+  assert.deepEqual(calls.pop(), { key: 'boo', away: false, play: 'derbyTake' })
+  s.swing = .2
+  sound.cue(s)
+  assert.deepEqual(calls.pop(), { key: 'miss', away: false, play: 'miss' })
+  sound.dispose()
 })

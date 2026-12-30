@@ -3,6 +3,7 @@ import { teams } from './teams.js';
 import { drives, TowerRush, assist } from './rush.js';
 import {
   boxScore,
+  gameClock,
   lineup,
   resultTable,
   skillLabel,
@@ -16,7 +17,7 @@ import { OFF, DEF, createGame } from './sim.js';
 import { icon, wordmark, diagram } from './graphics.js';
 import { preload, preview, uniform } from './gear.js';
 import { sound } from './sound.js';
-import { broadcast, fieldMix } from './broadcast.js';
+import { broadcast, fieldMix, finishRush } from './broadcast.js';
 import { nextCall } from './calls.js';
 import { createMixer } from './mixer.js';
 import { input } from './input.js';
@@ -194,7 +195,7 @@ function finalPanel(s) {
         summary.record = score > highScore;
         highScore = Math.max(highScore, score);
       }
-      sound.cue(summary.td ? 'score' : 'whistle', {});
+      finishRush(rush, s, sound.cue);
     }
     return (
       '<section class="sheet info finish">' +
@@ -209,7 +210,9 @@ function finalPanel(s) {
   const winner = +(s.score[1] > s.score[0]);
   const name = clubs[0] === clubs[1] ? (winner ? 'Away' : 'Home') : team(winner).name;
   return (
-    '<section class="sheet info finish"><small class="kicker">Millstadt EMS &nbsp; / &nbsp; Final score</small><h2>' +
+    '<section class="sheet info finish"><small class="kicker">Millstadt EMS &nbsp; / &nbsp; ' +
+    (s.quarter > 4 ? 'Overtime final' : 'Final score') +
+    '</small><h2>' +
     (s.score[0] === s.score[1] ? 'Tie game' : name + ' wins') +
     '</h2>' +
     boxScore(s, [team(0), team(1)]) +
@@ -389,6 +392,7 @@ function help() {
     top() +
       `<section class="sheet info"><h2>How to play</h2>
     <p>Go upfield. Gain <b>30 yards in four downs</b> or hand the ball over. Touchdowns score 7. The two-minute clock runs between plays after each quarter’s first snap. The final second is saved for a live play.</p>
+    <p><b>Overtime</b> Tied after four? A coin toss gives one team the ball at midfield. No clock. The first touchdown or two-point safety wins!</p>
     <div class="commands"><b>Action</b><b>Keyboard · P1</b><b>Pad / stick</b>
     <span>Move · turbo</span><span>WASD · L Shift</span><span>Stick · RB / RT</span>
     <span>Pass to A / B / C</span><span>J / K / L</span><span>A / B / X</span>
@@ -551,7 +555,7 @@ function scoreboard(s) {
     );
   const club = (t) =>
     `<span class="scoreteam" style="--band:${team(t).colors[1]}">${s.off === t ? icon('ball') : ''}${kits[t].logo ? '<img class="scorecrest" src="' + kits[t].logo.src + '" alt="">' : ''}${clubs[0] === clubs[1] ? (t ? 'Away' : 'Home') : team(t).short}<strong id="pts${t}">${s.score[t]}</strong></span>`;
-  return `<div class="scoreboard">${club(0)}<div>Q${s.quarter} <strong id="clock"></strong></div>${club(1)}</div>
+  return `<div class="scoreboard">${club(0)}<div>${s.quarter > 4 ? '' : 'Q' + s.quarter} <strong id="clock"></strong></div>${club(1)}</div>
   <div class="down" id="distance">${['', '1st', '2nd', '3rd', '4th'][s.down]} &amp; ${s.target === 100 ? 'goal' : s.target - s.los} &nbsp; · &nbsp; ${s.los <= 50 ? s.los : 'Opp ' + (100 - s.los)} YD</div>
   ${glyph('pause', 'pause', 'Pause match')}`;
 }
@@ -611,11 +615,12 @@ function label(q, value) {
 }
 function showGame(dt) {
   const { s, stage, round, result, locked } = state;
+  const mix = fieldMix(state);
   if (active && !document.hidden && stage !== 'final') {
     sound.play();
-    sound.mix(fieldMix(state));
+    sound.mix(mix);
   }
-  const caption = rush && stage === 'final' ? '' : commentary(state);
+  const caption = rush && stage === 'final' ? '' : commentary(state, mix);
   const key = [
     round,
     stage,
@@ -652,7 +657,9 @@ function showGame(dt) {
         (seat === 0 ? btn('skip', 'Skip ' + icon('go'), 'skip') : '');
     if (stage === 'break')
       overlay =
-        '<div class="ready">' + (s.quarter === 3 ? 'Halftime · ' : '') + 'Quarter ' + s.quarter + '</div>';
+        s.quarter > 4
+          ? '<div class="ready">Overtime<small>Next score wins!</small></div>'
+          : '<div class="ready">' + (s.quarter === 3 ? 'Halftime · ' : '') + 'Quarter ' + s.quarter + '</div>';
     if (stage === 'final') overlay = finalPanel(s);
     // Preserve pointer capture through a handoff, catch or throw.
     if (stage === 'live' && screen === 'game live' && $('.touch')) {
@@ -674,8 +681,7 @@ function showGame(dt) {
         (stage === 'final' ? '' : scoreboard(s)) + overlay + '<div class="caption" aria-live="polite"></div>',
       );
   }
-  const seconds = Math.ceil(s.clock);
-  label('#clock', Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0'));
+  label('#clock', gameClock(s));
   for (let i = 0; i < 2; i++) label('#pts' + i, s.score[i]);
   if (stage === 'pick') label('#seconds', state.seconds);
   if (stage === 'live') {

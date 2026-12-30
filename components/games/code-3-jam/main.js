@@ -216,10 +216,10 @@ function help(returnTo = home) {
   };
 }
 function mixer(returnTo) {
-  const labels = { announcer: 'AI commentary', crowd: 'Crowd', music: 'Music' };
+  const labels = { announcer: 'AI announcer', crowd: 'Crowd', music: 'Music' };
   panel(
     'mix',
-    '<h2>Arena sound</h2><p class="hint">Three AI announcers · recorded crowds · original music</p>' +
+    '<h2>Arena sound</h2><p class="hint">Power · AI announcer · live crowd recordings</p>' +
       Object.entries(labels)
         .map(
           ([k, label]) =>
@@ -236,7 +236,7 @@ function mixer(returnTo) {
             '%</output></label>',
         )
         .join('') +
-      buttons(['listen', 'Play sample'], ['cancel', 'Done', 'primary']) +
+      buttons(['listen', 'Play sample'], ['mute', audio ? 'Sound on' : 'Sound off'], ['cancel', 'Done', 'primary']) +
       '<details class="attribution"><summary>Recording credits</summary>' +
       sound.credit +
       '</details>',
@@ -249,9 +249,11 @@ function mixer(returnTo) {
       el('pct-' + k).textContent = sound.levels[k] + '%';
       save();
     };
-  el('listen').onclick = () => {
-    if (!audio) toggle();
-    sound.preview();
+  el('listen').disabled = !audio;
+  el('listen').onclick = () => sound.preview();
+  el('mute').onclick = () => {
+    toggle();
+    el('listen').disabled = !audio;
   };
   el('cancel').onclick = () => {
     sound.pause();

@@ -1,4 +1,4 @@
-import { pressure, eventAudio } from './broadcast.js';
+import { pressure, eventAudio, fastBreak } from './broadcast.js';
 import { createArena, arenaCredit } from './arena-audio.js';
 // Short court sounds generated on the device. Simulation time drives contact
 // cues even when a LAN client draws the same snapshot more than once.
@@ -15,13 +15,16 @@ let lastTick = -1,
   lastMode,
   lastY,
   falling,
-  airborne;
+  airborne,
+  lastClock,
+  lastOffense,
+  breakCalled = false;
 const playing = new Set();
 
 // A pad-only start may precede the browser’s first trusted input gesture.
 // Unlock on the next tap or key without replaying a backlog of court sounds.
 function resumeAudio() {
-  if (active && ctx?.state === 'suspended') ctx.resume().catch(() => {});
+  if (active && ctx && (ctx.state === 'suspended' || ctx.state === 'interrupted')) ctx.resume().catch(() => {});
 }
 function openAudio() {
   const API = window.AudioContext || window.webkitAudioContext;
@@ -120,9 +123,7 @@ function cue(e) {
       hit('noise', 2700, 450, 0.17, 0.27, 0.095);
 
       break;
-    case 'break':
     case 'turnover':
-    case 'final':
       for (const hz of [165, 171]) hit('sawtooth', hz, hz, 0.069, 0.69, 0, 0.42);
 
       break;
@@ -163,11 +164,12 @@ export const sound = {
     teams = names;
     lastChance = false;
     lastEvent = lastTick = -1;
-    lastMode = null;
+    lastMode = lastClock = lastOffense = null;
+    airborne = breakCalled = false;
   },
   preview() {
     this.enable(true);
-    arena.cue('score', { detail: 'dunk' });
+    arena.cue('score', { detail: 'dunk', play: 'dunk' });
     clearTimeout(previewTimer);
     previewTimer = setTimeout(pause, 7800);
   },
@@ -181,20 +183,29 @@ export const sound = {
     const b = s.ball;
     const changed = lastEvent !== s.event.id;
     const dunk = b.mode === 'held' && s.players[b.owner]?.action === 'dunk';
+    if (s.offense !== lastOffense || b.mode === 'net') breakCalled = false;
     if (active) {
-      arena.mix(pressure(s));
+      const open = fastBreak(s);
+      arena.mix(pressure(s, open));
       if (changed) {
         const [key, options] = eventAudio(s, teams);
         arena.cue(key, options);
       }
       if (!lastChance && s.quarter >= 4 && s.clock <= 10 && s.clock > 0 && s.phase === 'play') {
         lastChance = true;
-        arena.cue('last');
+        arena.cue('last', { play: 'late' });
       }
       if (s.clock > 10) lastChance = false;
-      if (dunk && !airborne && !changed) arena.cue('drive');
+      if (open && !changed && !breakCalled) {
+        breakCalled = true;
+        arena.cue('drive', { play: 'breakaway', detail: 'breakaway', away: s.offense === 1 });
+      }
+      if (dunk && !airborne && !changed && !breakCalled) arena.cue('drive', { play: 'drive', away: s.offense === 1 });
 
       if (ctx?.state === 'running' && bus && noise) {
+        // Sound the horn as the game clock hits zero, even if the ball
+        // is still in flight. The eventual break must not buzz twice.
+        if (lastClock > 0 && s.clock === 0) arena.cue('horn', { crowdOnly: true });
         if (changed) cue(s.event);
         if (s.phase === 'play') {
           if (dunk && !airborne) {
@@ -217,6 +228,8 @@ export const sound = {
     falling = b.mode === lastMode && b.y < lastY;
     lastMode = b.mode;
     lastY = b.y;
+    lastClock = s.clock;
+    lastOffense = s.offense;
     lastTick = s.time;
     lastEvent = s.event.id;
   },

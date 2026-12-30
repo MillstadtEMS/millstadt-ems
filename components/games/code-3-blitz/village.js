@@ -1,5 +1,6 @@
 import * as T from 'three';
 import { batch, paint } from './athlete.js';
+import { gameClock } from './presentation.js';
 
 // The street and plaza are stadium scenery. Distances are in field yards,
 // with a compressed skyline and slightly exaggerated silhouettes.
@@ -505,7 +506,7 @@ function board(scene) {
   let previous;
   return (s, kits) => {
     if (!kits) return;
-    const time = Math.max(0, Math.ceil(s.clock));
+    const time = gameClock(s);
     const message = s.end?.kind === 'touchdown' ? 'TOUCHDOWN!' : 'MILLSTADT EMS';
     const state = [message, s.quarter, time, ...s.score, ...kits.map((k) => k.short)].join('/');
     if (state === previous) return;
@@ -532,10 +533,11 @@ function board(scene) {
     }
     c.fillStyle = '#ffae58';
     c.font = '900 85px monospace';
-    c.fillText(Math.floor(time / 60) + ':' + String(time % 60).padStart(2, '0'), 384, 201, 223);
+    c.fillText(time, 384, 201, 223);
     c.fillStyle = '#fff';
     c.font = '900 60px Arial,sans-serif';
-    c.fillText('Q' + s.quarter, 384, 305);
+    const period = s.quarter > 4 ? (s.score[0] === s.score[1] ? 'LIVE' : 'FINAL') : 'Q' + s.quarter;
+    c.fillText(period, 384, 305, 223);
     map.needsUpdate = true;
   };
 }

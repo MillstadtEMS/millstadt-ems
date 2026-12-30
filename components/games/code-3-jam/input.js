@@ -36,6 +36,13 @@ export function listen(playing, back, navigate) {
       return;
     }
     if (!playing()) {
+      if (e.target.type === 'range') {
+        if (['ArrowUp', 'ArrowDown', 'Enter', 'Space'].includes(e.code)) {
+          e.preventDefault();
+          navigate(e.code === 'ArrowUp' ? 'Up' : 'Down');
+        }
+        return;
+      }
       if (e.target.matches('input,select')) return;
       if (e.key.startsWith('Arrow')) {
         e.preventDefault();

@@ -1,5 +1,11 @@
 import { icon } from './graphics.js';
 
+export function gameClock(s) {
+  if (s.quarter > 4) return 'OT';
+  const seconds = Math.max(0, Math.ceil(s.clock));
+  return Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0');
+}
+
 const statNames = [
   ['yards', 'Net yards'],
   ['longest', 'Longest play'],

@@ -13,7 +13,7 @@ npm test
 npm run lan
 ```
 
-On the host Mac, open [the local game](http://127.0.0.1:3939/). For a shared screen, choose **Play game**, set 1–4 players, tap each player to change sides, pick jerseys and kick off. Open positions use the CPU. The offense always goes up the screen. Earn 30 yards in four downs or reach the end zone. A touchdown awards seven, a safety two. Each of four 120-second quarters starts on its first snap. The clock runs between plays and holds the last second for a live snap. The visitors receive the second half. A level score after the fourth is a tie.
+On the host Mac, open [the local game](http://127.0.0.1:3939/). For a shared screen, choose **Play game**, set 1–4 players, tap each player to change sides, pick jerseys and kick off. Open positions use the CPU. The offense always goes up the screen. Earn 30 yards in four downs or reach the end zone. A touchdown awards seven, a safety two. Each of four 120-second quarters starts on its first snap. The clock runs between plays and holds the last second for a live snap. The visitors receive the second half. If the score is tied after the fourth quarter’s final play, a coin toss gives one team a fresh drive at midfield. Overtime is untimed. Turnovers and first downs work as usual, and the first touchdown or safety wins.
 
 **Tower Rush** gives one to four players three short drives each. Pass one controller, keyboard (P1 keys) or screen to the next player. Everyone gets the same starting defense and field position each round. There is no play-pick timer. Gain 10 points per yard and 40 per successful dodge. A touchdown earns 250 more, plus 50 for each down left. The best total lasts until the page closes or reloads.
 
@@ -43,9 +43,9 @@ For a mixed setup, tap **First controller** to use the keyboard for P1 and start
 
 ## Sound
 
-Open **Sound** on the title screen or during a time out. Set crowd, music and AI commentary separately. With a controller, press up from **Play game** to select **Sound**, confirm, then use up and down to pick a channel and left and right to adjust it in five-point steps. B returns. The speaker button mutes the entire game. Settings are local to each screen and reset on reload.
+Open **Sound** on the title screen or during a time out. Set crowd, music and the AI announcer separately. Select **Sample** to hear a touchdown at those settings. With a controller, press up from **Play game** to select **Sound**, confirm, then use up and down to pick a channel and left and right to adjust it in five-point steps. B returns. The speaker button mutes the entire game. Settings are local to each screen and reset on reload.
 
-The crowd responds to the score, late-game pressure and big runs. The game bundles field recordings, original music and three AI commentary voices in the offline script. The short on-screen calls describe each play independently of the spoken dialogue and stay visible when muted. Slow replays reuse the original call without repeating the audio. See [CREDITS.md](CREDITS.md) for recording sources, licenses and edits.
+The crowd responds to the score, late-game pressure and big runs. The game bundles field recordings, original music and Power, the AI announcer, in the offline script. The short on-screen calls describe each play independently of the spoken dialogue and stay visible when muted. Slow replays reuse the original call without repeating the audio. See [CREDITS.md](CREDITS.md) for recording sources, licenses and edits.
 
 ## Private LAN games
 

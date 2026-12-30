@@ -318,3 +318,43 @@ test('Pre-catch buttons reward one clean escape per move and restore turbo witho
     assert.equal(s.end, null);
   }
 });
+
+test('Ties get one untimed midfield drive, ordinary turnovers, then a touchdown or safety decides it', () => {
+  const offenses = new Set();
+  for (const seed of [1, 39]) {
+    const s = createGame([0, 1], seed);
+    Object.assign(s, { quarter: 4, clock: 1 / 60, score: [0, 7] });
+    function play(y, x = 0) {
+      snap(s, 0, 1);
+      Object.assign(s.players[s.carrier], { x, y });
+      dead(s, [{}, {}]);
+    }
+    play(100);
+    assert.equal(s.clock, 0);
+    assert.deepEqual(s.score, [7, 7]);
+    const copy = structuredClone(s);
+    advance(s);
+    advance(copy);
+    assert.deepEqual(s, copy);
+    assert.deepEqual([s.phase, s.quarter, s.clock, s.down, s.los, s.target], ['pick', 5, 0, 1, 50, 80]);
+    const first = s.off;
+    offenses.add(first);
+    for (let i = 0; i < 4; i++) {
+      play(51, 28);
+      advance(s);
+    }
+    assert.deepEqual([s.off, s.down, s.los, s.target, s.quarter, s.clock], [1 - first, 1, 49, 79, 5, 0]);
+    const safety = seed === 1;
+    if (safety) play(-1, 28);
+    else play(100);
+    const winner = safety ? first : 1 - first;
+    assert.equal(s.score[winner], safety ? 9 : 14);
+    assert.equal(s.score[1 - winner], 7);
+    advance(s);
+    assert.equal(s.phase, 'final');
+    const final = structuredClone(s);
+    advance(s);
+    assert.deepEqual(s, final);
+  }
+  assert.equal(offenses.size, 2, 'either team can win the seeded toss');
+});

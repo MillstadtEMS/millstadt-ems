@@ -21,11 +21,17 @@ Controllers take the last open seats first. Two people can share one keyboard us
 
 In landscape, home attacks right. On narrow portrait screens, home attacks up. Steering and right-stick aim turn with the camera locally, so LAN players can use different orientations. Aim toward a post to pick a corner. A neutral shot targets an opening. Pass then tap shoot before the puck reaches the receiver for a one-timer. Charge into a check near the boards to break glass. Tap shoot repeatedly in a glove contest. Three consecutive team goals boost speed and shot velocity until the opposing team scores. Goal replays use the actual last 1.6 seconds at 40% speed.
 
+## Millstadt Tower Cup
+
+Choose **Tower Cup** on the title screen and pick any local team. Face three rivals in 39-second rounds, each with sudden-death overtime for a tie. Win a round to earn one star. Complete three passes or keep a shutout for one extra star each. A loss lets you retry that round. Pause to see how close you are to the bonuses. Best scores stay in memory for this session only. The Family setting slows computer opponents and removes glove contests. Arcade ramps up to standard match speed.
+
+The Millstadt water tower on the title, bracket, awards and neutral-zone ice is original artwork. Signs sway in the stands with the action. Reduced motion disables the traveling wave and camera shake. During a goal replay, P1 can press Shoot to skip it. LAN guests follow the host.
+
 ## Rink sound
 
-Select **Sound** on the title, setup or pause screen. Up and down choose a control and left and right adjust it in steps of five percent. B or Escape closes the mixer. You can also drag the sliders. The four channels are crowd, music, AI commentary and rink effects. **Mute all** leaves the onscreen calls visible. Each player on the LAN controls their own mix. Settings last until the page closes.
+Select **Sound** on the title, setup or pause screen. Choose **Play sample** to hear the mix. Closing the mixer or muting the game stops the sample. Up and down choose a control and left and right adjust it in steps of five percent. B or Escape closes the mixer. You can also drag the sliders. The four channels are crowd, music, AI commentary and rink effects. **Mute all** leaves the onscreen calls visible. Each player on the LAN controls their own mix. Settings last until the page closes.
 
-The game bundles real crowd recordings, music and prerecorded AI voices in its JavaScript. A browser may require a tap or key press before it allows audio. The rink effects are short Web Audio sounds. The crowd reacts to open ice, shots, close scores and time pressure. The announcers use the selected team names during the opening matchup and at the final result. Onscreen calls are separate from the recorded conversation. Their shuffled decks draw every line before a repeat. See [recording credits](CREDITS.md) for source details.
+The game bundles real crowd recordings, music and the prerecorded Power AI voice in its JavaScript. A browser may require a tap or key press before it allows audio. The rink effects are short Web Audio sounds. The crowd reacts to open ice, shots, close scores and time pressure. Power announces the selected team names during the opening matchup and at the final result. Onscreen calls are separate from the recorded conversation. Their shuffled decks draw every line before a repeat. See [recording credits](CREDITS.md) for source details.
 
 All three audio tracks are embedded at build time. The website, LAN package and cabinet play them locally. No microphone, speech service, account or connection to the recording sources is needed.
 
