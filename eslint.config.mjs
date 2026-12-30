@@ -49,6 +49,12 @@ const bowlingLibraries = [
   ["lan-qr.mjs", ["a37bc3e3d04f9273a323c515f2bb08837080f4f8a0c9847f5f3e27316823e922"]],
 ].map(([name, digests]) => verifyGameScript("public/games/station-bowl/" + name, digests));
 
+// The Cup ships as one offline script including Three.js. Lint its source
+// in components/games/first-response-cup and syntax-check the exact bundle.
+const cupBundle = verifyGameScript("public/games/first-response-cup/cup.js", [
+  "8c24ed095d8558d218f7024ef2d72d78a8b00b8bb60205621ac8a5ea36f49ed8",
+]);
+
 const eslintConfig = defineConfig([
   ...nextVitals,
   ...nextTs,
@@ -82,6 +88,7 @@ const eslintConfig = defineConfig([
     ...packagedGameLibraries,
     ...tvBundles,
     ...bowlingLibraries,
+    cupBundle,
     // Default ignores of eslint-config-next:
     ".next/**",
     ".next-*/**",

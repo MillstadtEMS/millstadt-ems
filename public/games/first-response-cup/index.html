@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#111317">
+<title>First Response Cup | Millstadt EMS Arcade</title>
+<link rel="stylesheet" href="style.css">
+<script src="cup.js" defer></script>
+</head>
+<body>
+<svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+<symbol id="back" viewBox="0 0 24 24"><path d="M4 12h16M11 5l-7 7 7 7"/></symbol>
+<symbol id="next" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+<symbol id="volume" viewBox="0 0 24 24"><path d="M11 4 6 9H2v6h4l5 5zM15 8q4 4 0 8m3-11q7 7 0 14"/></symbol>
+<symbol id="muted" viewBox="0 0 24 24"><path d="M11 4 6 9H2v6h4l5 5zM16 9l6 6m0-6-6 6"/></symbol>
+<symbol id="info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M9 9c0-4 6-4 6 0 0 2-3 2-3 5m0 3v.2"/></symbol>
+<symbol id="pause" viewBox="0 0 24 24"><path stroke-width="5" stroke-linecap="butt" d="M8 4v16m8-16v16"/></symbol>
+<symbol id="cam" viewBox="0 0 24 24"><path d="M2 7h5l2-3h6l2 3h5v13H2z"/><circle cx="12" cy="13" r="4"/></symbol>
+<symbol id="close" viewBox="0 0 24 24"><path d="M5 5l14 14M19 5 5 19"/></symbol>
+</svg>
+<main id="home">
+  <div class="poster"></div>
+  <header>
+    <button data-action="exit" class="icon arcade"><svg><use href="#back"/></svg>Arcade</button>
+    <div><button data-action="sound" class="icon" aria-label="Sound" aria-pressed="true"><svg><use href="#volume"/></svg></button>
+    <button data-action="help" class="icon" aria-label="How to play"><svg><use href="#info"/></svg></button></div>
+  </header>
+  <section class="setup">
+    <div class="title"><div class="brand"><i></i>Millstadt EMS Racing</div>
+    <h1>First <br>Response<br><span>Cup</span></h1></div>
+    <div class="options">
+      <div class="modes" aria-label="Event type" role="group">
+        <button data-mode="0">Quick race</button><button data-mode="1">Cup series</button><button data-mode="2">Time trial</button>
+      </div>
+      <button class="pick" id="truck" data-action="fleet">
+        <canvas width="440" height="187" id="portrait"></canvas>
+        <span><small id="unit"></small><b id="service"></b></span><svg><use href="#next"/></svg>
+      </button>
+      <button class="pick" id="course" data-action="tracks">
+        <canvas width="330" height="142" id="circuit"></canvas>
+        <span><small id="spec"></small><b id="venue"></b></span><svg><use href="#next"/></svg>
+      </button>
+      <div class="tune"><button id="laps" data-action="laps"></button><button id="level" data-action="level"></button><button id="auto" data-action="auto"></button></div>
+      <button id="start" class="primary" data-action="start"><span>Start race</span><i></i></button>
+    </div>
+  </section>
+  <aside id="location"></aside>
+</main>
+<div id="race" hidden>
+  <div id="view"></div>
+  <div class="bar"><div class="timing"><div><small id="rankLabel">POS</small><b id="position"></b></div><div><small>LAP</small><b id="lap"></b></div><div><small id="lapLabel">TIME</small><b id="clock"></b></div></div>
+  <div><button data-action="camera" class="icon" aria-label="Change camera"><svg><use href="#cam"/></svg></button>
+  <button data-action="pause" class="icon" aria-label="Pause"><svg><use href="#pause"/></svg></button></div></div>
+  <canvas id="map" width="390" height="185" aria-label="Race positions"></canvas>
+  <div id="notice"></div>
+  <div id="count" role="status"></div>
+  <div id="speed"><span id="speedo">0</span> MPH <b id="gear"></b><div class="draft"><div></div></div><small id="spotter"></small></div>
+  <div class="inputs">
+    <div><button data-pedal="left" aria-label="Steer left"><svg style="transform:rotate(180deg)"><use href="#next"/></svg></button>
+    <button data-pedal="right" aria-label="Steer right"><svg><use href="#next"/></svg></button></div>
+    <div><button data-pedal="brake">Brake</button><button data-pedal="gas">Gas</button></div>
+  </div>
+</div>
+<div id="overlay" hidden>
+<section class="panel" role="dialog" aria-modal="true" aria-labelledby="heading">
+  <div class="panelHead"><h2 id="heading"></h2><button class="icon" id="dismiss" data-action="dismiss" aria-label="Close"><svg><use href="#close"/></svg></button></div>
+  <div id="content"></div>
+  <div id="actions"></div>
+</section>
+</div>
+</body>
+</html>

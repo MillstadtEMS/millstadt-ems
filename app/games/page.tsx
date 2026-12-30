@@ -14,7 +14,7 @@ import { fullTitle, title } from "@/lib/games/medic-munch/copy";
 
 export const metadata = {
   title: "Games",
-  description: "Play District 39: Emergency Response, Rescue Roll, Station Bowl, Medics vs Nurses, " + clearTitle + ", Millstadt Kart Rush, Redline EMS, Escape the Ambulance, Code Yellow: Millstadt Medic, Siren Run, " + GAME_NAME + ", " + titles["stand-clear"] + ", " + titles["scene-safe"] + " and " + fullTitle + ", try the Lead II cardiac monitor simulator or visit Kids Club for 68 family games.",
+  description: "Play District 39: Emergency Response, Rescue Roll, Station Bowl, Medics vs Nurses, " + clearTitle + ", Millstadt Kart Rush, First Response Cup, Redline EMS, Escape the Ambulance, Code Yellow: Millstadt Medic, Siren Run, " + GAME_NAME + ", " + titles["stand-clear"] + ", " + titles["scene-safe"] + " and " + fullTitle + ", try the Lead II cardiac monitor simulator or visit Kids Club for 68 family games.",
 };
 
 export default function GamesPage() {
@@ -103,6 +103,17 @@ export default function GamesPage() {
           <small>Fictional closed courses follow real Millstadt streets. Play with touch, tilt steering, keyboard or a controller. Records stay on this device.</small>
         </div>
       </Link>
+      <a href="/games/first-response-cup/index.html" data-snow-own-click="" aria-label="Play First Response Cup" className={styles.scene}>
+        <Image src="/games/first-response-cup/cover.webp" width={1672} height={941}
+          alt="Millstadt Medic 3935 leads the pack around a banked turn under the Gateway Arch at sunset"
+          sizes="(max-width: 719px) 100vw, 426px" unoptimized className="h-full w-full object-cover" />
+        <div>
+          <h2>First Response Cup</h2>
+          <p>Race any of the 37 Redline EMS rigs on ten tracks, starting at Gateway Regional. Draft behind a rival and make your move on the last turn.</p>
+          <span><Play size={19} aria-hidden /> Play First Response Cup</span>
+          <small>Race with touch, a keyboard or a controller. Cup progress and best laps save on this device.</small>
+        </div>
+      </a>
       <Link href="/games/redline" data-snow-own-click="" prefetch={false} aria-label="Play Redline EMS"
         className={styles.scene}>
         <Image src="/games/redline/cover.webp" width={1320} height={900} alt="Millstadt EMS racing at sunset by the water tower"
