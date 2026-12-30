@@ -60,6 +60,20 @@ test("rapid source adjustments apply each step and never pass either endpoint",t
  press(...many("Increase Rate",80));
  assert.equal(rate.value,rate.max);
 });
+// The original browser run stopped on this burst at event 23,598,268.
+test("144 rapid Increase Rate presses from 65 clamp at the upper bound and permit reversal",t=>{
+ const {node,press,find}=panel(t);
+ const rate=node.querySelector('input[aria-label="Rate"]');
+ press(...many("Decrease Rate",+rate.value-65));
+ assert.equal(+rate.value,65);
+ const increase=find("Increase Rate");
+ press(...many(increase,144));
+ assert.equal(rate.value,rate.max);
+ assert.ok(increase.disabled);
+ press("Decrease Rate");
+ assert.equal(+rate.value,+rate.max-1);
+ assert.ok(!increase.disabled);
+});
 test("pacer and alarm limit changes retain every press across paired controls",t=>{
  const {node,press}=panel(t);
  const input=n=>node.querySelector('input[aria-label="'+n+'"]');
@@ -89,7 +103,9 @@ test("silence and freeze honor even and odd input counts before paint",t=>{
  assert.equal(mute.getAttribute("aria-pressed"),"false");
 });
 test("an immediate strip is available before requesting a second frame",t=>{
+ const before=strokes;
  const {node,press}=panel(t);
+ assert.ok(strokes>before,"first frame painted no traces");
  press("Monitor");press("Strip");
  assert.ok(node.querySelector('dialog[aria-label="Rhythm strip"]'));
 });
