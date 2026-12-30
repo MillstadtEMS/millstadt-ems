@@ -12,7 +12,8 @@ const { window } = new JSDOM('<div id="app"></div>', { url: "http://localhost/" 
 after(() => window.close());
 Object.assign(globalThis, { window, self: window, document: window.document, Image, IS_REACT_ACT_ENVIRONMENT: true });
 for (const key of ["HTMLElement", "HTMLInputElement", "HTMLSelectElement", "HTMLTextAreaElement",
-  "FormData", "File", "requestAnimationFrame", "cancelAnimationFrame"]) {
+  "FormData", "File", "requestAnimationFrame", "cancelAnimationFrame", "MutationObserver",
+  "HTMLParagraphElement", "HTMLLabelElement"]) {
   globalThis[key] = window[key] ?? (() => 1);
 }
 
@@ -53,20 +54,48 @@ function sign(el) {
   pointer(el, "down"); pointer(el, "move", 155); pointer(el, "up", 155);
 }
 const query = selector => document.querySelector(selector);
-async function mount(t, Page) {
+const all = selector => Array.from(document.querySelectorAll(selector));
+const security = '[aria-label="Security check"] input[type="checkbox"]';
+const paths = ["education-request", "equipment-request", "ride-along", "event-request", "birthday", "birthday-station", "employment", "careers/apply"];
+const pageFor = path => path === "careers/apply" ? ApplicationForm : require("../app/forms/" + path + "/page.tsx").default;
+const PublicFormGuide = require("../components/forms/PublicFormGuide.tsx").default;
+
+// Dispatch the actual click while suppressing navigation and all external applications.
+function inspectLink(link, target) {
+  assert.ok(link, "Link should be present");
+  assert.ok(link.textContent.trim());
+  assert.ok(link.href.startsWith(target), "Link should point to its documented destination");
+  let clicked = false;
+  link.addEventListener("click", event => { event.preventDefault(); clicked = true; }, { once: true, capture: true });
+  act(() => link.click());
+  assert.ok(clicked);
+}
+
+async function mount(t, Page, { rejectCheck = false, deferFirstPost = false } = {}) {
   width = 360;
   const posts = [];
   const root = createRoot(query("#app"));
   t.after(() => act(() => root.unmount()));
   t.mock.method(globalThis, "fetch", async (url, init = {}) => {
-    if (url.startsWith("/api/form-security?")) return Response.json({ securityCheckToken: "test-confirmation" });
+    if (url.startsWith("/api/form-security?")) {
+      if (rejectCheck) {
+        rejectCheck = false;
+        return Response.json({}, { status: 503 });
+      }
+      return Response.json({ securityCheckToken: "test-confirmation" });
+    }
     assert.ok(url === "/api/contact" || url === "/api/apply");
     if (init.method !== "POST") return Response.json({ csrfToken: "test-session" });
     posts.push(init.body);
-    if (posts.length === 1) return Response.json({ error: "Synthetic storage outage" }, { status: 503 });
+    if (posts.length === 1) {
+      if (deferFirstPost) await deferFirstPost;
+      return Response.json({ error: "Synthetic storage outage" }, { status: 500 });
+    }
     return Response.json(url === "/api/contact" ? { ok: true } : { success: true });
   });
-  await act(async () => root.render(createElement(Page)));
+  await act(async () => root.render(createElement("div", { id: "main-content" },
+    createElement(PublicFormGuide, { index: Page === ApplicationForm }), createElement(Page))));
+
   return posts;
 }
 
@@ -95,41 +124,95 @@ test("tap and canceled stroke stay unsigned, rotation keeps ink, Clear removes i
   assert.equal(clear.disabled, true);
 });
 
+test("keyboard navigation does not sign until the user draws, and Clear removes the ink", async t => {
+  const posts = await mount(t, ApplicationForm);
+  const canvas = query("canvas");
+  const clear = all("button").find(button => button.textContent === "Clear");
+  const press = (key, shiftKey = false) => act(() => {
+    canvas.dispatchEvent(new window.KeyboardEvent("keydown", { key, shiftKey, bubbles: true }));
+  });
+  assert.equal(canvas.tabIndex, 0);
+  assert.match(document.getElementById(canvas.getAttribute("aria-describedby")).textContent, /Shift/);
+  act(() => canvas.focus());
+  assert.equal(document.activeElement, canvas);
+  for (const key of ["ArrowLeft", "ArrowUp", "ArrowDown", "ArrowRight"]) press(key);
+  assert.equal(hasInk(canvas), false);
+  assert.equal(clear.disabled, true);
+  press("ArrowRight", true);
+  press("ArrowUp", true);
+  assert.equal(hasInk(canvas), true);
+  assert.equal(clear.disabled, false);
+  assert.match(query(".bg-white [role=status]").textContent, /Signature captured/);
+  act(() => clear.click());
+  assert.equal(hasInk(canvas), false);
+  assert.equal(clear.disabled, true);
+  assert.equal(posts.length, 0);
+});
+
 function fill(form) {
   for (const field of form.querySelectorAll("input[required], input[type=radio], input[name=employment_type]")) {
     if (field.type === "checkbox" || field.type === "radio") field.click();
     else field.value = ({ email: "test@example.invalid", tel: "5550100", date: field.name === "dob" ? "2000-01-01" : "2028-02-04" })[field.type] ?? "Synthetic";
   }
-  form.querySelector('[aria-label="Security check"] input[type="checkbox"]').click();
 }
 function repeatSubmit(form) {
   form.querySelector('button[type="submit"]').click();
   form.dispatchEvent(new window.Event("submit", { bubbles: true, cancelable: true }));
 }
 
-for (const path of ["education-request", "equipment-request", "ride-along", "event-request", "birthday", "birthday-station", "employment", "careers/apply"]) {
-  test(path + " validates, ignores repeated submit, retains answers and allows a deliberate retry", async t => {
+for (const path of paths) {
+  test(path + " checks fields, recovers 503 security failure, suppresses double sends, recovers 500 and shows receipt", async t => {
     const full = path === "careers/apply";
-    const Page = full ? ApplicationForm : require("../app/forms/" + path + "/page.tsx").default;
+    const Page = pageFor(path);
     t.mock.timers.enable({ apis: ["Date"], now: Date.parse("2026-12-29T13:00Z") });
-    const posts = await mount(t, Page);
+    const { promise, resolve } = Promise.withResolvers();
+    const posts = await mount(t, Page, { rejectCheck: true, deferFirstPost: promise });
+    assert.ok(query(security).disabled);
+    const retry = query('[aria-label="Security check"] button');
+    assert.ok(retry && retry.textContent === "Try again");
+    await act(async () => retry.click());
+    assert.equal(query(security).disabled, false);
+    assert.equal(query('[aria-label="Security check"] button'), null);
+    inspectLink(query("a"), full ? "http://localhost/careers" : "http://localhost/forms");
     const form = query("form");
     const submit = form.querySelector('button[type="submit"]');
     act(() => submit.click());
     assert.match(query('[role="alert"]').textContent, /Please complete/);
     assert.equal(posts.length, 0);
+    assert.ok(document.activeElement.required && !document.activeElement.validity.valid);
     act(() => fill(form));
+    act(() => submit.click());
+    assert.match(query('[role="alert"]').textContent, /not a robot/);
+    assert.equal(document.activeElement, query(security));
+    assert.equal(posts.length, 0);
+    act(() => query(security).click());
     if (full) {
       act(() => submit.click());
       assert.match(query('[role="alert"]').textContent, /Please sign/);
+      assert.equal(document.activeElement, query("canvas"));
       assert.equal(posts.length, 0);
       act(() => sign(query("canvas")));
     }
     await act(async () => repeatSubmit(form));
     assert.equal(posts.length, 1);
+    assert.equal(form.getAttribute("aria-busy"), "true");
+    assert.equal(submit.disabled, true);
+    assert.match(submit.textContent, /Submitting/);
+    if (full) assert.equal(query("canvas").tabIndex, -1);
+    await act(async () => repeatSubmit(form));
+    assert.equal(posts.length, 1);
+    await act(async () => resolve());
+    assert.equal(form.getAttribute("aria-busy"), "false");
+    assert.equal(query(security).checked, false);
     assert.match(query('[role="alert"]').textContent, /Synthetic storage outage/);
     const download = query("a[download]");
-    assert.ok(download.href.startsWith("blob:"));
+    inspectLink(download, "blob:");
+    assert.match(download.download, /-backup\.html$/);
+    const open = query('form a[target="_blank"]');
+    inspectLink(open, "blob:");
+    assert.ok(open.href === download.href && open.rel === "noreferrer");
+    inspectLink(query('form a[href^="mailto:"]'), "mailto:");
+    const localCopy = download.href;
     const backup = await resolveObjectURL(download.href).text();
     assert.ok(backup.includes("7:00:00 AM CST"), "Backup creation time should use the Chicago zone");
     assert.ok(backup.includes("test@example.invalid"), "Synthetic answers must remain recoverable");
@@ -150,11 +233,63 @@ for (const path of ["education-request", "equipment-request", "ride-along", "eve
       assert.equal(parsePublicFormSubmission(fields).ok, true);
     }
     t.mock.timers.setTime(Date.parse("2027-07-09T13:00Z"));
-    act(() => form.querySelector('[aria-label="Security check"] input[type="checkbox"]').click());
+    act(() => query(security).click());
     await act(async () => repeatSubmit(form));
     assert.equal(posts.length, 2);
     if (full) assert.match(posts[1].get("applicant_signed_at"), /8:00:00 AM CDT/);
     assert.match(document.body.textContent, full ? /Application Received/ : /Submitted Successfully/);
+    assert.equal(document.activeElement, query("[data-form-receipt]"));
+    assert.equal(resolveObjectURL(localCopy), undefined, "Recovery blob URL must be released after retry");
+    assert.equal(query("form"), null);
+    inspectLink(query("[data-form-receipt] a"), full ? "http://localhost/careers" : "http://localhost/forms");
+  });
+}
+
+test("every section in the application jump menu receives focus, then the menu resets", async t => {
+  const posts = await mount(t, ApplicationForm);
+  const menu = query(".application-guide select");
+  assert.ok(menu.labels.length === 1);
+  const headings = all("form h2");
+  assert.ok(headings.length > 1);
+  assert.equal(menu.options.length, headings.length + 1);
+  for (const [index, heading] of headings.entries()) {
+    const scroll = t.mock.fn();
+    heading.scrollIntoView = scroll;
+    menu.selectedIndex = index + 1;
+    act(() => menu.dispatchEvent(new window.Event("change", { bubbles: true })));
+    assert.equal(document.activeElement, heading);
+    assert.equal(scroll.mock.callCount(), 1);
+    assert.equal(menu.selectedIndex, 0);
+  }
+  assert.equal(posts.length, 0);
+  t.diagnostic(headings.length + " section links");
+});
+
+for (const path of paths) {
+  test(path + " gives each field a name and every option responds to label clicks", async t => {
+    const posts = await mount(t, pageFor(path));
+    const fields = all("form input, form select, form textarea").filter(field =>
+      field.type !== "hidden" && field.name !== "website" && field.type !== "file");
+    const options = fields.filter(field => field.type === "checkbox" || field.type === "radio");
+    for (const option of options) {
+      const label = option.labels[0];
+      assert.ok(label && label.textContent.trim());
+      if (option.type === "radio") {
+        const group = option.closest('[role="radiogroup"]');
+        assert.ok(group && document.getElementById(group.getAttribute("aria-labelledby"))?.textContent.trim());
+      }
+      act(() => label.click());
+      assert.ok(option.checked);
+      if (option.type === "checkbox") {
+        act(() => label.click());
+        assert.equal(option.checked, false);
+      }
+    }
+    const unnamed = fields.filter(field => !field.labels.length && !field.getAttribute("aria-label")
+      && !field.getAttribute("aria-labelledby")).map(field => field.name);
+    assert.deepEqual(unnamed, []);
+    t.diagnostic(fields.length + " named fields, " + options.length + " answer controls clicked");
+    assert.equal(posts.length, 0);
   });
 }
 
@@ -257,4 +392,58 @@ test("optional survey requires a receipt, prevents double sends and releases a t
   assert.match(query('[role=status]').textContent, /was recorded/);
   assert.equal(area.value, "");
   assert.ok(send.disabled);
+});
+
+test("testimonial form anonymous toggle, length feedback, failed submission and retry", async t => {
+  // Replace the entire server boundary before loading the client, including DB and notification imports.
+  const key = require.resolve("../app/testimonials/actions.ts");
+  const fields = [];
+  const task = Promise.withResolvers();
+  require.cache[key] = { loaded: true, exports: { submitTestimonial: async (_state, data) => {
+    fields.push(data);
+    if (fields.length === 1) {
+      await task.promise;
+      return { error: "Synthetic failure" };
+    }
+    return { success: true };
+  } } };
+  t.after(() => { delete require.cache[key]; });
+  const Testimonial = require("../app/testimonials/SubmitForm.tsx").default;
+  const posts = await mount(t, Testimonial);
+  const name = () => query("[name=name]");
+  const anonymous = query("[name=anonymous]");
+  assert.ok(name());
+  act(() => anonymous.labels[0].click());
+  assert.equal(name(), null);
+  act(() => anonymous.labels[0].click());
+  assert.ok(name());
+  act(() => anonymous.labels[0].click());
+
+  const message = query("[name=message]");
+  const sample = "Synthetic form input for offline testing.";
+  act(() => {
+    Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value").set.call(message, sample);
+    message.dispatchEvent(new window.Event("input", { bubbles: true }));
+  });
+  assert.ok(document.body.textContent.includes(sample.length + " / 1000"));
+  act(() => query(security).click());
+  const submit = query("button[type=submit]");
+  await act(async () => repeatSubmit(query("form")));
+  assert.equal(fields.length, 1);
+  assert.equal(fields[0].has("name"), false);
+  assert.equal(fields[0].get("anonymous"), "on");
+  assert.equal(fields[0].get("message"), sample);
+  assert.equal(submit.disabled, true);
+  await act(async () => submit.click());
+  await act(async () => task.resolve());
+  assert.equal(fields.length, 1);
+  assert.ok(!submit.disabled);
+  assert.match(document.body.textContent, /Synthetic failure/);
+  assert.equal(message.value, sample, "Keep the unsent answers after an action error");
+  assert.equal(query(security).checked, false);
+  act(() => query(security).click());
+  await act(async () => submit.click());
+  assert.equal(fields.length, 2);
+  assert.match(document.body.textContent, /submitted for review/);
+  assert.equal(posts.length, 0);
 });

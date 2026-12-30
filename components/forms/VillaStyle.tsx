@@ -23,6 +23,8 @@ type InputProps = {
   placeholder?: string;
   required?: boolean;
   defaultValue?: string;
+  value?: string;
+  onChange?: (e: React.ChangeEvent<HTMLInputElement>) => void;
   min?: string | number;
   max?: string | number;
   maxLength?: number;
@@ -52,8 +54,12 @@ export function Input(props: InputProps) {
 }
 
 export function Textarea({
-  name, placeholder, rows = 4, required, defaultValue, maxLength, onChange,
-}: { name: string; placeholder?: string; rows?: number; required?: boolean; defaultValue?: string; maxLength?: number; onChange?: (e: React.ChangeEvent<HTMLTextAreaElement>) => void }) {
+  name, placeholder, rows = 4, required, defaultValue, value, minLength, maxLength, onChange,
+}: {
+  name: string; placeholder?: string; rows?: number; required?: boolean;
+  defaultValue?: string; value?: string; minLength?: number; maxLength?: number;
+  onChange?: (e: React.ChangeEvent<HTMLTextAreaElement>) => void;
+}) {
   return (
     <textarea
       name={name}
@@ -61,6 +67,8 @@ export function Textarea({
       rows={rows}
       required={required}
       defaultValue={defaultValue}
+      value={value}
+      minLength={minLength}
       maxLength={maxLength}
       onChange={onChange}
       className="w-full px-4 py-3.5 text-white text-sm outline-none transition-all resize-y min-h-[7rem] placeholder:text-slate-600"
