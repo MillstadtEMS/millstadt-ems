@@ -14,7 +14,7 @@ import { fullTitle, title } from "@/lib/games/medic-munch/copy";
 
 export const metadata = {
   title: "Games",
-  description: "Play District 39: Emergency Response, Medics vs Nurses, " + clearTitle + ", Millstadt Kart Rush, Redline EMS, Escape the Ambulance, Siren Run, " + GAME_NAME + ", " + titles["stand-clear"] + ", " + titles["scene-safe"] + " and " + fullTitle + ", try the Lead II cardiac monitor simulator or visit Kids Club for 68 family games.",
+  description: "Play District 39: Emergency Response, Station Bowl, Medics vs Nurses, " + clearTitle + ", Millstadt Kart Rush, Redline EMS, Escape the Ambulance, Siren Run, " + GAME_NAME + ", " + titles["stand-clear"] + ", " + titles["scene-safe"] + " and " + fullTitle + ", try the Lead II cardiac monitor simulator or visit Kids Club for 68 family games.",
 };
 
 export default function GamesPage() {
@@ -44,6 +44,18 @@ export default function GamesPage() {
           <span className="text-sm text-slate-200">Practice 150 fictional calls or try the illustrated airway drill. Simulation only.</span>
         </span>
         <span className="flex min-h-12 items-center gap-2 rounded-[10px] bg-[#ffdb49] px-5 font-extrabold text-[#081727]"><Play size={18} aria-hidden /> Open lab</span>
+      </a>
+      <a href="/games/station-bowl/index.html" data-snow-own-click="" aria-label="Play Station Bowl"
+        className={styles.scene}>
+        <Image src="/games/station-bowl/cover.webp" width={1536} height={864}
+          alt="Medic 3935, Engine 3911 and Millstadt Police bowling balls at Millstadt Lanes"
+          sizes="(max-width: 719px) 100vw, 426px" className="h-full w-full object-cover" />
+        <div>
+          <h2>Station Bowl</h2>
+          <p>Pick an ambulance, fire or police ball and take aim on lane 39. Bowl solo, challenge the computer, pass one device between up to four players or go head-to-head on the same Wi-Fi.</p>
+          <span><Play size={19} aria-hidden /> Play Station Bowl</span>
+          <small>Use touch, a mouse, a keyboard or a controller. Wi-Fi play connects two devices directly.</small>
+        </div>
       </a>
       <Link href="/games/medics-vs-nurses" data-snow-own-click="" prefetch={false} aria-label="Play Medics vs Nurses"
         className={styles.scene}>
