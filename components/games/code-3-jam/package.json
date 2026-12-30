@@ -1,0 +1,17 @@
+{
+  "name": "millstadt-code-3-jam",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "node --test *.test.mjs",
+    "lan": "node lan.mjs"
+  },
+  "devDependencies": {
+    "esbuild": "0.25.6",
+    "three": "0.169.0"
+  },
+  "dependencies": {
+    "ws": "8.23.4"
+  }
+}

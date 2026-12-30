@@ -1,0 +1,17 @@
+{
+  "name": "code-3-slugfest",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test *.test.mjs booth/*.test.mjs",
+    "build": "node build.mjs",
+    "lan": "node host.mjs"
+  },
+  "devDependencies": {
+    "esbuild": "0.25.6",
+    "three": "0.169.0"
+  },
+  "dependencies": {
+    "ws": "8.23.4"
+  }
+}

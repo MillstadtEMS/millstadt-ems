@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; media-src blob: data:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Code 3 SlugFest · Millstadt EMS · Tuffy Mueth Field</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="view" aria-label="Tuffy Mueth Field, Millstadt, Illinois"></canvas>
+<main id="title">
+ <div class="poster" aria-hidden="true">
+  <div class="art"><div id="chest"></div><div id="helmet"></div></div>
+ </div>
+ <div class="splash">
+  <div class="brand"><span id="mark">Millstadt EMS</span><span class="arcade">Arcade</span></div>
+  <header>
+   <h1 aria-label="Code 3 SlugFest"><span>Code <b>3</b></span>SlugFest</h1>
+   <div class="venue"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10q0 4-8 12Q4 14 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.8"/></svg>Tuffy Mueth Field <i></i> Millstadt, IL</div>
+  </header>
+  <nav id="mainMenu">
+    <button data-do="play" class="primary"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M5 5q8 7 0 14M19 5q-8 7 0 14M6 9l3-1m-2 5h3m-4 3 3 1m9-8-3-1m2 5h-3m4 3-3 1"/></svg>Play ball <b aria-hidden="true"></b></button>
+    <button data-do="derby"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h10v6a5 5 0 0 1-10 0ZM7 5H3v2a5 5 0 0 0 5 5M17 5h4v2a5 5 0 0 1-5 5M12 14v5M7 21h10M10 18h4"/></svg>Home Run Derby <small>10 pitches</small></button>
+    <button data-do="setup"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3 3 5 1 11l4 1 1-2v11h12V10l1 2 4-1-2-6-5-2q-4 7-8 0Zm4 4v14"/></svg>Matchup <small>1–4 players</small></button>
+    <button data-do="lan"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="2" width="8" height="6" rx=".6"/><path d="M12 8v4M5 16v-4h14v4"/><rect x="1.5" y="16" width="7" height="6" rx=".6"/><rect x="15.5" y="16" width="7" height="6" rx=".6"/></svg>Local network <small>LAN</small></button>
+    <button data-do="help"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h8c3 0 5 1 6 7s-1 9-6 3H8c-5 6-7 3-6-3s3-7 6-7ZM6 11h4M8 9v4M15 12h.2m2.6-2h.2"/></svg>How to play <small>Controls</small></button>
+  </nav>
+  <div class="bottomline"><button data-do="exit"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 5H4v14h6m-1-7h12m-5-5 5 5-5 5"/></svg>Exit</button><button data-do="levels" aria-label="Volume settings">Volume</button><button data-do="audio" class="audio"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h4l5-5v16l-5-5H3Z"/><path class="waves" d="M16 9q3 3 0 6m3-9q5 6 0 12"/><path class="muted" d="m16 9 6 6m0-6-6 6"/></svg><span>Sound on</span></button></div>
+ </div>
+</main>
+<section id="game" hidden>
+ <div class="bug">
+  <div id="board"></div>
+  <div class="count"><strong id="inning"></strong><div id="bases"><i></i><i></i><i></i></div><span id="count"></span></div>
+  <div id="heat" hidden></div>
+ </div>
+ <button id="pause" data-do="pause" aria-label="Pause game"><i></i><i></i></button>
+ <div id="idplate">Tuffy Mueth Field</div>
+ <div id="cue"></div>
+ <div id="message" role="status"></div>
+ <section id="deck">
+  <div id="prompt"></div>
+  <div id="meter"><div id="zone"></div><i id="pin"></i></div>
+  <div id="actions"></div>
+ </section>
+</section>
+<div id="overlay" hidden><section id="panel"></section></div>
+<script src="play.js"></script>
+</body>
+</html>
