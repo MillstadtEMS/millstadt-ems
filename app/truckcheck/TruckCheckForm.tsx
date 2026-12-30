@@ -405,14 +405,14 @@ export default function TruckCheckForm({ employeeId, catalog, recent }: {
                         name: emp ? `${emp.firstName} ${emp.lastName}` : a.name,
                       });
                     }}
-                    style={{ ...inp, maxWidth: 320 }}
+                    style={{ ...inp, maxWidth: 320, minWidth: 0 }}
                   >
                     <option value="">— Pick name —</option>
                     {roster.map((r) => (
                       <option key={r.id} value={r.id}>{r.firstName} {r.lastName}</option>
                     ))}
                   </select>
-                  <button type="button" onClick={() => removeAttendant(i)} style={{ background: "transparent", border: 0, color: "#fca5a5", fontSize: 12, fontWeight: 800, cursor: "pointer" }}>
+                  <button type="button" aria-label={`Remove attendant ${i + 2}`} onClick={() => removeAttendant(i)} style={removeBtn}>
                     Remove
                   </button>
                 </div>
@@ -491,7 +491,8 @@ export default function TruckCheckForm({ employeeId, catalog, recent }: {
                   <button
                     type="button"
                     onClick={() => setPhotos((s) => s.filter((_, j) => j !== i))}
-                    style={{ marginTop: 6, background: "transparent", border: 0, color: "#fca5a5", fontSize: 11, fontWeight: 800, cursor: "pointer", padding: 0 }}
+                    aria-label={`Remove photo ${i + 1}`}
+                    style={removeBtn}
                   >
                     Remove
                   </button>
@@ -774,7 +775,7 @@ function TirePsiRow({ unit, items, onPatch }: { unit: UnitSpec; items: ItemState
           const abnormal = v !== null && (v < tp.minPsi || v > tp.maxPsi);
           return (
             <div key={tp.key} style={{ background: "#040d1a", border: "1px solid rgba(255,255,255,0.08)", borderRadius: 10, padding: 10 }}>
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", marginBottom: 6 }}>
+              <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "center", marginBottom: 6 }}>
                 <span style={{ color: "#cbd5e1", fontWeight: 700, fontSize: 14 }}>{tp.label}</span>
                 <span style={{ color: "#a9bad0", fontSize: 11 }}>{tp.minPsi}–{tp.maxPsi} psi</span>
               </div>
@@ -875,7 +876,7 @@ function RepeatableNumericRow({ item, entries, onAdd, onPatch, onRemove }: {
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", marginBottom: 6 }}>
                 <span style={{ color: "#cbd5e1", fontWeight: 700, fontSize: 13 }}>{item.entryLabel}{idx + 1}</span>
                 {entries.length > 0 && (
-                  <button type="button" onClick={() => onRemove(item.itemKey, e.id)} style={{ background: "transparent", border: 0, color: "#fca5a5", fontSize: 11, fontWeight: 800, cursor: "pointer" }}>
+                  <button type="button" aria-label={`Remove ${item.entryLabel}${idx + 1}`} onClick={() => onRemove(item.itemKey, e.id)} style={removeBtn}>
                     Remove
                   </button>
                 )}
@@ -951,11 +952,11 @@ function PhotoStrip({ photos, itemKey, onAdd, onRemove }: { photos: string[]; it
       </div>
       {photos.length > 0 && (
         <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginTop: 8 }}>
-          {photos.map((u) => (
-            <div key={u} style={{ position: "relative", width: 70, height: 70, borderRadius: 8, overflow: "hidden", background: "#040d1a", border: "1px solid rgba(255,255,255,0.10)" }}>
-              <img src={u} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
-              <button type="button" onClick={() => onRemove(itemKey, u)} style={{ position: "absolute", top: 2, right: 2, background: "rgba(0,0,0,0.6)", border: 0, color: "white", padding: "1px 6px", borderRadius: 6, fontSize: 10, fontWeight: 800, cursor: "pointer" }}>
-                ×
+          {photos.map((u, index) => (
+            <div key={u} style={{ width: 90, borderRadius: 6, overflow: "hidden", background: "#040d1a", border: "1px solid rgba(255,255,255,0.10)" }}>
+              <img src={u} alt="" style={{ width: "100%", height: 70, objectFit: "cover" }} />
+              <button type="button" aria-label={`Remove attached photo ${index + 1}`} onClick={() => onRemove(itemKey, u)} style={{ ...removeBtn, width: "100%" }}>
+                Remove
               </button>
             </div>
           ))}
@@ -1341,6 +1342,17 @@ const inp: React.CSSProperties = {
   color: "white",
   fontSize: 16,
   fontFamily: "inherit",
+};
+const removeBtn: React.CSSProperties = {
+  flexShrink: 0,
+  minHeight: 44,
+  padding: "0 8px",
+  background: "transparent",
+  border: 0,
+  color: "#fca5a5",
+  fontSize: 13,
+  fontWeight: 700,
+  cursor: "pointer",
 };
 const addAttendantBtn: React.CSSProperties = {
   minHeight: 44,

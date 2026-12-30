@@ -113,12 +113,13 @@ export default function SignaturePad({ label, value, onChange }: Props) {
 
   return (
     <div>
-      <div className="flex items-center justify-between" style={{ marginBottom: 8 }}>
-        <label className="text-[#f0b429] text-sm font-black uppercase tracking-widest">{label}</label>
+      <div className="flex items-center justify-between gap-2" style={{ marginBottom: 8 }}>
+        <span className="min-w-0 [overflow-wrap:anywhere] text-[#ffc640] text-sm font-black uppercase tracking-widest">{label}</span>
         <button
           type="button"
           onClick={clear}
-          className="text-slate-400 hover:text-white text-xs font-bold uppercase tracking-wider"
+          aria-label={`Clear signature for ${label}`}
+          className="min-h-11 shrink-0 px-2 text-slate-300 hover:text-white text-xs font-bold uppercase tracking-wider"
         >
           Clear
         </button>
