@@ -43,6 +43,9 @@ export function useRoadClearance(ref: RefObject<HTMLElement | null>, active: boo
     ].join(",");
     const vehicle = lane.querySelector<HTMLElement>("[data-drive]");
     const tabs = document.querySelector("[data-menu-tabs]");
+    const identity = vehicle?.dataset.drive === "3935"
+      ? footer?.querySelector('[data-mems-brand="footer"]')?.parentElement
+      : null;
     let frame = 0, lift = 0;
     const measure = () => {
       frame = 0;
@@ -53,7 +56,11 @@ export function useRoadClearance(ref: RefObject<HTMLElement | null>, active: boo
       if (footer) {
         for (const el of footer.querySelectorAll("button, a")) boxes.push(el.getBoundingClientRect());
       }
-      const next = roadLift({ top: rect.top + lift, bottom: rect.bottom + lift }, header, boxes);
+      const road = { top: rect.top + lift, bottom: rect.bottom + lift };
+      // The compact footer stacks its name and address over the links. Leave
+      // the whole block readable, falling back to control clearance on short screens.
+      const preferred = identity && roadLift(road, header, [...boxes, identity.getBoundingClientRect()]);
+      const next = preferred ?? roadLift(road, header, boxes);
       lift = next ?? 0;
       lane.style.translate = lift ? "0 -" + lift + "px" : "";
       lane.style.opacity = next === null ? "0" : "";

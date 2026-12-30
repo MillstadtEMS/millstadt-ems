@@ -187,3 +187,10 @@ test("3935 wheel travel scales to the road, including offstage entry and exit", 
     assert.ok(Math.abs(projected - (width + truck + 40)) < .01);
   }
 });
+
+test("the phone pass clears the stacked employee login, agency identity and bottom tabs", () => {
+  const road = { top: 632, bottom: 775 };
+  const controls = [{ top: 775, bottom: 844 }, { top: 704, bottom: 748 }, { top: 648, bottom: 692 }, { top: 591, bottom: 635 }];
+  const identity = { top: 489, bottom: 553 };
+  assert.equal(roadLift(road, 109, [...controls, identity]), 292);
+});
