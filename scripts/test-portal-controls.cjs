@@ -46,7 +46,7 @@ moduleApi._load = function (id, ...args) {
         return {};
     return nativeLoad.call(this, id, ...args);
 };
-const calls = { '/api/lounge/me': { employee: { mustChangePassword: false } }, '/api/lounge/me/required-acks': { count: 0 }, '/api/lounge/messages': { conversations: [{ unreadCount: 2 }] }, '/api/lounge/notifications': { unread: 3, notifications: [] }, '/api/admin/forms': { registry: [{ label: 'Leave request', id: 'leave_request' }] }, '/api/lounge/form-requests': { catalog: [{ label: 'Leave request', id: 'leave_request' }] }, '/api/admin/submissions': [{ formType: 'Employment Application', total: 2, unread: 1 }] };
+const calls = { '/api/board/logout': { ok: true }, '/api/lounge/me': { employee: { mustChangePassword: false } }, '/api/lounge/me/required-acks': { count: 0 }, '/api/lounge/messages': { conversations: [{ unreadCount: 2 }] }, '/api/lounge/notifications': { unread: 3, notifications: [] }, '/api/admin/forms': { registry: [{ label: 'Leave request', id: 'leave_request' }] }, '/api/lounge/form-requests': { catalog: [{ label: 'Leave request', id: 'leave_request' }] }, '/api/admin/submissions': [{ formType: 'Employment Application', total: 2, unread: 1 }] };
 const errors = new Set();
 global.fetch = w.fetch = async (url, opts = {}) => { requests.push([url, opts.method || 'GET']); if (errors.has(url))
     return Response.json({ error: 'Synthetic error' }, { status: 400 }); return Response.json(calls[url] || {}); };

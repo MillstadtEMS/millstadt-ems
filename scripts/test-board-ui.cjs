@@ -18,7 +18,7 @@ const { createRoot } = require('react-dom/client');
 
 function mock(path, exports) { const id = require.resolve(path); require.cache[id] = { id, loaded: true, exports }; }
 let route = '/board', refreshes = 0;
-const router = { refresh: () => refreshes++, push: path => { route = path; } };
+const router = { replace: path => { route = path; }, refresh: () => refreshes++, push: path => { route = path; } };
 mock('next/navigation', { usePathname: () => route, useRouter: () => router });
 mock('next/link', ({ children, onClick, ...props }) => h('a', { ...props, onClick: e => { e.preventDefault(); onClick?.(e); } }, children));
 const originalFetch = globalThis.fetch;
@@ -238,4 +238,39 @@ test('avatar initials leave photos, role insignia and explicit marks intact', as
   assert.equal(select('.board-emoji-corner').textContent, 'X');
   assert.equal(select('.board-initials'), null);
   assert.ok(select('.board-agency-star'));
+});
+
+test('sign-out only navigates on confirmed server success and retries without duplicate requests', async t => {
+  const previous = globalThis.fetch;
+  const oldRoute = route;
+  t.after(() => { globalThis.fetch = previous; route = oldRoute; });
+  route = '/board/settings';
+  await mount(t, component('LogoutButton'));
+  const button = select('button');
+  for (const failure of [
+    () => { throw new Error('offline'); },
+    () => Response.json({ error: 'test' }, { status: 503 }),
+    () => Response.json({ ok: false }),
+    () => new Response('<html>Sign in</html>'),
+  ]) {
+    globalThis.fetch = async () => failure();
+    await click(button);
+    assert.equal(route, '/board/settings');
+    assert.match(select('[role=alert]').textContent, /Try again/);
+    assert.equal(button.disabled, false);
+  }
+  const requests = [];
+  let release;
+  globalThis.fetch = (url, options) => {
+    requests.push([url, options.method, options.redirect]);
+    return new Promise(resolve => { release = resolve; });
+  };
+  const start = refreshes;
+  await act(() => { button.click(); button.click(); });
+  assert.equal(button.disabled, true);
+  assert.equal(select('[role=alert]'), null);
+  assert.deepEqual(requests, [['/api/board/logout', 'POST', 'error']]);
+  await act(async () => { release(Response.json({ ok: true })); });
+  assert.equal(refreshes, start + 1);
+  assert.equal(route, '/board/login');
 });
