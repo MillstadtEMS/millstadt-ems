@@ -1,11 +1,14 @@
+import { jersey } from './panels.js';
+import { makePlayer } from './players.js';
+import { createHash } from 'node:crypto';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { teams } from './teams.js';
-import { kit } from './kits.js';
+import { teams, logoName } from './teams.js';
+import { kit, gameKit } from './kits.js';
 import { sample, poll } from './input.js';
 import { step, newMatch } from './sim.js';
-import { courts } from './art.js';
+import { courts, hardwood } from './art.js';
 
 test('33 distinct verified entries, 3 uniforms each and no fabricated marks', () => {
   assert.equal(teams.length, 33);
@@ -69,4 +72,87 @@ test('web entry has no portal clients, remote imports, scores, trackers or socke
     read('index.html') + read('style.css'),
     /(?:src=|href=|url\()["']?(?:https?:|\/\/)|@import|<form|<iframe/i,
   );
+});
+
+test('All 99 kits carry the matching local insignia through the menu, 3D shirt and floor', async (t) => {
+  const pngs = new Set();
+  const logos = {};
+  const floor = [];
+  const ctx = new Proxy(
+    {
+      drawImage(...args) {
+        floor.push(args);
+      },
+      createLinearGradient() {
+        return { addColorStop() {} };
+      },
+    },
+    {
+      get(target, key) {
+        return target[key] ?? (() => {});
+      },
+    },
+  );
+  const read = (path) => readFileSync(new URL('../../../public' + path, import.meta.url));
+  const bundle = read('/games/code-3-jam/play.js').toString();
+  globalThis.window = { JAM_LOGOS: logos };
+  globalThis.document = { createElement: () => ({ getContext: () => ctx }) };
+  globalThis.Image = class {
+    async decode() {
+      const bytes = read(this.src);
+      this.width = bytes.readUInt32BE(16);
+      this.height = bytes.readUInt32BE(20);
+    }
+  };
+  t.after(() => {
+    delete globalThis.window;
+    delete globalThis.Image;
+    delete globalThis.document;
+  });
+  for (const team of teams) {
+    const { id, insignia } = team;
+    const path = '/assets/logos/' + logoName(id);
+    logos[id] = path;
+    assert.ok(insignia.source && insignia.detail && !bundle.includes(insignia.source), id);
+    assert.ok(bundle.includes(logoName(id)), id);
+    const png = read(path);
+    assert.equal(png.subarray(0, 8).toString('hex'), '89504e470d0a1a0a', id);
+    pngs.add(createHash('sha256').update(png).digest('hex'));
+    for (let u = 0; u < 3; u++) {
+      assert.ok(jersey(team, u).includes('src="' + path + '"'), id);
+      const k = await gameKit(team, u);
+      assert.equal(k.logo.image.src, path);
+      const { width, height } = k.logo.image;
+      const { root } = makePlayer(u, k);
+      const chest = [];
+      root.traverse((node) => {
+        if (node.material?.map === k.logo) chest.push(node);
+      });
+      assert.equal(chest.length, 1, id);
+      const mesh = chest[0].geometry;
+      mesh.computeBoundingBox();
+      const { min, max } = mesh.boundingBox;
+      assert.ok(min.z > 0 && max.x <= 0.286 && min.y >= 0.072 && max.y < 0.58, id);
+      assert.ok(Math.abs((max.x - min.x) / (max.y - min.y) - width / height) < 1e-5, id);
+      const court = hardwood(k, u);
+      assert.equal(floor.length, 1);
+      const [logo, x, y, w, h] = floor.pop();
+      assert.equal(logo, k.logo.image);
+      assert.ok(Math.abs(w / h - width / height) < 1e-6 && x === -w / 2 && y === -h / 2, id);
+      court.material.map.dispose();
+      court.material.dispose();
+      court.geometry.dispose();
+      root.traverse((node) => {
+        node.geometry?.dispose();
+        node.material?.map?.dispose();
+        node.material?.dispose();
+      });
+    }
+  }
+  assert.equal(pngs.size, teams.length);
+  delete logos[teams[1].id];
+  assert.doesNotMatch(jersey(teams[1], 0), /<img/);
+  assert.ok(!(await gameKit(teams[1], 0)).logo);
+  logos[teams[1].id] = '/missing.png';
+  assert.ok(!(await gameKit(teams[1], 0)).logo);
 });

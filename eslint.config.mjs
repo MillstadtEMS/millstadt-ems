@@ -92,7 +92,7 @@ const eslintConfig = defineConfig([
     // Generated Three.js and QR bundle. The editable game modules stay under normal linting.
     verifyGameScript("public/games/code-3-rush/play.js", ["8751b73f2739c582c794a9c4971e232bcf6423163a704bc46afc5ac1761b04d5"]),
     // Code 3 Jam bundles Three.js. Keep the editable modules under normal lint rules.
-    verifyGameScript("public/games/code-3-jam/play.js", ["d06906c354a765227f297331564778b6b926b6ff63ca5143dc95296b73602511"]),
+    verifyGameScript("public/games/code-3-jam/play.js", ["75d919f2b6dbe81031de1280a5fe4d4bd8e28821a3fdf7a55aa94c1476ce8167"]),
     // Default ignores of eslint-config-next:
     ".next/**",
     ".next-*/**",

@@ -3,9 +3,11 @@ import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { Script } from 'node:vm';
 import { createHash } from 'node:crypto';
 import assert from 'node:assert/strict';
-import { teams } from './teams.js';
+import { teams, logoName } from './teams.js';
 const root = '../../../public/';
-const logos = teams.map((t) => t.id).filter((id) => existsSync(root + 'assets/logos/' + id + '.png'));
+const logos = Object.fromEntries(
+  teams.map(({ id }) => [id, logoName(id)]).filter(([, name]) => existsSync(root + 'assets/logos/' + name)),
+);
 const {
   outputFiles: [file],
 } = await build({
@@ -44,5 +46,5 @@ console.log(
   'Code 3 Jam',
   file.contents.length,
   createHash('sha256').update(file.text).digest('hex'),
-  logos,
+  Object.keys(logos).length + ' local insignia',
 );

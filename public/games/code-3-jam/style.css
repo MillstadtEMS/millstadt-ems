@@ -327,9 +327,33 @@ nav div button {
   margin: 0.33em 0 0.54em;
 }
 .shirt {
-  width: 32%;
-  max-height: 6.4em;
+  display: block;
+  position: relative;
+  width: min(39%, 7.1em);
+  aspect-ratio: 100/109;
   filter: drop-shadow(0 0.18em 0.1em #0006);
+}
+.shirt svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.shirt .patch, .shirt span {
+  position: absolute;
+  width: 71%;
+  height: 69%;
+  top: 18%;
+  left: 14.5%;
+  object-fit: contain;
+  filter: drop-shadow(0 1px 1.2px #0009);
+}
+.shirt span {
+  display: grid;
+  place-items: center;
+  font: 1.1em Block;
+}
+.shirt .patch + span {
+  display: none;
 }
 .side > div > div {
   flex: 1;
@@ -445,10 +469,32 @@ code {
   padding: 0 0.2em;
 }
 #score .team {
-  width: 3.37em;
+  min-width: 3.37em;
+  padding: 0 0.46em;
+  gap: 0.26em;
   position: relative;
   font-size: 0.87em;
   border-bottom: 0.14em solid var(--stripe);
+}
+#score .team img {
+  display: block;
+  width: 1.44em;
+  height: 1.35em;
+  object-fit: contain;
+  transform: skew(8deg);
+  filter: drop-shadow(0 1px 1px #0009);
+}
+#score #away {
+  flex-direction: row-reverse;
+}
+@media (max-width: 560px) {
+  #score .team img + span {
+    display: none;
+  }
+  #score .team {
+    min-width: 2.5em;
+    padding-inline: 0.14em;
+  }
 }
 #score .team.attack:after {
   position: absolute;
@@ -687,7 +733,7 @@ code {
     width: 100%;
   }
   .shirt {
-    width: 66%;
+    width: min(72%, 6.5em);
   }
   .panel .primary {
     font-size: 1.1em;
@@ -708,7 +754,7 @@ code {
     font-size: 1.21em;
   }
   .shirt {
-    max-height: 4.5em;
+    width: min(38%,4.15em);
   }
   .actions,
   .settings {
@@ -871,7 +917,7 @@ nav > .primary {
     margin: 0.2em 0;
   }
   .panel .shirt {
-    max-height: 3.9em;
+    width: min(38%,3.58em);
   }
   .panel .notice {
     margin: 0.35em 0;

@@ -71,6 +71,14 @@ function toggle() {
   if (el('mute')) el('mute').textContent = audio ? 'Sound on' : 'Sound off';
 }
 audioLabel();
+// A missing or corrupt PNG should show the initials even in a lobby redraw.
+sheet.addEventListener(
+  'error',
+  (event) => {
+    if (event.target.matches?.('img.patch')) event.target.remove();
+  },
+  true,
+);
 function panel(next, html, focus, compact = false) {
   const keepScroll = mode === 'setup' && next === mode ? sheet.scrollTop : 0;
   mode = next;
@@ -315,7 +323,16 @@ async function launch() {
     await document.fonts?.load?.('36px Fast');
     if (nr !== revision) return;
     for (const [i, id] of ['home', 'away'].entries()) {
-      el(id).textContent = selected[i].abbr;
+      const side = el(id);
+      const name = document.createElement('span');
+      name.textContent = selected[i].abbr;
+      side.replaceChildren(name);
+      side.setAttribute('aria-label', selected[i].name);
+      if (kits[i].logo) {
+        const mark = kits[i].logo.image;
+        mark.alt = '';
+        side.prepend(mark);
+      }
       el(id).style.setProperty('--stripe', kits[i].trim);
       el(id).style.background = kits[i].body;
       el(id).style.color = kits[i].ink;

@@ -8,7 +8,7 @@ import { readFileSync, existsSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { WebSocketServer, WebSocket } from 'ws';
 import { newMatch, step } from './sim.js';
-import { teams } from './teams.js';
+import { teams, logoName } from './teams.js';
 
 const base = '/games/code-3-jam/';
 const publicRoot = new URL('../../../public/', import.meta.url);
@@ -33,7 +33,7 @@ function gameFiles() {
     '/games/redline/racing-sans-one-latin-400-normal.woff2',
     '/games/redline/barlow-condensed-latin-800-normal.woff2',
   );
-  for (const t of teams) if (/^[\w-]+$/.test(t.id)) paths.push('/assets/logos/' + t.id + '.png');
+  for (const t of teams) if (/^[\w-]+$/.test(t.id)) paths.push('/assets/logos/' + logoName(t.id));
   for (const path of paths) {
     const url = new URL(path.slice(1), publicRoot);
     if (!existsSync(url) && /\.(png|webp)$/.test(path)) continue;
@@ -294,11 +294,8 @@ export async function startLan({ port = 3932, address = '0.0.0.0', tls } = {}) {
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const { JAM_PORT, JAM_TLS_CERT, JAM_TLS_KEY } = process.env;
-  if (Boolean(JAM_TLS_CERT) !== Boolean(JAM_TLS_KEY))
-    throw Error('Supply both JAM_TLS_CERT and JAM_TLS_KEY');
-  const tls = JAM_TLS_CERT
-    ? { cert: readFileSync(JAM_TLS_CERT), key: readFileSync(JAM_TLS_KEY) }
-    : undefined;
+  if (Boolean(JAM_TLS_CERT) !== Boolean(JAM_TLS_KEY)) throw Error('Supply both JAM_TLS_CERT and JAM_TLS_KEY');
+  const tls = JAM_TLS_CERT ? { cert: readFileSync(JAM_TLS_CERT), key: readFileSync(JAM_TLS_KEY) } : undefined;
   const lan = await startLan({ port: Number(JAM_PORT || 3932), tls });
   const ips = Object.values(networkInterfaces())
     .flat()

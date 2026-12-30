@@ -20,7 +20,13 @@ export function kit(team, uniform) {
 }
 export function logoPath(team) {
   if (window.JAM_LOGOS) return window.JAM_LOGOS[team.id] || null;
-  return __LOGOS__.includes(team.id) ? '/assets/logos/' + team.id + '.png' : null;
+  const name = __LOGOS__[team.id];
+  return name ? '/assets/logos/' + name : null;
+}
+// A shield and a wide wordmark must both keep their original proportions.
+export function fitMark(image, width, height) {
+  const scale = Math.min(width / image.width, height / image.height);
+  return [image.width * scale, image.height * scale];
 }
 export async function gameKit(team, uniform) {
   const k = kit(team, uniform),
@@ -32,6 +38,7 @@ export async function gameKit(team, uniform) {
       await image.decode();
       k.logo = new T.Texture(image);
       k.logo.colorSpace = T.SRGBColorSpace;
+      k.logo.anisotropy = 4;
       k.logo.needsUpdate = true;
     } catch {
       /* Plain abbreviation stays on the uniform. */

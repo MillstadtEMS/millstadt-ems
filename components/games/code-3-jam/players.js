@@ -1,4 +1,5 @@
 import * as T from 'three';
+import { fitMark } from './kits.js';
 
 const PI = Math.PI;
 const V = T.Vector3;
@@ -77,12 +78,16 @@ function print(torso, logo, label, ink, back) {
     texture = new T.CanvasTexture(canvas);
     texture.colorSpace = T.SRGBColorSpace;
   }
-  const geometry = new T.PlaneGeometry(1, 1, 20, 1);
+  const [width, height] = logo ? fitMark(logo.image, 0.57, 0.5) : [0.5, 0.46];
+  const geometry = new T.PlaneGeometry(1, 1, 20, 6);
   const points = geometry.attributes.position;
   for (let i = 0; i < points.count; i++) {
-    const a = points.getX(i) * 1.59;
-    const t = points.getY(i) + 0.5;
-    points.setXYZ(i, (0.31 + 0.08 * t) * Math.sin(a), 0.09 + 0.46 * t, (0.205 + 0.048 * t) * Math.cos(a));
+    const x = points.getX(i) * width;
+    const y = 0.323 + points.getY(i) * height;
+    const t = (y - 0.07) / 0.51;
+    // Keep vertical stitches straight as the jersey tapers toward the waist.
+    const depth = (0.198 + 0.051 * t) * Math.sqrt(1 - (x / (0.3 + 0.088 * t)) ** 2);
+    points.setXYZ(i, x, y, depth + 0.006);
   }
   geometry.computeVertexNormals();
   const decal = new T.Mesh(

@@ -1,4 +1,5 @@
 import * as T from 'three';
+import { fitMark } from './kits.js';
 const TAU = Math.PI * 2;
 export const courts = ['Station 39', 'Night watch', 'Heat wave'];
 export function texture(w, h, paint) {
@@ -122,10 +123,19 @@ export function hardwood(kit, index) {
     c.strokeRect(-14, -7.5, 28, 15);
     rect(-0.033, -7.5, 0.066, 15, cream);
     circle(0, 0, 2.57, '#151c2b');
-    circle(0, 0, 2.47, stripe);
+    circle(0, 0, 2.51, kit.accent);
+    circle(0, 0, 2.46, kit.body);
     circle(0, 0, 2.36, '#0e1726');
-    if (kit.logo) c.drawImage(kit.logo.image, -2.19, -2.19, 4.38, 4.38);
-    else words(kit.abbr, 0, 0.06, 1.28, cream);
+    if (kit.logo) {
+      const image = kit.logo.image;
+      const [w, h] = fitMark(image, 4.26, 4.26);
+      c.save();
+      c.shadowColor = '#000b';
+      c.shadowBlur = 6;
+      c.shadowOffsetY = 3;
+      c.drawImage(image, -w / 2, -h / 2, w, h);
+      c.restore();
+    } else words(kit.abbr, 0, 0.06, 1.28, cream);
     for (const side of [-1, 1]) {
       c.save();
       c.translate(side * 14.9, 0);

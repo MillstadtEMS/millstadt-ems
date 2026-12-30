@@ -1,3 +1,4 @@
+import { teams, logoName } from './teams.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { once } from 'node:events';
@@ -46,14 +47,16 @@ test('Serves only the game, fonts and logo files. The local bridge is same-origi
   const html = await index.text();
   assert.ok(html.indexOf('/jam-link.js') >= 0 && html.indexOf('/jam-link.js') < html.indexOf('play.js'));
   assert.ok(!html.includes(code));
-  assert.ok(index.headers.get('Content-Security-Policy').includes('connect-src ' + url.slice(0, -7) + ';'));
+  assert.ok(
+    index.headers.get('Content-Security-Policy').includes('connect-src ' + url.slice(0, -7) + ';'),
+  );
   for (const path of [
     '/jam-link.js',
     '/games/code-3-jam/play.js',
     '/games/code-3-jam/style.css',
     '/games/redline/racing-sans-one-latin-400-normal.woff2',
     '/games/redline/barlow-condensed-latin-800-normal.woff2',
-    '/assets/logos/millstadt-ems.png',
+    ...teams.map(({ id }) => '/assets/logos/' + logoName(id)),
   ]) {
     const r = await fetch(origin + path);
     assert.equal(r.status, 200, path);
@@ -64,6 +67,7 @@ test('Serves only the game, fonts and logo files. The local bridge is same-origi
     '/employee',
     '/api',
     '/games/another/index.html',
+    '/assets/logos/unrelated.png',
     '/assets/logos/../secret',
     '/games/code-3-jam/%2e%2e%2f%2e%2e%2fpackage.json',
     '/lan.mjs',

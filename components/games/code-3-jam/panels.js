@@ -10,9 +10,7 @@ export function buttons(...entries) {
     '<div class="actions">' +
     entries
       .filter(Boolean)
-      .map(
-        ([id, name, style = '']) => '<button id="' + id + '" class="' + style + '">' + name + '</button>',
-      )
+      .map(([id, name, style = '']) => '<button id="' + id + '" class="' + style + '">' + name + '</button>')
       .join('') +
     '</div>'
   );
@@ -35,27 +33,19 @@ function choices(id, title, options, selected, disabled = false) {
     '</select></label>'
   );
 }
-function jersey(team, u) {
+export function jersey(team, u) {
   const k = kit(team, u),
     logo = logoPath(team);
-  const patch = logo
-    ? '<image href="' + logo + '" x="14" y="21" width="72" height="72"/>'
-    : '<text x="50" y="65" fill="' +
-      k.ink +
-      '" text-anchor="middle" font-family="Block" font-size="23">' +
-      team.abbr +
-      '</text>';
-  return (
-    '<svg aria-hidden="true" class="shirt" viewBox="0 0 100 109"><path d="M31 3Q50 31 69 3L84 8Q81 36 96 40L89 105H11L4 40Q19 36 16 8Z" fill="' +
-    k.body +
-    '" stroke="' +
-    k.trim +
-    '" stroke-width="5"/><path d="M32 6Q50 39 68 6M12 41L18 96H82L88 41" fill="none" stroke="' +
-    k.accent +
-    '" stroke-width="3"/>' +
-    patch +
-    '</svg>'
-  );
+  return `<span class="shirt" role="img" aria-label="${team.name} · ${names[u]}">
+    <svg aria-hidden="true" viewBox="0 0 100 109">
+      <path d="M32 3Q50 25 68 3L84 8Q81 36 96 40L91 105H9L4 40Q19 36 16 8Z" fill="${k.body}" stroke="${k.trim}" stroke-width="4"/>
+      <path d="M13 29L16 102H10L5 41ZM87 29L84 102H90L95 41Z" fill="${k.trim}"/>
+      <path d="M31 4Q50 32 69 4M14 32L18 99H82L86 32" fill="none" stroke="${k.accent}" stroke-width="2"/>
+      <path d="M6 43L12 41L15 98H10ZM94 43L88 41L85 98H90Z" fill="#0003"/>
+    </svg>
+    ${logo ? '<img alt="" class="patch" src="' + logo + '">' : ''}
+    <span style="color:${k.ink}">${team.abbr}</span>
+  </span>`;
 }
 export function selections(cfg, assign, unlocked, room, seat) {
   const host = !room || room.host === seat;
