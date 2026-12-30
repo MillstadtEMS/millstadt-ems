@@ -1,19 +1,27 @@
 // The host and the same-screen game use the identical clock and rules.
 // Times are seconds. Only completed plate appearances affect streaks.
+import {balls,pitchFor,initDerby,round,switchHitter,derbyHit,settle} from './derby.js'
 import {wallDistance} from './field.js'
-export const pitches=['Fastball','Curve','Changeup']
+import {arsenal,pitchKeys,pickPitch} from './pitches.js'
+export {pitches} from './pitches.js'
 export const flightTime=type=>({blast:2.52,wall:2.08,dive:1.64,gap:1.56,pop:1.53})[type]
 export const clamp=n=>Math.max(0,Math.min(1,n))
 export const inning=s=>Math.floor(s.half/2)+1
 export const batting=s=>s.half%2
 
 export function newGame(humans=[true,false,false,false],config={teams:[0,1],kits:[1,0]}){
-  return {phase:'set',t:0,serial:0,humans,config,score:[0,0],half:0,strikes:0,outs:0,bases:0,
+  const s={phase:'set',t:0,serial:0,humans,config,score:[0,0],half:0,strikes:0,outs:0,bases:0,
     hits:[0,0],ks:[0,0],hot:[0,0],heatK:[0,0],lineup:[0,0],line:[[0],[0]],
     call:'Play ball',lineText:'Welcome to Tuffy Mueth Field!',swing:null,play:null,pitchCount:0}
+  if(config.entrants){
+    s.config={...config,teams:[config.entrants[0],config.teams[1]]}
+    initDerby(s)
+  }
+  return s
 }
 function phase(s,p){s.t=0;s.phase=p;s.serial++}
 export function roles(s){
+  if(s.derby)return {bat:round(s).seat,pitch:-1,field:-1,run:-1}
   const a=batting(s),d=1-a
   const bat=s.humans[a+2]&&(!s.humans[a]||s.lineup[a]%2)?a+2:a
   const pitch=s.humans[d+2]&&(!s.humans[d]||s.lineup[a]%2)?d+2:d
@@ -34,9 +42,9 @@ function windup(s,kind){
 function release(s){
   s.kind=s.choice
   const d=1-batting(s)
-  s.speed=[.76,.94,1.09][s.kind]-(s.heatK[d]>=3?.09:0)
+  s.speed=arsenal[s.kind][1]-(s.heatK[d]>=3?.09:0)
   // Each pitch changes how far ahead of the actual pitch the CPU predicts contact.
-  const miss=(Math.random()-.5)*(.41+s.kind*.05)
+  const miss=(Math.random()-.5)*(.41+(s.speed-.76)*.3)
   s.cpu.swing=Math.random()<.18?null:Math.max(.1,s.speed+miss)
   phase(s,'pitch')
 }
@@ -57,6 +65,12 @@ function record(s,n,k=false){
   for(let m=mask>>3;m;m>>=1){s.score[a]+=m&1;s.line[a][inning(s)-1]+=m&1}
 }
 function contact(s){
+  if(s.derby){
+    s.play=derbyHit(s)
+    if(s.play)return phase(s,'flight')
+    settle(s)
+    return phase(s,'result')
+  }
   const off=s.swing==null?1:s.swing-s.speed
   const a=batting(s),d=1-a
   const err=Math.abs(off)/(s.hot[a]>=3?1.38:1)*(s.heatK[d]>=3?1.17:1)
@@ -78,11 +92,20 @@ function contact(s){
   phase(s,'flight')
 }
 export function action(s,seat,key,at=s.t){
-  if(!s.humans[seat]||!['a','b','x'].includes(key))return
+  if(!s.humans[seat]||!pitchKeys.includes(key))return
   const {bat,pitch,field,run}=roles(s),p=s.play
+  if(pitchKeys.indexOf(key)>2&&(s.phase!=='set'||seat!==pitch))return
+  if(s.derby){
+    if(seat!==bat)return
+    if(s.phase==='change'&&key==='a')phase(s,'set')
+    else if(s.phase==='set'&&key==='a')windup(s,pitchFor(s.pitchCount))
+    else if(s.phase==='pitch'&&key==='a'&&s.swing==null)s.swing=at
+    else if(s.phase==='replay'&&key==='a')finishPlay(s)
+    return
+  }
   if(s.phase==='set'){
-    if(seat===pitch)windup(s,['a','b','x'].indexOf(key))
-    else if(seat===bat&&!s.humans[pitch])windup(s,Math.floor(Math.random()*3))
+    if(seat===pitch)windup(s,pitchKeys.indexOf(key))
+    else if(seat===bat&&!s.humans[pitch])windup(s,pickPitch())
   }else if(s.phase==='pitch'&&seat===bat&&key==='a'&&s.swing==null)s.swing=at
   else if(s.phase==='flight'){
     if(seat===field&&key==='a'&&p.attempt==null)p.attempt=at/flightTime(p.type)
@@ -101,6 +124,7 @@ function complete(s,n,caption,phrase,highlight){
   result(s,caption,phrase)
 }
 function land(s){
+  if(s.derby){settle(s);return phase(s,'result')}
   const p=s.play
   p.caught=p.type==='pop'||(['wall','dive'].includes(p.type)&&p.attempt>=.64&&p.attempt<=.96)
   if(p.caught){
@@ -119,6 +143,12 @@ function atBag(s){
 }
 function gameOver(s,reason){s.reason=reason;phase(s,'end')}
 function finishPlay(s){
+  if(s.derby){
+    const complete=round(s).shots.length===balls
+    if(complete&&!switchHitter(s))return gameOver(s,'Home Run Derby')
+    s.play=null;s.swing=null;s.highlight=null
+    return phase(s,complete?'change':'set')
+  }
   const i=inning(s),bottom=batting(s),diff=s.score[1]-s.score[0]
   if(bottom&&i>=5&&diff>0)return gameOver(s,'Walk-off')
   if(bottom&&i>=3&&diff>=10)return gameOver(s,'Mercy rule')
@@ -135,7 +165,8 @@ export function tick(s,dt){
   const {bat,pitch,field,run}=roles(s),p=s.play
   switch(s.phase){
     case 'set':
-      if(!s.humans[pitch]&&s.t>1.18)windup(s,Math.floor(Math.random()*3))
+      if(s.derby){if(s.t>1.42)windup(s,pitchFor(s.pitchCount));break}
+      if(!s.humans[pitch]&&s.t>1.18)windup(s,pickPitch())
       break
     case 'windup':if(s.t>=.87)release(s);break
     case 'pitch':
@@ -144,8 +175,8 @@ export function tick(s,dt){
       break
     case 'flight':{
       const frac=s.t/flightTime(p.type)
-      if(!s.humans[field]&&frac>.78&&p.attempt==null)p.attempt=s.cpu.catch?.78:.98
-      if(!s.humans[run]&&s.cpu.rush&&frac>.55)p.turbo=1
+      if(!s.derby&&!s.humans[field]&&frac>.78&&p.attempt==null)p.attempt=s.cpu.catch?.78:.98
+      if(!s.derby&&!s.humans[run]&&s.cpu.rush&&frac>.55)p.turbo=1
       if(frac>=1)land(s)
       break
     }

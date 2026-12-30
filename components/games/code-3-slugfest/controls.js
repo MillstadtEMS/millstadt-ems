@@ -1,13 +1,18 @@
+import {pitchKeys} from './pitches.js'
 export const keys=[['Space','KeyS','KeyD'],['KeyJ','KeyK','KeyL'],['KeyQ','KeyW','KeyE'],['KeyB','KeyN','KeyM']]
 export const labels=keys.map(list=>list.map(key=>key.replace('Key','')))
 const actions=['a','b','x']
-export function controls({inGame,send,pause,back,menuRoot,activate}){
+export function controls({inGame,send,pause,back,menuRoot,activate,pitchSeat=()=>-1}){
   const held=new Map(),seats=new Map()
   function focusables(){
     return [...menuRoot().querySelectorAll('button,select,input')].filter(el=>!el.disabled&&el.offsetWidth>0)
   }
   function step(dir,horizontal=false){
     const all=focusables(),f=document.activeElement
+    if(horizontal&&f?.type==='range'){
+      f.value=String(Math.max(0,Math.min(100,Number(f.value)+dir*5)))
+      f.dispatchEvent(new Event('input',{bubbles:true}));return
+    }
     if(horizontal&&f?.tagName==='SELECT'){
       f.selectedIndex=(f.selectedIndex+dir+f.options.length)%f.options.length
       f.dispatchEvent(new Event('change',{bubbles:true}));return
@@ -19,7 +24,7 @@ export function controls({inGame,send,pause,back,menuRoot,activate}){
     if(e.metaKey||e.ctrlKey||e.altKey)return
     if(e.code==='Escape'){e.preventDefault();if(!e.repeat)back();return}
     if(!inGame()){
-      if(['INPUT','SELECT'].includes(e.target.tagName))return
+      if(['INPUT','SELECT'].includes(e.target.tagName)&&e.target.type!=='range')return
       if(['ArrowDown','ArrowUp'].includes(e.code)){
         e.preventDefault();step(e.code==='ArrowDown'?1:-1)
       }else if((e.code==='Enter'||e.code==='Space')&&!e.repeat&&e.target.tagName!=='BUTTON'){
@@ -28,6 +33,11 @@ export function controls({inGame,send,pause,back,menuRoot,activate}){
       return
     }
     if(e.code==='KeyP'){e.preventDefault();if(!e.repeat)pause();return}
+    if(/^(Digit|Numpad)[1-9]$/.test(e.code)){
+      const i=pitchSeat()
+      if(i>=0&&!e.repeat){e.preventDefault();activate();send(i,pitchKeys[Number(e.code.slice(-1))-1],false)}
+      return
+    }
     const key=e.code==='Enter'?'Space':e.code
     for(let i=0;i<4;i++){
       const ix=keys[i].indexOf(key)
@@ -61,7 +71,10 @@ export function controls({inGame,send,pause,back,menuRoot,activate}){
         if(!state[i]||old[i])continue
         activate()
         if(inGame()){
-          if(i<3)send(seat,actions[i],true)
+          if(i<3){
+            const row=seat===pitchSeat()?(on(4)||state[4]?1:on(5)||state[5]?2:0):0
+            send(seat,pitchKeys[3*row+i],true)
+          }
           else if(i===3)pause()
         }else if(i===1)back()
         else if(i===0||i===3){

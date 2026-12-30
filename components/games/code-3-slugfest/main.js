@@ -1,9 +1,10 @@
-import { newGame,tick,action } from './sim.js'
+import { newGame,tick,action,roles } from './sim.js'
 import { graphics,stadium } from './scene.js'
 import { locker } from './locker.js'
 import { teams } from './teams.js'
 import { controls,labels } from './controls.js'
 import { booth } from './sound.js'
+import {choice,enterDerby,derbyFinal} from './derby-ui.js'
 import { scoreboard } from './hud.js'
 const el=id=>document.getElementById(id),panel=el('panel'),overlay=el('overlay'),title=el('title')
 const lan=window.slugLAN,sound=booth(),logos=new Map(),view=el('view')
@@ -16,6 +17,7 @@ function returnCanvas(){
 }
 const cfg={teams:[0,1],kits:[0,0]}
 const kitTitles=['Home','Away','Alternate']
+let hitters=1
 let count=1,screen='title',game=null,world=null,last=0,room=null,audioOn=true,usingPad=false
 let disposed=false,active=window.district39ArcadeActive?.()!==false,serial=-1,startAt=0,lastNetwork=0
 const btn=(id,name,cls='')=>'<button data-do="'+id+'" class="'+cls+'">'+name+'</button>'
@@ -53,8 +55,19 @@ function enter(s){
   returnCanvas()
   if(!boot())return
   loadClubs(s.config)
+  sound.start(s)
   game=s;serial=-1;screen='play';el('game').inert=false;title.hidden=overlay.hidden=true;el('game').hidden=false
   document.activeElement?.blur();last=performance.now();startAt=last
+}
+function derby(){
+  show('derby',enterDerby(hitters,lan?.canCreate,btn,row))
+}
+function derbyConfig(n){
+  return {teams:[choice[0],cfg.teams[1]],kits:cfg.kits.slice(),entrants:choice.slice(0,n)}
+}
+function startDerby(){
+  if(room){if(room.seat===0)lan.start();return}
+  enter(newGame(choice.map((_,i)=>i<hitters),derbyConfig(hitters)))
 }
 function play(){
   if(room){if(room.seat===0)lan.start();return}
@@ -82,7 +95,7 @@ function loadMark(file){
   logo.src=files[file]
 }
 function loadClubs(config){
-  for(const id of config.teams)loadMark(teams[id].logo)
+  for(const id of [...config.teams,...(config.entrants||[])])loadMark(teams[id].logo)
 }
 loadMark(homeBrand)
 loadClubs(cfg)
@@ -116,7 +129,9 @@ function lineup(){
   el('lineup').textContent=labels.slice(0,count).map((l,i)=>'P'+(i+1)+' '+l.join(' / ')).join('   ·   ')+'   ·   One controller per player. The CPU fills empty positions.'
 }
 panel.onchange=e=>{
-  const {team,kit}=e.target.dataset,i=Number(team??kit)
+  const {team,kit,derby:seat}=e.target.dataset,i=Number(team??kit)
+  if(seat!=null){choice[Number(seat)]=Number(e.target.value);return}
+  if(team==null&&kit==null)return
   if(team!=null)cfg.teams[i]=Number(e.target.value)
   if(kit!=null)cfg.kits[i]=Number(e.target.value)
   jersey(i)
@@ -124,9 +139,11 @@ panel.onchange=e=>{
 function help(){
   show('help','<h2>How to play</h2><table><thead><tr><th>Player</th><th>A · Swing</th><th>B · Turbo</th><th>X · Changeup</th></tr></thead><tbody>'+labels.map((l,i)=>'<tr><td>P'+(i+1)+'</td>'+l.map(v=>'<td>'+v+'</td>').join('')+'</tr>').join('')+'</tbody></table>'+
     '<p><b>Batting</b>　Press A when the needle reaches white. Gold is contact. Tap B before the bag for an extra base.</p>'+
-    '<p><b>Pitching</b>　Throw a fastball with A, curve with B or changeup with X. All pitches cross the zone. Press A inside the gold zone to dive or climb. One try per catch.</p>'+
+    '<p><b>Pitching</b>　Press 1–9 or tap a pitch. A, B and X throw the first row. Hold LB or up for the second row, RB or down for the third. All pitches cross the zone. Press A inside the gold zone to dive or climb. One try per catch.</p>'+
+    '<p><b>Pitch menu</b>　1 Four-seam · 2 Curve · 3 Changeup<br>4 Slider · 5 Slurve · 6 Sweeper<br>7 Two-seam · 8 12–6 curve · 9 Circle change</p>'+
     '<p><b>Teams</b>　P1 and P3 play away. P2 and P4 play home. Partners switch after each batter. The other partner controls the runners or fielders. Each LAN screen uses P1 keys. Pads and USB arcade sticks use the first three buttons. Start or Esc pauses locally.</p>'+
     '<p><b>Five innings</b>　Three consecutive hits or strikeouts heat up your side. A 10-run lead wins after three innings with equal chances. Ties go to extras.</p>'+btn(game?'pause':'menu','Back','primary'))
+  sound.mount(panel)
 }
 function network(error=''){
   if(!lan){
@@ -138,12 +155,12 @@ function network(error=''){
   el('error').textContent=error
   if(!lan.canCreate)el('code').focus()
 }
-function connect(create){
+function connect(create,config=cfg){
   if(!lan)return
   const code=el('code')?.value||''
   if(!boot())return
   show('connect','<h2>Connecting…</h2>'+btn('menu','Cancel'))
-  lan.connect({create,code,config:cfg},msg=>{
+  lan.connect({create,code,config},msg=>{
     if(msg.error){menu();network(msg.error);return}
     room=msg;lastNetwork=performance.now()
     if(msg.state){
@@ -152,13 +169,14 @@ function connect(create){
       return
     }
     const members=msg.humans.map((ok,i)=>'P'+(i+1)+' '+(ok?'Ready':'CPU')).join('　')
-    show('room','<h2>Room <span class="join">'+msg.code+'</span></h2><p>You are P'+(msg.seat+1)+' · '+teams[msg.config.teams[msg.seat%2]].name+'</p><p>'+members+'</p>'+
+    show('room','<h2>Room <span class="join">'+msg.code+'</span></h2><p>You are P'+(msg.seat+1)+' · '+teams[msg.config.entrants?.[msg.seat]??msg.config.teams[msg.seat%2]].name+(msg.config.entrants?' · Home Run Derby':'')+'</p><p>'+members+'</p>'+
       '<p>Open this address on the same Wi-Fi and enter the code.</p><div class="address"></div>'+
       row(btn('menu','Leave'),msg.seat===0?btn('play','Start game','primary'):'<p>Waiting for host</p>'))
     panel.querySelector('.address').textContent=msg.urls.join('  ')||'No private IPv4 address. Reconnect to Wi-Fi and restart the host.'
   })
 }
 function finish(){
+  if(game.derby)return show('end',derbyFinal(game,!room||room.seat===0,btn,row))
   const won=game.score[0]>game.score[1]?0:1
   const clubs=game.config.teams.map(i=>teams[i])
   const rows=clubs.map((team,i)=>'<tr><td>'+team.short+'</td>'+game.line[i].map((n,j)=>'<td>'+(i===1&&j===game.line[i].length-1&&game.half%2===0?'X':n)+'</td>').join('')+'<td>'+game.score[i]+'</td><td>'+game.hits[i]+'</td><td>'+game.ks[i]+'</td></tr>')
@@ -167,10 +185,11 @@ function finish(){
 function pause(){
   if(!game)return
   if(screen==='pause'){resume();return}
-  sound.hush()
+  sound.pause()
   show('pause','<h2>'+(room?'Room menu':'Paused')+'</h2><p>'+(room?'The LAN game keeps running while the menu is open.':'Tuffy Mueth Field · Millstadt, Illinois')+'</p>'+btn('resume','Resume','primary')+row(btn('help','Controls'),audioBtn())+row(btn('menu',room?'Leave room':'End game'),btn('exit','Exit arcade')))
+  sound.mount(panel)
 }
-function resume(){el('game').inert=false;overlay.hidden=true;screen='play';last=performance.now();document.activeElement?.blur()}
+function resume(){sound.resume();el('game').inert=false;overlay.hidden=true;screen='play';last=performance.now();document.activeElement?.blur()}
 function back(){
   if(screen==='title')exit()
   else if(screen==='play'||screen==='pause'||screen==='help'&&game)pause()
@@ -190,8 +209,14 @@ function send(i,key,pad,touch=false){
   }else action(game,i,key)
 }
 function activate(){sound.unlock()}
-const input=controls({inGame:()=>screen==='play',send,pause,back,activate,menuRoot:()=>overlay.hidden?title:panel})
-const commands={play,setup,turn,help,exit,pause,menu,resume,lan:()=>network(),create:()=>connect(true),join:()=>connect(false),audio:()=>{
+function pitchSeat(){
+  if(game?.phase!=='set'||game.derby)return -1
+  const {pitch}=roles(game)
+  if(!game.humans[pitch])return -1
+  return room?(pitch===room.seat?0:-1):pitch
+}
+const input=controls({pitchSeat,inGame:()=>screen==='play',send,pause,back,activate,menuRoot:()=>overlay.hidden?title:panel})
+const commands={play,derby,startDerby,againDerby:startDerby,hostDerby:()=>connect(true,derbyConfig(4)),setup,turn,help,exit,pause,menu,resume,lan:()=>network(),create:()=>connect(true),join:()=>connect(false),audio:()=>{
   audioOn=sound.toggle()
   document.querySelectorAll('.audio').forEach(b=>{
     const label=b.querySelector('span')||b
@@ -204,6 +229,7 @@ document.addEventListener('click',e=>{
   if(!button)return
   activate()
   const id=button.dataset.do
+  if(id.startsWith('batters')){hitters=Number(id.slice(-1));derby();panel.querySelector('[data-do='+id+']').focus();return}
   if(id.startsWith('count')){
     count=Number(id.slice(-1));panel.querySelectorAll('.options button').forEach(b=>b.classList.toggle('selected',b===button));lineup()
   }else commands[id]?.()
@@ -218,9 +244,9 @@ window.district39Back=()=>{back();return true}
 function activity(foreground){
   active=foreground;input.clear();last=performance.now()
   if(!active){
-    sound.hush()
+    sound.pause()
     if(screen==='play'&&!room)pause()
-  }
+  }else if(screen==='play')sound.resume()
 }
 document.addEventListener('visibilitychange',()=>activity(!document.hidden&&window.district39ArcadeActive?.()!==false))
 window.addEventListener('district39lifecycle',e=>activity(!!e.detail?.active))
@@ -248,7 +274,7 @@ function loop(now){
     if(game.phase==='end'){finish();return}
   }
   const display=room?{...game,t:game.t+Math.min(.05,(now-lastNetwork)/1000)}:game
-  scoreboard(display,room?.seat,usingPad,logos)
+  scoreboard(sound.caption()&&!game.strikes&&!game.derby?{...display,lineText:sound.caption()}:display,room?.seat,usingPad,logos)
   world.render(display,(now-startAt)/1000,logos)
 }
 requestAnimationFrame(loop)

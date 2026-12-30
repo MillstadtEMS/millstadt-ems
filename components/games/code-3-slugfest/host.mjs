@@ -7,6 +7,7 @@ import { networkInterfaces } from 'node:os'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { WebSocketServer, WebSocket } from 'ws'
 import { newGame, action, tick, publicState } from './sim.js'
+import { pitchKeys } from './pitches.js'
 import { teams } from './teams.js'
 
 const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
@@ -51,6 +52,8 @@ function assets() {
 function validConfig(config) {
   const pair = (a, size) => Array.isArray(a) && a.length === 2 &&
     a.every(n => Number.isInteger(n) && n >= 0 && n < size)
+  if(config?.entrants!==undefined&&(!Array.isArray(config.entrants)||config.entrants.length!==4||
+    !config.entrants.every(i=>Number.isInteger(i)&&i>=0&&i<teams.length)))return false
   return pair(config?.teams, teams.length) && pair(config?.kits, 3)
 }
 
@@ -141,12 +144,16 @@ export async function startHost({ port = 39453, address = '0.0.0.0', tls } = {})
           let id = code()
           while (rooms.has(id)) id = code()
           room = { code: id, config: { teams, kits }, seats: [ws, null, null, null], game: null }
+          if(msg.config.entrants)room.config.entrants=msg.config.entrants
           rooms.set(id, room)
           seat = 0
         } else {
           const target = msg.type === 'join' && rooms.get(msg.code)
           if (!target) return reject('Check the join code.')
-          seat = target.seats.indexOf(null)
+          const active=target.game?.derby&&target.game.phase!=='end'
+          seat = active ? (target.game.derby.rounds.find(r=>!target.seats[r.seat])?.seat??-1)
+            : target.seats.indexOf(null)
+          if(active&&seat<0)return reject('Derby in progress. Join the next round.')
           if (seat < 0) return reject('Room full. All four seats are taken.')
           room = target
           room.seats[seat] = ws
@@ -155,11 +162,17 @@ export async function startHost({ port = 39453, address = '0.0.0.0', tls } = {})
       }
       const s = room.game
       if (msg.type === 'start' && seat === 0 && (!s || s.phase === 'end')) {
-        room.game = newGame(room.seats.map(Boolean), room.config)
+        let config=room.config
+        if(config.entrants){
+          const slots=room.seats.flatMap((ws,i)=>ws?[i]:[])
+          config={...config,entrants:slots.map(seat=>config.entrants[seat])}
+          room.game=newGame(room.seats.map(Boolean),config)
+          room.game.derby.rounds.forEach((r,i)=>{r.seat=slots[i]})
+        }else room.game = newGame(room.seats.map(Boolean), config)
         return sync(room)
       }
       if (msg.type !== 'action' || !s || s.phase === 'end' || s.serial !== msg.serial ||
-          !['a', 'b', 'x'].includes(msg.key)) return
+          !pitchKeys.includes(msg.key)) return
       // Compensate for at most 100 ms of transit within the current phase.
       const at = Number.isFinite(msg.t) ? Math.max(0, s.t - .1, Math.min(s.t, msg.t)) : s.t
       action(s, seat, msg.key, at)

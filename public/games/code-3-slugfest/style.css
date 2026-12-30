@@ -202,3 +202,58 @@ th,td:last-child{color:var(--gold)}
  #panel #lineup{font-size:12px}
  #panel.match h2{font-size:26px}
 }
+#mainMenu [data-do=derby]:before{border-left-color:var(--gold);background:#292925}
+#mainMenu [data-do=derby] small,.derbyTop{color:var(--gold)}
+.derbyTop{font-size:.78em;letter-spacing:.14em}
+.derbyClubs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.derbyClubs label:only-child{grid-column:1/-1}
+.derbyChart{display:flex;align-items:end;justify-content:space-around;background:#0a0c0e;padding:16px 7px;gap:3px}
+.derbyChart div{flex:1;text-align:center;font-size:clamp(13px,2vw,18px)}
+.derbyChart i{display:block;background:var(--gold);margin:6px auto;width:78%}
+.derbyChart small{color:#cacaca}
+.derby .bug{width:13.5em}
+.derby #bases{display:none}
+.derby #board .best b{width:4.5em}
+.derby #count{white-space:nowrap;font:700 .94em/1 system-ui}
+.derby #zone:after{width:45%;left:27.5%}
+#panel input[type=range]{padding:0;min-height:30px}
+@media (orientation:portrait){
+ #mainMenu{margin-top:1.4em;gap:.38em}
+ #mainMenu button{min-height:36px}
+ .derbyClubs label{font-size:14px}
+ .derbyClubs select{font-size:16px}
+ .derby #idplate{display:none}
+}
+@media (max-height:510px) and (orientation:landscape){
+ .splash{font-size:min(.94vw,1.35vh)}
+ #mainMenu{gap:.36em;margin-top:1.5em}
+ #mainMenu button{min-height:8vh}
+ .bottomline button{font-size:1.55em}
+ #panel{gap:9px}
+ #panel p{font-size:14px}
+}
+#deck.pitching{width:min(48vw,560px);padding:9px 10px 10px}
+#deck.pitching #actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+#deck.pitching button{padding:6px 4px;text-align:left;font-size:clamp(14px,1.29vw,19px)}
+#deck.pitching button:not(:first-child){border-left:3px solid #727477}
+#deck.pitching button:nth-child(n+4){border-left-color:#dc5e38}
+#deck.pitching button:nth-child(n+7){border-left-color:#4ca2c5}
+#deck.pitching button:hover{color:#090909;background:var(--gold)}
+@media (max-width:930px){
+ #deck.pitching{width:min(60vw,480px)}
+ #deck.pitching button{font-size:clamp(11px,1.75vw,15px);padding:4px 2px}
+ #deck.pitching kbd{margin-right:.25em}
+}
+@media (orientation:portrait){
+ #deck.pitching{width:auto}
+ #deck.pitching button{font-size:clamp(11px,3.36vw,17px)}
+}
+@media (max-height:450px) and (orientation:landscape){
+ #deck.pitching{padding:4px 6px;min-width:0;max-width:60vw}
+ #deck.pitching button{min-height:30px}
+ #deck.pitching #actions{margin-top:4px}
+}
+#deck.pitching #actions button:first-child:not(:hover){color:var(--paper);background:#303235;border-left:3px solid #727477}
+#deck.pitching #actions kbd{color:var(--gold)}
+#deck.pitching #actions button:hover kbd{color:var(--ink)}
+#deck.pitching #actions button:hover{background:var(--gold);color:var(--ink)}

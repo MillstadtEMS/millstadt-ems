@@ -1,6 +1,6 @@
 # Code 3 SlugFest
 
-The public EMS Arcade entry opens `/games/code-3-slugfest/index.html`. This static page has no account, persistence, analytics, scoreboard service or portal integration. It uses WebGL 2 and local assets. Sound effects use Web Audio. The announcer captions are always available and a local US English device voice can read them where supported.
+The public EMS Arcade entry opens `/games/code-3-slugfest/index.html`. This static page has no account, persistence, analytics, scoreboard service or portal integration. It uses WebGL 2 and local assets. The Power announcer, music and field-recorded crowd play offline via Web Audio. Open How to play or pause for independent voice, crowd and music levels. The announcer uses an original AI-generated voice. See [recording credits](booth/CREDITS.md) for provenance. No key, microphone or speech service is used at runtime.
 
 ## Play
 
@@ -21,6 +21,20 @@ Use arrows or the stick to move through menus and confirm with A. Use the first 
 - On prompted flies, press A in the gold interval to dive or climb. Each side has one fielding attempt per ball.
 - Three consecutive team hits widen the contact window. Three consecutive strikeouts increase pitch speed and narrow that window. A broken streak clears the boost. Highlights replay automatically. Press A to skip.
 - Five innings, three outs per half, extra innings until a winner. After three innings, a ten-run advantage ends the game once the trailing side has had its turn. Walk-offs and an unnecessary final home half are handled automatically.
+
+### Pitch selection
+
+Press a number on the pitching screen, tap a pitch, or hold the indicated modifier while pressing a controller button. A keyboard or stick with three buttons keeps all existing assignments. Only the LAN pitcher sees the choices. Pitch type and radar speed appear on release. Flight is slowed for arcade timing.
+
+| Pad or stick | A | B | X |
+| --- | --- | --- | --- |
+| No modifier | 1 Four-seam | 2 Curve | 3 Changeup |
+| LB or up | 4 Slider | 5 Slurve | 6 Sweeper |
+| RB or down | 7 Two-seam | 8 12–6 curve | 9 Circle change |
+
+### Home Run Derby
+
+Choose one to four hitters and one agency per hitter. Use Start derby for the same screen, or Host LAN with guests connected by the usual room code. The host starts after everyone has joined. Each gets the same ten pitches from the CPU. Every ball counts including a take. Swing on white to drive the ball over the actual fence. Consecutive home runs build heat. A home run scores once even when the replay is skipped. Longest home run breaks a tie, then total home run distance. An exact tie can be replayed. Exit velocity and launch angle are arcade estimates. There is no persistent high-score tracking.
 
 ## Build and verify
 

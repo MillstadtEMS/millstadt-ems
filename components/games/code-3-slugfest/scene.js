@@ -1,3 +1,4 @@
+import {arsenal,pitchPoint} from './pitches.js'
 import * as T from 'three'
 import { player } from './player.js'
 import { ballpark,canvasMap } from './park.js'
@@ -16,15 +17,21 @@ function around(n){
   return lerp(bags[i],bags[i+1],n-i)
 }
 function baseball(){
-  const map=canvasMap(256,128,(c,w,h)=>{
-    c.fillStyle='#fffef3';c.fillRect(0,0,w,h)
-    c.strokeStyle='#be3728'
-    for(let i=0;i<w;i+=5){
-      const y=h*.5+Math.sin(i*Math.PI/64)*32
-      c.beginPath();c.moveTo(i,y-6);c.lineTo(i+3,y+6);c.lineWidth=2.5;c.stroke()
+  const map=canvasMap(512,256,(c,w,h)=>{
+    c.fillStyle='#fffcf0';c.fillRect(0,0,w,h)
+    c.lineCap='round'
+    const seam=x=>h*.5+Math.sin(x*Math.PI*4/w)*62
+    c.beginPath()
+    for(let i=0;i<=w;i++)c.lineTo(i,seam(i))
+    c.strokeStyle='#bd9c7d';c.lineWidth=4;c.stroke()
+    for(let i=0;i<=w;i+=8){
+      const angle=Math.atan2(seam(i+1)-seam(i-1),2)
+      c.save();c.translate(i,seam(i));c.rotate(angle)
+      c.strokeStyle='#b02520';c.lineWidth=3.5
+      c.beginPath();c.moveTo(-3,-10);c.lineTo(3,0);c.lineTo(-3,10);c.stroke();c.restore()
     }
   })
-  return new T.Mesh(new T.SphereGeometry(.065,20,16),new T.MeshStandardMaterial({map,roughness:.73}))
+  return new T.Mesh(new T.SphereGeometry(.065,32,22),new T.MeshStandardMaterial({map,roughness:.74}))
 }
 export function graphics(canvas){
   return new T.WebGLRenderer({canvas,antialias:true,alpha:true,powerPreference:'high-performance'})
@@ -53,12 +60,31 @@ export function stadium(renderer){
     scene.add(body)
     return {body,foot:shadow()}
   })
-  // One pool of sparks, turf clods and dust shared by every animation.
-  const fx=Array.from({length:38},(_,i)=>{
-    const o=new T.Mesh(new T.IcosahedronGeometry(1,0),new T.MeshBasicMaterial({color:i%3===0?0xffed76:i%2?0xe63808:0xff940b,transparent:true,depthWrite:false}))
+  // A soft particle mask and a single dynamic ribbon keep the ball readable.
+  const ember=canvasMap(48,48,c=>{
+    const g=c.createRadialGradient(24,24,0,24,24,24)
+    g.addColorStop(0,'#fffffb');g.addColorStop(.17,'#fff6c3db')
+    g.addColorStop(.52,'#ffa5506d');g.addColorStop(1,'#ff450000')
+    c.fillStyle=g;c.fillRect(0,0,48,48)
+  })
+  const fx=Array.from({length:24},(_,i)=>{
+    const o=new T.Sprite(new T.SpriteMaterial({map:ember,color:i%3?0xffbe57:0xff6812,transparent:true,depthWrite:false,blending:T.AdditiveBlending}))
     scene.add(o);return o
   })
-  const trail=Array.from({length:14},()=>{const o=new T.Mesh(ball.geometry,new T.MeshBasicMaterial({transparent:true,depthWrite:false}));scene.add(o);return o})
+  const ribbon=new T.BufferGeometry(),tailPoints=new T.BufferAttribute(new Float32Array(17*6),3)
+  tailPoints.setUsage(T.DynamicDrawUsage)
+  const indices=[],rgba=[]
+  for(let i=0;i<=16;i++){
+    for(let j=0;j<2;j++)rgba.push(1,.79-i*.04,.25-i*.014,(1-i/16)*.79)
+    const k=i*2
+    if(i<16)indices.push(k,k+1,k+2,k+1,k+3,k+2)
+  }
+  ribbon.setAttribute('position',tailPoints)
+  ribbon.setAttribute('color',new T.Float32BufferAttribute(rgba,4))
+  ribbon.setIndex(indices)
+  const trail=new T.Mesh(ribbon,new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide,transparent:true,depthWrite:false}))
+  trail.frustumCulled=false;scene.add(trail)
+  const across=new T.Vector3(),aim=new T.Vector3()
   let width,height
   function render(s,now,logos){
     if(width!==innerWidth||height!==innerHeight||renderer.domElement.width!==Math.floor(width*renderer.getPixelRatio())){
@@ -71,7 +97,7 @@ export function stadium(renderer){
     const replay=stage==='replay',time=replay?t*.42:now
     const narrow=Math.max(1,Math.min(1.55,.98/cam.aspect))
     const end=stage==='result'||replay
-    const arc=p&&(stage==='flight'||end&&(s.highlight==='flight'||p.type==='pop'))
+    const arc=p&&(stage==='flight'||end&&(s.derby||s.highlight==='flight'||p.type==='pop'))
     const running=p&&(stage==='run'||end&&!arc)
     const f=arc?clamp(replay?.43+.62*t/2.44:end?1:t/flightTime(p.type)):0
     const r=running?(stage==='run'?clamp(t/1.24):1):0
@@ -90,12 +116,13 @@ export function stadium(renderer){
       cam.fov=fov;cam.updateProjectionMatrix()
     }
     for(const actor of actors)actor.body.visible=actor.foot.visible=false
-    for(const o of [...fx,...trail])o.visible=false
+    for(const o of fx)o.visible=false
+    trail.visible=false
     ball.visible=ballShadow.visible=false
     const wind=stage==='windup'?clamp(t/.87):0
     const pitch=stage==='pitch'?t/s.speed:0
     const hot=s.hot[a]>=3,flame=s.heatK[d]>=3
-    const batNo=1+(p?p.batNum:s.lineup[a])%9
+    const batNo=s.derby?39+s.derby.index:1+(p?p.batNum:s.lineup[a])%9
     const swing=stage==='pitch'&&s.swing!=null?clamp((t-s.swing)/.168):0
     place(0,a,batNo,[-.86,0],0,'bat',swing)
     const dest=p?[Math.sin(p.angle)*p.distance,-Math.cos(p.angle)*p.distance]:null
@@ -104,6 +131,7 @@ export function stadium(renderer){
     if(p)for(let i=2;i<=7;i++)if(Math.hypot(lineup[i][0]-dest[0],lineup[i][1]-dest[1])<Math.hypot(lineup[chaser][0]-dest[0],lineup[chaser][1]-dest[1]))chaser=i
     for(let j=0;j<lineup.length;j++){
       const at=lineup[j]
+      if(s.derby&&j>0&&j<8)continue
       if(j===8&&!arc&&!running&&stage!=='change')continue // catcher is behind the batting camera
       if(j===0)place(4,d,39,at,0,'pitch',wind*.72+(pitch>0?Math.min(1,.72+pitch*.62):0),0,.24)
       else place(4+j,d,10+j,at,facing(at),'field')
@@ -117,22 +145,24 @@ export function stadium(renderer){
       shot([side*(11-3.1*t),6.8-1.26*t,-13*narrow+3*t],[0,1.3,6],43)
     }
     if(wind||pitch){
+      ball.scale.setScalar(1)
       ball.visible=true
       if(wind)ball.position.copy(actors[4].body.release).multiplyScalar(.8).add(actors[4].body.position)
       else {
         const z=pitch>1&&s.swing!=null?1:pitch
-        ball.position.set(-.28*(1-z)+(s.kind===1?.84*Math.sin(z*Math.PI):0),
-          1.94-1.12*z*z+(s.kind===2?.34*Math.sin(z*Math.PI):0),16.02*(z-1))
+        ball.position.set(...pitchPoint(s.kind,z))
         ball.scale.setScalar(1.12+.75*(1-clamp(z)))
       }
     }
+    let flightPath
     if(arc){
       const wall=p.type==='wall',blast=p.type==='blast',pop=p.type==='pop'
-      const reach=wall?3.5:blast?.5:pop?1.08:p.type==='gap'?.11:.62
-      const apex=blast?26:wall?16:pop?12:p.type==='gap'?6:2.6
+      const reach=s.derby?.11:wall?3.5:blast?.5:pop?1.08:p.type==='gap'?.11:.62
+      const apex=s.derby?p.distance*Math.tan(p.launch*Math.PI/180)/4:blast?26:wall?16:pop?12:p.type==='gap'?6:2.6
       function flight(u){
         return [dest[0]*u,mix(.84,reach,u)+4*apex*u*(1-u),dest[1]*u]
       }
+      flightPath=flight
       const [x,y,z]=flight(f)
       ball.visible=true;ball.position.set(x,y,z)
       const near=clamp((f-.45)*2.1)
@@ -142,11 +172,21 @@ export function stadium(renderer){
       const center=lerp([x,y,z],[x,1.45,z],(blast?.14:.37)*near)
       shot([x-dx*behind-dz*side,Math.max(y+1.45,3.1)+2.1*(1-near),z-dz*behind+dx*side],center,49)
       ball.scale.setScalar((1.5+(1-near)*1.8)*narrow)
-      trail.forEach((o,i)=>{
-        o.visible=true;o.position.set(...flight(Math.max(0,f-(i+1)*.00175)))
-        o.scale.setScalar(ball.scale.x*(1-i/15))
-        o.material.color.set(flightP?0xffb129:0xffffeb);o.material.opacity=.82-i*.054
-      })
+      if(f>.008&&f<1){
+        trail.visible=true
+        aim.set(...flight(Math.max(0,f-.005))).sub(ball.position)
+        across.subVectors(cam.position,ball.position).cross(aim).normalize()
+        for(let i=0;i<=16;i++){
+          const sample=flight(Math.max(0,f-(i+1)*(flightP?.0025:.0015)))
+          const w=ball.scale.x*.05*(1-i/16)
+          for(let j=0;j<2;j++){
+            const width=j?w:-w
+            tailPoints.setXYZ(i*2+j,sample[0]+width*across.x,sample[1]+width*across.y,sample[2]+width*across.z)
+          }
+        }
+        tailPoints.needsUpdate=true
+        trail.material.color.set(flightP?0xffda89:0xfffbf1)
+      }
       const attempting=p.attempt!=null&&p.attempt<=f
       const success=p.attempt>=.64&&p.attempt<=.96
       const slide=attempting?clamp((f-p.attempt)/Math.max(.04,1-p.attempt)):0
@@ -155,12 +195,13 @@ export function stadium(renderer){
       const point=lerp(lineup[chaser],finish,Math.min(1,f*(success||pop?1.08:.94)))
       const jump=wall&&attempting
       const diving=p.type==='dive'&&attempting
-      if(!blast){
+      if(!blast&&!s.derby){
         if(diving){point[0]-=Math.sin(direction)*slide;point[1]-=Math.cos(direction)*slide}
         place(4+chaser,d,10+chaser,point,jump?Math.PI-p.angle:direction,
           jump?'climb':diving?'dive':pop&&f>.86?'field':'chase',slide,jump?1.3*slide:0)
       }
-      place(0,a,batNo,lerp(bags[0],bags[1],f*.65),Math.PI*.75,'run')
+      if(s.derby)place(0,a,batNo,[-.86,0],0,'bat',1)
+      else place(0,a,batNo,lerp(bags[0],bags[1],f*.65),Math.PI*.75,'run')
       if(f<.095)place(0,a,batNo,[-.86,0],0,'bat',.51+f*5)
       for(let i=1;i<4;i++)if(basis&(1<<(i-1)))place(i,a,1+(batNo+8-i)%9,around(i+f*.65),toward(bags[i],bags[i+1]),'run')
     }
@@ -185,26 +226,29 @@ export function stadium(renderer){
       shot([bracket[0]+uz*pan-ux*1.4,3.2,bracket[1]-ux*pan-uz*1.4],[bracket[0],1,bracket[1]],43)
     }
     if(ball.visible){
-      ball.rotation.set(time*24,time*12,0)
+      const spin=pitch?arsenal[s.kind][6]:.44
+      ball.rotation.set(Math.cos(spin)*time*31,Math.sin(spin)*time*31,spin)
       ballShadow.visible=true;ballShadow.position.set(ball.position.x,.038,ball.position.z)
       ballShadow.scale.setScalar(.28);ballShadow.material.opacity=Math.max(0,1-ball.position.y*.06)
     }
-    if(arc&&flightP||!arc&&!running&&(hot||flame)){
+    if(arc&&f<1&&flightP||!arc&&!running&&(hot||flame)){
       const pos=arc||flame&&ball.visible?ball.position:actors[hot?0:4].body.position
       fx.forEach((o,i)=>{
         const u=(time*2.9+i*.071)%1
-        o.visible=true;o.scale.setScalar((1-u)*(arc?.24:.08))
-        o.material.opacity=.8*(1-u);o.material.color.set(i%2?0xff5c0b:0xffc732)
-        const tail=u*.034
-        const h=arc?((p.type==='blast'?26:16)*4*(f-tail)*(1-f+tail)+mix(.84,p.type==='blast'?.5:3.5,f-tail)):pos.y
-        o.position.set(pos.x+.14*Math.sin(i*15)-(arc?dest[0]*tail:0),h+u*.48,pos.z+.17*Math.cos(i*23)-(arc?dest[1]*tail:0))
+        const tail=.002+u*.038
+        o.visible=!arc||f>tail
+        o.scale.setScalar((1-u)*(arc?.29:.20))
+        o.material.opacity=(arc?.78:.94)*(1-u)
+        const [x,y,z]=arc?flightPath(f-tail):pos.toArray()
+        const scatter=arc?.24*u:.17
+        o.position.set(x+scatter*Math.sin(i*15),y+u*(arc?.29:.92),z+scatter*Math.cos(i*23))
       })
     }
     renderer.render(scene,cam)
   }
   function dispose(){
     for(const {body} of actors)body.dispose()
-    scene.traverse(o=>{o.geometry?.dispose();o.material?.map?.dispose();o.material?.dispose()})
+    scene.traverse(o=>{if(!o.isSprite)o.geometry?.dispose();o.material?.map?.dispose();o.material?.dispose()})
 
   }
   return {render,dispose,resize(){width=height=0}}
