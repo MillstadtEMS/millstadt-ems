@@ -276,6 +276,9 @@ async function paint(level){
   // The taller objects need an open patch of sky behind the first row.
   const rank=t=>'WQiSvsk'.includes(t)?3:'GBX*LDR7T=E'.includes(t)?0:1;
   choices.sort((a,b)=>rank(a.type)-rank(b.type)||((a.i*5+n)%8)-((b.i*5+n)%8));
+  // In these three skylines the tall pines would cover the Tin Man lettering.
+  const towerColumn={33:5,56:0,60:6}[n];
+  if(towerColumn!==undefined)choices.unshift(...choices.splice(choices.findIndex(c=>c.i===towerColumn),1));
   const distant=cells[0].includes('W')?null:choices.shift().x;
   const mill=choices.shift().x,church=choices.shift().x,fest=choices.shift().x;
   function littleWindow(x,y,k=1){
