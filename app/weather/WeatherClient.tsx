@@ -1,6 +1,6 @@
 "use client";
 
-import { Fragment, useEffect, useState } from "react";
+import { Fragment, useCallback, useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import { Cloud, CloudDrizzle, CloudFog, CloudLightning, CloudRain, CloudSnow, CloudSun, Moon, Sun, Tornado, ChevronDown, Helicopter, ArrowUpRight } from "lucide-react";
 import styles from "./Weather.module.css";
@@ -201,20 +201,27 @@ export default function WeatherClient() {
   const [status, setStatus] = useState<"loading" | "ok" | "error">("loading");
   const [expanded, setExpanded] = useState<number | null>(null);
 
-  const fetchAll = async () => {
+  const inFlight = useRef(false);
+  const fetchAll = useCallback(async () => {
+    if (inFlight.current) return;
+    inFlight.current = true;
+    // Show progress on manual retries without hiding a forecast during a scheduled refresh.
+    setStatus(previous => previous === "error" ? "loading" : previous);
     try {
       setData(await fetchMillstadtWeather());
       setStatus("ok");
     } catch {
       setStatus("error");
+    } finally {
+      inFlight.current = false;
     }
-  };
+  }, []);
 
   useEffect(() => {
     fetchAll();
     const id = setInterval(fetchAll, 10 * 60 * 1000);
     return () => clearInterval(id);
-  }, []);
+  }, [fetchAll]);
 
   // Start the independent map immediately and preserve its layers when
   // the forecast finishes loading, fails or recovers.

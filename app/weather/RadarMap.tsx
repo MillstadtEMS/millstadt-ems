@@ -124,7 +124,7 @@ export default function RadarMap() {
       home.textContent = "Millstadt";
       L.marker(MILLSTADT, {
         title: "Millstadt, Illinois",
-        icon: L.divIcon({ html: home, className: styles.home, iconSize: [13, 13], iconAnchor: [6, 6] }),
+        icon: L.divIcon({ html: home, className: styles.home, iconSize: [44, 44], iconAnchor: [22, 22] }),
       }).addTo(map).bindPopup("Millstadt, IL");
 
       setHazardMap({ map, leaflet: L });
