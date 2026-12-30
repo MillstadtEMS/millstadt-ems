@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { currentEmployee } from "@/lib/lounge/auth";
 import { getEmployee } from "@/lib/lounge/employees";
+import PortalSurface from "@/components/lounge/PortalSurface";
 import LoungeShell from "@/components/lounge/LoungeShell";
 import { getAnalyticsConfig } from "@/lib/analytics/config";
 
@@ -34,5 +35,9 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     canViewAnalytics: getAnalyticsConfig().supervisorEmployeeIds.includes(session.id),
   };
 
-  return <LoungeShell me={me}>{children}</LoungeShell>;
+  return (
+    <PortalSurface>
+      <LoungeShell me={me}>{children}</LoungeShell>
+    </PortalSurface>
+  );
 }
