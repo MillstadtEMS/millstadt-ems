@@ -5,6 +5,7 @@ import Link from "next/link";
 import PublicFormSecurityCheck from "@/components/PublicFormSecurityCheck";
 import SubmissionFailureFallback, {
   type PrintableSubmissionFields,
+  printableFieldsFromFormData,
 } from "@/components/forms/SubmissionFailureFallback";
 import { submitPublicForm } from "@/lib/public-form-client";
 import { buildPublicFormPayload } from "@/lib/public-form-submission";
@@ -89,7 +90,7 @@ export default function ContactFormWrapper({
     } catch (error) {
       submitting.current = false;
       setErrorMessage(error instanceof Error ? error.message : "The form could not be submitted.");
-      setFallbackFields(fields);
+      setFallbackFields(printableFieldsFromFormData(fd));
       setSecurityCheckResetKey((value) => value + 1);
       setStatus("error");
     }

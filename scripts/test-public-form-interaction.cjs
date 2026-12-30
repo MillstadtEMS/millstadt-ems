@@ -6,6 +6,7 @@
 const assert = require("node:assert/strict");
 const { test, after } = require("node:test");
 const { JSDOM } = require("jsdom");
+const { resolveObjectURL } = require("node:buffer");
 const { createCanvas, Image } = require("@napi-rs/canvas");
 const { window } = new JSDOM('<div id="app"></div>', { url: "http://localhost/" });
 after(() => window.close());
@@ -127,7 +128,13 @@ for (const path of ["education-request", "equipment-request", "ride-along", "eve
     await act(async () => repeatSubmit(form));
     assert.equal(posts.length, 1);
     assert.match(query('[role="alert"]').textContent, /Synthetic storage outage/);
-    assert.ok(query("a[download]").href.startsWith("blob:"));
+    const download = query("a[download]");
+    assert.ok(download.href.startsWith("blob:"));
+    const backup = await resolveObjectURL(download.href).text();
+    assert.ok(backup.includes("7:00:00 AM CST"), "Backup creation time should use the Chicago zone");
+    assert.ok(backup.includes("test@example.invalid"), "Synthetic answers must remain recoverable");
+    assert.ok(!/test-confirmation|test-session|data:image|<th>Website<\/th>/i.test(backup),
+      "No security token, hidden honeypot or signature may enter the backup");
     assert.equal(query('[name=email]').value, "test@example.invalid");
     assert.equal(submit.disabled, false);
     if (full) {
