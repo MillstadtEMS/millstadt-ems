@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#09131b">
+<title>Code 3 Ice • Millstadt EMS Arcade</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-screen="menu">
+<canvas id="ice" aria-label="Hockey rink"></canvas>
+<section id="hud" hidden>
+ <div id="score"></div>
+ <div id="power"></div>
+ <div id="announcer" aria-live="polite"></div>
+ <div id="event"></div>
+ <div id="roomTag"></div>
+ <button id="pause" aria-label="Pause match">Ⅱ</button>
+ <div id="touch">
+ <div id="stick"><i></i></div>
+ <div class="pad"><button data-key="fight">Fight</button><button data-key="deke">Deke</button><button data-key="boost">Turbo</button><button data-key="pass">Pass</button><button data-key="shoot">Shoot</button></div>
+ </div>
+</section>
+<main></main>
+<script src="lan.js"></script><script src="teams.js"></script><script src="game.js"></script>
+</body>
+</html>
