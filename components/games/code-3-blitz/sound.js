@@ -1,9 +1,63 @@
-// All speech must stay on-device. Captions still work without a local voice.
-let ctx,
-  enabled = true,
-  spoken = false;
+import { createBooth } from './booth/mixer.js';
+
+// Both local play and LAN use the same public game snapshot. Do not infer any
+// upcoming play from private picks or replay a call from the slow-motion tape.
+export function commentary(mix, impact) {
+  let teams, lastEvent, lastSnap, driveRound, late, ended, caption;
+  function start(home, away) {
+    teams = [home, away];
+    lastEvent = lastSnap = driveRound = -1;
+    late = ended = false;
+    caption = '';
+    mix.start({ home, away });
+  }
+  function tick({ stage, round, s }) {
+    if (ended || stage === 'replay') return caption;
+    const close = Math.abs(s.score[0] - s.score[1]) <= 7;
+    const finalSeconds = s.quarter === 4 && s.clock <= 15;
+    mix.pressure(close, finalSeconds);
+    const call = (key, fields) => (caption = mix.cue(key, fields));
+    if (stage === 'final') {
+      ended = true;
+      const winner = Number(s.score[1] > s.score[0]);
+      return s.score[0] === s.score[1] ? call('tie') : call('win', { team: teams[winner] });
+    }
+    if (stage !== 'live' && stage !== 'dead') return '';
+    const snap = lastSnap !== round;
+    if (snap) {
+      lastSnap = round;
+      caption = '';
+    }
+    if (s.callKey && s.event !== lastEvent) {
+      lastEvent = s.event;
+      if (s.hit) impact();
+      // A score that erases a deficit deserves the rally call.
+      const lead = s.score[s.off] - s.score[1 - s.off];
+      if (s.callKey === 'touchdown' && lead >= 0 && lead < 7) return call('comeback');
+      return call(s.callKey);
+    }
+    if (s.end || stage !== 'live') return caption;
+    if (snap && s.down === 4) return call('fourthDown');
+    if (snap && s.los > 90) return call('goalLine');
+    if (finalSeconds && !late && s.clock > 0) {
+      late = true;
+      return call('late');
+    }
+    const runner = s.players[s.carrier];
+    if (driveRound !== round && !s.flight && runner.y >= s.los + 8 && runner.vy > 6) {
+      driveRound = round;
+      return call('drive');
+    }
+    return caption;
+  }
+  return { start, tick };
+}
+
+const mix = createBooth('blitz');
+let ctx, enabled = true, paused = false;
 function unlock() {
-  if (!enabled) return;
+  if (!enabled || paused) return;
+  mix.unlock();
   try {
     ctx ??= new (window.AudioContext || window.webkitAudioContext)();
     if (ctx.state === 'suspended') ctx.resume().catch(() => {});
@@ -25,18 +79,26 @@ function fx(start, end, duration, level, type = 'sine', delay = 0) {
   o.start(t);
   o.stop(t + duration);
 }
-function hush() {
-  if (spoken) window.speechSynthesis?.cancel();
-  spoken = false;
-}
+
+const announcer = commentary(mix, () => {
+  fx(156, 31, 0.4, 0.45);
+  fx(430, 45, 0.155, 0.13, 'sawtooth');
+});
 export const sound = {
-  unlock,
+  mount: mix.mount,
+  start(home, away) {
+    paused = false;
+    unlock();
+    announcer.start(home, away);
+  },
+  tick: announcer.tick,
   get on() {
     return enabled;
   },
   toggle() {
     enabled = !enabled;
-    if (!enabled) hush();
+    mix.mute(!enabled);
+    if (!enabled) ctx?.suspend().catch(() => {});
     else unlock();
   },
   tap() {
@@ -47,29 +109,22 @@ export const sound = {
     fx(1400, 1790, 0.21, 0.053);
     fx(1750, 1550, 0.14, 0.044, 'sine', 0.15);
   },
-  call(s) {
-    if (!enabled || !s.call) return;
-    if (s.hit) {
-      fx(156, 31, 0.4, 0.45);
-      fx(430, 45, 0.155, 0.13, 'sawtooth');
-    }
-    if (s.end?.kind === 'touchdown') for (const f of [164, 204, 246]) fx(f * 0.97, f, 1.3, 0.075, 'sawtooth');
-    try {
-      const voice = window.speechSynthesis.getVoices().find((v) => v.localService && /^en[-_]/i.test(v.lang));
-      if (!voice) return;
-      hush();
-      const line = new SpeechSynthesisUtterance(s.call);
-      line.voice = voice;
-      line.pitch = 0.88;
-      line.rate = 1.13;
-      line.volume = 0.88;
-      window.speechSynthesis.speak(line);
-      spoken = true;
-    } catch {}
+  pause() {
+    paused = true;
+    mix.pause();
+    ctx?.suspend().catch(() => {});
   },
-  hush,
+  resume() {
+    paused = false;
+    mix.resume();
+    unlock();
+  },
+  hush() {
+    paused = false;
+    mix.stop();
+  },
   dispose() {
-    hush();
+    mix.dispose();
     ctx?.close().catch(() => {});
     ctx = null;
   },

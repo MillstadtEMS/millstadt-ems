@@ -495,9 +495,11 @@ h2,
 .final .info p {
   text-align: center;
 }
-.game,
-.pause {
+.game {
   touch-action: none;
+}
+.info [role="group"] {
+  margin-top: 1em;
 }
 .pick,
 .final,
@@ -1156,5 +1158,27 @@ h2,
   }
   .turntable .tool {
     width: 40vw;
+  }
+}
+
+/* Keep every fader visible beside the pause controls on a landscape phone. */
+@media (min-width: 600px) and (max-height: 550px) {
+  .pause .sheet {
+    display: grid;
+    grid-template-columns: 2fr 3fr;
+    align-items: center;
+    gap: 8px 18px;
+    padding: 12px 18px;
+    max-height: 95dvh;
+  }
+  .pause .sheet > * {
+    grid-column: 1;
+    margin: 0;
+  }
+  .pause .sheet > button {
+    width: 100%;
+  }
+  .pause .sheet > [role="group"] {
+    grid-area: 1 / 2 / 5 / 3;
   }
 }

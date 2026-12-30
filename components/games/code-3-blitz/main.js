@@ -31,7 +31,6 @@ let uiKey = '',
   elapsed = 0,
   previousTime = 0,
   raf = 0,
-  lastCall = -1,
   alive = true;
 const ui = input(navigate);
 const tint = ['#ffe600', '#39edff', '#fe667e', '#9eff63'];
@@ -187,8 +186,10 @@ function help() {
     <p>P2 · Arrows, right Shift, numpad 1 / 2 / 3 / 5<br>P3 · TFGH, R, V / B / N / Y<br>P4 · 8 7 0 9, minus, U / O / P / [</p>
     ${startBtn('back', 'Got it')}</section>`,
   );
+  sound.mount($('.sheet'));
 }
 function lan(note = '') {
+  sound.hush();
   closeSocket();
   hosting = false;
   room = null;
@@ -262,6 +263,7 @@ function connect(payload) {
         paused = data.paused;
         uiKey = '';
         if (paused) pauseMenu();
+        else sound.resume();
       }
     }
   };
@@ -270,7 +272,7 @@ function begin() {
   match = socket ? null : new Match(sides.slice(0, players));
   state = match?.state();
   elapsed = 0;
-  lastCall = -1;
+  sound.start(team(0).name, team(1).name);
   uiKey = '';
   playing = true;
   paused = false;
@@ -291,11 +293,12 @@ function begin() {
 }
 function pauseMenu() {
   ui.clear();
-  sound.hush();
+  sound.pause();
   open(
     'pause',
     `<section class="sheet info"><h2>Time out</h2>${seat === 0 ? startBtn('resume', 'Resume') : '<p>Waiting for the host</p>'}${btn('quit', 'Leave match', 'mode')}${tools()}</section>`,
   );
+  sound.mount($('.sheet'));
 }
 function pause(value) {
   if (socket) {
@@ -305,6 +308,7 @@ function pause(value) {
       pauseMenu();
     } else {
       paused = false;
+      sound.resume();
       uiKey = '';
     }
     return;
@@ -312,6 +316,7 @@ function pause(value) {
   paused = value;
   uiKey = '';
   if (paused) pauseMenu();
+  else sound.resume();
 }
 function scoreboard(s) {
   const club = (t) =>
@@ -372,7 +377,7 @@ function label(q, value) {
   const el = $(q);
   if (el.textContent !== String(value)) el.textContent = value;
 }
-function showGame(dt) {
+function showGame(dt, caption) {
   const { s, stage, round, result, locked } = state;
   const key = [
     round,
@@ -434,16 +439,8 @@ function showGame(dt) {
         bar.parentElement.parentElement.classList.toggle('fire', p.fire);
       }
     });
-    if (s.event !== lastCall && s.call) {
-      lastCall = s.event;
-      sound.call(s);
-    }
   }
-  if (stage === 'dead' && s.event !== lastCall) {
-    lastCall = s.event;
-    sound.call(s);
-  }
-  if (['live', 'dead', 'replay'].includes(stage)) label('.caption', s.call);
+  if (['live', 'dead', 'replay'].includes(stage)) label('.caption', caption);
   if (redraw || stage === 'live' || stage === 'replay' || screenSize() !== lastSize) {
     view.render(s, kits, dt, stage === 'replay');
     lastSize = screenSize();
@@ -481,6 +478,7 @@ function back() {
             btn('quit', 'Leave match', 'mode') +
             '</section>',
         );
+        sound.mount($('.sheet'));
         ui.clear();
       }
       return;
@@ -569,10 +567,16 @@ function navigate(dir, pad) {
     else if (state?.stage !== 'final') return;
   }
   const buttons = [
-    ...game.querySelectorAll('button[data-action]:not(.tool):not(.back),.pickteam button'),
+    ...game.querySelectorAll('button[data-action]:not(.tool):not(.back),.pickteam button,input[type=range]'),
   ].filter((b) => !b.disabled);
   if (!buttons.length) return;
   let index = buttons.indexOf(document.activeElement);
+  const focus = buttons[index];
+  if (focus?.type === 'range' && (dir === 'left' || dir === 'right')) {
+    focus.value = Number(focus.value) + (dir === 'left' ? -5 : 5);
+    focus.dispatchEvent(new Event('input', { bubbles: true }));
+    return;
+  }
   const initial = Math.max(0, buttons.indexOf($('.primary')));
   if (dir === 'ok' || dir === 'start') return (index === -1 ? buttons[initial] : buttons[index]).click();
   if (typeof dir === 'number') return;
@@ -588,11 +592,17 @@ game.addEventListener('change', (e) => {
 });
 game.addEventListener('click', (e) => action(e.target.closest('[data-action]')?.dataset.action));
 game.addEventListener('keydown', (e) => {
-  if (e.key === 'Enter' && e.target.tagName === 'INPUT') action('join');
+  if (e.target.type === 'range') {
+    if (e.key === 'Escape') back();
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault();
+      navigate(e.key === 'ArrowDown' ? 'down' : 'up');
+    }
+  } else if (e.key === 'Enter' && e.target.tagName === 'INPUT') action('join');
 });
 function sleep() {
   ui.clear();
-  sound.hush();
+  sound.pause();
   if (match && playing && !paused && state?.stage !== 'final') pause(true);
 }
 window.district39Back = () => {
@@ -601,6 +611,7 @@ window.district39Back = () => {
 };
 addEventListener('district39lifecycle', (e) => {
   if (!e.detail.active) sleep();
+  else if (!paused && !document.hidden) sound.resume();
 });
 addEventListener('district39arcadeexit', () => {
   alive = false;
@@ -611,6 +622,7 @@ addEventListener('district39arcadeexit', () => {
 });
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) sleep();
+  else if (!paused && window.district39ArcadeActive?.() !== false) sound.resume();
 });
 let lastSent = 0;
 function loop(now) {
@@ -629,7 +641,8 @@ function loop(now) {
       send({ type: 'input', ...ui.read(0) });
       lastSent = now;
     }
-    if (screen !== 'guest' || state.stage === 'final') showGame(dt);
+    const caption = sound.tick(state);
+    if (screen !== 'guest' || state.stage === 'final') showGame(dt, caption);
   }
   if (alive) raf = requestAnimationFrame(loop);
 }

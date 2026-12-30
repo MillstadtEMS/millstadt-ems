@@ -90,7 +90,7 @@ const eslintConfig = defineConfig([
     ...bowlingLibraries,
     cupBundle,
     // Code 3 Blitz is bundled for both hosts. Verify the reviewed browser output and lint the source.
-    verifyGameScript("public/games/code-3-blitz/play.js", ["3b0e45af7106eeb7631dd0c4ef772a67435aae57f376da17b31bb712b97dfd49"]),
+    verifyGameScript("public/games/code-3-blitz/play.js", ["f1375797ff822a43d9dabcfa88ff641513b77b89acf907913f0c12c0ddaf5e4e"]),
     // Generated Three.js and QR bundle. The editable game modules stay under normal linting.
     verifyGameScript("public/games/code-3-rush/play.js", ["8751b73f2739c582c794a9c4971e232bcf6423163a704bc46afc5ac1761b04d5"]),
     // Default ignores of eslint-config-next:

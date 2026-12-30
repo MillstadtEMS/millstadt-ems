@@ -54,6 +54,7 @@ export function createGame(seats = [0], seed = 1) {
     score: [0, 0],
     event: 0,
     call: '',
+    callKey: '',
     result: '',
     los: 20,
     down: 1,
@@ -130,9 +131,11 @@ export function snap(s, offIndex, defIndex) {
   if (s.attack === 2) s.read = 1.92;
   if (s.attack === 4) s.read += 0.42;
   s.call = '';
+  s.callKey = '';
 }
 
-function announce(s, text) {
+function announce(s, key, text) {
+  s.callKey = key;
   s.call = text;
   s.event++;
 }
@@ -204,33 +207,34 @@ function whistle(s, kind, pos) {
   if (kind === 'touchdown') {
     s.score[s.off] += 7;
     s.result = 'TOUCHDOWN +7';
-    announce(s, random(s) < 0.5 ? 'Clear the runway! Seven on the board!' : 'End zone delivery! Put up seven!');
+    announce(s, 'touchdown', random(s) < 0.5 ? 'Clear the runway! Seven on the board!' : 'End zone delivery! Put up seven!');
   } else if (kind === 'safety') {
     s.score[1 - s.off] += 2;
     s.result = 'SAFETY +2';
-    announce(s, 'No exit! Two for the defense!');
+    announce(s, 'safety', 'No exit! Two for the defense!');
   } else if (kind === 'pick') {
     s.result = 'INTERCEPTION';
-    announce(s, 'Special delivery to the other team!');
+    announce(s, 'pick', 'Special delivery to the other team!');
   } else if (y >= s.target) {
     s.result = 'FIRST DOWN  ' + yards;
-    announce(s, 'Move those chains! Make it thirty more!');
+    announce(s, s.down === 4 ? 'conversion' : 'first', 'Move those chains! Make it thirty more!');
   } else if (s.down === 4) {
     s.result = kind === 'sack' ? 'SACK • TURNOVER' : 'TURNOVER ON DOWNS';
-    announce(s, 'The door slams shut on fourth down!');
+    announce(s, 'turnover', 'The door slams shut on fourth down!');
   } else if (kind === 'sack') {
     s.result = fire ? 'SACK • ON FIRE' : 'SACK  ' + yards;
-    announce(s, fire ? 'Back to back sacks! That defense is on fire!' : 'Sacked! The pocket just folded!');
+    announce(s, fire ? 'sackFire' : 'sack', fire ? 'Back to back sacks! That defense is on fire!' : 'Sacked! The pocket just folded!');
   } else if (kind === 'incomplete') {
     s.result = 'INCOMPLETE';
-    announce(s, 'No catch! That one took the scenic route!');
+    announce(s, 'incomplete', 'No catch! That one took the scenic route!');
   } else if (kind === 'out') {
     s.result = 'OUT  ' + yards;
-    announce(s, 'One foot on the chalk!');
+    announce(s, 'out', 'One foot on the chalk!');
   } else {
     s.result = (s.hit?.big ? 'BIG HIT  ' : 'DOWN  ') + yards;
     announce(
       s,
+      s.hit?.big ? 'hit' : gain > 12 ? 'gain' : 'tackle',
       s.hit?.big
         ? 'Boom! Somebody just rang the bell!'
         : gain > 12
@@ -342,7 +346,7 @@ function pass(s, dt) {
     s.sacks = 0;
     receiver.fire = s.streak >= 2;
     for (const p of s.players) if (p.id !== s.receiver) p.fire = false;
-    announce(s, receiver.fire ? 'Two in a row! That receiver is on fire!' : 'Hauls it in! Find some grass!');
+    announce(s, receiver.fire ? 'receiverFire' : 'catch', receiver.fire ? 'Two in a row! That receiver is on fire!' : 'Hauls it in! Find some grass!');
   }
 }
 
@@ -554,7 +558,7 @@ function tackle(s) {
       q.dive = 0;
       q.vx = (p.x >= q.x ? -1 : 1) * 9;
       q.vy = -4;
-      announce(s, p.spin > 0 ? 'Spin cycle! Hold on to your helmet!' : 'Cleared for takeoff!');
+      announce(s, p.spin > 0 ? 'spin' : 'hurdle', p.spin > 0 ? 'Spin cycle! Hold on to your helmet!' : 'Cleared for takeoff!');
       continue;
     }
     const kind = p.y <= 0 ? 'safety' : s.passPlay && p.y < s.los ? 'sack' : 'tackle';
