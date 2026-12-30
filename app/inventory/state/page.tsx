@@ -4,6 +4,7 @@ import { useState, useEffect, useCallback, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { inspectionLinks } from "@/components/inventory/inspection-links";
 import SignaturePad from "@/components/lounge/SignaturePad";
+import { parseInventoryCountUpdate, MAX_INVENTORY_NOTE_LENGTH, MAX_INVENTORY_QUANTITY } from "@/lib/inventory/mutation-security";
 import { useSpeech } from "@/components/inventory/useSpeech";
 
 interface Item {
@@ -67,7 +68,20 @@ export default function StateInventoryDashboard() {
   const [submitting, setSubmitting] = useState(false);
   const [signature, setSignature] = useState<string | null>(null);
   const lastPoll = useRef(new Date().toISOString());
-  const editedCount = useRef(0);
+  const [editedCount, setEditedCount] = useState(0);
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [saveError, setSaveError] = useState("");
+  const pending = useRef(new Set<string>());
+  const sending = useRef(false);
+  const lastSubmission = useRef<{ body: string; key: string } | null>(null);
+  const modal = useRef<HTMLDialogElement>(null);
+  const busy = Object.values(saving).some(Boolean);
+  useEffect(() => {
+    if (!showSubmit) return;
+    const dialog = modal.current;
+    dialog?.showModal();
+    return () => dialog?.close();
+  }, [showSubmit]);
   const [focusedIdx, setFocusedIdx] = useState(0);
 
   const categories = (() => {
@@ -83,14 +97,17 @@ export default function StateInventoryDashboard() {
   })();
 
   const fetchData = useCallback(async () => {
+    setLoadFailed(false);
+    setLoading(true);
     try {
-      const r = await fetch("/api/inventory/items?type=state");
-      if (!r.ok) { router.push("/inventory/login"); return; }
+      const r = await fetch("/api/inventory/items?type=state", { cache: "no-store" });
+      if (r.status === 401 || r.status === 403) { router.push("/inventory/login"); return; }
+      if (!r.ok) throw new Error();
       const data = await r.json() as Item[];
+      if (!Array.isArray(data)) throw new Error();
       setItems(data); lastPoll.current = new Date().toISOString();
-      if (!activeCat && data.length > 0) setActiveCat(data[0].categorySlug ?? "unknown");
-    } catch { router.push("/inventory/login"); } finally { setLoading(false); }
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+      if (data.length > 0) setActiveCat(data[0].categorySlug ?? "unknown");
+    } catch { setLoadFailed(true); } finally { setLoading(false); }
   }, [router]);
   useEffect(() => { fetchData(); }, [fetchData]);
 
@@ -98,32 +115,53 @@ export default function StateInventoryDashboard() {
     const iv = setInterval(async () => {
       try {
         const r = await fetch(`/api/inventory/items?type=state&since=${encodeURIComponent(lastPoll.current)}`);
+        if (r.status === 401 || r.status === 403) {
+          setItems([]); setSignature(null); setShowSubmit(false);
+          router.push("/inventory/login"); return;
+        }
         if (!r.ok) return;
         const upd = (await r.json()) as Item[];
         if (upd.length) {
-          setItems(p => { const mp = new Map(p.map(i => [i.id, i])); for (const u of upd) if (!saving[u.id]) mp.set(u.id, u); return Array.from(mp.values()); });
+          setItems(p => { const mp = new Map(p.map(i => [i.id, i])); for (const u of upd) if (!pending.current.has(u.id) && (mp.get(u.id)?.version ?? -1) < u.version) mp.set(u.id, u); return Array.from(mp.values()); });
           lastPoll.current = new Date().toISOString();
         }
       } catch {}
     }, 4000);
     return () => clearInterval(iv);
-  }, [saving]);
+  }, [router]);
 
   const saveItem = useCallback(async (item: Item, updates: { currentStock?: number; expiredQty?: number; notes?: string }) => {
+    if (pending.current.has(item.id) || sending.current) return false;
+    const parsed = parseInventoryCountUpdate({ version: item.version, ...updates });
+    if (!parsed.ok) { setSaveError(parsed.error); return false; }
+    pending.current.add(item.id);
     setSaving(s => ({ ...s, [item.id]: true }));
+    setSaveError("");
     try {
       const r = await fetch(`/api/inventory/items/${item.id}`, {
         method: "PATCH",
-        headers: {
-          "Content-Type": "application/json",
-          "Idempotency-Key": crypto.randomUUID(),
-        },
-        body: JSON.stringify({ version: item.version, ...updates }),
+        headers: { "Content-Type": "application/json", "Idempotency-Key": crypto.randomUUID() },
+        body: JSON.stringify(parsed.value),
       });
-      if (r.status === 409) { const d = await r.json(); if (d.item) setItems(p => p.map(i => i.id === item.id ? d.item : i)); msg("Conflict — refreshed"); return; }
-      if (r.ok) { const u = await r.json(); setItems(p => p.map(i => i.id === item.id ? u : i)); editedCount.current++; }
-    } catch { msg("Save failed"); } finally { setSaving(s => ({ ...s, [item.id]: false })); }
-  }, []);
+      if (r.status === 401 || r.status === 403) { router.push("/inventory/login"); return false; }
+      const data = await r.json().catch(() => null);
+      if (!r.ok) {
+        if (r.status === 409 && data?.item) setItems(p => p.map(i => i.id === item.id ? data.item : i));
+        setSaveError(data?.error || "Count not saved. Please try again.");
+        return false;
+      }
+      if (data?.id !== item.id || !Number.isInteger(data.version)) throw new Error();
+      setItems(p => p.map(i => i.id === item.id ? data : i));
+      setEditedCount(n => n + 1);
+      return true;
+    } catch {
+      setSaveError("Count not confirmed. Check your connection and retry.");
+      return false;
+    } finally {
+      pending.current.delete(item.id);
+      setSaving(s => ({ ...s, [item.id]: false }));
+    }
+  }, [router]);
 
   function msg(t: string) { setToast(t); setTimeout(() => setToast(null), 2500); }
 
@@ -149,9 +187,12 @@ export default function StateInventoryDashboard() {
   }
 
   const wordNums: Record<string, number> = { zero:0,one:1,two:2,three:3,four:4,five:5,six:6,seven:7,eight:8,nine:9,ten:10,eleven:11,twelve:12,thirteen:13,fourteen:14,fifteen:15,sixteen:16,seventeen:17,eighteen:18,nineteen:19,twenty:20,thirty:30,forty:40,fifty:50 };
-  function parseNum(s: string): number | null { const n = parseInt(s); if (!isNaN(n)) return n; return wordNums[s] ?? null; }
+  function parseNum(s: string): number | null {
+    if (/^\d+$/.test(s)) return Number(s);
+    return Object.hasOwn(wordNums, s) ? wordNums[s] : null;
+  }
 
-  const handleSpeech = useCallback((transcript: string) => {
+  const handleSpeech = useCallback(async (transcript: string) => {
     const l = transcript.toLowerCase().trim();
     const fil = getFiltered();
     const cur = fil[focusedIdx];
@@ -171,7 +212,7 @@ export default function StateInventoryDashboard() {
     // "erase" / "clear" — wipe current line (stock=0, expired=0, notes="")
     if (l === "erase" || l === "clear" || l === "delete" || l === "remove") {
       if (cur) {
-        saveItem(cur, { currentStock: 0, expiredQty: 0, notes: "" });
+        if (!await saveItem(cur, { currentStock: 0, expiredQty: 0, notes: "" })) return;
         msg("Erased");
         speak("Erased");
       }
@@ -180,23 +221,23 @@ export default function StateInventoryDashboard() {
 
     // "skip" — set 0 and advance, read next name
     if (l === "skip") {
-      if (cur) saveItem(cur, { currentStock: 0 });
+      if (cur && !await saveItem(cur, { currentStock: 0 })) return;
       goToItem(focusedIdx + 1);
       return;
     }
 
     // "expired N"
-    const em = l.match(/expired?\s+(\w+)/);
-    if (em && cur) { const n = parseNum(em[1]); if (n !== null) { saveItem(cur, { expiredQty: n }); msg(`Exp → ${n}`); speak(`Expired ${n}`); return; } }
+    const em = l.match(/^expired?\s+(\w+)$/);
+    if (em && cur) { const n = parseNum(em[1]); if (n !== null) { if (!await saveItem(cur, { expiredQty: n })) return; msg(`Exp → ${n}`); speak(`Expired ${n}`); return; } }
 
     // "note ..."
-    if (l.startsWith("note ") && cur) { saveItem(cur, { notes: l.slice(5) }); msg("Note saved"); speak("Note saved"); return; }
+    if (l.startsWith("note ") && cur) { if (!await saveItem(cur, { notes: l.slice(5) })) return; msg("Note saved"); speak("Note saved"); return; }
 
     // Plain number — set stock, auto-advance, read next item name
-    const qm = l.match(/(?:quantity|stock|count|set)\s+(?:to\s+)?(\w+)/);
+    const qm = l.match(/^(?:quantity|stock|count|set)\s+(?:to\s+)?(\w+)$/);
     const num = parseNum(qm ? qm[1] : l);
     if (num !== null && cur) {
-      saveItem(cur, { currentStock: num });
+      if (!await saveItem(cur, { currentStock: num })) return;
       // Brief delay then advance and read next
       setTimeout(() => goToItem(focusedIdx + 1), 400);
       msg(`${num} → next`);
@@ -210,7 +251,7 @@ export default function StateInventoryDashboard() {
 
   function getFiltered() {
     return items.filter(i => {
-      if (i.categorySlug !== activeCat) return false;
+      if ((i.categorySlug ?? "unknown") !== activeCat) return false;
       if (search) { const s = search.toLowerCase(); return i.name.toLowerCase().includes(s) || (i.location ?? "").toLowerCase().includes(s); }
       return true;
     });
@@ -222,24 +263,44 @@ export default function StateInventoryDashboard() {
   for (const item of filtered) { const loc = item.location ?? "Other"; if (loc !== lastLoc) { groups.push({ loc, items: [] }); lastLoc = loc; } groups[groups.length - 1].items.push(item); }
 
   async function handleSubmit() {
-    if (!signature) { msg("Signature required"); return; }
+    if (!signature || sending.current || pending.current.size) return;
+    sending.current = true;
     setSubmitting(true);
+    setSaveError("");
     try {
+      const body = JSON.stringify({ categorySlug: activeCat, itemsUpdated: editedCount, notes: submitNotes || undefined, signature, purpose: "inventory_state" });
+      if (lastSubmission.current?.body !== body) lastSubmission.current = { body, key: crypto.randomUUID() };
       const response = await fetch("/api/inventory/submit", {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "Idempotency-Key": crypto.randomUUID(),
-        },
-        body: JSON.stringify({ categorySlug: activeCat, itemsUpdated: editedCount.current, notes: submitNotes || undefined, signature, purpose: "inventory_state" }),
+        headers: { "Content-Type": "application/json", "Idempotency-Key": lastSubmission.current.key },
+        body,
       });
-      if (!response.ok) throw new Error("Submission failed");
-      msg("Submitted!"); setShowSubmit(false); setSubmitNotes(""); setSignature(null); editedCount.current = 0;
-    } catch { msg("Failed"); } finally { setSubmitting(false); }
+      if (response.status === 401 || response.status === 403) { router.push("/inventory/login"); return; }
+      const result = await response.json().catch(() => null);
+      if (!response.ok || result?.ok !== true) {
+        setSaveError(result?.error || "Submission failed. Please try again.");
+        return;
+      }
+      msg("Submitted!"); setShowSubmit(false); setSubmitNotes(""); setSignature(null); setEditedCount(0);
+      lastSubmission.current = null;
+    } catch { setSaveError("Submission not confirmed. Check your connection and retry."); }
+    finally { sending.current = false; setSubmitting(false); }
+  }
+
+  function closeReview() {
+    if (sending.current) return;
+    setShowSubmit(false); setSignature(null); setSaveError("");
+    lastSubmission.current = null;
   }
 
   async function logout() { router.push("/inventory"); }
 
+  if (loadFailed) return (
+    <div className="p-6 text-white" role="alert">
+      Could not load inventory.
+      <button className="ml-4 min-h-11 px-4 text-yellow-400" onClick={fetchData}>Try again</button>
+    </div>
+  );
   if (loading) return <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-slate-950"><div className="text-slate-400 animate-pulse text-lg">Loading...</div></div>;
 
   return (
@@ -268,7 +329,12 @@ export default function StateInventoryDashboard() {
                 <span className="hidden sm:inline">{listening ? "LIVE" : "Mic"}</span>
               </button>
             )}
-            <button aria-label="Review and submit inventory" onClick={() => setShowSubmit(true)} className="h-11 w-11 rounded-xl bg-emerald-500/15 text-emerald-400 active:bg-emerald-500/30 flex items-center justify-center">
+            <button aria-label="Review and submit inventory" disabled={busy || !items.length} onClick={() => {
+              if (pending.current.size) return;
+              if (listening) toggleSpeech();
+              setSaveError("");
+              setShowSubmit(true);
+            }} className="h-11 w-11 rounded-xl bg-emerald-500/15 text-emerald-400 active:bg-emerald-500/30 flex items-center justify-center">
               <svg viewBox="0 0 24 24" className="w-5 h-5 fill-current"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41L9 16.17z"/></svg>
             </button>
             <button aria-label="Back to inventory menu" onClick={logout} className="h-11 w-11 rounded-xl bg-slate-800 text-slate-400 active:text-white flex items-center justify-center">
@@ -278,6 +344,8 @@ export default function StateInventoryDashboard() {
         </div>
       </header>
 
+      {saveError && !showSubmit && <div role="alert" className="px-4 py-2 text-red-200 bg-red-950">{saveError}</div>}
+      {!listening && lastHeard && <p role="alert" className="px-4 py-2 text-yellow-300">{lastHeard}</p>}
       {/* ══ CATEGORIES ══ */}
       <div className="shrink-0 bg-slate-900/70 border-b border-slate-800">
         <div className="max-w-[1200px] mx-auto px-3 sm:px-8 py-2 flex gap-2 overflow-x-auto" style={{ WebkitOverflowScrolling: "touch", scrollbarWidth: "none" }}>
@@ -305,7 +373,7 @@ export default function StateInventoryDashboard() {
         <div className="max-w-[1200px] mx-auto px-3 sm:px-8 py-2">
           <div className="relative">
             <svg viewBox="0 0 24 24" className="w-4 h-4 fill-slate-500 absolute left-3 top-1/2 -translate-y-1/2"><path d="M15.5 14h-.79l-.28-.27A6.47 6.47 0 0016 9.5 6.5 6.5 0 109.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>
-            <input type="text" value={search} onChange={e => setSearch(e.target.value)} placeholder="Search..."
+            <input type="text" value={search} aria-label="Search inventory" onChange={e => { setSearch(e.target.value); setFocusedIdx(0); }} placeholder="Search..."
               className="w-full pl-9 pr-3 py-2 bg-slate-900 border border-slate-700 rounded-xl text-white text-sm placeholder-slate-600 focus:outline-none focus:border-yellow-500/40" />
           </div>
         </div>
@@ -357,21 +425,23 @@ export default function StateInventoryDashboard() {
 
       {/* ══ SUBMIT MODAL ══ */}
       {showSubmit && (
-        <div className="fixed inset-0 z-[10000] flex items-end sm:items-center justify-center bg-black/70 p-4">
+        <dialog ref={modal} aria-label="Submit Count" onCancel={event => { event.preventDefault(); closeReview(); }}
+          className="m-auto bg-transparent w-full max-w-md max-h-[95dvh] overflow-y-auto p-4 backdrop:bg-black/70">
           <div className="bg-slate-800 border border-slate-600 rounded-2xl p-5 w-full max-w-md shadow-2xl">
             <h2 className="text-lg font-black text-white mb-1">Submit Count</h2>
-            <p className="text-slate-400 text-sm mb-3">{editedCount.current} items edited</p>
-            <textarea value={submitNotes} onChange={e => setSubmitNotes(e.target.value)} placeholder="Notes (optional)" rows={2}
+            <p className="text-slate-400 text-sm mb-3">{editedCount} items edited</p>
+            <textarea disabled={submitting} maxLength={1000} aria-label="Submission notes" value={submitNotes} onChange={e => setSubmitNotes(e.target.value)} placeholder="Notes (optional)" rows={2}
               className="w-full px-4 py-3 bg-slate-900 border border-slate-600 rounded-xl text-white text-sm placeholder-slate-500 focus:outline-none mb-3 resize-none" />
             <div style={{ marginBottom: 14 }}>
-              <SignaturePad value={signature} onChange={setSignature} label="Sign to certify count" height={150} />
+              <SignaturePad disabled={submitting} value={signature} onChange={setSignature} label="Sign to certify count" height={150} />
             </div>
+            {saveError && <p role="alert" className="mb-3 text-red-200">{saveError}</p>}
             <div className="flex gap-3">
-              <button onClick={() => { setShowSubmit(false); setSignature(null); }} className="flex-1 py-3 border border-slate-600 rounded-xl text-slate-300 font-semibold text-sm">Cancel</button>
+              <button disabled={submitting} onClick={closeReview} className="flex-1 py-3 border border-slate-600 rounded-xl text-slate-300 font-semibold text-sm">Cancel</button>
               <button onClick={handleSubmit} disabled={submitting || !signature} className="flex-1 py-3 bg-emerald-500 text-white font-bold text-sm rounded-xl disabled:opacity-50">{submitting ? "..." : !signature ? "Sign to enable" : "Submit"}</button>
             </div>
           </div>
-        </div>
+        </dialog>
       )}
 
       {/* ══ VOICE PANEL — shows when mic is active ══ */}
@@ -401,7 +471,7 @@ export default function StateInventoryDashboard() {
         </div>
       )}
 
-      {toast && !listening && <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-[10000] bg-slate-800 border border-slate-600 rounded-xl px-4 py-2.5 text-sm text-white shadow-2xl">{toast}</div>}
+      {toast && !listening && <div role="status" className="fixed bottom-6 left-1/2 -translate-x-1/2 z-[10000] bg-slate-800 border border-slate-600 rounded-xl px-4 py-2.5 text-sm text-white shadow-2xl">{toast}</div>}
     </div>
   );
 }
@@ -411,7 +481,7 @@ export default function StateInventoryDashboard() {
 function ItemRow({ item, isSaving, onSave, even, focused, guideHref }: {
   guideHref?: string;
   item: Item; isSaving: boolean; even: boolean; focused?: boolean;
-  onSave: (u: { currentStock?: number; expiredQty?: number; notes?: string }) => void;
+  onSave: (u: { currentStock?: number; expiredQty?: number; notes?: string }) => Promise<boolean>;
 }) {
   const rowRef = useRef<HTMLDivElement>(null);
   useEffect(() => { if (focused && rowRef.current) rowRef.current.scrollIntoView({ behavior: "smooth", block: "center" }); }, [focused]);
@@ -421,9 +491,17 @@ function ItemRow({ item, isSaving, onSave, even, focused, guideHref }: {
   const [showNotes, setShowNotes] = useState(false);
   const [notes, setNotes] = useState(item.notes ?? "");
 
-  function commitStock() { const v = stock === "" ? 0 : parseInt(stock); if (!isNaN(v) && v !== item.currentStock) onSave({ currentStock: v }); }
-  function commitExpired() { const v = expired === "" ? 0 : parseInt(expired); if (!isNaN(v) && v !== item.expiredQty) onSave({ expiredQty: v }); }
-  function commitNotes() { if (notes !== (item.notes ?? "")) onSave({ notes }); }
+  async function commitStock() {
+    const v = Number(stock);
+    if (v !== item.currentStock && !await onSave({ currentStock: v })) setStock(String(item.currentStock));
+  }
+  async function commitExpired() {
+    const v = Number(expired);
+    if (v !== item.expiredQty && !await onSave({ expiredQty: v })) setExpired(String(item.expiredQty));
+  }
+  async function commitNotes() {
+    if (notes !== (item.notes ?? "") && !await onSave({ notes })) setNotes(item.notes ?? "");
+  }
 
   const need = calcNeed(item);
   const needsOrder = need > 0;
@@ -470,8 +548,8 @@ function ItemRow({ item, isSaving, onSave, even, focused, guideHref }: {
           {/* Stock */}
           <div className="text-center">
             <div className="text-[9px] text-slate-500 uppercase font-bold mb-1">Stock</div>
-            <input type="number" inputMode="numeric" value={stock} onChange={e => setStock(e.target.value)}
-              onBlur={commitStock} onKeyDown={e => e.key === "Enter" && commitStock()} placeholder="—"
+            <input type="number" inputMode="numeric" disabled={isSaving} aria-label={`Stock for ${item.name}`} min={0} max={MAX_INVENTORY_QUANTITY} step={1} value={stock} onChange={e => setStock(e.target.value)}
+              onBlur={commitStock} onKeyDown={e => e.key === "Enter" && e.currentTarget.blur()} placeholder="—"
               className={`w-full px-1 py-2 text-center rounded-xl border text-lg font-black focus:outline-none focus:ring-2 focus:ring-yellow-500/50 ${
                 item.currentStock > 0 ? "bg-emerald-500/10 border-emerald-500/30 text-emerald-400" : "bg-slate-800 border-slate-600 text-slate-400"
               }`} />
@@ -492,8 +570,8 @@ function ItemRow({ item, isSaving, onSave, even, focused, guideHref }: {
           {/* Expired */}
           <div className="text-center">
             <div className="text-[9px] text-slate-500 uppercase font-bold mb-1">Exp</div>
-            <input type="number" inputMode="numeric" value={expired} onChange={e => setExpired(e.target.value)}
-              onBlur={commitExpired} onKeyDown={e => e.key === "Enter" && commitExpired()} placeholder="—"
+            <input type="number" inputMode="numeric" disabled={isSaving} aria-label={`Expired for ${item.name}`} min={0} max={MAX_INVENTORY_QUANTITY} step={1} value={expired} onChange={e => setExpired(e.target.value)}
+              onBlur={commitExpired} onKeyDown={e => e.key === "Enter" && e.currentTarget.blur()} placeholder="—"
               className={`w-full px-1 py-2 text-center rounded-xl border text-lg font-bold focus:outline-none focus:ring-2 focus:ring-yellow-500/50 ${
                 item.expiredQty > 0 ? "bg-red-500/10 border-red-500/30 text-red-400" : "bg-slate-800 border-slate-600 text-slate-500"
               }`} />
@@ -508,8 +586,8 @@ function ItemRow({ item, isSaving, onSave, even, focused, guideHref }: {
         </div>
         <div className="text-center text-sm text-slate-400 font-mono font-semibold">{item.par}</div>
         <div className="flex justify-center">
-          <input type="number" inputMode="numeric" value={stock} onChange={e => setStock(e.target.value)}
-            onBlur={commitStock} onKeyDown={e => e.key === "Enter" && commitStock()} placeholder="—"
+          <input type="number" inputMode="numeric" disabled={isSaving} aria-label={`Stock for ${item.name}`} min={0} max={MAX_INVENTORY_QUANTITY} step={1} value={stock} onChange={e => setStock(e.target.value)}
+            onBlur={commitStock} onKeyDown={e => e.key === "Enter" && e.currentTarget.blur()} placeholder="—"
             className={`w-[70px] px-2 py-1.5 text-center rounded-lg border text-sm font-bold focus:outline-none focus:ring-2 focus:ring-yellow-500/40 ${
               item.currentStock > 0 ? "bg-emerald-500/10 border-emerald-500/30 text-emerald-400" : "bg-slate-800 border-slate-600 text-slate-400"
             }`} />
@@ -520,8 +598,8 @@ function ItemRow({ item, isSaving, onSave, even, focused, guideHref }: {
           : <span className="text-slate-600">—</span>}
         </div>
         <div className="flex justify-center">
-          <input type="number" inputMode="numeric" value={expired} onChange={e => setExpired(e.target.value)}
-            onBlur={commitExpired} onKeyDown={e => e.key === "Enter" && commitExpired()} placeholder="—"
+          <input type="number" inputMode="numeric" disabled={isSaving} aria-label={`Expired for ${item.name}`} min={0} max={MAX_INVENTORY_QUANTITY} step={1} value={expired} onChange={e => setExpired(e.target.value)}
+            onBlur={commitExpired} onKeyDown={e => e.key === "Enter" && e.currentTarget.blur()} placeholder="—"
             className={`w-[70px] px-2 py-1.5 text-center rounded-lg border text-sm focus:outline-none focus:ring-2 focus:ring-yellow-500/40 ${
               item.expiredQty > 0 ? "bg-red-500/10 border-red-500/30 text-red-400 font-bold" : "bg-slate-800 border-slate-600 text-slate-500"
             }`} />
@@ -531,8 +609,8 @@ function ItemRow({ item, isSaving, onSave, even, focused, guideHref }: {
       {/* Notes */}
       {showNotes && (
         <div className="px-4 md:px-14 pb-3">
-          <input type="text" value={notes} onChange={e => setNotes(e.target.value)} onBlur={commitNotes}
-            onKeyDown={e => e.key === "Enter" && commitNotes()} placeholder="Add notes..."
+          <input type="text" aria-label={`Notes for ${item.name}`} disabled={isSaving} maxLength={MAX_INVENTORY_NOTE_LENGTH} value={notes} onChange={e => setNotes(e.target.value)} onBlur={commitNotes}
+            onKeyDown={e => e.key === "Enter" && e.currentTarget.blur()} placeholder="Add notes..."
             className="w-full px-3 py-2 rounded-xl border border-slate-600 bg-slate-800 text-sm text-slate-300 placeholder-slate-500 focus:outline-none focus:border-yellow-500/40" />
         </div>
       )}

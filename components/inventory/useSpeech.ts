@@ -41,6 +41,7 @@ export function useSpeech(onResult: (text: string) => void) {
     r.maxAlternatives = 1;
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     r.onresult = (e: any) => {
+      if (!activeRef.current || recRef.current !== r) return;
       for (let i = e.resultIndex; i < e.results.length; i++) {
         if (e.results[i].isFinal) {
           const t = e.results[i][0]?.transcript?.trim();
@@ -54,7 +55,7 @@ export function useSpeech(onResult: (text: string) => void) {
     r.onend = () => {
       if (activeRef.current) {
         setTimeout(() => {
-          if (activeRef.current) {
+          if (activeRef.current && recRef.current === r) {
             try { r.start(); } catch { /* already running or denied */ }
           }
         }, 300);
@@ -71,6 +72,12 @@ export function useSpeech(onResult: (text: string) => void) {
       // "no-speech", "aborted", "network" — onend will auto-restart
     };
     recRef.current = r;
+    return () => {
+      activeRef.current = false;
+      recRef.current = null;
+      r.onresult = r.onerror = r.onend = null;
+      try { r.abort(); } catch { /* Already stopped. */ }
+    };
   }, []);
 
   const toggle = useCallback(() => {
@@ -88,7 +95,9 @@ export function useSpeech(onResult: (text: string) => void) {
         setListening(true);
       } catch {
         try { recRef.current.stop(); } catch {}
+        const recognizer = recRef.current;
         setTimeout(() => {
+          if (!activeRef.current || recRef.current !== recognizer) return;
           try { recRef.current.start(); setListening(true); } catch { activeRef.current = false; setLastHeard("Could not start mic"); }
         }, 200);
       }

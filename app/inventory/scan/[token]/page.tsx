@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
+import { isInventoryQrToken, MAX_INVENTORY_QUANTITY } from "@/lib/inventory/mutation-security";
 import { useParams, useRouter } from "next/navigation";
 
 interface ScanItem {
@@ -25,10 +26,19 @@ interface QueuedUpdate {
 }
 
 export default function QrScanPage() {
-  const params = useParams();
-  const router = useRouter();
-  const token = params.token as string;
+  const { token } = useParams<{ token: string }>();
+  return <ScanSession key={token} initialToken={token} />;
+}
 
+// Batches stay in this page only. Never store stock, notes or QR tokens in
+// browser storage where a second crew member could inherit an open count.
+function ScanSession({ initialToken }: { initialToken: string }) {
+  const router = useRouter();
+  const [token, setToken] = useState(initialToken);
+  const [nextCode, setNextCode] = useState("");
+  const pending = useRef(false);
+  const lastSave = useRef<{ token: string; body: string; key: string } | null>(null);
+  const batchKey = useRef<string | null>(null);
   const [item, setItem] = useState<ScanItem | null>(null);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
@@ -36,143 +46,164 @@ export default function QrScanPage() {
   const [notes, setNotes] = useState("");
   const [queue, setQueue] = useState<QueuedUpdate[]>([]);
   const [submitting, setSubmitting] = useState(false);
+  const [summaryPending, setSummaryPending] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const [saving, setSaving] = useState(false);
 
-  const fetchItem = useCallback(async () => {
+  const fetchItem = useCallback(async (signal?: AbortSignal) => {
+    setLoading(true);
+    setError("");
     try {
-      const res = await fetch(`/api/inventory/scan/${token}`);
-      if (!res.ok) {
-        const data = await res.json();
-        setError(data.error || "Invalid QR code");
+      if (!isInventoryQrToken(token)) { setError("Invalid or expired QR code"); return; }
+      const res = await fetch(`/api/inventory/scan/${token}`, { cache: "no-store", signal });
+      const data = await res.json();
+      if (signal?.aborted) return;
+      if (!res.ok) { setError(data.error || "Invalid QR code"); return; }
+      if (typeof data?.name !== "string" || typeof data.requiresAuthentication !== "boolean" ||
+          (!data.requiresAuthentication && (!Number.isInteger(data.version) || !Number.isInteger(data.currentStock)))) {
+        setError("Could not read the inventory item.");
         return;
       }
-      const data = await res.json();
       setItem(data);
-      if (typeof data.currentStock === "number") setQty(String(data.currentStock));
+      setQty(data.requiresAuthentication ? "" : String(data.currentStock));
+      setNotes("");
     } catch {
-      setError("Connection error");
+      if (!signal?.aborted) setError("Connection error");
     } finally {
-      setLoading(false);
+      if (!signal?.aborted) setLoading(false);
     }
   }, [token]);
 
   useEffect(() => {
-    fetchItem();
+    const controller = new AbortController();
+    void fetchItem(controller.signal);
+    return () => controller.abort();
   }, [fetchItem]);
 
-  function addToQueue() {
-    if (!item || item.requiresAuthentication || typeof item.version !== "number") return;
-    const recQty = parseInt(qty);
-    if (!Number.isInteger(recQty) || recQty < 0 || recQty > 100_000) return;
+  function quantity() {
+    const value = Number(qty);
+    if (!qty.trim() || !Number.isInteger(value) || value < 0 || value > MAX_INVENTORY_QUANTITY) {
+      setError("Enter a whole number from 0 to 100000.");
+      return null;
+    }
+    return value;
+  }
 
-    setQueue(q => [...q, {
-      token,
-      item,
-      recommendedQty: recQty,
-      notes,
-      idempotencyKey: crypto.randomUUID(),
-    }]);
-    setQty("");
-    setNotes("");
+  function addToQueue() {
+    if (pending.current || !item || item.requiresAuthentication || typeof item.version !== "number") return;
+    const recommendedQty = quantity();
+    if (recommendedQty === null) return;
+    const entry = { token, item, recommendedQty, notes, idempotencyKey: crypto.randomUUID() };
+    setQueue(q => [...q.filter(row => row.item.id !== item.id), entry]);
     setItem(null);
-    setError("Item queued. Scan another QR code or submit below.");
+    setError("");
+  }
+
+  function loadNext() {
+    if (pending.current) return;
+    let code = nextCode.trim();
+    if (!isInventoryQrToken(code)) {
+      try {
+        const url = new URL(code, window.location.origin);
+        code = url.origin === window.location.origin ? url.pathname.match(/^\/inventory\/scan\/([a-z0-9_-]+)\/?$/i)?.[1] ?? "" : "";
+      } catch { code = ""; }
+    }
+    if (!isInventoryQrToken(code)) { setError("Enter a valid inventory QR code or scan link."); return; }
+    if (queue.some(entry => entry.token === code)) { setError("Item already queued. Remove it before scanning again."); return; }
+    setNextCode("");
+    if (token === code) void fetchItem();
+    else setToken(code);
   }
 
   async function saveDirectly() {
-    if (!item || item.requiresAuthentication || typeof item.version !== "number") return;
-    const recQty = parseInt(qty);
-    if (!Number.isInteger(recQty) || recQty < 0 || recQty > 100_000) {
-      setError("Enter a whole number from 0 to 100000.");
-      return;
-    }
+    if (pending.current || !item || item.requiresAuthentication || typeof item.version !== "number") return;
+    const currentStock = quantity();
+    if (currentStock === null) return;
+    pending.current = true;
     setSaving(true);
-
+    setError("");
     try {
+      const body = JSON.stringify({ currentStock, notes: notes || undefined, version: item.version });
+      if (lastSave.current?.token !== token || lastSave.current.body !== body) {
+        lastSave.current = { token, body, key: crypto.randomUUID() };
+      }
       const res = await fetch(`/api/inventory/scan/${token}`, {
         method: "PATCH",
-        headers: {
-          "Content-Type": "application/json",
-          "Idempotency-Key": crypto.randomUUID(),
-        },
-        body: JSON.stringify({
-          currentStock: recQty,
-          notes: notes || undefined,
-          version: item.version,
-        }),
+        headers: { "Content-Type": "application/json", "Idempotency-Key": lastSave.current.key },
+        body,
       });
       if (res.status === 401) {
         router.push(`/lounge/login?next=${encodeURIComponent(`/inventory/scan/${token}`)}`);
         return;
       }
-      if (res.status === 409) {
-        const data = await res.json();
-        if (data.item) setItem(data.item);
-        setError("Item was updated by someone else. Please review and try again.");
-        return;
-      }
-      if (res.ok) {
-        const data = await res.json();
+      const data = await res.json().catch(() => null);
+      if (res.status === 409 && data?.item) {
         setItem(data.item);
+        setError("Item was updated by someone else. Please review and try again.");
+      } else if (res.ok && data?.ok === true) {
         setSubmitted(true);
       } else {
-        const data = await res.json().catch(() => null) as { error?: string } | null;
         setError(data?.error || "Inventory update failed.");
       }
     } catch {
       setError("Save failed — check connection");
     } finally {
+      pending.current = false;
       setSaving(false);
     }
   }
 
   async function submitQueue() {
+    if (pending.current || !queue.length) return;
+    pending.current = true;
     setSubmitting(true);
+    setError("");
     try {
-      for (const entry of queue) {
-        const response = await fetch(`/api/inventory/scan/${entry.token}`, {
-          method: "PATCH",
-          headers: {
-            "Content-Type": "application/json",
-            "Idempotency-Key": entry.idempotencyKey,
-          },
-          body: JSON.stringify({
-            currentStock: entry.recommendedQty,
-            notes: entry.notes || undefined,
-            version: entry.item.version,
-          }),
-        });
-        if (response.status === 401) {
-          router.push(`/lounge/login?next=${encodeURIComponent(`/inventory/scan/${entry.token}`)}`);
-          return;
+      // Keep keys across retries. If the summary fails after items were
+      // committed, retry only the summary, never replay an edited batch.
+      if (!batchKey.current) {
+        for (const entry of queue) {
+          const response = await fetch(`/api/inventory/scan/${entry.token}`, {
+            method: "PATCH",
+            headers: { "Content-Type": "application/json", "Idempotency-Key": entry.idempotencyKey },
+            body: JSON.stringify({
+              currentStock: entry.recommendedQty,
+              notes: entry.notes || undefined,
+              version: entry.item.version,
+            }),
+          });
+          if (response.status === 401) {
+            router.push(`/lounge/login?next=${encodeURIComponent(`/inventory/scan/${entry.token}`)}`);
+            return;
+          }
+          const result = await response.json().catch(() => null);
+          if (!response.ok || result?.ok !== true) {
+            setError(`${entry.item.name}: ${result?.error || "Could not update item."}`);
+            return;
+          }
         }
-        if (!response.ok) {
-          const data = await response.json().catch(() => null) as { error?: string } | null;
-          throw new Error(data?.error || `Could not update ${entry.item.name}.`);
-        }
+        batchKey.current = crypto.randomUUID();
+        setSummaryPending(true);
       }
-
-      // Send email notification for QR submission
-      try {
-        await fetch("/api/inventory/submit", {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            "Idempotency-Key": crypto.randomUUID(),
-          },
-          body: JSON.stringify({
-            purpose: "qr-batch",
-            itemsUpdated: queue.length,
-            notes: `QR scan batch: ${queue.map(q => q.item.name).join(", ")}`,
-          }),
-        });
-      } catch { /* non-fatal */ }
-
+      const summary = await fetch("/api/inventory/submit", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "Idempotency-Key": batchKey.current },
+        body: JSON.stringify({
+          purpose: "qr-batch", itemsUpdated: queue.length,
+          notes: `QR scan batch: ${queue.map(q => q.item.name).join(", ")}`.slice(0, 1000),
+        }),
+      });
+      if (summary.status === 401) {
+        router.push(`/lounge/login?next=${encodeURIComponent(`/inventory/scan/${token}`)}`);
+        return;
+      }
+      if (!summary.ok || (await summary.json())?.ok !== true) throw new Error();
       setSubmitted(true);
       setQueue([]);
-    } catch (submitError) {
-      setError(submitError instanceof Error ? submitError.message : "Submit failed");
+    } catch {
+      setError(batchKey.current ? "Counts saved. Summary not confirmed. Retry the summary." : "Could not confirm all counts. Retry the batch.");
     } finally {
+      pending.current = false;
       setSubmitting(false);
     }
   }
@@ -199,34 +230,42 @@ export default function QrScanPage() {
     );
   }
 
-  if (error && !item) {
+  if (!item) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-[#000000] px-4">
-        <div className="text-center max-w-sm">
-          <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-red-500/20 flex items-center justify-center">
-            <svg viewBox="0 0 24 24" className="w-8 h-8 fill-red-400"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z"/></svg>
-          </div>
-          <h1 className="text-xl font-black text-white mb-2">QR Code Error</h1>
-          <p className="text-slate-400 text-sm">{error}</p>
-
-          {/* Show queue if exists */}
-          {queue.length > 0 && (
-            <div className="mt-6">
-              <h2 className="text-white font-bold mb-3">Queued Items ({queue.length})</h2>
-              {queue.map((q, i) => (
-                <div key={i} className="bg-[#101010] border border-white/10 rounded-xl p-3 mb-2 text-left">
-                  <div className="text-white text-sm font-semibold">{q.item.name}</div>
-                  <div className="text-[#f5bf46] text-xs">Qty: {q.recommendedQty}</div>
-                </div>
-              ))}
-              <button
-                onClick={submitQueue}
-                disabled={submitting}
-                className="w-full mt-3 py-3 bg-emerald-500 hover:bg-emerald-600 text-white font-bold rounded-xl disabled:opacity-50"
-              >
-                {submitting ? "Submitting..." : "Submit All"}
-              </button>
+      <div className="min-h-screen bg-black px-4 py-8 text-white">
+        <div className="max-w-md mx-auto">
+          <h1 className="text-xl font-bold mb-4">{queue.length ? `Queued Items (${queue.length})` : "QR Code Error"}</h1>
+          {error && <p role="alert" className="text-amber-300 mb-4">{error}</p>}
+          {queue.map(q => (
+            <div key={q.token} className="flex items-center justify-between border-b border-white/15 py-2">
+              <div>{q.item.name} · Qty: {q.recommendedQty}</div>
+              {!summaryPending && <button disabled={submitting} className="px-3 min-h-11 text-red-300"
+                onClick={() => {
+                  setQueue(entries => entries.filter(entry => entry.token !== q.token));
+                  setError("");
+                  if (queue.length === 1) void fetchItem();
+                }}>Remove</button>}
             </div>
+          ))}
+          {!!queue.length && (
+            <>
+              {!summaryPending && (
+                <form className="my-5" onSubmit={event => { event.preventDefault(); loadNext(); }}>
+                  <label htmlFor="next-scan">Scan or paste the next QR link here</label>
+                  <input id="next-scan" value={nextCode} disabled={submitting} autoComplete="off"
+                    onChange={event => setNextCode(event.target.value)}
+                    className="my-2 w-full border border-white/40 rounded p-3 bg-black" />
+                  <button disabled={submitting || !nextCode.trim()} className="min-h-11 w-full text-yellow-300 border rounded disabled:opacity-50">Load item</button>
+                </form>
+              )}
+              <button onClick={submitQueue} disabled={submitting}
+                className="mt-4 w-full min-h-11 bg-emerald-400 text-black font-bold rounded disabled:opacity-50">
+                {submitting ? "Submitting..." : summaryPending ? "Retry summary" : "Submit All"}
+              </button>
+            </>
+          )}
+          {!queue.length && isInventoryQrToken(token) && (
+            <button onClick={() => fetchItem()} className="min-h-11 px-4 text-yellow-300 border rounded">Try again</button>
           )}
         </div>
       </div>
@@ -269,7 +308,7 @@ export default function QrScanPage() {
         </div>
 
         {error && (
-          <div className="bg-amber-500/10 border border-amber-500/20 rounded-xl px-4 py-3 text-amber-400 text-sm mb-4">
+          <div role="alert" className="bg-amber-500/10 border border-amber-500/20 rounded-xl px-4 py-3 text-amber-400 text-sm mb-4">
             {error}
           </div>
         )}
@@ -312,9 +351,9 @@ export default function QrScanPage() {
           <h2 className="text-white font-bold text-sm mb-3">Update Stock</h2>
 
           <div className="mb-3">
-            <label className="text-slate-500 text-xs uppercase tracking-wider mb-1 block">Current Quantity</label>
+            <label htmlFor="scan-quantity" className="text-slate-300 text-xs uppercase tracking-wider mb-1 block">Current Quantity</label>
             <input
-              type="number"
+              id="scan-quantity" type="number" disabled={saving}
               inputMode="numeric"
               min={0}
               max={100000}
@@ -326,9 +365,9 @@ export default function QrScanPage() {
           </div>
 
           <div className="mb-4">
-            <label className="text-slate-500 text-xs uppercase tracking-wider mb-1 block">Notes (optional)</label>
+            <label htmlFor="scan-notes" className="text-slate-300 text-xs uppercase tracking-wider mb-1 block">Notes (optional)</label>
             <input
-              type="text"
+              id="scan-notes" type="text" disabled={saving}
               maxLength={500}
               value={notes}
               onChange={e => setNotes(e.target.value)}
@@ -339,14 +378,14 @@ export default function QrScanPage() {
 
           <div className="flex gap-3">
             <button
-              onClick={addToQueue}
+              disabled={saving || submitting} onClick={addToQueue}
               className="flex-1 py-3 border border-[#f5bf46]/30 text-[#f5bf46] font-bold rounded-xl hover:bg-[#f5bf46]/10 transition-colors"
             >
               Queue & Scan More
             </button>
             <button
               onClick={saveDirectly}
-              disabled={saving}
+              disabled={saving || submitting || !!queue.length}
               className="flex-1 py-3 bg-emerald-500 hover:bg-emerald-600 text-white font-bold rounded-xl transition-colors disabled:opacity-50"
             >
               {saving ? "Saving..." : "Save Now"}
@@ -375,12 +414,13 @@ export default function QrScanPage() {
                 </div>
               </div>
             ))}
+            <p className="text-slate-300 mt-3">Queue this count or return to your queued items first.</p>
             <button
-              onClick={submitQueue}
+              onClick={() => { setItem(null); setError(""); }}
               disabled={submitting}
               className="w-full mt-3 py-3 bg-emerald-500 hover:bg-emerald-600 text-white font-bold rounded-xl disabled:opacity-50"
             >
-              {submitting ? "Submitting..." : `Submit All (${queue.length})`}
+              Return to queued items
             </button>
           </div>
         )}
