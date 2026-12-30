@@ -139,6 +139,7 @@ const Postcards = (() => {
   }
   return {open,back(){if(!closePage)return false;closePage();return true;}};
 })();
+
 (() => {
 'use strict';
 const KEY='mems.findtherig.v1', $=id=>document.getElementById(id), canvas=$('field'),ctx=canvas.getContext('2d'),{W,H}=Art;
@@ -166,6 +167,15 @@ function store(){
 }
 function say(s){clearTimeout(notice);$('toast').textContent=s;notice=setTimeout(()=>$('toast').textContent='',2600)}
 const elapsedText=()=>Math.floor(elapsed/60)+':'+String(Math.floor(elapsed)%60).padStart(2,'0');
+function labels(){
+ for(const s of document.querySelectorAll('#targets.many strong')){
+  s.style.removeProperty('font-size');
+  const size=parseFloat(getComputedStyle(s).fontSize);
+  if(s.scrollWidth>s.clientWidth&&s.clientWidth>0){
+   s.style.fontSize=Math.max(10,Math.floor(size*s.clientWidth/s.scrollWidth))+'px'
+  }
+ }
+}
 function clock(){
  $('timer').querySelector('span').textContent=save.timed?elapsedText():'Off';
  $('timer').setAttribute('aria-pressed',String(!!save.timed));
@@ -218,7 +228,7 @@ function tap(x,y){
   return a>=0&&b>=0&&a<t.width&&b<t.height&&t.hit[a+b*t.width]
  });
  if(!t){say('Try a rig. Zoom in to read the markings.');return}
- if(!t.correct){say('That’s '+RIGS[t.id][0]+' · '+RIGS[t.id][1]+'. Keep looking!');return}
+ if(!t.correct){say(RIGS[t.id][0]+' · '+RIGS[t.id][1]+'. Keep looking!');return}
  if(found.has(t.id)){say('You’ve already found this one.');return}
  found.add(t.id);focus=null;cards();draw();finished=found.size===level.wanted.length;
  if(finished){
@@ -228,10 +238,10 @@ function tap(x,y){
   const dialog=$('results'),end=level.n===Atlas.pages.length,all=Object.keys(save.stars).length===Atlas.pages.length;
   dialog.querySelector('small').textContent='Level '+level.n+'  ·  '+level.title;
   dialog.querySelector('h2').textContent=end&&all?'Every rig found!':found.size>1?'All rigs found!':'You found it!';
-  $('stars').innerHTML=stars(rating);$('stars').setAttribute('aria-label',rating+' stars');
+  $('stars').innerHTML=stars(rating);$('stars').setAttribute('aria-label',rating+(rating===1?' star':' stars'));
   dialog.querySelector('p').textContent=(save.timed?elapsedText()+'   ·   ':'')+hints+' hint'+(hints===1?'':'s')+'   ·   '+rating+' of 3 stars';
   $('next').textContent=end?'Level map':level.n%10===0?'Next world':'Next level';
-  say('');dialog.showModal()
+  albumLabel();say('');dialog.showModal()
  }else say(RIGS[t.id][0]+' found! '+(level.wanted.length-found.size)+' to go.');
  store()
 }
@@ -246,15 +256,19 @@ function cards(){
   bt.setAttribute('aria-label',bt.title);
   const img=page.trucks.find(t=>t.id===id).im.cloneNode();img.alt='';
   const span=document.createElement('span'),strong=document.createElement('strong');span.textContent=name;
-  strong.textContent=unit.includes(' • ')?name:unit;span.append(strong);bt.append(img,span);
+  const small=$('targets').classList.contains('many');
+  const short={'Ambulance':'SCCAD','Pediatric Transport':'Pediatric','Training rig':'Training','Support unit':'Support','F-550 Concept':'F-550','Ram Concept':'Ram','International MV':'MV','International 4300':'4300','Tesla Type I':'Tesla I','Air ambulance':'Air','Heritage 147':'147','Braun Classic':'Braun'};
+  strong.textContent=unit.includes(' • ')?(small?(name.startsWith('University')?'Univ. City':id==='r-monroe'?'Monroe':id==='r-medstar'?'MedStar':name.split(' ')[0]):unit):(small?short[unit]||unit:unit);span.append(strong);bt.append(img,span);
   bt.onclick=()=>{const d=$('inspect');d.querySelector('h2').textContent=name;d.querySelector('img').src=img.src;d.querySelector('img').alt=name+' '+unit;d.querySelector('p').textContent=unit;d.querySelector('small').textContent=done?'Found':'Find this rig';d.showModal()};
   $('targets').append(bt)
  }
+ labels()
 }
 async function start(n,restore=false){
  const token=++seq;
  modal()?.close();say('');canvas.removeAttribute('data-level');$('loading').hidden=false;page=null;pointers.clear();focus=null;finished=false;
  level=Atlas.pages[n-1]||Atlas.pages[0];save.level=level.n;
+ $('loading').textContent='Opening the picture book…';
  const prev=restore?save.current:null;
  found=new Set(level.wanted.filter(id=>prev?.found?.includes(id)));hints=+prev?.hints||0;elapsed=+prev?.elapsed||0;
  if(found.size===level.wanted.length)found.clear();
@@ -298,10 +312,18 @@ $('again').onclick=$('retry').onclick=()=>start(level.n);
 $('leave').onclick=exit;$('home').onclick=$('pause').onclick=back;
 $('timer').onclick=()=>{save.timed=!save.timed;clock();store();say(save.timed?'Timer on':'Timer off. Take your time!')};
 $('map').onclick=$('browse').onclick=()=>map();
-$('album').onclick=()=>{const ids=save.album[level.n]??=[];Postcards.open(level.n,ids,id=>{ids.push(id);store()},()=>canvas.focus())};
+function albumLabel(){
+ const count=save.album[level.n]?.length||0;
+ $('bonus').querySelector('span').textContent='Bonus photo hunt · '+count+' / 20 postcards';
+}
+$('album').onclick=$('bonus').onclick=()=>{
+ if(!page)return;
+ const ids=save.album[level.n]??=[];
+ Postcards.open(level.n,ids,id=>{ids.push(id);store()},()=>{albumLabel();if(!finished)canvas.focus()})
+};
 $('next').onclick=()=>level.n===Atlas.pages.length?map():start(level.n+1);
 $('hint').onclick=()=>{
- if(!page||finished)return;
+ if(!page||finished||focus)return;
  focus=page.trucks.find(t=>t.correct&&!found.has(t.id));if(!focus)return;
  hints++;focusUntil=performance.now()+4400;position(Math.max(zoom,Math.min(V/520,U/390)),focus.anchorX,focus.anchorY-focus.height*.5);store();say('Check the rig inside the yellow ring.')
 };
@@ -311,6 +333,10 @@ function pinch(){
  const [a,b]=pointers.values();return {x:(a.x+b.x)/2,y:(a.y+b.y)/2,d:Math.max(1,Math.hypot(a.x-b.x,a.y-b.y))}
 }
 let moved=false,origin;
+// This surface consumes pointerup directly. Suppress the delayed synthetic
+// mouse click, which would otherwise land on a just-opened result button.
+canvas.addEventListener('touchstart',e=>e.preventDefault(),{passive:false});
+canvas.addEventListener('touchend',e=>e.preventDefault(),{passive:false});
 canvas.onpointerdown=e=>{
  if(e.button!==0)return;
  canvas.setPointerCapture(e.pointerId);origin=point(e);pointers.set(e.pointerId,origin);moved=pointers.size>1;

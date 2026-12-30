@@ -93,6 +93,13 @@ dialog small{color:var(--green)}dialog p{margin:9px auto 18px;max-width:40em;fon
  .crest img{height:41px;width:66px}dialog p{margin:6px auto 12px;font-size:14px}dialog{padding:15px}h2{font-size:29px}
 }
 .tip{font:800 14px var(--body);color:#4d5c64;margin-right:auto;text-align:center;flex:1}#targets:not(.many){flex:0 1 auto;margin-right:auto}.tip:before{content:"";display:block}#targets.many+.tip{display:none}@media(max-width:1170px){.tip{display:none}#targets:not(.many){flex:1}}@media(max-width:760px){.target:not(:only-child) span{max-width:55%}.zoom{top:50%;bottom:auto;transform:translateY(-50%)}}
+#targets.many .target span{min-width:100%;line-height:1}
+#targets.many strong{width:100%;line-height:1.08}
+@media(max-width:560px){#targets.many .target{gap:0}#targets.many strong{font-size:clamp(11px,3.3vw,14px);letter-spacing:-.02em}.target strong{overflow-wrap:anywhere}.target span{white-space:normal}}
+#bonus{margin:16px auto 0;color:#11685c;font-size:15px}
+#bonus:hover{text-decoration:underline}
+@media(max-height:490px){#results h2{margin-bottom:2px}#results p{margin:4px auto 9px}#stars svg{width:34px;height:34px}#bonus{margin:6px auto 0;min-height:32px}}
+
 /* Rig Vault photo supplement */
 #rigPostcards{
   --pc-ink:#192b3c; --pc-paper:#fffae8; --pc-fern:#148073; --pc-sun:#ffcf33; --pc-red:#e74b40;

@@ -249,6 +249,16 @@ const RIGS = {
     "Rescue helicopter",
     "Air ambulance",
     "#fff"
+  ],
+  "d-training": [
+    "District 39",
+    "Training rig",
+    "#fff"
+  ],
+  "d-support": [
+    "District 39",
+    "Support unit",
+    "#fff"
   ]
 };
 // Original credits and stable IDs from Rig Vault. Photographs remain in its offline asset directory.
