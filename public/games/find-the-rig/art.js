@@ -1215,39 +1215,376 @@ function town(type){
   else if('HSBRQ'.includes(type))structure(type,pick(['BAKERY','MARKET','BARBER','BOOKS','FLOWERS','COFFEE']));
  }
  const crowd=['kid','guest','guest','dog','medic','fire','balloon','wheelchair','kid','camera','icecream','bike','guest',story,story];
+// Normalized [left, top, right, bottom] of the recognizable detail on each sprite.
+// Keep the cab visible too on the yellow Millstadt variants, which share side art.
+const rigCues = {
+ 'r-millstadt':   [.14,.11,.38,.46],
+ 'r-f550':       [.625,.40,.81,.55], // F550 badge just in front of the door
+ 'r-transit':    [.65,.46,.84,.62], // 3925
+ 'r-reserve':    [.59,.43,.78,.61], // 3926
+ 'r-braun':      [.19,.13,.46,.56],
+ 'r-green':      [.58,.37,.77,.58],
+ 'r-columbia':   [.17,.09,.46,.45],
+ 'r-dupo':       [.095,.075,.41,.57],
+ 'r-mascoutah':  [.11,.13,.39,.43],
+ 'r-monroe':     [.09,.18,.38,.45],
+ 'r-ofallon':    [.15,.12,.415,.45],
+ 'r-abbott':     [.22,.12,.47,.48],
+ 'r-medstar':    [.09,.10,.39,.49],
+ 'r-mehlville':  [.12,.05,.39,.41],
+ 'r-highland':   [.175,.15,.43,.52],
+ 'r-granite':    [.10,.12,.34,.57],
+ 'r-creve':      [.16,.13,.45,.42],
+ 'r-fenton':     [.12,.09,.38,.43],
+ 'r-collinsville':[.08,.10,.38,.47],
+ 'r-edwardsville':[.065,.14,.37,.40],
+ 'r-university': [.15,.18,.40,.46],
+ 'r-stcharles':  [.04,.14,.26,.605],
+ 'r-metrowest':  [.20,.06,.46,.45],
+ 'r-westcounty': [.145,.13,.445,.48],
+ 'r-gerald':     [.17,.09,.38,.51],
+ 'r-medic10':    [.34,.40,.52,.75], // 10 with thin red trim
+ 'r-childrens':  [.13,.03,.36,.54],
+ 'r-frontenac':  [.12,.065,.455,.32],
+ 'r-blackjack':  [.16,.10,.46,.41],
+ 'r-francois':   [.18,.13,.43,.51],
+ 'r-robertson':  [.12,.10,.40,.42],
+ 'r-troy':       [.12,.09,.36,.44],
+ 'r-alton':      [.125,.11,.38,.47],
+ 'r-christian':  [.21,.10,.46,.48],
+ 'r-cardinal':   [.13,.21,.43,.58],
+ 'r-medic9':     [.03,.36,.22,.59],
+ 'r-medic2':     [.34,.43,.53,.75],
+ 'sccad-medic':  [.49,.08,.77,.38],
+ 'sccad-ambubus':[.37,.29,.71,.53],
+ 'd-m3935':      [.62,.24,.84,.51],
+ 'd-m3925':      [.25,.53,.47,.71],
+ 'd-m3926':      [.26,.63,.45,.79],
+ 'd-f550':       [.039,.635,.22,.735],
+ 'd-ram':        [.039,.635,.22,.735],
+ 'd-mv':         [.039,.635,.22,.735],
+ 'd-durastar':   [.039,.635,.22,.735],
+ 'd-teslamedic': [.02,.62,.22,.77],
+ 'd-teslamd':    [.025,.605,.22,.75],
+ 'd-arch':       [.275,.46,.48,.74],
+ 'd-air':        [.33,.47,.56,.74],
+ 'd-training':   [.65,.28,.90,.57],
+ 'd-support':    [.40,.32,.67,.66]
+};
+
+ // Little incidents in the lanes. Local dice keep extra spectators from
+ // moving any of the landmarks or vehicles on the spread.
+ function bustle(x,y,kind,seed){
+  const dice=rand(Math.imul(seed,11317)^Math.imul(kind+1,75311)^n),one=a=>a[Math.floor(dice()*a.length)];
+  const hue=one(colors),trim=one([teal,red,blue,pinks]),brown='#a95931',cream='#ffdfa1',water='#78d4e5',snow='#fffff5';
+  const visitor=one([story,story,'camera','wheelchair','guest','guest','kid','medic']);
+  const guide=one([['fire','medic'],['guest','bike'],['camera','dog'],['fire','medic'],['dancer','band'],['clown','astronaut'],['snow','santa'],['umbrella','fire'],['band','dancer'],['fire','medic']][w]);
+  const kid=snowy?'snow':one(['kid','kid','skater','icecream']);
+  function actor(u,v,role,k=1,left=u>0){
+   let s=(dice()*1e7)|0;
+   // Match the direction bit in Folks so the dog looks at the sandwich.
+   if(Boolean(Math.imul(s^0x3851,2654435761)&1024)!==left)s^=1024;
+   who(u,v,k,role,s)
+  }
+  const dot=(u,v,r,f,s=ink,t=1.45)=>e(u,v,r,r,f,s,t);
+  const rod=(points,f,d=4)=>{line(points,ink,d+2.6);line(points,f,d)};
+  const glint=(u,v,k=1)=>at(u,v,k,()=>path('M0 -8L2 -2L7 0L2 2L0 8L-2 2L-7 0L-2 -2Z',snow,ink,1));
+  const ray=(u,v,k=1)=>at(u,v,k,()=>path('M-9 1L-15 -4M-5 -5L-8 -13M1 -6L4 -12',null,night?gold:ink,2));
+  const splash=(u,v,k=1)=>at(u,v,k,()=>{
+   path('M-49 -4Q-44 -11 -20 -8Q-6 -17 9 -9Q28 -14 28 -8Q57 -9 45 -1Q26 5 4 2Q-24 9 -29 3Q-56 4 -49 -4Z',snowy?'#c8edf4':water,blue,1.5);
+   path('M-33 -3H-18M12 0H29M27 -5H34',null,snow,2)
+  });
+  const ball=(u,v,k=1)=>at(u,v,k,()=>{
+   dot(0,0,18,chalk);path('M-18 0Q-16 -15 0 -18Q-8 -7 1 0Q-8 -3 -18 0',hue,ink,1.2);
+   path('M1 0Q5 -9 16 -8Q19 -2 17 6Q9 -1 1 0M1 0Q5 13 -1 18Q-10 17 -14 11Q-5 10 1 0',red,ink,1);
+   dot(1,0,3,gold);e(-8,-9,4,2,snow,null)
+  });
+  function cart(u,v,k,col){
+   at(u,v,k,()=>{
+    sh(2,-2,42,5);
+    for(const a of [-24,24]){dot(a,-9,9,ink);dot(a,-9,5,chalk);dot(a,-9,2,trim)}
+    b(-39,-30,78,17,col,ink,2,5);b(-41,-32,82,6,cream,ink,1.5,3);
+    for(let a=-29;a<=29;a+=14)dot(a,-20,2.7,night?gold:chalk)
+   })
+  }
+  function pennant(u,v,k=1){
+   at(u,v,k,()=>{rod([0,0,0,-50],cream,2.6);path('M1 -51Q-12 -57 -26 -48L-20 -42L-25 -36Q-13 -42 1 -35Z',hue);dot(-11,-45,4,gold)})
+  }
+  at(x,y,.91+dice()*.11,()=>{
+   if(dice()<.5)c.scale(-1,1);
+   if(night||rain||snowy){
+    if(night){e(0,-26,76,45,'#ffc14b1c',null);glint(-59,-68,.8);glint(46,-58,.65)}
+    else if(rain)splash(one([-28,23]),1,.86);
+    else for(let j=0;j<5;j++)e(j*28-54,dice()*9-4,14,4,snow,'#9ec9d6',1)
+   }
+   switch(kind){
+    case 0: // A picnic thief
+     actor(-52,-9,'chef');actor(-20,2,kid);actor(44,-5,'dog',1.28,true);
+     at(22,-25,.9,()=>{c.rotate(-.28);b(-19,-6,38,14,cream,ink,1.7,7);rod([-21,0,21,0],brown,6);path('M-15 1L-10 -2L-4 1L1 -2L7 1L13 -1',null,gold,2)});
+     ray(-25,-63);path('M53 -39L64 -44M56 -35L72 -37',null,ink,1.5);actor(4,6,'duck',.85,false);break;
+    case 1: // Washing day, one sock short
+     for(let u of [-55,55])rod([u,-2,u,-75],cream,4);
+     path('M-55 -72Q0 -53 55 -72',null,ink,2);
+     for(let i=-2;i<=2;i++)at(i*19,-62-i*i*1.3,.95,()=>{
+      c.rotate(i*-.09);
+      if(i%2)path('M-5 0H6V15L11 18Q16 27 1 25L-4 21Z',i>0?chalk:gold);
+      else path('M-5 0H4L12 6L8 13L6 10V24H-7V10L-10 13L-14 7Z',i?hue:trim);
+      line([-2,-3,-1,4],brown,3.5)
+     });
+     actor(-55,3,visitor,.87);actor(-13,-1,'cat');actor(37,4,'dog',1.13,true);
+     path('M23 -19L26 -13L15 -3L2 -4Q-5 -11 9 -10Z',gold);break;
+    case 2: // The bubble chase
+     actor(-52,-1,snowy?'snow':'kid',1.1);actor(52,2,'dancer',.96);actor(16,2,'dog');
+     line([-38,-29,-29,-47],ink,2);dot(-28,-48,6,null,teal,2.6);
+     for(let i=0;i<11;i++){
+      const u=i*7-20,v=-38-dice()*45,d=3+dice()*8;
+      dot(u,v,d,'#bef8ff99',blue,1.2);e(u-d*.32,v-d*.4,d*.38,1.55,snow,null);dot(u+d*.43,v+d*.44,1.4,pinks,null)
+     }
+     b(-32,-13,12,13,hue,ink,1.4,3);glint(5,-70);break;
+    case 3: // Crossing guard and the very slow parade
+     for(let j=-2;j<=2;j++)line([j*20-9,-13,j*20+4,-13,j*20+12,2,j*20-1,2],null,0,'#fffae0c0');
+     actor(-55,-9,guide,.94);rod([-39,-28,-39,-70],chalk,2.3);
+     line([-39,-87,-22,-70,-39,-53,-56,-70],ink,2,gold);actor(-39,-63,'duck',.6,false);
+     for(let j=0;j<4;j++)actor(-25+j*28,j%2?2:-8,'duck',.76+j*.12,false);
+     actor(27,-26,visitor,.84);break;
+    case 4: // A dog tests the hose
+     splash(24,0,1.15);actor(42,-7,rain?'umbrella':kid,.91);actor(-32,-2,'hose',1.04);
+     actor(23,5,'dog',1.12,true);
+     for(let i=0;i<7;i++)e(6+dice()*38,-25-dice()*20,2,3,water,blue,1);
+     for(let j=0;j<3;j++)e(-51,-4-j*3,20,5,null,gold,2);break;
+    case 5: // Pups on wheels
+     actor(-61,-3,'skater');actor(42,-35,'bike',.88);actor(-26,-22,guide,.91);
+     for(let j=0;j<2;j++)at(j*55-14,3-j*6,.97,()=>{
+      actor(0,-10,j?'cat':'dog',1.03,false);
+      for(let a of [-12,12])dot(a,-4,4,ink);
+      path('M-24 -12Q-17 -9 -6 -10L17 -10L26 -14Q26 -4 15 -5H-17Z',j?trim:gold);
+      line([-32,-8,-24,-8],ink,1.4)
+     });break;
+    case 6: // The neighborhood pet of honor
+     actor(-58,2,snowy?'santa':'band',.96);actor(59,0,visitor,.87);
+     b(-28,-70,56,45,trim,ink,2,10);
+     for(let j=-2;j<=2;j++)dot(j*13,-72-Math.cos(j)*7,6,j%2?hue:gold);
+     b(-35,-43,70,13,red,ink,2,6);actor(0,-37,one(['dog','cat','duck']),1.04);
+     path('M-16 -66L-18 -81L-8 -74L0 -86L9 -74L17 -81L15 -66Z',gold);dot(0,-73,3,red);
+     cart(0,2,1,hue);glint(29,-76);break;
+    case 7: // A leaping fish
+     splash(-4,-3);actor(-52,-3,'camera');actor(54,0,visitor,.91);
+     path('M-24 -13Q-40 -53 -13 -66M12 -59Q39 -49 25 -12',null,water,3);
+     at(0,-55,1,()=>{
+      c.rotate(-.53);
+      path('M-15 0L-31 -10L-28 1L-31 11L-15 4Q5 18 22 0Q5 -15 -15 0Z','#fa8a39');
+      path('M-8 -4L-7 -14L5 -8M0 0L-7 6L-10 0',gold);dot(10,-2,3,ink)
+     });
+     for(let i=0;i<6;i++)dot(33*dice()-15,-7-dice()*24,2.5,water,blue,1);
+     actor(8,5,'cat',1.04);ray(-33,-54,.9);break;
+    case 8: // The wobbly wedding cake
+     actor(-55,-4,'chef');actor(48,1,kid,1.14);cart(-5,3,.94,hue);
+     at(-4,-26,1,()=>{
+      c.rotate(.11);
+      for(let i=0;i<3;i++){
+       const a=27-i*6;b(-a,-18,a*2,18,i%2?cream:pinks,ink,2,4);
+       for(let j=-a+4;j<a;j+=8)e(j,-16,4.8,5,chalk,ink,1);
+       c.translate(2,-17);c.rotate(.12)
+      }
+      actor(0,0,'duck',.8)
+     });
+     ray(30,-76,.8);actor(-43,5,'cat',.8);break;
+    case 9: // A gust whisks away three hats
+     actor(-58,-4,guide,.86);actor(-17,-1,'dancer',.92);actor(44,2,kid);
+     path('M-41 -56C-3 -93 10 -42 44 -68Q57 -81 45 -84Q33 -83 41 -76',null,chalk,2.8);
+     for(let j=-1;j<=1;j++)at(j*39+6,j===0?-82:-56,.92,()=>{
+      c.rotate(j*.64+.2);
+      e(0,0,17,5,cream);b(-11,-13,22,13,j?trim:gold,ink,1.6,5);line([-10,-4,10,-4],ink,3)
+     });
+     actor(9,4,'dog');break;
+    case 10: // A spill at the farm stand
+     actor(-47,-12,visitor,.93);actor(-12,-20,'chef',.94);actor(54,-3,kid,1.08);
+     for(let j=0;j<2;j++)at(j*46-44,-2,1,()=>{
+      c.rotate(j?.33:0);b(-22,-27,44,27,cream);
+      for(let i=0;i<7;i++){const u=i*6-18,v=-26-(i%2)*5;dot(u,v,6,j?red:'#95ca41');line([u,v-5,u+3,v-10],ink,1.3)}
+      for(let v of [-22,-11])b(-24,v,48,9,'#cd7d44',ink,1.5)
+     });
+     for(let j=0;j<6;j++)dot(20+j*9,dice()*9-3,5,j%2?red:gold);actor(-4,7,'duck');break;
+    case 11: // The neighborhood express
+     actor(-48,-10,snowy?'snow':'kid',1.1);actor(2,-13,'dog',1.17);actor(39,-13,'cat',.94);
+     rod([-60,-8,62,-8],brown,3);
+     for(let i=-1;i<=1;i++)cart(i*51,3,.59,i?hue:teal);
+     b(52,-39,24,26,red,ink,2,4);b(57,-60,13,25,ink);b(53,-62,22,9,gold,ink,2,3);
+     for(let i=0;i<5;i++)dot(59-i*11,-74-Math.sin(i)*8,4+i,night?cream:snow);
+     pennant(-73,-12,.61);break;
+    case 12: // Cardboard spacewalk
+     actor(-57,2,one(['astronaut','camera','kid']),.92);actor(58,-3,'astronaut',.96);
+     for(let i of [-1,1])at(i*19,i*4,i===1?1.05:.86,()=>{
+      rod([-10,-16,-10,-5,-15,-5],ink,5);rod([10,-16,10,-5,15,-5],ink,5);
+      rod([i*13,-32,i*23,-25,i*29,-41],cream,5);dot(i*29,-42,5,hue);
+      b(-14,-40,28,27,cream,ink,1.8,3);b(-17,-63,34,25,i===1?hue:trim,ink,2,4);
+      for(let u of [-7,7]){dot(u,-53,5,chalk);dot(u+1,-52,2,ink)}
+      line([-5,-44,6,-44],ink,2);line([0,-63,i*6,-75],ink,1.8);dot(i*6,-75,4,red);
+      b(-10,-33,21,8,teal);dot(-6,-29,2,gold);dot(4,-29,2,red)
+     });break;
+    case 13: // Marching band with a feathered drummer
+     actor(-49,-8,'band',.96);actor(52,0,'band',1);actor(-10,-31,'dancer',1.01);
+     b(-26,-35,52,31,hue,ink,2,5);e(0,-35,26,8,chalk);e(0,-5,26,5,gold);
+     for(let i=-2;i<2;i++)line([i*12,-29,i*12+6,-10,i*12+12,-29],chalk,2);
+     actor(8,-35,'duck');rod([-26,-50,-14,-36],cream,2);dot(-26,-50,4,red);
+     actor(22,6,'dog',.97);break;
+    case 14: // Tallest block tower on the block
+     actor(-53,-3,kid,1.21);actor(53,-6,visitor);actor(-30,-24,'cat');
+     for(let j=0;j<5;j++)at(Math.sin(j)*5,-1-j*16,1,()=>{
+      c.rotate(j===4?.32:j*.035);
+      b(-18,-16,36,16,[trim,gold,hue,cream,red][j],ink,1.7,2);
+      for(let i of [-10,10])b(i-3,-13,7,7,chalk,ink,1.2,1)
+     });
+     actor(8,-79,'duck',.84);ray(31,-58,.78);ball(23,-6,.62);break;
+    case 15: // A cat sprouts in the flower garden
+     actor(-68,-1,guide,.93);actor(65,-5,visitor,.98);
+     for(let i=-1;i<=1;i++)at(i*35,Math.cos(i*2)*6,.9,()=>{
+      if(i===0)actor(0,-16,'cat',1.13);
+      else for(let j=-1;j<=1;j++){
+       const u=j*13,v=-52-Math.cos(j*2)*9;
+       line([0,-11,u,v],ink,3);line([0,-24,u,v],teal,2);
+       for(let a=0;a<6;a++)dot(u+Math.sin(a*1.05)*6,v+Math.cos(a*1.05)*6,4,snowy?snow:j?hue:gold,ink,1);
+       dot(u,v,4,brown)
+      }
+      line([-15,-18,15,-18,11,0,-11,0],ink,1.8,'#d57e47');b(-17,-22,34,7,cream,ink,1.7,2)
+     });break;
+    case 16: // The neighborhood tug-of-war
+     actor(-53,-15,visitor);actor(47,-16,guide,.92);
+     actor(-12,-9,'dancer',1.02);
+     actor(-59,3,'dog',1.16);actor(59,3,'dog',1.16);
+     rod([-41,-14,1,-10,40,-14],cream,3);path('M0 -11L-10 -19L-9 -4L9 -17L10 -4Z',red);
+     ray(-32,-26,.8);ray(34,-26,.7);break;
+    case 17: // An ambitious ice cream order
+     actor(-53,-2,'icecream',1.14);actor(53,-5,'chef',1.08);
+     rod([-26,-23,28,-23],cream,3);b(-8,-16,16,15,water,ink,2,3);
+     path('M-28 -37Q0 12 28 -37Z',water);e(0,-36,29,6,chalk);
+     for(let j=0;j<5;j++){
+      const u=Math.sin(j*.62)*13,v=-37-j*11;
+      dot(u,v,11,[pinks,cream,teal,hue,chalk][j]);line([u-6,v-5,u-3,v-6],snow,2)
+     }
+     dot(5,-92,5,red);path('M5 -96Q2 -102 10 -102',null,ink,1.5);
+     e(-25,1,17,4,pinks);dot(-26,-3,9,pinks);actor(31,6,'dog',1);break;
+    case 18: // Pet portraits, while you wait
+     actor(-57,1,'camera');actor(-24,-10,guide,.96);
+     rod([-7,-2,13,-75,37,-2],brown,4);
+     b(-8,-68,45,47,cream);b(-5,-65,39,41,chalk,trim,2);
+     actor(15,-31,one(['dog','cat','duck']),.81);line([-1,-28,11,-28],trim,1.3);
+     actor(58,4,'dog',1.1,true);e(-23,-18,14,8,cream);
+     for(let j=-1;j<=1;j++)dot(-23+j*7,-18+Math.cos(j*2)*3,3,j?red:blue);break;
+    case 19: // Pinwheel parade
+     actor(-64,0,kid,1.17);actor(65,-2,guide,.93);
+     for(let i=-1;i<=1;i++){
+      const u=i*29,v=-58-Math.cos(i*2)*23;
+      rod([i*16,-20,u,v],cream,2);
+      at(u,v,1,()=>{
+       c.rotate(i*.6+dice());
+       for(let j=0;j<4;j++){
+        c.rotate(Math.PI/2);path('M0 0L0 -21L14 -8Z',j%2?trim:hue);path('M0 0L14 -8L7 1Z',chalk,ink,1.1)
+       }
+       dot(0,0,4,gold)
+      })
+     }
+     cart(0,2,.92,teal);actor(24,8,'duck');break;
+    case 20: // Three exceptionally well-balanced ducks
+     actor(-58,-5,one(['juggle','clown','camera']),.92);actor(52,-2,visitor);
+     for(let i=-1;i<=1;i++){
+      const k=i?.77:1.16;sh(i*33,3,16,3);ball(i*33,-16*k,k);actor(i*33,-33*k,'duck',1.13,i===1)
+     }
+     actor(0,-59,'duck',.82,true);ray(18,-80,.7);break;
+    case 21: // A hopscotch tournament
+     actor(-56,-24,kid,1.08);actor(50,-22,visitor,.92);actor(-56,3,'dog');
+     for(let j=0;j<6;j++)for(let i=-(j%2);i<=j%2;i+=2){
+      const u=i*12+j*6-16,v=1-j*10;
+      line([u-11,v,u+11,v,u+16,v-10,u-6,v-10],chalk,2,[teal,pinks,blue,gold,red,hue][j]);
+      dot(u+2,v-5,2.3,chalk,null)
+     }
+     actor(-7,-13,'skater',1.12);actor(38,5,'duck');break;
+    case 22: // A gust gets into the mailbox
+     actor(-55,-5,'bike',.92);actor(-9,1,guide,.91);actor(59,2,'dog',1.09,true);
+     rod([33,-4,33,-55],brown,6);
+     b(13,-60,43,27,blue,ink,2,8);b(11,-60,20,27,ink,ink,2,8);
+     rod([41,-45,41,-71,51,-71],red,4);
+     for(let j=0;j<5;j++)at(20-j*14,-49-Math.sin(j*.85)*33,.86,()=>{
+      c.rotate(j*.73);b(-11,-6,22,13,chalk,ink,1.5);line([-10,-5,0,2,10,-5],blue,1.4);dot(0,2,2,red)
+     });break;
+    case 23: // Cat rescue at the park
+     rod([27,-1,23,-57,42,-74],brown,8);rod([23,-31,1,-58],brown,5);
+     shrub(4,-55,.51);shrub(46,-60,.64);shrub(26,-73,.61);
+     for(let u of [-47,-29])rod([u,0,u+36,-68],gold,3);
+     for(let j=1;j<=6;j++)rod([-47+j*5,-9*j,-29+j*5,-9*j],cream,2.5);
+     actor(-57,-2,'fire',.98);actor(55,1,visitor,.94);
+     actor(9,-56,'cat',1.1,true);actor(6,4,'dog');ray(-11,-77,.81);break;
+   }
+  })
+ }
+
  const jobs=[],trucks=[];let wi=0,oi=0,pc=0;
  const queue=(x,y,draw)=>jobs.push({x,y,draw});
  set();skyline();if(w>=1&&w<=3)townGround();streets();if(w>=7)weather();branches();welcome();
+ // The hand-set lots describe the neighborhoods. Their edges are shared:
+ // vehicles and people congregate by a sidewalk, stall, or bit of shade.
  cells.forEach((row,j)=>[...row].forEach((type,i)=>{
   if(type==='_')return;
-  random=rand(3943*n+91*j+827*i);random();random();
-  const wide=type==='S',isRig='abcdef*'.includes(type);
-  const x=Math.round(170+i*340+(wide?170:0)+r(-1,1)*(isRig?28:39)),y=Math.round(345+j*234+r(-48,50));
-  const k=r(.89,1.05),paved='SBQMIVPNACK'.includes(type)||isRig;
-  if(paved){
-   const a=wide?328:162;
-   b(x-a,y-102,a*2,153,type==='P'||isRig||wide?dark:stone,'#52423c36',1.8,25);
-   if('SVP'.includes(type)||isRig)for(let m of [-1,1])line([x+a*m*.86,y-72,x+a*m*.89,y+20],'#fffbd29e',4)
+  const slot=j*8+i,wide=type==='S',original='abcdef*'.includes(type),hasRig=original||level.extras.includes(slot);
+  const seed=(n*24847+slot*57571)^Math.imul(n+slot+5,710741);
+  random=rand(seed);random();random();
+  const cx=170+i*340,cy=345+j*234,sign=random()<.5?-1:1;
+  const x=Math.round(cx+(wide?170:0)+(hasRig?-sign*r(35,81):r(-43,43)));
+  const y=Math.round(cy+(hasRig?r(-56,4):r(-48,50)));
+  const k=r(.82,1.05);
+  if(!original&&'SBQMINAK'.includes(type)){
+   const a=wide?328:145;
+   b(x-a,y-96,a*2,141,wide?dark:stone,'#52423c36',1.8,19)
   }
-  if(isRig){
-   const correct=type!=='*',id=correct?wanted[wi++]:others[oi++],im=images[id],cover=correct?type:pick('abcdef');
-   let width=Math.round(256-7*w+r(-9,11)),height=Math.round(width*im.height/im.width);
-   if(Atlas.family(id)==='air'){e(x,y-30,120,61,'#77838a',chalk,6);txt('H',x,y-28,95,chalk,90)}
-   trucks.push({id,im,correct,cover,x:x-width/2,y:y-height,width,height,anchorX:x,anchorY:y});
-  }else{
-   const s=Math.floor(random()*1e7);
-   queue(x,y,()=>{random=rand(s);at(0,0,k,()=>extraEvent(type))})
+  if(hasRig){
+   const correct=original&&type!=='*',id=correct?wanted[wi++]:others[oi++],im=images[id];
+   const cover=correct?type:pick('abcdef');
+   let width=2*Math.round((149-2.7*w+r(-9,9))/2);
+   if(Atlas.family(id)==='air'||id==='sccad-ambubus')width=Math.max(148,Math.min(160,width+14));
+   const height=Math.round(width*im.height/im.width);
+   // Keep another vehicle's foreground out of the identifying patch. The
+   // candidate nearest the composition's preferred spot wins, every visit.
+   let ax,ay,px=cx+sign*r(26,109),py=cy+r(-76,81),best=Infinity;
+   for(let a=0;a<52;a++){
+    const xx=Math.round(Math.max(width/2+6,Math.min(W-width/2-6,a?cx+r(-103,103):px)));
+    const yy=Math.round(Math.min(H-20,a?cy+r(-80,88):py));
+    const dist=Math.hypot(xx-px,yy-py);
+    if(dist>=best||trucks.some(t=>Math.abs(t.anchorX-xx)<(t.width+width)/2+115&&Math.abs(t.anchorY-yy)<Math.max(t.height,height)+123))continue;
+    ax=xx;ay=yy;best=dist;if(!dist)break
+   }
+   if(ax==null){ax=cx;ay=cy}
+   trucks.push({id,im,correct,cover,x:ax-width/2,y:ay-height,width,height,anchorX:ax,anchorY:ay,cue:rigCues[id],seed});
   }
-  // Walkers follow the near edge of each lot. Some travel together.
-  const base=y+r(29,85),m=Math.floor(r(2,5.8))+Math.floor(w/4);
+  const s=Math.floor(random()*1e7);
+  // A search vehicle has exactly the same surroundings as a comparison rig.
+  // Avoid the old giveaway of a gray box and two painted parking lines.
+  const prop=original?pick(['G','T','K','P','E','P','V','D','I','X','M','C','T','P','E','G']):type;
+  queue(x,y,()=>{random=rand(s);at(0,0,k*(original?.88:1),()=>extraEvent(prop))});
+  const base=y+r(28,93),m=Math.floor(r(4,8))+Math.floor(w/4);
   for(let h=0;h<m;h++){
-   const kind=h===0&&i%3===0?story:pick(crowd),s=Math.floor(r(1,1e6)),dx=r(-126,122)+(wide?r(-125,125):0),u=r(.75,1.14);
-   queue(x+dx,base+r(-14,26),()=>who(0,0,u,kind,s));
+   const kind=h===0&&i%3===0?story:pick(crowd),s=Math.floor(r(1,1e6)),dx=r(-162,162)+(wide?r(-125,125):0),u=r(.67,1.02);
+   queue(x+dx,base+r(-29,37),()=>who(0,0,u,kind,s));
   }
-  if((i*7+j+n)%3===0)queue(x-129,y+49,()=>curbProp(0,0,(i+3*j+n)%4));
-  if(!isRig&&random()<.54){const side=pick([-1,1]);queue(x+side*(wide?290:137),y+22,()=>shrub(0,0,.95))}
-  if(!isRig&&random()<.21)queue(x+129,y+41,()=>{b(-3,-128,6,128,ink);b(-12,-151,24,26,night?gold:chalk,ink,2,5);b(-16,-154,32,6,ink);e(0,-160,5,6,ink)});
+  if((i*7+j+n)%2===0)queue(x-129,y+49,()=>curbProp(0,0,(i+3*j+n)%4));
+  if(random()<.64){const side=pick([-1,1]);queue(x+side*(wide?290:137),y+22,()=>shrub(0,0,.95))}
+  if(random()<.29)queue(x+129,y+41,()=>{b(-3,-128,6,128,ink);b(-12,-151,24,26,night?gold:chalk,ink,2,5);b(-16,-154,32,6,ink);e(0,-160,5,6,ink)});
+  // Small overlapping scenes break up the rows and the open road verges.
+  const add=(u,v,z)=>{
+   const kind=Math.floor(random()*24),key=seed+z*719;
+   queue(u,v,()=>bustle(0,0,kind,key));
+  };
+  add(cx+r(-138,125),Math.min(H-8,cy+r(43,141)),1);
+  if((slot+n)%3!==0)add(cx+r(-165,155),cy+r(-115,-23),2);
+  if(random()<.55){
+   const model=pick(extra),color=pick(['#fff523','#f8e52c','#eee6c9','#f1463e',chalk,'#52b9df']);
+   const a=r(127,184),h=images[model].height*a/images[model].width,motors=random()<.59;
+   queue(cx+r(-127,145),cy+r(-90,111),()=>{
+    if(motors){sh(0,-4,a*.48,7);c.drawImage(images[model],-a/2,-h,a,h)}
+    else car(0,0,.72,color)
+   })
+  }
  }));
+
  jobs.sort((a,b)=>a.y-b.y);for(const j of jobs)at(j.x,j.y,1,j.draw);
  if(night||rain){b(0,0,W,H,night?'#15214632':'#3345611a',null)}
  if(night)for(let j=0;j<6;j++)for(let i=0;i<8;i++){
@@ -1260,43 +1597,213 @@ function town(type){
  const tile=make(140,140),tc=tile.getContext('2d'),grain=tc.createImageData(140,140);
  for(let j=0;j<grain.data.length;j+=4){let a=random()<.5?255:0;grain.data.set([a,a,a,Math.floor(random()*14)],j)}
  tc.putImageData(grain,0,0);c.fillStyle=c.createPattern(tile,'repeat');c.fillRect(0,0,W,H);
- // Render the occluder on its own transparent layer. Pick masks are built
- // from the actual cutout after subtracting the opaque foreground pixels.
- for(const [index,t] of trucks.entries()){
-  random=rand(n*3401+index*23443);
-  const {width:a,height:h}=t,scale=2,px=100,py=116;
-  const layer=make((a+2*px)*scale,(h+py+55)*scale);c=layer.getContext('2d',{willReadFrequently:true});
-  c.scale(scale,scale);c.translate(px,py);set();
-  const side=t.id.startsWith('d-')||t.id.startsWith('sccad')?1:-1;
-  const edge=side===1?a:0;
-  const size=Math.min(1,h/91),near=h+10;
-  // Most foreground detail stays along one edge or below the wordmark.
-  const over=a*(.04+w*.006);
-  if(t.cover==='a')tree(edge+side*(32*size-over),near,size*.92,snowy);
-  if(t.cover==='b')for(let j=0;j<4;j++)who(a*(.15+j*.22),near+8+Math.cos(j)*6,size*.82,['kid','dog','medic','kid'][j]);
-  if(t.cover==='c')at(edge+side*(44*size-over),near,size*.76,()=>((index+n)%2?ticketBooth():tent('MAPS',teal)));
-  if(t.cover==='d')car(edge+side*(26*size-over),near+9,size*.82,pick(colors));
-  if(t.cover==='e'){shrub(a*.2,near,.89*size);shrub(a*.41,near+3,.68*size);flowers(a*.25,near+2,.8)}
-  if(t.cover==='f'){who(edge-side*(over+10),near,.98*size,'balloon');who(edge-side*(over+32),near+9,size*.9,'dog')}
-  if(t.cover==='a'||t.cover==='c'||t.cover==='d')who(edge-side*over,near,.84*size,'kid');
-  const fg=c.getImageData(px*scale,py*scale,a*scale,h*scale).data;
-  c.globalCompositeOperation='destination-over';c.drawImage(t.im,0,0,a,h);sh(a/2,h-5,a*.48,11);c.globalCompositeOperation='source-over';
-  const mask=make(a,h).getContext('2d',{willReadFrequently:true});mask.drawImage(t.im,0,0,a,h);
-  const raw=mask.getImageData(0,0,a,h).data;let total=0,count=0,clear=0,core=0;
+ // Occlusion is built from two movable pieces of scenery. A stall can
+ // hide the cab, for example, with the crowd in front hiding the wheels.
+ // Fit them to the silhouette, leaving this model's own ID cue legible.
+ const part=make(464,450),low=make(560,384),silhouette=make(180,150);
+ const panel=canvas=>canvas.getContext('2d',{willReadFrequently:true});
+ const sidePaint=panel(part),bottomPaint=panel(low),body=panel(silhouette);
+ function clear(ctx,x,y){
+  c=ctx;c.resetTransform();c.clearRect(0,0,c.canvas.width,c.canvas.height);
+  c.scale(2,2);c.translate(x,y);set()
+ }
+ function foliage(){
+  shrub(-32,1,.89);shrub(5,-4,1.28);shrub(35,1,.79);
+  if(!snowy)flowers(-7,-11,.87);
+ }
+ function coverArt(t){
+  const col=pick([red,teal,blue,gold,pinks,'#eee642','#ed6940']);
+  switch(t.cover){
+   case 'a':
+    tree(0,0,r(.71,.94),snowy||w===3);foliage();who(-37,11,.83,pick(crowd));break;
+   case 'b':
+    for(let j=0;j<7;j++)who((j%4)*34-53+6*(j>>2),-18+Math.floor(j/4)*25+r(-5,5),r(.83,1.03),j===2?'balloon':pick(['fire','umbrella','guest','band','kid','medic','camera','chef']));
+    break;
+   case 'c':
+    at(0,1,r(.66,.88),()=>{if(random()<.52)ticketBooth();else tent(pick(['POPCORN','ICE CREAM','PUP TREATS','TICKETS','TACOS','PIZZA','LEMONADE']),col,1)});
+    if(random()<.5)who(35,12,.86,'kid');else shrub(-32,7,.71);
+    break;
+   case 'd':{
+    if(random()<.36)car(0,0,r(.7,.93),col);
+    else{
+     const v=images[pick(extra.slice(0,15))],a=r(160,192);sh(0,-2,a*.46,8);
+     c.drawImage(v,-a/2,-a*v.height/v.width,a,a*v.height/v.width)
+    }
+    who(-31,8,.92,pick(['fire','kid','medic','bike']));break
+   }
+   case 'e':
+    shrub(-8,-20,1.17);foliage();who(28,6,.91,pick(['dog','kid','cat','guest']));
+    if(random()<.67){b(-53,-17,102,17,'#af6641');flowers(-2,-19,.97)}
+    break;
+   case 'f':
+    // A balloon seller, with a cart full of balloons and a queue.
+    for(let j=0;j<8;j++){
+     let x=-40+24*(j%4)+r(-4,4),y=-89+(j>>2)*27+r(-8,7);
+     line([x,y,-5,-33],ink,1);e(x,y,16,20,pick(colors));e(x-6,y-7,3,6,'#fffd',null)
+    }
+    b(-55,-42,111,36,col,ink,2,5);b(-59,-43,119,7,chalk);
+    for(const x of [-39,37]){e(x,-5,10,10,ink);e(x,-5,6,6,chalk)}
+    who(40,9,.94,'balloon');who(-41,6,.97,'kid')
+  }
+ }
+ function rail(a,h){
+  const x=a*r(.34,.66);
+  switch(Math.floor(r(0,7))){
+   case 0:
+    for(let j=-1;j<=1;j++)shrub(x+j*46,r(-4,1),r(.76,1.07));
+    flowers(x,-18,.89);break;
+   case 1:
+    b(x-76,-33,152,11,'#b47a56');b(x-76,-15,152,9,'#ad6741');
+    for(let j=-4;j<=4;j++)b(x+17*j-6,-48,12,48,chalk,ink,1.3,4);
+    who(x-28,7,.88,'dog');break;
+   case 2:
+    for(const u of [x-39,x+29]){
+     b(u-33,-33,66,33,'#a96448');b(u-36,-34,72,7,'#d39063');
+     line([u-27,-7,u+27,-25,u-27,-25,u+27,-7],'#f3b56e',3);flowers(u,-40,.74)
+    }
+    break;
+   case 3:
+    for(let j=-2;j<=2;j++)who(x+j*28,r(-5,7),r(.68,.9),pick(['medic','kid','guest','fire','wheelchair','camera']));
+    break;
+   case 4:
+    car(x,0,.68,pick([gold,teal,red,blue,'#f1f6e4','#d64230']));break;
+   case 5:
+    who(x-37,0,.9,pick(['bike','skater','band']));who(x+31,3,.96,'bike');who(x-5,5,.89,'dog');break;
+   default:
+    if(snowy){
+     for(let j=-2;j<=2;j++){e(x+j*33,-7,29,30+r(-5,7),'#c4dbf4');e(x+j*33,-20,29,20,'#f8ffff',null)}
+    }else{
+     for(let i of [-57,55]){line([x+i,-41,x+i-9,0,x+i+11,0,x+i,-41],ink,4)}
+     b(x-73,-43,146,26,chalk,ink,2,2);
+     for(let j=-63;j<67;j+=20)line([x+j,-21,x+j+10,-39],'#f06c31',9);
+    }
+  }
+ }
+ for(const t of trucks){
+  random=rand(t.seed^0x6509);
+  const {width:a,height:h,cue}=t;
+  const dir=cue[0]+cue[2]<1?1:-1;
+  const overY=h+Math.round(r(3,14)),edge=dir<0?0:a;
+  clear(sidePaint,116,188);coverArt(t);
+  const tall=sidePaint.getImageData(0,0,part.width,part.height).data;
+  clear(bottomPaint,58,164);rail(a,h);
+  const short=bottomPaint.getImageData(0,0,low.width,low.height).data;
+  body.clearRect(0,0,a,h);body.drawImage(t.im,0,0,a,h);
+  const raw=body.getImageData(0,0,a,h).data;
+  const sample=[],mark=new Uint8Array(a*h);
+  let total=0,core=0;
+  for(let y=0;y<h;y++)for(let x=0;x<a;x++){
+   const p=y*a+x;if(raw[p*4+3]<132)continue;
+   total++;
+   if((x+.5)/a>=cue[0]&&(x+.5)/a<=cue[2]&&(y+.5)/h>=cue[1]&&(y+.5)/h<=cue[3]){mark[p]=1;core++}
+   if(!(x%3)&&!(y%3))sample.push(p)
+  }
+  // Work in source coordinates. Avoid transparent parts of the illustrated
+  // vehicle and reject cover that reaches the number or distinctive stripe.
+  const tallRows=Array.from({length:h},(_,y)=>(y+188-overY)*part.width*8+3);
+  const lowRows=Array.from({length:h},(_,y)=>(y+164-h)*low.width*8+3);
+  const goal=Math.max(.355,Math.min(.586,.54-.016*w+r(-.053,.053)),1190/total);
+  const pref=r(.14,.4)*a;
+  let best=Infinity,left=0,down=0;
+  const step=3;
+  const nx=1+Math.ceil((a*.86+63)/step),ny=1+Math.ceil((72+h*.30)/step);
+  const side=new Uint8Array(nx*sample.length),bottom=new Uint8Array(ny*sample.length);
+  for(let j=0;j<sample.length;j++){
+   let p=sample[j],x=p%a,y=(p/a)|0;
+   for(let i=0;i<nx;i++){
+    const u=x+116-edge+dir*(i*step-63);
+    if(u>=0&&u<232&&tall[tallRows[y]+8*u]>=88)side[i*sample.length+j]=1
+   }
+   for(let i=0;i<ny;i++){
+    const v=i*step-Math.round(.30*h);
+    if(short[lowRows[y]+8*(x+58-v*low.width)]>=88)bottom[i*sample.length+j]=1
+   }
+  }
+  const guard=[];
+  for(let p=0;p<mark.length;p++){
+   if(mark[p])guard.push(p);
+   else if(t.id==='r-f550'&&p%a>=a*.59&&p%a<=a*.73&&p/a<h*.17&&raw[p*4+3]>=132)guard.push(p)
+  }
+  // Check every protected pixel, including small numbers and roof lights,
+  // even though the estimate of total cover uses a coarser sampling grid.
+  const allowedX=[],allowedY=[];
+  for(let i=0;i<nx;i++){
+   const offset=116-edge+dir*(i*step-63);
+   if(!guard.some(p=>{
+    const u=p%a+offset;
+    return u>=0&&u<232&&tall[tallRows[(p/a)|0]+8*u]>=44
+   }))allowedX.push(i)
+  }
+  for(let j=0;j<ny;j++){
+   const offset=58-(j*step-Math.round(.30*h))*low.width;
+   if(!guard.some(p=>short[lowRows[(p/a)|0]+8*(p%a+offset)]>=44))allowedY.push(j)
+  }
+  for(const i of allowedX)for(const j of allowedY){
+   let visible=0;
+   for(let m=0,si=i*sample.length,bi=j*sample.length;m<sample.length;m++){
+    if(!(side[m+si]|bottom[m+bi]))visible++
+   }
+   const inward=i*step-63,dy=j*step-Math.round(.30*h);
+   const cost=Math.abs(visible/sample.length-goal)+Math.abs(inward-pref)*.00036+Math.abs(dy-24)*.00022;
+   if(cost<best){best=cost;left=edge-dir*inward;down=dy}
+  }
+  if(!allowedY.length)down=90;
+  if(!allowedX.length)left=edge+dir*90;
+  // Store only the actual foreground bounds. Scenery and the rig are drawn
+  // separately, so zooming uses the original resolution of the lettering.
+  const x1=Math.min(-78,left-106),x2=Math.max(a+78,left+106);
+  const top=Math.min(overY-167,h+down-102,h-83);
+  const layer=make((x2-x1)*2,(h+Math.max(38,down+18)-top)*2);
+  clear(panel(layer),-x1,-top);
+  c.drawImage(part,left-116,overY-188,232,225);
+  c.drawImage(low,-58,h+down-164,280,192);
+  let fg=c.getImageData(-x1*2,-top*2,a*2,h*2).data;
+  const clearAt=p=>fg[8*(((p/a)|0)*2*a+p%a)+3]<96;
+  if(sample.filter(clearAt).length/sample.length>Math.min(.60,goal+.072)){
+   // Centered markings occasionally need a second edge. A street planter
+   // hides the other end without covering the number in the middle.
+   const frame=c;clear(sidePaint,116,188);
+   shrub(0,-26,1);shrub(-15,-4,.73);shrub(15,-5,.8);
+   b(-33,-19,66,22,'#c57b4d',ink,2,3);flowers(0,-23,.73);
+   const trim=c.getImageData(0,0,part.width,part.height).data;
+   let reach=null,score=Infinity;
+   for(let x=-30;x<a+30;x+=2){
+    if(x>a*.43&&x<a*.57)continue;
+    const covered=p=>{
+     const u=p%a+116-x;
+     return u>=0&&u<232&&trim[(Math.floor(p/a)+188-h-5)*8*part.width+8*u+3]>64
+    };
+    if(guard.some(covered))continue;
+    let count=0;
+    for(const p of sample)if(clearAt(p)&&!covered(p))count++;
+    const cost=Math.abs(count/sample.length-goal);
+    if(cost<score){score=cost;reach=x}
+   }
+   c=frame;
+   if(reach!=null){
+    c.drawImage(part,reach-116,h+5-188,232,225);
+    fg=c.getImageData(-x1*2,-top*2,a*2,h*2).data;
+   }
+  }
+
+  let count=0,clearCue=0;
   const hit=new Uint8Array(a*h);
   for(let y=0;y<h;y++)for(let x=0;x<a;x++){
-   if(raw[(y*a+x)*4+3]<132)continue;
-   const open=fg[(y*4*a+x*2)*4+3]<96;total++;
-   if(open){hit[y*a+x]=1;count++}
-   if(x>a*.25&&x<a*.75&&y>h*.16&&y<h*.58){core++;if(open)clear++}
+   const p=y*a+x;
+   if(raw[p*4+3]<132||fg[8*(y*2*a+x)+3]>=96)continue;
+   hit[p]=1;count++;if(mark[p])clearCue++;
   }
-  Object.assign(t,{view:layer,left:t.x-px,top:t.y-py,ratio:count/total,core:clear/core,hit});
+  Object.assign(t,{view:layer,left:t.x+x1,top:t.y+top,ratio:count/total,core:clearCue/core,hit})
  }
  return {bg,trucks};
 }
 function draw(ctx,page){
  ctx.drawImage(page.bg,0,0,W,H);
- for(const t of page.trucks)ctx.drawImage(t.view,t.left,t.top,t.view.width/2,t.view.height/2)
+ for(const t of page.trucks){
+  ctx.fillStyle='#302b3b41';ctx.beginPath();ctx.ellipse(t.anchorX,t.anchorY-1,t.width*.47,5,0,0,Math.PI*2);ctx.fill();
+  ctx.drawImage(t.im,t.x,t.y,t.width,t.height);
+  ctx.drawImage(t.view,t.left,t.top,t.view.width/2,t.view.height/2)
+ }
 }
 return {W,H,paint,draw,bitmap};
 })();
