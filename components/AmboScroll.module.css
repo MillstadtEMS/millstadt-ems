@@ -5,7 +5,7 @@
 }
 
 .normalLane {
-  --truck-width: min(310px, 42vh, max(min(57vw, 220px), 23vw));
+  --truck-width: min(280px, 36vh, max(min(57vw, 220px), 23vw));
   position: fixed;
   right: 0;
   left: 0;
@@ -18,6 +18,11 @@
 
 @media (max-width: 767px) {
   .normalLane { bottom: calc(69px + env(safe-area-inset-bottom)); }
+}
+
+/* On short phones reserve space for the stacked contact block and fixed tabs. */
+@media (max-width: 767px) and (max-height: 610px) {
+  .normalLane { --truck-width: clamp(130px, 23.5vh, 144px); }
 }
 
 .solo {
