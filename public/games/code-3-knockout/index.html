@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#080f21">
+<title>Code 3 Knockout | Millstadt EMS</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main aria-label="Code 3 Knockout">
+  <section id="stage" aria-label="Millstadt EMS charity fight night">
+    <canvas id="ring" width="512" height="288" aria-label="Choose a corner. Left for Police, right for Fire. Enter or punch to fight."></canvas>
+    <div id="buttons"></div>
+    <span id="status" role="status"></span>
+  </section>
+  <section id="pad" aria-label="Touch controls" hidden>
+    <div id="directions">
+      <button data-move="up" aria-label="Hold for head punches">↑<small>HEAD</small></button>
+      <button data-move="left" aria-label="Dodge left">←</button>
+      <button data-move="right" aria-label="Dodge right">→</button>
+      <button data-move="down" aria-label="Block, double tap to duck">↓<small>BLOCK</small></button>
+    </div>
+    <div id="punches">
+      <button data-move="lp" aria-label="Left punch">L</button>
+      <button data-move="rp" aria-label="Right punch">R</button>
+      <button data-move="ko" aria-label="Knockout punch">KO</button>
+    </div>
+    <p>Hold ↑ to jab &nbsp; • &nbsp; Tap ↓ twice to duck</p>
+  </section>
+</main>
+<script src="play.js"></script>
+</body>
+</html>

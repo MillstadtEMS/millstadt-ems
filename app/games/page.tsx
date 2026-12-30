@@ -14,7 +14,7 @@ import { fullTitle, title } from "@/lib/games/medic-munch/copy";
 
 export const metadata = {
   title: "Games",
-  description: "Play District 39: Emergency Response, Rig Vault, Find the Rig, Germ Invaders: Ambulance Defense, Rescue Roll, Station Bowl, First Responder Pinball, Medics vs Nurses, " + clearTitle + ", Millstadt Kart Rush, First Response Cup, Redline EMS, Escape the Ambulance, Code 3 Rush, Code Yellow: Millstadt Medic, Siren Run, " + GAME_NAME + ", " + titles["stand-clear"] + ", " + titles["scene-safe"] + " and " + fullTitle + ", try the Lead II by Ten Eight cardiac monitor simulator or visit Kids Club for 68 family games.",
+  description: "Play District 39: Emergency Response, Rig Vault, Find the Rig, Code 3 Knockout, Germ Invaders: Ambulance Defense, Rescue Roll, Station Bowl, First Responder Pinball, Medics vs Nurses, " + clearTitle + ", Millstadt Kart Rush, First Response Cup, Redline EMS, Escape the Ambulance, Code 3 Rush, Code Yellow: Millstadt Medic, Siren Run, " + GAME_NAME + ", " + titles["stand-clear"] + ", " + titles["scene-safe"] + " and " + fullTitle + ", try the Lead II by Ten Eight cardiac monitor simulator or visit Kids Club for 68 family games.",
 };
 
 export default function GamesPage() {
@@ -57,6 +57,17 @@ export default function GamesPage() {
           <p>Can you spot the right ambulance among the look-alikes? Zoom in to check the stripes and unit numbers across 100 crowded scenes.</p>
           <span><Play size={19} aria-hidden /> Play Find the Rig</span>
           <small>Use a mouse or touch. Play with or without a timer. Stars save on this device.</small>
+        </div>
+      </a>
+      <a href="/games/code-3-knockout/index.html" data-snow-own-click="" aria-label="Play Code 3 Knockout" className={styles.scene}>
+        <Image src="/games/code-3-knockout/cover.webp" width={1536} height={864}
+          alt="Millstadt Police and Fire boxers face off at charity fight night"
+          sizes="(max-width: 719px) 100vw, 426px" unoptimized className="h-full w-full object-contain" />
+        <div>
+          <h2>Code 3 Knockout</h2>
+          <p>Choose Police or Fire for a charity boxing match. Read your opponent’s windup, dodge and land a counter to charge your KO punch.</p>
+          <span><Play size={19} aria-hidden /> Play Code 3 Knockout</span>
+          <small>One-player exhibition. Use touch, a keyboard, a controller or an arcade stick.</small>
         </div>
       </a>
       <a href="/games/germ-invaders/index.html" data-snow-own-click="" aria-label="Play Germ Invaders: Ambulance Defense" className={styles.scene}>
