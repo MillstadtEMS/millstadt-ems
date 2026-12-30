@@ -204,3 +204,117 @@ test('Running quarters protect a final play, keep replay time monotonic and end 
   assert(ordinary > 0);
   assert(ticks >= 480 * 60);
 });
+
+test('Challenge starts move the field and ball together and credit exact scoring yards only once', () => {
+  for (const yard of [5, 50, 61, 70, 95]) {
+    const s = createGame([0], 39, yard);
+    assert.deepEqual(
+      [s.los, s.target, s.ball.y, s.players[0].y, s.players[7].y],
+      [yard, Math.min(100, yard + 30), yard - 4, yard - 4, yard + 2],
+    );
+    const before = s.stats;
+    snap(s, 0, 2);
+    s.players[0].y = 100.4;
+    dead(s);
+    assert.equal(s.end.gain, 100 - yard);
+    assert.equal(s.stats[0].touchdowns, 1);
+    assert.equal(s.stats[0].longest, 100 - yard);
+    assert.equal(s.stats[0].yards, 100 - yard);
+    assert.equal(before[0].yards, 0);
+    assert.equal(s.skill.kind, 'touchdown');
+    advance(s);
+    assert.equal(s.skill, null);
+    assert.equal(s.stats[0].touchdowns, 1);
+    assert.equal(s.los, 20);
+  }
+});
+
+test('A moving quarterback can pass after the snap or break into a full scramble', () => {
+  const thrower = createGame(),
+    runner = createGame();
+  for (const s of [thrower, runner]) {
+    snap(s, 0, 0);
+    step(s, [{ y: 1, turbo: true, d: s === runner }]);
+    until(s, (g) => g.playTime >= 0.45, [{ y: 1, turbo: true }]);
+  }
+  assert.equal(thrower.canPass, true);
+  assert.ok(runner.players[0].y > runner.los);
+  step(thrower, [{ a: true }]);
+  assert.equal(thrower.flight.id, 1);
+  const fake = createGame();
+  snap(fake, 4, 1);
+  step(fake, [{ b: true }]);
+  until(fake, (g) => g.flight);
+  assert.equal(fake.flight.id, 2);
+});
+
+test('Fast Lane and Reverse Sweep gain yards with straightforward controls against each CPU front', () => {
+  for (const offense of [3, 5]) {
+    for (let defense = 0; defense < DEF.length; defense++) {
+      const s = createGame();
+      snap(s, offense, defense);
+      const ball = [0];
+      while (!s.end && s.playTime < 6) {
+        const previous = s.carrier;
+        step(s, [{ y: 1 }]);
+        if (s.carrier !== previous) {
+          const sender = s.players[previous],
+            receiver = s.players[s.carrier];
+          assert.ok(Math.hypot(sender.x - receiver.x, sender.y - receiver.y) < 1.8);
+          ball.push(s.carrier);
+        }
+      }
+      assert.deepEqual(ball, offense === 3 ? [0, 3] : [0, 3, 1]);
+      assert.ok(s.players[s.carrier].y > s.los);
+    }
+  }
+});
+
+test('A timed aerial challenge intercepts a pass. A competing high catch forces a swat', () => {
+  for (const contest of [false, true]) {
+    const s = createGame([0, 1]);
+    snap(s, 0, 1);
+    for (const p of s.players.slice(7)) p.y = 80;
+    step(s, [{ a: true }, {}]);
+    until(s, (g) => g.flight.duration - g.flight.elapsed < 0.23, [{}, {}]);
+    const defender = s.players[s.controls[1]];
+    const receiver = s.players[s.flight.id];
+    Object.assign(defender, { x: receiver.x, y: receiver.y + 0.25, vy: receiver.vy, vx: receiver.vx });
+    step(s, [{ b: contest }, { a: true }]);
+    dead(s, [{}, {}]);
+    assert.equal(s.end.kind, contest ? 'incomplete' : 'pick');
+    assert.equal(s.skill.kind, contest ? 'swat' : 'interception');
+    assert.equal(s.skill.id, defender.id);
+    assert.equal(s.stats[1].picks, +!contest);
+    assert.equal(s.stats[0].yards, 0);
+  }
+});
+
+test('Pre-catch buttons reward one clean escape per move and restore turbo without changing earlier frames', () => {
+  for (const move of ['a', 'b']) {
+    const s = createGame();
+    snap(s, 0, 2);
+    for (const p of s.players.slice(7)) p.y = 80;
+    step(s, [{ a: true }]);
+    until(s, (g) => g.flight.duration - g.flight.elapsed < 0.23);
+    step(s, [{ [move]: true }]);
+    until(s, (g) => g.caught);
+    const runner = s.players[s.carrier];
+    const earlier = s.stats;
+    assert.equal(earlier[0].catches, 1);
+    assert.equal(s.skill.kind, 'catch');
+    assert.ok((move === 'a' ? runner.spin : runner.jump) > 0);
+    until(s, (g) => g.grace < 0.02, [{ y: 1, turbo: true }]);
+    const before = runner.turbo;
+    for (const q of s.players.slice(7, 10))
+      Object.assign(q, { x: runner.x, y: runner.y + 1.05, vx: 0, vy: 0 });
+    step(s, [{ y: 1, turbo: true }], 0.12);
+    assert.equal(s.escapes, 1);
+    assert.equal(s.skill.kind, move === 'a' ? 'spin' : 'hurdle');
+    assert.equal(s.stats[0].escapes, 1);
+    assert.equal(earlier[0].escapes, 0);
+    assert.equal(s.stats[0][move === 'a' ? 'spins' : 'hurdles'], 1);
+    assert.ok(runner.burst > 0 && runner.turbo > before);
+    assert.equal(s.end, null);
+  }
+});

@@ -211,9 +211,9 @@ export default function GamesPage() {
           sizes="(max-width: 719px) 100vw, 426px" unoptimized className="h-full w-full object-contain" />
         <div>
           <h2>Code 3 Blitz</h2>
-          <p>Pick a local crew for seven-on-seven football. Run a reverse, hurdle a defender or throw deep for a 30-yard first down.</p>
+          <p>Play seven-on-seven football under Millstadt’s Tin Man water tower, or take turns chasing touchdowns in Tower Rush.</p>
           <span><Play size={19} aria-hidden /> Play Code 3 Blitz</span>
-          <small>1–4 players. Play on one screen or host a game on your local network.</small>
+          <small>1–4 players. Share one screen or host a game on your local network.</small>
         </div>
       </a>
       <a href="/games/code-3-slugfest/index.html" data-snow-own-click="" aria-label="Play Code 3 SlugFest" className={`${styles.scene} ${styles.slugfest}`}>
