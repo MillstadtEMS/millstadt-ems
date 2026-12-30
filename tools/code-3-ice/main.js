@@ -15,9 +15,13 @@ const icons={
 };
 const svg=key=>'<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.35" stroke-linejoin="round" stroke-linecap="round"><path d="'+icons[key]+'"/></svg>';
 const button=(id,text,cls='small')=>'<button class="'+cls+'" data-do="'+id+'">'+text+'</button>';
-const brand='<div class="brand"><i class="stripe"></i>Millstadt EMS Arcade</div>';
+const millstadt=teams.find(t=>t.id==='millstadt-ems');
+const mark=millstadt&&crestURL(millstadt);
+const insignia=mark?'<img class="insignia" src="'+mark+'" alt="Millstadt EMS">':'Millstadt EMS';
+const poster='<div class="poster" aria-hidden="true">'+(mark?'<img src="'+mark+'" alt="">':'')+'</div>';
+const brand='<div class="brand">'+insignia+'<div>District 39<span>Arcade</span></div></div>';
 const toggle=()=>button('audio',svg(sound.enabled?'sound':'mute')+'Sound '+(sound.enabled?'on':'off'));
-const panel=(title,body,back='back')=>'<div class="panel"><div class="top">'+button(back,svg('left')+' Back')+toggle()+'</div><h2>'+title+'</h2>'+body+'</div>';
+const panel=(title,body,back='back')=>'<div class="panel"><div class="backdrop">'+poster+'</div><div class="top">'+button(back,svg('left')+' Back')+insignia+toggle()+'</div><h2>'+title+'</h2>'+body+'</div>';
 const controls=new Controls(()=>screen==='play',pause,menuKey);
 const labels=['Home','Away','Alt'];
 let screen='menu',lineup=[0,1],uniform=[0,1],count=1,arena,match,lastId=0,disposed=false;
@@ -38,15 +42,18 @@ function screenTo(value,html=''){
   screen=document.body.dataset.screen=value;
   controls.reset();main.hidden=value==='play';hud.hidden=!['play','pause','hold'].includes(value);
   main.innerHTML=html;main.scrollTop=0;
+  for(const img of main.querySelectorAll('.insignia,.poster img')){
+    img.onerror=()=>{if(img.classList.contains('insignia'))img.replaceWith('Millstadt EMS');else img.remove()};
+  }
   if(value==='play')elapsed=0;
 }
 function home(){
   leave();match=null;incoming=null;
-  screenTo('menu','<div class="home"><div class="top">'+brand+'<div class="pickerTop">'+(window.iceRoom?'':button('exit',svg('left')+' Arcade'))+' '+toggle()+'</div></div>'+
+  screenTo('menu','<div class="home">'+poster+'<div class="top">'+brand+'<div class="pickerTop">'+(window.iceRoom?'':button('exit',svg('left')+' Arcade'))+' '+toggle()+'</div></div>'+
     '<h1 aria-label="Code 3 Ice" class="wordmark"><b>Code <em>3</em></b><strong>Ice</strong></h1>'+
     '<div class="actions">'+button('setup','Quick match '+svg('arrow'),'primary')+
     (cabinet?'':button('lan','LAN play '+svg('lan'),'option'))+button('help','Controls '+svg('pad'),'option')+'</div>'+
-    '<div class="bottom"><span>3 on 3 <i> / </i> Arcade hockey</span><span id="controllers">1–4 players</span></div></div>');
+    '<div class="bottom"><span><i class="stripe"></i>3 on 3 &nbsp; / &nbsp; Arcade hockey</span><span id="controllers">1–4 players</span></div></div>');
 }
 function help(){
   previous=screen;

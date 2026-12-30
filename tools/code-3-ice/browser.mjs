@@ -17,8 +17,26 @@ async function open(url,w=1100,h=640,touch=false){
     const path=new URL(r.url()).pathname;
     if(new URL(r.url()).origin!==new URL(url).origin||/^\/(?:board|lounge|api|admin|employee|truckcheck)\b/.test(path))errors.push(r.url());
   });
-  p.setDefaultTimeout(12000);await p.goto(url);await p.evaluate(()=>document.fonts.ready);
-  await phase(p,'menu');return p;
+  // Single-process CI shares a CPU with the WebGL software renderer.
+  p.setDefaultTimeout(process.env.ICE_SINGLE?60000:12000);await p.goto(url);await p.evaluate(()=>document.fonts.ready);
+  await phase(p,'menu');
+  // The header alone isn't enough. Check the skater's chest separately,
+  // including its alignment with the cropped artwork on smaller screens.
+  await checkPoster(p);
+  return p;
+}
+async function checkPoster(p){
+  const crest=await p.locator('.poster img').evaluate(async el=>{
+    await el.decode();
+    const r=el.getBoundingClientRect(),art=el.parentNode.getBoundingClientRect();
+    const x=r.left+r.width/2,y=r.top+r.height/2;
+    return [new URL(el.currentSrc).pathname,el.naturalWidth,el.naturalHeight,
+      Math.round(1000*(x-art.left)/art.width),Math.round(1000*(y-art.top)/art.height),
+      r.left>0&&r.right<innerWidth&&r.top>0&&r.bottom<innerHeight];
+  });
+  assert.equal(crest[0],'/assets/logos/millstadt-ems.png');
+  assert(crest[1]>0&&crest[1]===crest[2],'A square, decoded agency crest is required');
+  assert(Math.abs(crest[3]-703.5)<1&&Math.abs(crest[4]-512)<1&&crest[5],'Menu skater crest fit');
 }
 const tap=(p,cmd)=>p.locator(cmd==='pause'?'#pause':'[data-do="'+cmd+'"]').click();
 const phase=(p,name)=>p.waitForSelector('body[data-screen="'+name+'"]',{state:'attached'});
@@ -148,6 +166,9 @@ try{
   if(process.env.ICE_WEB){
     assert.equal(await p.evaluate(()=>!!window.iceRoom),false);
     await tap(p,'lan');await p.waitForSelector('a[download]');await tap(p,'back');
+  }
+  for(const [width,height] of [[390,844],[2560,720],[1360,800]]){
+    await p.setViewportSize({width,height});await checkPoster(p);
   }
   await snap(p,'title');await tap(p,'help');await tap(p,'back');
   await p.keyboard.press('Enter');await phase(p,'setup');

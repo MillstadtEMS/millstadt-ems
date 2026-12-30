@@ -13,9 +13,8 @@ function light(id, [x1,y1,x2,y2], stops) {
   </linearGradient>`;
 }
 
-export function sweater(team,k,colors,fg,uid) {
-  const [base,trim,accent]=colors,cut=team.cut??0;
-  const id='jersey-'+uid+'-'+k+'-',paint=name=>'url(#'+id+name+')';
+export function knit(team,[base,trim,accent]) {
+  const cut=team.cut??0;
   const yoke=[trim,base,accent,trim,base,accent][cut];
   const piping=[accent,trim,trim,accent,trim,trim][cut];
   const bands=[
@@ -26,6 +25,13 @@ export function sweater(team,k,colors,fg,uid) {
     [[0,7,trim],[13,20,trim],[26,33,trim]],
     [[0,7,trim],[7,30,accent],[30,37,trim]]
   ][cut];
+  return {bands,yoke,piping};
+}
+
+export function sweater(team,k,colors,fg,uid) {
+  const [base,trim,accent]=colors,cut=team.cut??0;
+  const id='jersey-'+uid+'-'+k+'-',paint=name=>'url(#'+id+name+')';
+  const {bands,yoke,piping}=knit(team,colors);
   function stripes(arm) {
     const curve = arm ? (cut===3?'M6 98L43 123L83 120':'M6 105Q37 120 83 124')
       : (cut===3?'M62 169L140 186L218 169':'M62 175Q140 187 218 175');

@@ -5,7 +5,7 @@ window.CODE3_TEAMS = [
     "abbr": "MEM",
     "colors": [
       "#20262F",
-      "#F0EF32",
+      "#FCEF03",
       "#D3DADE"
     ],
     "source": "https://www.millstadtems.org/contact",
