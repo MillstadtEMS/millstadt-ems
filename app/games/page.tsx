@@ -14,7 +14,7 @@ import { fullTitle, title } from "@/lib/games/medic-munch/copy";
 
 export const metadata = {
   title: "Games",
-  description: "Play District 39: Emergency Response, Rescue Roll, Medics vs Nurses, " + clearTitle + ", Millstadt Kart Rush, Redline EMS, Escape the Ambulance, Siren Run, " + GAME_NAME + ", " + titles["stand-clear"] + ", " + titles["scene-safe"] + " and " + fullTitle + ", try the Lead II cardiac monitor simulator or visit Kids Club for 68 family games.",
+  description: "Play District 39: Emergency Response, Rescue Roll, Station Bowl, Medics vs Nurses, " + clearTitle + ", Millstadt Kart Rush, Redline EMS, Escape the Ambulance, Siren Run, " + GAME_NAME + ", " + titles["stand-clear"] + ", " + titles["scene-safe"] + " and " + fullTitle + ", try the Lead II cardiac monitor simulator or visit Kids Club for 68 family games.",
 };
 
 export default function GamesPage() {
@@ -54,6 +54,18 @@ export default function GamesPage() {
           <p>Pick a Millstadt rig and roll nine balls up the ramp. Bank one into a 100-point corner or challenge a friend on the same Wi-Fi.</p>
           <span><Play size={19} aria-hidden /> Play Rescue Roll</span>
           <small>Play solo, share a device or connect two devices. Use touch, a mouse, a keyboard or a controller.</small>
+        </div>
+      </a>
+      <a href="/games/station-bowl/index.html" data-snow-own-click="" aria-label="Play Station Bowl"
+        className={styles.scene}>
+        <Image src="/games/station-bowl/cover.webp" width={1536} height={864}
+          alt="Medic 3935, Engine 3911 and Millstadt Police bowling balls at Millstadt Lanes"
+          sizes="(max-width: 719px) 100vw, 426px" className="h-full w-full object-contain" />
+        <div>
+          <h2>Station Bowl</h2>
+          <p>Take aim on lane 39 with a Medic 3935, fire or police ball. Bowl solo, play the computer, take turns with up to four players or challenge a friend on the same Wi-Fi.</p>
+          <span><Play size={19} aria-hidden /> Play Station Bowl</span>
+          <small>Play with touch, mouse, keyboard or a controller.</small>
         </div>
       </a>
       <Link href="/games/medics-vs-nurses" data-snow-own-click="" prefetch={false} aria-label="Play Medics vs Nurses"
