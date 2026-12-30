@@ -42,12 +42,14 @@ export function useRoadClearance(ref: RefObject<HTMLElement | null>, active: boo
       ...(path.startsWith("/billing") ? ["a", "button"] : []),
     ].join(",");
     const vehicle = lane.querySelector<HTMLElement>("[data-drive]");
+    const tabs = document.querySelector("[data-menu-tabs]");
     let frame = 0, lift = 0;
     const measure = () => {
       frame = 0;
       const rect = occupiedRoad(lane.getBoundingClientRect(), vehicle?.getBoundingClientRect());
       const header = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--public-header-height")) || 0;
       const boxes = Array.from(main.querySelectorAll(controls), element => element.getBoundingClientRect());
+      if (tabs) boxes.push(tabs.getBoundingClientRect());
       if (footer) {
         for (const el of footer.querySelectorAll("button, a")) boxes.push(el.getBoundingClientRect());
       }
@@ -64,6 +66,7 @@ export function useRoadClearance(ref: RefObject<HTMLElement | null>, active: boo
     resize?.observe(lane);
     if (vehicle) resize?.observe(vehicle);
     if (footer) resize?.observe(footer);
+    if (tabs) resize?.observe(tabs);
     window.addEventListener("scroll", schedule, { passive: true });
     window.addEventListener("resize", schedule);
     measure();

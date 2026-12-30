@@ -6,6 +6,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { convoySpec, driveSeconds, VARIANTS } from "../components/drive-by/art";
 import { occupiedRoad, roadLift } from "../components/drive-by/clearance";
+import { DRIVE_MS, flashes, lampFrames, wheelTurns, type Bank } from "../components/drive-by/medic-pattern";
 import { choosePass, type Pass } from "../components/drive-by/passes";
 
 const css = readFileSync("components/drive-by/WinterDriveBy.module.css", "utf8");
@@ -60,7 +61,8 @@ test("the convoy clears both edges and a follower never changes the lead truck's
   assert.match(css, /--truck-width: min\(312px, 45vh, max\(min\(52vw, 200px\), 24vw\)\)/);
   assert.match(css, /--sink: max\(15px, var\(--truck-width\) \* \.09\)/);
   const ordinary = readFileSync("components/AmboScroll.module.css", "utf8");
-  assert.match(ordinary, /ordinaryDrive 10s linear forwards/);
+  assert.match(ordinary, /animation-name: ordinaryDrive/);
+  assert.match(ordinary, /animation-duration: var\(--drive-duration\)/);
   assert.match(ordinary, /translateX\(calc\(-100% - 20px\)\)/);
   for (const [w, h] of [[320, 568], [390, 844], [430, 932], [768, 1024], [932, 430], [1024, 768],
     [1280, 720], [1440, 900], [1920, 1080], [2560, 1440]]) {
@@ -151,4 +153,37 @@ test("the 390px home carousel leaves space for 3935 over the payment buttons", (
   assert.deepEqual(occupiedRoad(lane), lane);
   const source = readFileSync("components/drive-by/clearance.ts", "utf8");
   assert.match(source, /data-agency-cover\] :is\(a,button\)/);
+});
+
+test("3935 uses short staggered banks with no fourth burst in a rolling second", () => {
+  assert.ok(DRIVE_MS <= 5000);
+  const banks = new Set<Bank>();
+  flashes.forEach(([start, ...group], i) => {
+    group.forEach(bank => banks.add(bank));
+    if (i >= 3) {
+      const [earlier, ...previous] = flashes[i - 3];
+      assert.ok(start - (earlier + 17 * (previous.length - 1)) > 1000, "allow for the stagger within the earlier burst");
+    }
+  });
+  assert.equal(banks.size, 6);
+  for (const bank of banks) {
+    const frames = lampFrames(bank);
+    assert.ok(frames.length >= 10);
+    let last = -1;
+    for (const { offset, opacity } of frames) {
+      assert.ok(typeof offset === "number" && offset >= 0 && offset <= 1 && offset > last, bank);
+      assert.ok(typeof opacity === "number" && opacity >= 0 && opacity <= 1);
+      last = offset;
+    }
+    assert.equal(frames.at(-1)?.opacity, 0);
+  }
+});
+
+test("3935 wheel travel scales to the road, including offstage entry and exit", () => {
+  for (const [width, truck] of [[320, 182], [390, 220], [844, 164], [1024, 236], [1920, 310]]) {
+    const rotation = wheelTurns(width, truck);
+    assert.ok(rotation < 0);
+    const projected = -rotation * Math.PI * 2 * (63 * truck / 760) * .78;
+    assert.ok(Math.abs(projected - (width + truck + 40)) < .01);
+  }
 });
