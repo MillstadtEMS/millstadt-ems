@@ -7,6 +7,8 @@ import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { observeInView, isPageVisible, subscribePageVisibility, usePageVisible, useReducedMotion } from "@/lib/motion";
 import { useWinterTheme } from "@/lib/seasonal/useWinterTheme";
 import { useRoadClearance } from "./drive-by/clearance";
+import Medic3935, { MEDIC } from "./drive-by/Medic3935";
+import { DRIVE_MS, wheelTurns } from "./drive-by/medic-pattern";
 import styles from "./AmboScroll.module.css";
 
 const WinterDriveBy = dynamic(() => import("./drive-by/WinterDriveBy"));
@@ -41,15 +43,14 @@ export default function AmboScroll({ enabled }: { enabled: boolean }) {
   if (!enabled || EMPLOYEE_PREFIXES.some((prefix) => pathname.startsWith(prefix))) return null;
 
   if (still) return winter ? <ParkedStill pathname={pathname} /> : (
-    <Image className={styles.parked} src="/images/millstadt-ems/cartoon-ambo.png" alt=""
-      width={1536} height={1024} sizes="168px" loading="lazy" />
+    <Image className={styles.parked} src={MEDIC} alt=""
+      width={760} height={452} unoptimized loading="lazy" />
   );
   return winter ? <WinterDriveBy /> : <DriveBy />;
 }
 
-// The rest of the year: the cartoon ambulance drives by once per session when the visitor reaches
-// the bottom of the page.
-const SESSION_KEY = "millstadt:ambulance-drive-by-shown";
+// Give each visitor one pass of 3935 when the footer comes into view.
+const SESSION_KEY = "millstadt:ambulance-drive-by-shown:3935";
 
 function DriveBy() {
   const sentinel = useRef<HTMLDivElement>(null);
@@ -92,19 +93,37 @@ function DriveBy() {
 }
 
 function SoloConvoy({ waiting, onFinish }: { waiting: boolean; onFinish: () => void }) {
+  const vehicle = useRef<HTMLDivElement>(null);
   const [loaded, setLoaded] = useState(false);
   const visible = usePageVisible();
+  const running = loaded && visible && !waiting;
+  useEffect(() => {
+    const truck = vehicle.current;
+    if (!truck) return;
+    function measure() {
+      if (!truck?.offsetWidth) return;
+      truck.style.setProperty("--rotation", wheelTurns(window.innerWidth, truck.offsetWidth) + "turn");
+    }
+    measure();
+    window.addEventListener("resize", measure);
+    return () => window.removeEventListener("resize", measure);
+  }, []);
+
   return (
-    <div className={styles.solo} style={{ animationPlayState: visible && !waiting ? "running" : "paused" }} data-moving={loaded ? "true" : undefined}
+    <div ref={vehicle} className={styles.solo} data-drive="3935"
+      style={{ animationPlayState: running ? "running" : "paused", "--drive-duration": DRIVE_MS + "ms" } as React.CSSProperties}
+      data-moving={loaded ? "true" : undefined}
       onAnimationStart={(event) => {
         if (event.target !== event.currentTarget) return;
         // A failed image request must not use up the visitor's one pass.
         try { sessionStorage.setItem(SESSION_KEY, "true"); } catch { /* Private browsing. */ }
       }}
       onAnimationEnd={(event) => { if (event.target === event.currentTarget) onFinish(); }}>
-      <Image className={styles.truck} src="/images/millstadt-ems/cartoon-ambo.png" alt=""
-        width={1536} height={1024} sizes="(max-width: 800px) 168px, (min-width: 1200px) 252px, 21vw" loading="eager" draggable={false}
-        onLoad={() => setLoaded(true)} onError={onFinish} />
+      <div className={styles.body}>
+        <Image className={styles.truck} src={MEDIC} alt="" width={760} height={452}
+          unoptimized loading="eager" draggable={false} onLoad={() => setLoaded(true)} onError={onFinish} />
+        {loaded && <Medic3935 running={running} />}
+      </div>
     </div>
   );
 }

@@ -197,6 +197,13 @@ function ZoomModal({ onClose }: { onClose: () => void }) {
   const [dragging, setDragging] = useState(false);
   const dragRef = useRef<{ x: number; y: number; panX: number; panY: number } | null>(null);
 
+  const modal = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const previous = document.activeElement;
+    modal.current?.querySelector<HTMLButtonElement>('[aria-label="Close"]')?.focus();
+    return () => { if (previous instanceof HTMLElement) previous.focus(); };
+  }, []);
+
   const setZoomClamped = useCallback((next: number | ((cur: number) => number)) => {
     setZoom((cur) => {
       const v = typeof next === "function" ? next(cur) : next;
@@ -234,13 +241,21 @@ function ZoomModal({ onClose }: { onClose: () => void }) {
 
   return (
     <div
+      ref={modal}
       role="dialog"
+      onKeyDown={event => {
+        if (event.key !== "Tab") return;
+        const controls = event.currentTarget.querySelectorAll<HTMLButtonElement>("button:enabled");
+        const first = controls[0], last = controls[controls.length - 1];
+        if (event.shiftKey && event.target === first) { event.preventDefault(); last?.focus(); }
+        if (!event.shiftKey && event.target === last) { event.preventDefault(); first?.focus(); }
+      }}
       aria-modal="true"
       aria-label="Millstadt EMS district map"
       onClick={onClose}
       style={{
         position: "fixed", inset: 0, zIndex: 9999,
-        background: "rgba(2,9,18,0.92)",
+        background: "rgba(0,0,0,0.94)",
         backdropFilter: "blur(8px)",
         WebkitBackdropFilter: "blur(8px)",
         display: "flex", alignItems: "center", justifyContent: "center",
@@ -253,17 +268,18 @@ function ZoomModal({ onClose }: { onClose: () => void }) {
         style={{
           position: "absolute",
           top: "max(env(safe-area-inset-top), 22px)",
-          right: "max(env(safe-area-inset-right), 22px)",
+          right: "max(env(safe-area-inset-right), 10px)",
+          maxWidth: "calc(100% - 20px)", flexWrap: "wrap",
           display: "flex", alignItems: "center", gap: 8,
           padding: "6px 8px",
-          background: "rgba(7,20,40,0.92)",
+          background: "#141414",
           border: "1px solid rgba(255,255,255,0.10)",
-          borderRadius: 999,
+          borderRadius: 8,
           boxShadow: "0 14px 30px rgba(0,0,0,0.5)",
           zIndex: 2,
         }}
       >
-        <button type="button" onClick={() => setZoomClamped((z) => z - 0.5)} style={btn} aria-label="Zoom out">−</button>
+        <button type="button" onClick={() => setZoomClamped((z) => z - 0.5)} disabled={zoom <= 1} style={zoom <= 1 ? disabledBtn : btn} aria-label="Zoom out">−</button>
         <span style={{
           color: "white", fontWeight: 800, fontSize: 12, minWidth: 44,
           textAlign: "center", fontVariantNumeric: "tabular-nums",
@@ -271,8 +287,8 @@ function ZoomModal({ onClose }: { onClose: () => void }) {
         }}>
           {Math.round(zoom * 100)}%
         </span>
-        <button type="button" onClick={() => setZoomClamped((z) => z + 0.5)} style={btn} aria-label="Zoom in">+</button>
-        <button type="button" onClick={() => { setZoom(1); setPan({ x: 0, y: 0 }); }} style={btn} aria-label="Reset zoom">Reset</button>
+        <button type="button" onClick={() => setZoomClamped((z) => z + 0.5)} disabled={zoom >= 6} style={zoom >= 6 ? disabledBtn : btn} aria-label="Zoom in">+</button>
+        <button type="button" onClick={() => { setZoom(1); setPan({ x: 0, y: 0 }); }} disabled={zoom === 1} style={zoom === 1 ? disabledBtn : btn} aria-label="Reset zoom">Reset</button>
         <button type="button" onClick={onClose} style={{ ...btn, background: "rgba(248,113,113,0.18)", color: "#fca5a5", border: "1px solid rgba(248,113,113,0.35)" }} aria-label="Close">×</button>
       </div>
 
@@ -319,12 +335,14 @@ const btn: React.CSSProperties = {
   background: "rgba(255,255,255,0.08)",
   color: "white",
   border: "1px solid rgba(255,255,255,0.10)",
-  borderRadius: 999,
+  borderRadius: 8,
   fontFamily: "inherit",
   fontWeight: 800,
   fontSize: 13,
   letterSpacing: "0.06em",
   padding: "6px 12px",
-  minWidth: 34,
+  minWidth: 44, minHeight: 44,
   cursor: "pointer",
 };
+
+const disabledBtn = { ...btn, opacity: 0.5, cursor: "default" };

@@ -8,20 +8,28 @@ import { test } from "node:test";
 
 const paths = [
   "/", "/about", "/leadership", "/financials-information-hub", "/statistics",
-  "/kids-club", "/election-information", "/forms", "/offline", "/station/login",
+  "/kids-club", "/donate", "/forms", "/offline", "/station/login", "/board/login", "/lounge/login",
 ];
 const cases = [
-  ["2027-01-02T05:59:00Z", "winter"],
+  ["2026-12-29T05:59:59Z", "winter"],
+  ["2026-12-29T06:00:00Z", "normal"],
+  ["2027-01-01T18:00:00Z", "normal"],
+  ["2027-01-02T05:59:59Z", "normal"],
   ["2027-01-02T06:00:00Z", "normal"],
   ["2027-11-18T05:59:00Z", "normal"],
   ["2027-11-18T06:00:00Z", "winter"],
+  ["2027-12-15T18:00:00Z", "winter"],
+  ["2028-01-02T05:59:59Z", "winter"],
+  ["2028-01-02T06:00:00Z", "normal"],
+  ["2028-11-18T06:00:00Z", "winter"],
+  ["2029-01-02T06:00:00Z", "normal"],
 ];
 
 function checkFirstResponse(html, route, season) {
   const winter = season === "winter";
   assert.match(html, new RegExp('<html[^>]*data-mems-season="' + season + '"'), route);
   const tags = html.match(/<meta[^>]+(?:property="og:image"|name="twitter:image")[^>]*>/g) ?? [];
-  const noCard = route === "/offline" || route === "/station/login";
+  const noCard = ["/offline", "/station/login", "/board/login", "/lounge/login"].includes(route);
   assert.equal(tags.length, noCard ? 0 : 2, route);
   const financial = route === "/financials-information-hub";
   const file = winter

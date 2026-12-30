@@ -1,4 +1,5 @@
 "use client";
+import FieldPracticeButton from "./FieldPracticeButton";
 
 import Image from "next/image";
 import dynamic from "next/dynamic";
@@ -233,6 +234,9 @@ export default function LeadIIApp({ playerName, initialLevel, playerKey = player
                   <button onClick={() => prepare("shift")}><Timer/><b>Shift</b>
                     <span>{history.longestShift ? "Longest run · "+history.longestShift+(history.longestShift===1 ? " call" : " calls") : "Run consecutive calls"}</span>
                   </button>
+                  <FieldPracticeButton>
+                    <MonitorPlay aria-hidden/><b>Field monitor</b><span>8 devices · ECG, SpO₂ and capnography</span>
+                  </FieldPracticeButton>
                   <button onClick={() => navigate("sim")}><Ambulance/><b>Sim Lab</b><span>Assess a patient and give handoff</span></button>
                 </div>
               </section>

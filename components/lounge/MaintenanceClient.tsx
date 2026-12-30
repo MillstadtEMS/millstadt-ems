@@ -1,5 +1,8 @@
 "use client";
 
+import { Ambulance, Building2 } from "lucide-react";
+
+
 import { useCallback, useEffect, useRef, useState } from "react";
 import LoungePageHeader from "./LoungePageHeader";
 
@@ -62,7 +65,7 @@ const STATUS_META: Record<Status, { label: string; color: string; bg: string }> 
   open:         { label: "Open",        color: "#fbbf24", bg: "rgba(251,191,36,0.12)" },
   in_progress:  { label: "In Progress", color: "#38bdf8", bg: "rgba(56,189,248,0.12)" },
   resolved:     { label: "Resolved",    color: "#86efac", bg: "rgba(134,239,172,0.12)" },
-  dismissed:    { label: "Dismissed",   color: "#94a3b8", bg: "rgba(148,163,184,0.12)" },
+  dismissed:    { label: "Dismissed",   color: "#ababab", bg: "rgba(170,170,170,0.12)" },
 };
 
 export default function MaintenanceClient({ isAdmin }: { isAdmin: boolean }) {
@@ -125,7 +128,7 @@ export default function MaintenanceClient({ isAdmin }: { isAdmin: boolean }) {
       <div style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center", marginBottom: 14 }}>
         <button type="button" onClick={() => setComposing(true)} style={goldBtn}>+ New Request</button>
         {isAdmin && (
-          <div style={{ display: "flex", background: "#071428", border: "1px solid rgba(255,255,255,0.08)", borderRadius: 10, overflow: "hidden" }}>
+          <div style={{ display: "flex", background: "#101010", border: "1px solid #343434", borderRadius: 6, overflow: "hidden" }}>
             <ScopeBtn active={scope === "mine"} onClick={() => setScope("mine")}>Mine ({mine.length})</ScopeBtn>
             <ScopeBtn active={scope === "all"}  onClick={() => setScope("all")}>All Station ({all.length})</ScopeBtn>
           </div>
@@ -156,7 +159,7 @@ export default function MaintenanceClient({ isAdmin }: { isAdmin: boolean }) {
            open.map((r) => <Card key={r.id} req={r} isAdmin={isAdmin} onChange={load} />)}
         </Section>
 
-        <Section title={`Resolved (${done.length})`} accent="#64748b">
+        <Section title={`Resolved (${done.length})`} accent="#9c9c9c">
           {done.length === 0 ? <p style={muted}>—</p> :
            done.map((r) => <Card key={r.id} req={r} isAdmin={isAdmin} onChange={load} />)}
         </Section>
@@ -173,8 +176,8 @@ function ScopeBtn({ active, onClick, children }: { active: boolean; onClick: () 
       aria-pressed={active}
       style={{
         padding: "8px 14px",
-        background: active ? "rgba(240,180,41,0.15)" : "transparent",
-        color: active ? "#f0b429" : "#94a3b8",
+        background: active ? "rgba(245,191,70,0.15)" : "transparent",
+        color: active ? "#f5bf46" : "#ababab",
         border: 0,
         fontFamily: "inherit",
         fontSize: 12,
@@ -194,7 +197,7 @@ function Section({ title, accent, children }: { title: string; accent: string; c
     <section style={{ marginTop: 18 }}>
       <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 10 }}>
         <span style={{ width: 8, height: 8, borderRadius: 2, background: accent }} />
-        <span style={{ fontSize: 12, fontWeight: 900, letterSpacing: "0.16em", textTransform: "uppercase", color: "#e2e8f0" }}>
+        <span style={{ fontSize: 12, fontWeight: 900, letterSpacing: "0.16em", textTransform: "uppercase", color: "#eeeeee" }}>
           {title}
         </span>
       </div>
@@ -229,17 +232,17 @@ function Card({ req, isAdmin, onChange }: { req: Req; isAdmin: boolean; onChange
   }
 
   return (
-    <article style={{ background: "#071428", border: "1px solid rgba(255,255,255,0.06)", borderRadius: 14, padding: "14px 16px" }}>
+    <article style={{ background: "#101010", border: "1px solid #343434", borderRadius: 6, padding: "14px 16px" }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 10, flexWrap: "wrap" }}>
         <div>
           <div style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
-            <span style={{ fontSize: 22 }}>{req.kind === "vehicle" ? "🚑" : "🏠"}</span>
-            <span style={{ fontSize: 11, fontWeight: 900, letterSpacing: "0.18em", textTransform: "uppercase", color: "#f0b429" }}>
+            {req.kind === "vehicle" ? <Ambulance size={22} aria-hidden /> : <Building2 size={22} aria-hidden />}
+            <span style={{ fontSize: 11, fontWeight: 900, letterSpacing: "0.18em", textTransform: "uppercase", color: "#f5bf46" }}>
               {req.kind === "vehicle" ? "Vehicle" : "Building"}{req.unitOrLocation ? ` · ${req.unitOrLocation}` : ""}
             </span>
           </div>
           <h3 style={{ margin: "4px 0 2px", fontSize: 16, fontWeight: 900, color: "white" }}>{cat}</h3>
-          <div style={{ color: "#cbd5e1", fontSize: 13, marginTop: 4 }}>{req.summary}</div>
+          <div style={{ color: "#d6d6d6", fontSize: 13, marginTop: 4 }}>{req.summary}</div>
         </div>
         <span style={{ padding: "4px 10px", borderRadius: 999, background: meta.bg, color: meta.color, fontSize: 11, fontWeight: 800, letterSpacing: "0.12em", textTransform: "uppercase" }}>
           {meta.label}
@@ -247,13 +250,13 @@ function Card({ req, isAdmin, onChange }: { req: Req; isAdmin: boolean; onChange
       </div>
 
       {req.details && (
-        <p style={{ color: "#94a3b8", fontSize: 13, marginTop: 8, whiteSpace: "pre-wrap", lineHeight: 1.5 }}>
+        <p style={{ color: "#ababab", fontSize: 13, marginTop: 8, whiteSpace: "pre-wrap", lineHeight: 1.5 }}>
           {req.details}
         </p>
       )}
 
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: 10, gap: 10, flexWrap: "wrap" }}>
-        <span style={{ color: "#64748b", fontSize: 12 }}>
+        <span style={{ color: "#9c9c9c", fontSize: 12 }}>
           Submitted by {req.createdBy.firstName} {req.createdBy.lastName} · {new Date(req.createdAt).toLocaleString()}
         </span>
         {isAdmin && (
@@ -267,7 +270,7 @@ function Card({ req, isAdmin, onChange }: { req: Req; isAdmin: boolean; onChange
                   const n = prompt("Notes for resolution (optional)") ?? "";
                   update("resolved", n);
                 }} style={smallBtn("#86efac")}>Resolved</button>
-                <button type="button" disabled={busy} onClick={() => update("dismissed")} style={smallBtn("#94a3b8")}>Dismiss</button>
+                <button type="button" disabled={busy} onClick={() => update("dismissed")} style={smallBtn("#ababab")}>Dismiss</button>
               </>
             )}
             {(req.status === "resolved" || req.status === "dismissed") && (
@@ -279,11 +282,11 @@ function Card({ req, isAdmin, onChange }: { req: Req; isAdmin: boolean; onChange
       </div>
 
       {req.resolvedNotes && (
-        <div style={{ marginTop: 8, padding: 10, background: "rgba(134,239,172,0.06)", border: "1px solid rgba(134,239,172,0.20)", borderRadius: 10 }}>
+        <div style={{ marginTop: 8, padding: 10, background: "rgba(134,239,172,0.06)", border: "1px solid rgba(134,239,172,0.20)", borderRadius: 6 }}>
           <div style={{ color: "#86efac", fontSize: 11, fontWeight: 800, letterSpacing: "0.14em", textTransform: "uppercase", marginBottom: 4 }}>
             Resolution notes
           </div>
-          <div style={{ color: "#e2e8f0", fontSize: 13, whiteSpace: "pre-wrap" }}>{req.resolvedNotes}</div>
+          <div style={{ color: "#eeeeee", fontSize: 13, whiteSpace: "pre-wrap" }}>{req.resolvedNotes}</div>
         </div>
       )}
     </article>
@@ -334,11 +337,11 @@ function Composer({ onCancel, onSubmit }: {
   }
 
   return (
-    <section style={{ background: "#071428", border: "1px solid rgba(240,180,41,0.30)", borderRadius: 14, padding: 18, marginBottom: 14 }}>
+    <section style={{ background: "#101010", border: "1px solid rgba(245,191,70,0.30)", borderRadius: 6, padding: 18, marginBottom: 14 }}>
       <fieldset disabled={busy} style={{ border: 0, margin: 0, padding: 0, minWidth: 0 }}>
         <div style={{ display: "flex", gap: 8, marginBottom: 14 }}>
-          <KindTab active={kind === "vehicle"} onClick={() => switchKind("vehicle")} label="🚑 Vehicle" />
-          <KindTab active={kind === "building"} onClick={() => switchKind("building")} label="🏠 Building" />
+          <KindTab active={kind === "vehicle"} onClick={() => switchKind("vehicle")} label="Vehicle" />
+          <KindTab active={kind === "building"} onClick={() => switchKind("building")} label="Building" />
         </div>
 
         <Field label={kind === "vehicle" ? "Unit" : "Area of station"}>
@@ -388,10 +391,10 @@ function KindTab({ active, onClick, label }: { active: boolean; onClick: () => v
       style={{
         flex: 1,
         padding: "12px 16px",
-        background: active ? "rgba(240,180,41,0.15)" : "rgba(255,255,255,0.04)",
-        color: active ? "#f0b429" : "#cbd5e1",
-        border: active ? "1px solid rgba(240,180,41,0.35)" : "1px solid rgba(255,255,255,0.10)",
-        borderRadius: 12,
+        background: active ? "rgba(245,191,70,0.15)" : "rgba(255,255,255,0.04)",
+        color: active ? "#f5bf46" : "#d6d6d6",
+        border: active ? "1px solid rgba(245,191,70,0.35)" : "1px solid #343434",
+        borderRadius: 6,
         fontFamily: "inherit",
         fontSize: 14,
         fontWeight: 900,
@@ -406,18 +409,18 @@ function KindTab({ active, onClick, label }: { active: boolean; onClick: () => v
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <label style={{ display: "grid", gap: 6, marginTop: 12 }}>
-      <span style={{ color: "#94a3b8", fontSize: 11, fontWeight: 800, letterSpacing: "0.14em", textTransform: "uppercase" }}>{label}</span>
+      <span style={{ color: "#ababab", fontSize: 11, fontWeight: 800, letterSpacing: "0.14em", textTransform: "uppercase" }}>{label}</span>
       {children}
     </label>
   );
 }
 
 const inp: React.CSSProperties = {
-  background: "#040d1a",
-  border: "1px solid rgba(255,255,255,0.10)",
+  background: "#000000",
+  border: "1px solid #343434",
   color: "white",
   padding: "11px 13px",
-  borderRadius: 10,
+  borderRadius: 6,
   fontSize: 16,
   minWidth: 0,
   width: "100%",
@@ -425,10 +428,10 @@ const inp: React.CSSProperties = {
 };
 const goldBtn: React.CSSProperties = {
   padding: "10px 18px",
-  background: "#f0b429",
-  color: "#040d1a",
+  background: "#f5bf46",
+  color: "#000000",
   border: 0,
-  borderRadius: 12,
+  borderRadius: 6,
   fontFamily: "inherit",
   fontSize: 13,
   fontWeight: 900,
@@ -439,9 +442,9 @@ const goldBtn: React.CSSProperties = {
 const ghostBtn: React.CSSProperties = {
   padding: "10px 16px",
   background: "transparent",
-  border: "1px solid rgba(255,255,255,0.12)",
-  color: "#cbd5e1",
-  borderRadius: 12,
+  border: "1px solid #343434",
+  color: "#d6d6d6",
+  borderRadius: 6,
   fontFamily: "inherit",
   fontSize: 13,
   fontWeight: 800,
@@ -462,4 +465,4 @@ function smallBtn(color: string): React.CSSProperties {
     cursor: "pointer",
   };
 }
-const muted: React.CSSProperties = { color: "#64748b", margin: 0, fontSize: 13 };
+const muted: React.CSSProperties = { color: "#9c9c9c", margin: 0, fontSize: 13 };

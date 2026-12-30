@@ -6,8 +6,8 @@
   "scope": "/lounge/ticker-control",
   "display": "standalone",
   "orientation": "portrait-primary",
-  "background_color": "#03101f",
-  "theme_color": "#03101f",
+  "background_color": "#000000",
+  "theme_color": "#000000",
   "icons": [
     {
       "src": "/images/millstadt-ems/pwa-icon.png",

@@ -1,8 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
+import { useState } from "react";
+import { LoadError, useAdminRows } from "@/components/admin/AdminData";
 
 interface InvolvedEmployee { id: string; name: string }
 
@@ -28,30 +28,11 @@ interface Report {
 }
 
 export default function AdminIncidentsPage() {
-  const router = useRouter();
-  const [authed, setAuthed] = useState<null | boolean>(null);
-  const [reports, setReports] = useState<Report[]>([]);
-  const [loading, setLoading] = useState(true);
+  const { rows: reports, loading, failed, retry } = useAdminRows<Report>("/api/lounge/incidents", "reports");
   const [filter, setFilter] = useState<"all" | "pending" | "under_review" | "resolved">("all");
 
-  useEffect(() => {
-    fetch("/api/lounge/me").then(async (r) => {
-      if (!r.ok) { router.push("/lounge/login"); return; }
-      const d = await r.json();
-      if (!d.employee?.isAdmin) { router.push("/lounge"); return; }
-      setAuthed(true);
-    });
-  }, [router]);
-
-  const load = useCallback(async () => {
-    setLoading(true);
-    const r = await fetch("/api/lounge/incidents");
-    if (r.ok) setReports((await r.json()).reports ?? []);
-    setLoading(false);
-  }, []);
-  useEffect(() => { if (authed) load(); }, [authed, load]);
-
-  if (!authed) return <p style={{ color: "#94a3b8", padding: 22 }}>Loading…</p>;
+  if (failed) return <LoadError subject="incident reports" retry={retry} />;
+  if (loading) return <p role="status">Loading…</p>;
 
   const filtered = reports.filter((r) => filter === "all" ? true : r.reviewStatus === filter);
 
@@ -62,7 +43,7 @@ export default function AdminIncidentsPage() {
           Admin · Incidents
         </div>
         <h1 style={{ margin: "4px 0 0", fontSize: "1.85rem", fontWeight: 900 }}>Incident Reports</h1>
-        <p style={{ color: "#94a3b8", fontSize: 13, marginTop: 4 }}>
+        <p style={{ color: "#ababab", fontSize: 13, marginTop: 4 }}>
           Every submitted report. PDF is auto-generated, emailed to leadership, and saved to each involved employee&apos;s file.
         </p>
       </header>
@@ -72,13 +53,14 @@ export default function AdminIncidentsPage() {
           <button
             key={s}
             type="button"
+            aria-pressed={filter === s}
             onClick={() => setFilter(s)}
             style={{
               padding: "6px 12px",
               borderRadius: 999,
-              background: filter === s ? "#f0b429" : "rgba(255,255,255,0.05)",
-              color: filter === s ? "#040d1a" : "#cbd5e1",
-              border: filter === s ? "1px solid #f0b429" : "1px solid rgba(255,255,255,0.10)",
+              background: filter === s ? "#f5bf46" : "rgba(255,255,255,0.05)",
+              color: filter === s ? "#000000" : "#d6d6d6",
+              border: filter === s ? "1px solid #f5bf46" : "1px solid #343434",
               fontSize: 11,
               fontWeight: 900,
               letterSpacing: "0.12em",
@@ -92,8 +74,8 @@ export default function AdminIncidentsPage() {
         ))}
       </div>
 
-      {loading ? <p style={{ color: "#94a3b8" }}>Loading…</p> : filtered.length === 0 ? (
-        <p style={{ color: "#94a3b8" }}>No reports.</p>
+      {filtered.length === 0 ? (
+        <p style={{ color: "#ababab" }}>No reports.</p>
       ) : (
         <div style={{ display: "grid", gap: 10 }}>
           {filtered.map((r) => <ReportCard key={r.id} r={r} />)}
@@ -105,17 +87,17 @@ export default function AdminIncidentsPage() {
 
 function ReportCard({ r }: { r: Report }) {
   const status = r.reviewStatus;
-  const accent = status === "resolved" ? "#86efac" : status === "dismissed" ? "#64748b" : status === "under_review" ? "#7dd3fc" : "#fca5a5";
+  const accent = status === "resolved" ? "#86efac" : status === "dismissed" ? "#9c9c9c" : status === "under_review" ? "#7dd3fc" : "#fca5a5";
   const involved = r.payload.involvedEmployees ?? [];
   const photoCount = r.media.filter((m) => m.kind === "image").length;
   return (
-    <article style={{ background: "#071428", border: "1px solid rgba(255,255,255,0.06)", borderLeft: `4px solid ${accent}`, borderRadius: 14, padding: "14px 18px" }}>
+    <article style={{ background: "#101010", border: "1px solid #343434", borderLeft: `4px solid ${accent}`, borderRadius: 6, padding: "14px 18px" }}>
       <header style={{ display: "flex", justifyContent: "space-between", flexWrap: "wrap", gap: 8 }}>
         <div>
           <strong style={{ color: "white", fontSize: 15 }}>
             {r.incidentDate || "—"} {r.incidentTime || ""} · {r.city || "—"} · {r.unitInvolved || "Unit?"}
           </strong>
-          <div style={{ color: "#94a3b8", fontSize: 12, marginTop: 2 }}>
+          <div style={{ color: "#ababab", fontSize: 12, marginTop: 2 }}>
             Submitted by {r.createdBy.firstName} {r.createdBy.lastName} · {new Date(r.createdAt).toLocaleString()}
           </div>
         </div>
@@ -132,18 +114,18 @@ function ReportCard({ r }: { r: Report }) {
       </header>
 
       {r.payload.summary && (
-        <p style={{ color: "#e2e8f0", fontSize: 14, lineHeight: 1.55, marginTop: 10, whiteSpace: "pre-wrap" }}>
+        <p style={{ color: "#eeeeee", fontSize: 14, lineHeight: 1.55, marginTop: 10, whiteSpace: "pre-wrap" }}>
           {r.payload.summary}
         </p>
       )}
 
-      <div style={{ display: "flex", flexWrap: "wrap", gap: 10, marginTop: 12, color: "#94a3b8", fontSize: 12 }}>
+      <div style={{ display: "flex", flexWrap: "wrap", gap: 10, marginTop: 12, color: "#ababab", fontSize: 12 }}>
         {involved.length > 0 && (
           <span>
-            <strong style={{ color: "#cbd5e1" }}>Involved:</strong>{" "}
+            <strong style={{ color: "#d6d6d6" }}>Involved:</strong>{" "}
             {involved.map((e, i) => (
               <span key={e.id}>
-                <Link href={`/admin/filing-cabinet/${e.id}`} style={{ color: "#f0b429", textDecoration: "none" }}>{e.name}</Link>
+                <Link href={`/admin/filing-cabinet/${e.id}`} style={{ color: "#f5bf46", textDecoration: "none" }}>{e.name}</Link>
                 {i < involved.length - 1 ? ", " : ""}
               </span>
             ))}

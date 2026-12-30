@@ -64,33 +64,33 @@ export default function AdminOnboardingPage() {
 
   useEffect(() => { if (me) load(); }, [me, load]);
 
-  if (!me) return <p style={{ color: "#94a3b8", padding: 22 }}>Loading…</p>;
+  if (!me) return <p style={{ color: "#ababab", padding: 22 }}>Loading…</p>;
 
   return (
     <div>
       <header style={{ marginBottom: 18, display: "flex", justifyContent: "space-between", alignItems: "flex-end", flexWrap: "wrap", gap: 12 }}>
         <div>
-          <div style={{ color: "#f0b429", fontSize: 11, fontWeight: 900, letterSpacing: "0.22em", textTransform: "uppercase" }}>
+          <div style={{ color: "#f5bf46", fontSize: 11, fontWeight: 900, letterSpacing: "0.22em", textTransform: "uppercase" }}>
             Admin · HR · Onboarding
           </div>
           <h1 style={{ margin: "4px 0 0", fontSize: "1.85rem", fontWeight: 900, letterSpacing: "-0.015em" }}>
             Pre-Employment & New Hire Onboarding
           </h1>
-          <p style={{ color: "#94a3b8", fontSize: "0.92rem", marginTop: 4 }}>
+          <p style={{ color: "#ababab", fontSize: "0.92rem", marginTop: 4 }}>
             EMS-specific checklist. Items, sections, sharing, and signature flow are all admin-editable.
           </p>
         </div>
         <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
           <Link
             href="/admin/onboarding/template"
-            style={{ display: "inline-flex", alignItems: "center", gap: 6, background: "rgba(125,211,252,0.12)", color: "#7dd3fc", border: "1px solid rgba(125,211,252,0.25)", padding: "9px 14px", borderRadius: 10, fontWeight: 800, fontSize: 12, letterSpacing: "0.12em", textTransform: "uppercase", textDecoration: "none" }}
+            style={{ display: "inline-flex", alignItems: "center", gap: 6, background: "rgba(125,211,252,0.12)", color: "#7dd3fc", border: "1px solid rgba(125,211,252,0.25)", padding: "9px 14px", borderRadius: 6, fontWeight: 800, fontSize: 12, letterSpacing: "0.12em", textTransform: "uppercase", textDecoration: "none" }}
           >
             Edit template
           </Link>
           <button
             type="button"
             onClick={() => setOpenNew(true)}
-            style={{ background: "#f0b429", color: "#040d1a", border: 0, padding: "9px 16px", borderRadius: 10, fontWeight: 900, fontSize: 12, letterSpacing: "0.12em", textTransform: "uppercase", cursor: "pointer", fontFamily: "inherit" }}
+            style={{ background: "#f5bf46", color: "#000000", border: 0, padding: "9px 16px", borderRadius: 6, fontWeight: 900, fontSize: 12, letterSpacing: "0.12em", textTransform: "uppercase", cursor: "pointer", fontFamily: "inherit" }}
           >
             + Start onboarding
           </button>
@@ -98,11 +98,11 @@ export default function AdminOnboardingPage() {
       </header>
 
       {loading ? (
-        <p style={{ color: "#94a3b8" }}>Loading records…</p>
+        <p style={{ color: "#ababab" }}>Loading records…</p>
       ) : records.length === 0 ? (
         <div style={emptyCard}>
           <h2 style={{ color: "white", fontSize: 18, fontWeight: 900, margin: 0 }}>No onboarding records yet</h2>
-          <p style={{ color: "#94a3b8", marginTop: 6 }}>Start your first record to track sections, sign-offs, and produce a signed PDF for the personnel file.</p>
+          <p style={{ color: "#ababab", marginTop: 6 }}>Start your first record to track sections, sign-offs, and produce a signed PDF for the personnel file.</p>
         </div>
       ) : (
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))", gap: 12 }}>
@@ -122,9 +122,9 @@ function RecordCard({ rec }: { rec: OnboardingRecord }) {
       href={`/admin/onboarding/${rec.id}`}
       style={{
         display: "block",
-        background: "#071428",
-        border: "1px solid rgba(255,255,255,0.08)",
-        borderRadius: 14,
+        background: "#101010",
+        border: "1px solid #343434",
+        borderRadius: 6,
         padding: "16px 18px",
         textDecoration: "none",
         color: "white",
@@ -133,7 +133,7 @@ function RecordCard({ rec }: { rec: OnboardingRecord }) {
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 8 }}>
         <div style={{ minWidth: 0 }}>
           <div style={{ fontSize: 15, fontWeight: 900 }}>{rec.employeeName}</div>
-          <div style={{ color: "#94a3b8", fontSize: 12, marginTop: 2 }}>
+          <div style={{ color: "#ababab", fontSize: 12, marginTop: 2 }}>
             {rec.position ?? "Position TBD"}{rec.startDate ? ` · Started ${fmtDate(rec.startDate)}` : ""}
           </div>
         </div>
@@ -149,8 +149,8 @@ function RecordCard({ rec }: { rec: OnboardingRecord }) {
       </div>
 
       {rec.finalOutcome && (
-        <div style={{ marginTop: 10, color: "#cbd5e1", fontSize: 12 }}>
-          <span style={{ color: "#94a3b8", textTransform: "uppercase", letterSpacing: "0.14em", fontSize: 10, fontWeight: 800 }}>Outcome · </span>
+        <div style={{ marginTop: 10, color: "#d6d6d6", fontSize: 12 }}>
+          <span style={{ color: "#ababab", textTransform: "uppercase", letterSpacing: "0.14em", fontSize: 10, fontWeight: 800 }}>Outcome · </span>
           {FINAL_OUTCOME_LABELS[rec.finalOutcome]}
         </div>
       )}
@@ -160,7 +160,7 @@ function RecordCard({ rec }: { rec: OnboardingRecord }) {
 
 function Chip({ children }: { children: React.ReactNode }) {
   return (
-    <span style={{ background: "rgba(255,255,255,0.05)", color: "#cbd5e1", fontSize: 11, padding: "3px 8px", borderRadius: 6 }}>{children}</span>
+    <span style={{ background: "rgba(255,255,255,0.05)", color: "#d6d6d6", fontSize: 11, padding: "3px 8px", borderRadius: 6 }}>{children}</span>
   );
 }
 
@@ -277,30 +277,30 @@ function NewRecordModal({ onClose, onCreated }: { onClose: () => void; onCreated
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <label style={{ display: "block" }}>
-      <span style={{ display: "block", color: "#94a3b8", fontSize: 11, fontWeight: 800, letterSpacing: "0.14em", textTransform: "uppercase", marginBottom: 4 }}>{label}</span>
+      <span style={{ display: "block", color: "#ababab", fontSize: 11, fontWeight: 800, letterSpacing: "0.14em", textTransform: "uppercase", marginBottom: 4 }}>{label}</span>
       {children}
     </label>
   );
 }
 
 const emptyCard: React.CSSProperties = {
-  background: "#071428", border: "1px solid rgba(255,255,255,0.06)", borderRadius: 14, padding: "32px 24px", textAlign: "center" as const,
+  background: "#101010", border: "1px solid #343434", borderRadius: 6, padding: "32px 24px", textAlign: "center" as const,
 };
 const fieldStyle: React.CSSProperties = {
-  width: "100%", background: "#040d1a", border: "1px solid rgba(255,255,255,0.08)", borderRadius: 10, padding: "10px 12px", color: "white", fontSize: 13, fontFamily: "inherit",
+  width: "100%", background: "#000000", border: "1px solid #343434", borderRadius: 6, padding: "10px 12px", color: "white", fontSize: 13, fontFamily: "inherit",
 };
 const modalBackdrop: React.CSSProperties = {
-  position: "fixed", inset: 0, background: "rgba(2,9,18,0.75)", display: "flex", alignItems: "center", justifyContent: "center", padding: 16, zIndex: 100,
+  position: "fixed", inset: 0, background: "rgba(0,0,0,0.75)", display: "flex", alignItems: "center", justifyContent: "center", padding: 16, zIndex: 100,
 };
 const modalSheet: React.CSSProperties = {
-  width: "100%", maxWidth: 560, background: "#071428", border: "1px solid rgba(255,255,255,0.12)", borderRadius: 16, padding: 22, maxHeight: "90vh", overflowY: "auto",
+  width: "100%", maxWidth: 560, background: "#101010", border: "1px solid #343434", borderRadius: 6, padding: 22, maxHeight: "90vh", overflowY: "auto",
 };
 const closeBtn: React.CSSProperties = {
-  background: "transparent", border: 0, color: "#94a3b8", fontSize: 24, lineHeight: 1, cursor: "pointer", padding: "0 4px",
+  background: "transparent", border: 0, color: "#ababab", fontSize: 24, lineHeight: 1, cursor: "pointer", padding: "0 4px",
 };
 const ghostBtn: React.CSSProperties = {
-  background: "transparent", color: "#cbd5e1", border: "1px solid rgba(255,255,255,0.12)", padding: "9px 16px", borderRadius: 10, fontWeight: 800, fontSize: 12, letterSpacing: "0.10em", textTransform: "uppercase", cursor: "pointer", fontFamily: "inherit",
+  background: "transparent", color: "#d6d6d6", border: "1px solid #343434", padding: "9px 16px", borderRadius: 6, fontWeight: 800, fontSize: 12, letterSpacing: "0.10em", textTransform: "uppercase", cursor: "pointer", fontFamily: "inherit",
 };
 const primaryBtn: React.CSSProperties = {
-  background: "#f0b429", color: "#040d1a", border: 0, padding: "9px 18px", borderRadius: 10, fontWeight: 900, fontSize: 12, letterSpacing: "0.12em", textTransform: "uppercase", cursor: "pointer", fontFamily: "inherit",
+  background: "#f5bf46", color: "#000000", border: 0, padding: "9px 18px", borderRadius: 6, fontWeight: 900, fontSize: 12, letterSpacing: "0.12em", textTransform: "uppercase", cursor: "pointer", fontFamily: "inherit",
 };

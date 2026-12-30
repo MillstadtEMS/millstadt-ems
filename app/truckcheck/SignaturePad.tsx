@@ -10,7 +10,8 @@ interface Props {
 
 export default function SignaturePad({ label, value, onChange }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const drawingRef = useRef(false);
+  const drawingRef = useRef<number | null>(null);
+  const moved = useRef(false);
   const lastPointRef = useRef<{ x: number; y: number } | null>(null);
   const [hasInk, setHasInk] = useState(false);
 
@@ -72,18 +73,21 @@ export default function SignaturePad({ label, value, onChange }: Props) {
   }
 
   function onPointerDown(e: React.PointerEvent<HTMLCanvasElement>) {
+    if (e.button !== 0 || drawingRef.current !== null) return;
+    moved.current = false;
     e.preventDefault();
     (e.target as HTMLCanvasElement).setPointerCapture(e.pointerId);
-    drawingRef.current = true;
+    drawingRef.current = e.pointerId;
     lastPointRef.current = pointFromEvent(e);
   }
   function onPointerMove(e: React.PointerEvent<HTMLCanvasElement>) {
-    if (!drawingRef.current) return;
+    if (drawingRef.current !== e.pointerId) return;
     e.preventDefault();
     const p = pointFromEvent(e);
     const last = lastPointRef.current;
     const ctx = getCtx();
-    if (!ctx || !last) return;
+    if (!ctx || !last || (last.x === p.x && last.y === p.y)) return;
+    moved.current = true;
     ctx.beginPath();
     ctx.moveTo(last.x, last.y);
     ctx.lineTo(p.x, p.y);
@@ -91,12 +95,23 @@ export default function SignaturePad({ label, value, onChange }: Props) {
     lastPointRef.current = p;
     if (!hasInk) setHasInk(true);
   }
-  function onPointerUp() {
-    if (!drawingRef.current) return;
-    drawingRef.current = false;
+  function onPointerUp(e: React.PointerEvent<HTMLCanvasElement>) {
+    if (drawingRef.current !== e.pointerId) return;
+    drawingRef.current = null;
     lastPointRef.current = null;
     const canvas = canvasRef.current;
-    if (canvas) onChange(canvas.toDataURL("image/png"));
+    if (!canvas || !moved.current) return;
+    if (e.type !== "pointerup") {
+      getCtx()?.clearRect(0, 0, canvas.width, canvas.height);
+      setHasInk(Boolean(value));
+      if (value) {
+        const saved = new Image();
+        saved.onload = () => getCtx()?.drawImage(saved, 0, 0, canvas.clientWidth, 180);
+        saved.src = value;
+      }
+      return;
+    }
+    onChange(canvas.toDataURL("image/png"));
   }
 
   function clear() {
@@ -107,18 +122,20 @@ export default function SignaturePad({ label, value, onChange }: Props) {
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     ctx.restore();
+    drawingRef.current = null;
     setHasInk(false);
     onChange("");
   }
 
   return (
     <div>
-      <div className="flex items-center justify-between" style={{ marginBottom: 8 }}>
-        <label className="text-[#f0b429] text-sm font-black uppercase tracking-widest">{label}</label>
+      <div className="flex items-center justify-between gap-2" style={{ marginBottom: 8 }}>
+        <span className="min-w-0 [overflow-wrap:anywhere] text-[#f5bf46] text-sm font-black uppercase tracking-widest">{label}</span>
         <button
           type="button"
           onClick={clear}
-          className="text-slate-400 hover:text-white text-xs font-bold uppercase tracking-wider"
+          aria-label={`Clear signature for ${label}`}
+          className="min-h-11 shrink-0 px-2 text-slate-300 hover:text-white text-xs font-bold uppercase tracking-wider"
         >
           Clear
         </button>
@@ -129,12 +146,13 @@ export default function SignaturePad({ label, value, onChange }: Props) {
       >
         <canvas
           ref={canvasRef}
+          aria-label={label}
           onPointerDown={onPointerDown}
           onPointerMove={onPointerMove}
           onPointerUp={onPointerUp}
           onPointerCancel={onPointerUp}
           onPointerLeave={onPointerUp}
-          style={{ width: "100%", display: "block", borderRadius: 12, touchAction: "none", cursor: "crosshair" }}
+          style={{ width: "100%", display: "block", borderRadius: 6, touchAction: "none", cursor: "crosshair" }}
         />
       </div>
       {!hasInk && !value && (

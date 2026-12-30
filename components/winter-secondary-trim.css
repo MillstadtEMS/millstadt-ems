@@ -1,6 +1,5 @@
 @media screen and (forced-colors: none) {
-  html[data-mems-season="winter"] .kids-activities-page :is(.kc-spotlight-art, .kc-printable-callout, .kc-parent-grid),
-  html[data-mems-season="winter"] #voter-resources a:has(#vote-title) {
+  html[data-mems-season="winter"] .kids-activities-page :is(.kc-spotlight-art, .kc-printable-callout, .kc-parent-grid) {
     background: var(--winter-evergreen);
     border-color: #d5b56e;
     color: #fffaf0;
@@ -9,8 +8,7 @@
     background: linear-gradient(130deg, #922535, #74152a);
     border-color: #e3c27e;
   }
-  html[data-mems-season="winter"] .kids-activities-page :is(.kc-coloring-header, .kc-badge-tracker, .kc-callout-copy, .kc-parent-notes) p,
-  html[data-mems-season="winter"] #voter-resources a:has(#vote-title) p:not(:first-child) {
+  html[data-mems-season="winter"] .kids-activities-page :is(.kc-coloring-header, .kc-badge-tracker, .kc-callout-copy, .kc-parent-notes) p {
     color: #fff3dc;
   }
   html[data-mems-season="winter"] .kids-activities-page :is(.kc-card-actions a, .kc-coloring-actions a:first-child, .kc-supply-row span, .kc-supplies em),

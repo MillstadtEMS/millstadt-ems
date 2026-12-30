@@ -1,7 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
-import { useRouter } from "next/navigation";
+import { useState } from "react";
 
 // ─── Mock alert scenarios ────────────────────────────────────────────────────
 
@@ -126,13 +125,6 @@ function tickerStyles(alerts: readonly { properties: { event: string; severity: 
 // ─── Page ────────────────────────────────────────────────────────────────────
 
 export default function WeatherTestPage() {
-  const router = useRouter();
-  // Internal-only simulator. Bounce visitors to the real weather page if
-  // this somehow ships to production.
-  useEffect(() => {
-    if (process.env.NODE_ENV === "production") router.replace("/weather");
-  }, [router]);
-
   const [active, setActive] = useState(0);
   const scenario = SCENARIOS[active];
   const alerts = scenario.alerts as readonly { properties: { event: string; headline: string; severity: string; urgency: string; expires: string; areaDesc: string } }[];
@@ -157,6 +149,7 @@ export default function WeatherTestPage() {
           {SCENARIOS.map((s, i) => (
             <button
               key={s.id}
+              aria-pressed={active === i}
               onClick={() => setActive(i)}
               className={`px-5 py-3 rounded-xl font-bold text-sm transition-all ${
                 active === i
@@ -282,9 +275,9 @@ export default function WeatherTestPage() {
               { id: "thunderstorm_watch",   label: "Thunderstorm Watch",   color: "bg-yellow-900 hover:bg-yellow-800 border-yellow-700/50 text-yellow-200" },
               { id: "thunderstorm_warning", label: "Thunderstorm Warning", color: "bg-orange-950 hover:bg-orange-900 border-orange-700/50 text-orange-200" },
               { id: "tornado_watch",        label: "Tornado Watch",        color: "bg-red-950 hover:bg-red-900 border-red-700/50 text-red-300" },
-              { id: "tornado_warning",      label: "Tornado Warning ⚠",     color: "bg-red-950 hover:bg-red-900 border-red-500/70 text-red-200" },
+              { id: "tornado_warning",      label: "Tornado Warning",     color: "bg-red-950 hover:bg-red-900 border-red-500/70 text-red-200" },
               { id: "tornado_pds_watch",  label: "PDS Tornado Watch",     color: "bg-purple-950 hover:bg-purple-900 border-purple-500/60 text-purple-200" },
-              { id: "tornado_emergency",  label: "🔴 Tornado Emergency",  color: "bg-red-950 hover:bg-red-800 border-red-400 text-red-100 font-black ring-1 ring-red-500/50" },
+              { id: "tornado_emergency",  label: "Tornado Emergency",  color: "bg-red-950 hover:bg-red-800 border-red-400 text-red-100 font-black ring-1 ring-red-500/50" },
               { id: "multi",              label: "Multiple Alerts",       color: "bg-red-950 hover:bg-red-900 border-red-500/70 text-red-200" },
               { id: "clear",              label: "Dismiss / All Clear",   color: "bg-emerald-950 hover:bg-emerald-900 border-emerald-700/50 text-emerald-300" },
             ].map((btn) => (

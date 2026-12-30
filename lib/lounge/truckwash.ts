@@ -31,12 +31,21 @@ export interface TruckWashLog {
   createdAt: string;
 }
 
-let schemaEnsured = false;
+// A previous schema stored two roster IDs and a local date/time without a
+// signature. Keep those rows intact. Only legacy installations need a separate
+// table for new, signed entries. Both names are fixed constants, never inputs.
+let signedTable: "lounge_truck_washes" | "lounge_signed_truck_washes" | null = null;
 async function ensureSchema() {
-  if (schemaEnsured) return;
+  if (signedTable) return signedTable;
   const db = sql();
+  const legacy = await db`
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = current_schema() AND table_name = 'lounge_truck_washes'
+      AND column_name = 'date_iso'
+  `;
+  const table = legacy.length ? "lounge_signed_truck_washes" : "lounge_truck_washes";
   await db`
-    CREATE TABLE IF NOT EXISTS lounge_truck_washes (
+    CREATE TABLE IF NOT EXISTS ${db.unsafe(table)} (
       id                      TEXT PRIMARY KEY,
       submitted_by            TEXT NOT NULL REFERENCES lounge_employees(id) ON DELETE CASCADE,
       unit                    TEXT NOT NULL,
@@ -51,9 +60,10 @@ async function ensureSchema() {
       created_at              TIMESTAMPTZ NOT NULL DEFAULT NOW()
     )
   `;
-  await db`CREATE INDEX IF NOT EXISTS lounge_truck_washes_at_idx ON lounge_truck_washes (washed_at DESC)`;
-  await db`CREATE INDEX IF NOT EXISTS lounge_truck_washes_unit_idx ON lounge_truck_washes (unit)`;
-  schemaEnsured = true;
+  await db`CREATE INDEX IF NOT EXISTS ${db.unsafe(table + "_at_idx")} ON ${db.unsafe(table)} (washed_at DESC)`;
+  await db`CREATE INDEX IF NOT EXISTS ${db.unsafe(table + "_unit_idx")} ON ${db.unsafe(table)} (unit)`;
+  signedTable = table;
+  return table;
 }
 
 interface DbRow {
@@ -110,11 +120,11 @@ export interface CreateTruckWashInput {
 }
 
 export async function createTruckWashLog(input: CreateTruckWashInput): Promise<TruckWashLog> {
-  await ensureSchema();
+  const table = await ensureSchema();
   const db = sql();
   const id = randomUUID();
   await db`
-    INSERT INTO lounge_truck_washes
+    INSERT INTO ${db.unsafe(table)}
       (id, submitted_by, unit, washed_at, exempt, exempt_reason,
        truck_exterior_washed, interior_floors_mopped,
        signature_data_url, crew, notes)
@@ -130,7 +140,7 @@ export async function createTruckWashLog(input: CreateTruckWashInput): Promise<T
            e.first_name AS submitter_first_name,
            e.last_name  AS submitter_last_name,
            e.photo_url  AS submitter_photo_url
-    FROM lounge_truck_washes t
+    FROM ${db.unsafe(table)} t
     JOIN lounge_employees e ON e.id = t.submitted_by
     WHERE t.id = ${id}
   `) as unknown as DbRow[];
@@ -138,7 +148,7 @@ export async function createTruckWashLog(input: CreateTruckWashInput): Promise<T
 }
 
 export async function listTruckWashLogs(opts?: { limit?: number; unit?: string }): Promise<TruckWashLog[]> {
-  await ensureSchema();
+  const table = await ensureSchema();
   const db = sql();
   const limit = Math.min(500, Math.max(1, opts?.limit ?? 200));
   let rows;
@@ -148,7 +158,7 @@ export async function listTruckWashLogs(opts?: { limit?: number; unit?: string }
              e.first_name AS submitter_first_name,
              e.last_name  AS submitter_last_name,
              e.photo_url  AS submitter_photo_url
-      FROM lounge_truck_washes t
+      FROM ${db.unsafe(table)} t
       JOIN lounge_employees e ON e.id = t.submitted_by
       WHERE t.unit = ${opts.unit}
       ORDER BY t.washed_at DESC
@@ -160,19 +170,45 @@ export async function listTruckWashLogs(opts?: { limit?: number; unit?: string }
              e.first_name AS submitter_first_name,
              e.last_name  AS submitter_last_name,
              e.photo_url  AS submitter_photo_url
-      FROM lounge_truck_washes t
+      FROM ${db.unsafe(table)} t
       JOIN lounge_employees e ON e.id = t.submitted_by
       ORDER BY t.washed_at DESC
       LIMIT ${limit}
     `;
   }
-  return (rows as unknown as DbRow[]).map(toLog);
+  const logs = (rows as unknown as DbRow[]).map(toLog);
+  if (table === "lounge_truck_washes") return logs;
+  const historical = await db`
+    SELECT t.id, t.unit,
+           (t.date_iso::date + t.time_hhmm::time) AT TIME ZONE 'America/Chicago' AS washed_at,
+           t.exempted AS exempt, t.exemption_reason AS exempt_reason,
+           t.washed_confirmed AS truck_exterior_washed, t.floors_mopped AS interior_floors_mopped,
+           '' AS signature_data_url, t.exemption_notes AS notes, t.submitted_at AS created_at,
+           t.submitted_by_id AS submitted_by, e.first_name AS submitter_first_name,
+           e.last_name AS submitter_last_name, e.photo_url AS submitter_photo_url,
+           jsonb_build_array(
+             jsonb_build_object('id', a.id, 'firstName', a.first_name, 'lastName', a.last_name),
+             jsonb_build_object('id', b.id, 'firstName', b.first_name, 'lastName', b.last_name)
+           ) AS crew
+    FROM lounge_truck_washes t
+    JOIN lounge_employees e ON e.id = t.submitted_by_id
+    JOIN lounge_employees a ON a.id = t.crew1_id
+    JOIN lounge_employees b ON b.id = t.crew2_id
+    WHERE (${opts?.unit ?? null}::text IS NULL OR t.unit = ${opts?.unit ?? null})
+    ORDER BY washed_at DESC LIMIT ${limit}
+  `;
+  return logs.concat((historical as unknown as DbRow[]).map(toLog))
+    .sort((a, b) => new Date(b.washedAt).getTime() - new Date(a.washedAt).getTime())
+    .slice(0, limit);
 }
 
 export async function deleteTruckWashLog(id: string): Promise<void> {
-  await ensureSchema();
+  const table = await ensureSchema();
   const db = sql();
-  await db`DELETE FROM lounge_truck_washes WHERE id = ${id}`;
+  const deleted = await db`DELETE FROM ${db.unsafe(table)} WHERE id = ${id} RETURNING id`;
+  if (!deleted.length && table !== "lounge_truck_washes") {
+    await db`DELETE FROM lounge_truck_washes WHERE id = ${id}`;
+  }
 }
 
 export const TRUCK_WASH_UNITS = ["M3935", "M3926", "M3925"];

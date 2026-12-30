@@ -167,7 +167,13 @@
   padding: .125rem .375rem;
   max-width: 100%;
 }
-.map :global(.leaflet-control-attribution) a { color: var(--gold); }
+.map :global(.leaflet-control-attribution) a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
+  padding-inline: .2rem;
+  color: var(--gold);
+}
 .map :global(.leaflet-popup-content-wrapper), .map :global(.leaflet-popup-tip) { color: var(--color-paper); background: var(--inset); }
 .map :global(.leaflet-popup-content-wrapper) { border: 1px solid var(--mems-line); border-radius: .5rem; }
 .map :global(.leaflet-popup-content) { margin: 1rem 1.7rem 1rem 1rem; line-height: 1.45; max-width: min(18rem, 52vw); overflow-wrap: anywhere; }
@@ -183,8 +189,18 @@
 }
 .city { color: var(--muted); }
 .city span { position: absolute; right: .4rem; bottom: .2rem; }
-.home { border: 2px solid var(--map-ground); border-radius: 50%; background: var(--gold); box-shadow: 0 0 0 3px #f0b42955; }
-.home span { position: absolute; left: 1.125rem; top: -.1rem; color: var(--gold); font-weight: 800; font-size: .84rem; }
+/* Keep the plotted dot small while giving the popup a full touch target. */
+.map .home { pointer-events: auto; }
+.home::before {
+  content: "";
+  position: absolute;
+  inset: 15px;
+  border: 2px solid var(--map-ground);
+  border-radius: 50%;
+  background: var(--gold);
+  box-shadow: 0 0 0 3px #f0b42955;
+}
+.home span { position: absolute; left: calc(50% + .75rem); top: 50%; transform: translateY(-50%); color: var(--gold); font-weight: 800; font-size: .84rem; }
 .playback, .scale { display: flex; align-items: center; flex-wrap: wrap; border-top: 1px solid #ffffff25; }
 .playback { justify-content: center; padding: .75rem clamp(.625rem, 2vw, 1.25rem); gap: .55rem 1.35rem; }
 .playback [role=status] { font-size: .9rem; color: var(--muted); padding: .3rem; }
@@ -329,3 +345,18 @@
 .airLinks a { display: inline-flex; align-items: center; gap: .5rem; color: var(--gold); font-weight: 650; font-size: .9rem; }
 .airLinks a:hover { text-decoration: underline; }
 .airLinks a:first-child { color: var(--inset); background: var(--gold); padding: .7rem 1rem; border-radius: var(--radius-control); }
+
+.tileWarning {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  padding: 10px 16px;
+  font-size: .93rem;
+  line-height: 1.45;
+  background: #342b1b;
+  color: #fff2cb;
+  border-left: 4px solid #ffc640;
+}
+.tileWarning button { min-height: 44px; text-decoration: underline; font-weight: 700; }

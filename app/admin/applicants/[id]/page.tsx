@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { LoadError, usePendingWrite } from "@/components/admin/AdminData";
 import { useParams, useRouter } from "next/navigation";
 import { buildApplicationFlags } from "@/lib/application-flags";
 import type { ApplicantWorkflow, ApplicantStatus } from "@/lib/applicant-workflow";
@@ -54,36 +55,59 @@ export default function ApplicantDetailPage() {
   const [busy, setBusy] = useState(false);
   const [activePage, setActivePage] = useState<string>("info");
 
+  const [attempt, setAttempt] = useState(0);
+  const [failed, setFailed] = useState(false);
+  const [notice, setNotice] = useState("");
+  const once = usePendingWrite();
   useEffect(() => {
-    Promise.all([
-      fetch(`/api/admin/submissions?id=${id}`).then(r => r.json()),
-      fetch(`/api/admin/applicants/${id}`).then(r => r.json()),
-    ]).then(async ([subData, wfData]) => {
-      setSub(subData);
-      setWorkflow(wfData?.workflow ?? null);
+    const controller = new AbortController();
+    const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(20000)]);
+    async function read() {
+      // The workflow endpoint already returns its submission. Never mark a failed response as read.
+      const response = await fetch(`/api/admin/applicants/${encodeURIComponent(id)}`, { cache: "no-store", signal });
+      if (controller.signal.aborted) return;
+      if (response.status === 404) { setLoading(false); return; }
+      if (!response.ok) throw Error("Applicant unavailable");
+      const data = await response.json();
+      if (controller.signal.aborted) return;
+      if (data?.submission?.id !== id || !data.submission.fields || !data.workflow?.status) throw Error("Invalid applicant");
+      setSub(data.submission);
+      setWorkflow(data.workflow);
       setLoading(false);
-      // Mark as read
-      if (subData && !subData.readAt) {
-        await fetch("/api/admin/submissions", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id }) });
+      if (!data.submission.readAt) {
+        const marked = await fetch("/api/admin/submissions", {
+          method: "PATCH", signal, headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id }),
+        }).catch(() => null);
+        if (!controller.signal.aborted && !marked?.ok) setNotice("Could not mark this application as read.");
       }
-    }).catch(() => setLoading(false));
-  }, [id]);
-
-  async function api(payload: Record<string, unknown>) {
-    setBusy(true);
-    try {
-      const res = await fetch(`/api/admin/applicants/${id}`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
-      });
-      const data = await res.json();
-      if (data.workflow) setWorkflow(data.workflow);
-    } finally {
-      setBusy(false);
     }
+    void read().catch(() => { if (!controller.signal.aborted) setFailed(true); });
+    return () => controller.abort();
+  }, [id, attempt]);
+
+  function api(payload: Record<string, unknown>) {
+    return once(async () => {
+      setBusy(true);
+      setNotice("");
+      try {
+        const res = await fetch(`/api/admin/applicants/${encodeURIComponent(id)}`, {
+          method: "PATCH", signal: AbortSignal.timeout(30000),
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+        const data = await res.json();
+        if (!res.ok || !data?.workflow?.status) throw Error("Update unconfirmed");
+        setWorkflow(data.workflow);
+        if (!STAGE_PAGES.some(p => p.key === activePage && p.status.includes(data.workflow.status))) setActivePage("info");
+      } catch {
+        setNotice("Could not confirm the update. Check the current status before trying again.");
+      } finally {
+        setBusy(false);
+      }
+    });
   }
 
+  if (failed) return <LoadError subject="applicant" retry={() => { setFailed(false); setAttempt(n => n + 1); }} />;
   if (loading) return <div className="text-slate-500 text-sm py-12 text-center">Loading…</div>;
   if (!sub || !workflow) return <div className="text-slate-500 text-sm py-12 text-center">Applicant not found.</div>;
 
@@ -104,8 +128,8 @@ export default function ApplicantDetailPage() {
       {/* Applicant header */}
       <div className="mb-6">
         <div className="flex items-center gap-3 mb-2">
-          <span className="h-px w-8 bg-[#f0b429]" />
-          <span className="text-[#f0b429] text-xs font-black tracking-[0.25em] uppercase">Applicant</span>
+          <span className="h-px w-8 bg-[#f5bf46]" />
+          <span className="text-[#f5bf46] text-xs font-black tracking-[0.25em] uppercase">Applicant</span>
         </div>
         <div className="flex flex-wrap items-center gap-4">
           <h1 className="text-3xl font-black text-white">{fullName}</h1>
@@ -114,7 +138,7 @@ export default function ApplicantDetailPage() {
           </span>
           {flags.length > 0 && (
             <span className="inline-flex items-center gap-1 rounded-md bg-red-500/20 border border-red-500/40 px-3 py-1 text-xs font-black uppercase tracking-wider text-red-300">
-              ⚠ {flags.length} Flag{flags.length === 1 ? "" : "s"}
+              {flags.length} Flag{flags.length === 1 ? "" : "s"}
             </span>
           )}
         </div>
@@ -126,13 +150,15 @@ export default function ApplicantDetailPage() {
       {/* Status transition buttons (always visible) */}
       <StatusActions status={status} busy={busy} onChange={(s) => api({ status: s })} />
 
+      {notice && <p role="alert" className="mt-4 text-red-200">{notice}</p>}
+
       {/* Stage tabs — each is a separate "page" */}
       <div className="mt-8 mb-6 flex flex-wrap gap-2 border-b-2 border-white/10 pb-0">
         {visiblePages.map(p => (
-          <button key={p.key} type="button" onClick={() => setActivePage(p.key)}
+          <button key={p.key} type="button" aria-pressed={activePage === p.key} onClick={() => setActivePage(p.key)}
             className={`relative -mb-[2px] px-5 py-3 text-sm font-black uppercase tracking-wider transition-colors border-b-4 ${
               activePage === p.key
-                ? "border-[#f0b429] text-[#f0b429]"
+                ? "border-[#f5bf46] text-[#f5bf46]"
                 : "border-transparent text-slate-400 hover:text-white"
             }`}>
             {p.label}
@@ -228,9 +254,9 @@ function InfoPage({ submission, flags }: { submission: Submission; flags: string
         </div>
       )}
 
-      <div className="rounded-2xl border-2 border-white/10 bg-[#071428] overflow-hidden">
-        <div className="px-6 py-4 bg-[#040d1a] border-b border-white/10">
-          <span className="text-xs font-black uppercase tracking-[0.16em] text-[#f0b429]">Application Details</span>
+      <div className="rounded-2xl border-2 border-white/10 bg-[#101010] overflow-hidden">
+        <div className="px-6 py-4 bg-[#000000] border-b border-white/10">
+          <span className="text-xs font-black uppercase tracking-[0.16em] text-[#f5bf46]">Application Details</span>
         </div>
         <div className="divide-y divide-white/5">
           {fields.map(([k, v]) => {
@@ -257,7 +283,7 @@ function InterviewPage({ workflow, busy, onSave }: { workflow: ApplicantWorkflow
   const [local, setLocal] = useState(i);
   function save(patch: Record<string, unknown>) { setLocal({ ...local, ...patch }); onSave(patch); }
   return (
-    <div className="rounded-2xl border-2 border-purple-500/30 bg-[#071428] overflow-hidden">
+    <div className="rounded-2xl border-2 border-purple-500/30 bg-[#101010] overflow-hidden">
       <div className="px-6 py-4 bg-purple-500/10 border-b-2 border-purple-500/30">
         <div className="text-xs font-black uppercase tracking-[0.16em] text-purple-300">Interview Process</div>
         <div className="text-base font-bold text-white mt-1">Track contact attempts and schedule the interview.</div>
@@ -280,7 +306,7 @@ function InterviewPage({ workflow, busy, onSave }: { workflow: ApplicantWorkflow
           </div>
         </CheckBlock>
 
-        <div className="rounded-xl border-2 border-[#f0b429]/30 bg-[#f0b429]/[0.04] p-5">
+        <div className="rounded-xl border-2 border-[#f5bf46]/30 bg-[#f5bf46]/[0.04] p-5">
           <CheckBlock title="Interview scheduled" subtitle="When marked, an email goes to the hiring team."
             checked={!!local.scheduled}
             onChange={(v) => save({ scheduled: v })}
@@ -291,12 +317,12 @@ function InterviewPage({ workflow, busy, onSave }: { workflow: ApplicantWorkflow
               <FieldText label="Notes" value={local.notes ?? ""} onBlur={(v) => save({ notes: v })} disabled={busy} rows={2} wide />
             </div>
             {workflow.interviewEmailSentAt && (
-              <div className="mt-3 text-xs font-bold text-emerald-400">✓ Email sent {new Date(workflow.interviewEmailSentAt).toLocaleString("en-US", { timeZone: "America/Chicago" })} CT</div>
+              <div className="mt-3 text-xs font-bold text-emerald-400">Email sent {new Date(workflow.interviewEmailSentAt).toLocaleString("en-US", { timeZone: "America/Chicago" })} CT</div>
             )}
           </CheckBlock>
         </div>
 
-        <div className="rounded-xl border border-white/10 bg-[#040d1a]/40 p-5">
+        <div className="rounded-xl border border-white/10 bg-[#000000]/40 p-5">
           <div className="text-sm font-bold text-white mb-3">Interviewers assigned</div>
           <Field label="Names (comma-separated)" value={(local.interviewers ?? []).join(", ")} onBlur={(v) => save({ interviewers: v.split(",").map(s => s.trim()).filter(Boolean) })} disabled={busy} placeholder="e.g., Kenneth James, Jennifer Goetz" />
         </div>
@@ -311,7 +337,7 @@ function EvaluationPage({ workflow, busy, onSave, onDecision }: { workflow: Appl
   const [local, setLocal] = useState(workflow.evaluation);
   function save(patch: Record<string, unknown>) { setLocal({ ...local, ...patch }); onSave(patch); }
   return (
-    <div className="rounded-2xl border-2 border-amber-500/30 bg-[#071428] overflow-hidden">
+    <div className="rounded-2xl border-2 border-amber-500/30 bg-[#101010] overflow-hidden">
       <div className="px-6 py-4 bg-amber-500/10 border-b-2 border-amber-500/30">
         <div className="text-xs font-black uppercase tracking-[0.16em] text-amber-300">Interview Evaluation</div>
         <div className="text-base font-bold text-white mt-1">EMS-focused evaluation — check off observed strengths.</div>
@@ -319,8 +345,8 @@ function EvaluationPage({ workflow, busy, onSave, onDecision }: { workflow: Appl
       <div className="p-6 space-y-5">
         <div className="grid sm:grid-cols-2 gap-3">
           {EVALUATION_CHECKS.map(c => (
-            <label key={c.key} className="flex items-center gap-3 px-4 py-3 bg-[#040d1a] border border-white/10 rounded-lg cursor-pointer hover:border-[#f0b429]/40">
-              <input type="checkbox" checked={!!local[c.key]} onChange={(e) => save({ [c.key]: e.target.checked })} disabled={busy} className="accent-[#f0b429] w-5 h-5 shrink-0" />
+            <label key={c.key} className="flex items-center gap-3 px-4 py-3 bg-[#000000] border border-white/10 rounded-lg cursor-pointer hover:border-[#f5bf46]/40">
+              <input type="checkbox" checked={!!local[c.key]} onChange={(e) => save({ [c.key]: e.target.checked })} disabled={busy} className="accent-[#f5bf46] w-5 h-5 shrink-0" />
               <span className="text-sm text-slate-300">{c.label}</span>
             </label>
           ))}
@@ -332,7 +358,7 @@ function EvaluationPage({ workflow, busy, onSave, onDecision }: { workflow: Appl
             <div className="flex gap-2">
               {[1,2,3,4,5].map(n => (
                 <button key={n} type="button" onClick={() => save({ overallRating: n })} disabled={busy}
-                  className={`w-10 h-10 rounded-lg border-2 font-black text-lg ${local.overallRating === n ? "border-[#f0b429] bg-[#f0b429] text-[#040d1a]" : "border-white/15 bg-[#040d1a] text-slate-400 hover:border-[#f0b429]/50"}`}>{n}</button>
+                  className={`w-10 h-10 rounded-lg border-2 font-black text-lg ${local.overallRating === n ? "border-[#f5bf46] bg-[#f5bf46] text-[#000000]" : "border-white/15 bg-[#000000] text-slate-400 hover:border-[#f5bf46]/50"}`}>{n}</button>
               ))}
             </div>
           </div>
@@ -344,9 +370,9 @@ function EvaluationPage({ workflow, busy, onSave, onDecision }: { workflow: Appl
                   className={`rounded-lg border-2 px-4 py-2 text-xs font-black uppercase tracking-wider ${
                     local.recommendation === r
                       ? r === "Hire" ? "border-emerald-500 bg-emerald-500 text-white"
-                      : r === "Waitlist" ? "border-amber-500 bg-amber-500 text-[#040d1a]"
+                      : r === "Waitlist" ? "border-amber-500 bg-amber-500 text-[#000000]"
                       : "border-red-500 bg-red-500 text-white"
-                      : "border-white/15 bg-[#040d1a] text-slate-400 hover:border-white/30"
+                      : "border-white/15 bg-[#000000] text-slate-400 hover:border-white/30"
                   }`}>{r}</button>
               ))}
             </div>
@@ -381,7 +407,7 @@ function OnboardingPage({ workflow, busy, onSave, onComplete }: { workflow: Appl
   }
   const prog = onboardingProgress(local);
   return (
-    <div className="rounded-2xl border-2 border-emerald-500/30 bg-[#071428] overflow-hidden">
+    <div className="rounded-2xl border-2 border-emerald-500/30 bg-[#101010] overflow-hidden">
       <div className="px-6 py-4 bg-emerald-500/10 border-b-2 border-emerald-500/30 flex flex-wrap items-center gap-4">
         <div className="flex-1">
           <div className="text-xs font-black uppercase tracking-[0.16em] text-emerald-300">New Hire Onboarding</div>
@@ -397,7 +423,7 @@ function OnboardingPage({ workflow, busy, onSave, onComplete }: { workflow: Appl
             <div className="text-xs font-black uppercase tracking-[0.16em] text-emerald-300 mb-3">{group.icon} {group.title}</div>
             <div className="grid sm:grid-cols-2 gap-2">
               {group.items.map(item => (
-                <label key={item.key} className="flex items-center gap-3 px-3 py-2 bg-[#040d1a] border border-white/10 rounded-lg cursor-pointer hover:border-emerald-500/40">
+                <label key={item.key} className="flex items-center gap-3 px-3 py-2 bg-[#000000] border border-white/10 rounded-lg cursor-pointer hover:border-emerald-500/40">
                   <input type="checkbox" checked={!!(local as Record<string, boolean>)[item.key]} onChange={() => toggle(item.key)} disabled={busy} className="accent-emerald-500 w-4 h-4 shrink-0" />
                   <span className="text-sm text-slate-300">{item.label}</span>
                 </label>
@@ -410,7 +436,7 @@ function OnboardingPage({ workflow, busy, onSave, onComplete }: { workflow: Appl
           <div className="border-t-2 border-white/10 pt-5">
             <button type="button" onClick={onComplete} disabled={busy || prog.pct < 100}
               className={`w-full rounded-lg border-2 px-5 py-4 text-base font-black uppercase tracking-wider ${prog.pct === 100 ? "border-emerald-500 bg-emerald-500 text-white hover:bg-emerald-400" : "border-white/15 bg-white/5 text-slate-500 cursor-not-allowed"}`}>
-              {prog.pct === 100 ? "✓ Mark as Hired" : `Complete ${prog.total - prog.done} more item${(prog.total - prog.done) === 1 ? "" : "s"} to finalize`}
+              {prog.pct === 100 ? "Mark as Hired" : `Complete ${prog.total - prog.done} more item${(prog.total - prog.done) === 1 ? "" : "s"} to finalize`}
             </button>
           </div>
         )}
@@ -422,8 +448,8 @@ function OnboardingPage({ workflow, busy, onSave, onComplete }: { workflow: Appl
 /* ── Page: Status History ─────────────────────────────────────────── */
 function HistoryPage({ workflow }: { workflow: ApplicantWorkflow }) {
   return (
-    <div className="rounded-2xl border-2 border-white/10 bg-[#071428] overflow-hidden">
-      <div className="px-6 py-4 bg-[#040d1a] border-b border-white/10">
+    <div className="rounded-2xl border-2 border-white/10 bg-[#101010] overflow-hidden">
+      <div className="px-6 py-4 bg-[#000000] border-b border-white/10">
         <div className="text-xs font-black uppercase tracking-[0.16em] text-slate-400">Status History</div>
       </div>
       <div className="p-6">
@@ -455,7 +481,7 @@ function CheckBlock({ title, subtitle, checked, onChange, disabled, children }: 
   return (
     <div>
       <label className="flex items-start gap-3 cursor-pointer">
-        <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} disabled={disabled} className="mt-1 accent-[#f0b429] w-5 h-5 shrink-0" />
+        <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} disabled={disabled} className="mt-1 accent-[#f5bf46] w-5 h-5 shrink-0" />
         <div className="flex-1">
           <div className="text-sm font-bold text-white">{title}</div>
           {subtitle && <div className="text-xs text-amber-300 mt-1">{subtitle}</div>}
@@ -473,7 +499,7 @@ function Field({ label, value, onBlur, disabled, type = "text", placeholder }: {
       <span className="block text-xs font-black uppercase tracking-wider text-slate-400 mb-1">{label}</span>
       <input type={type} value={v} placeholder={placeholder} disabled={disabled}
         onChange={(e) => setV(e.target.value)} onBlur={() => { if (v !== value) onBlur(v); }}
-        className="w-full rounded-lg border border-white/15 bg-[#040d1a] px-3 py-2 text-sm text-white outline-none focus:border-[#f0b429]/60 disabled:opacity-50" />
+        className="w-full rounded-lg border border-white/15 bg-[#000000] px-3 py-2 text-sm text-white outline-none focus:border-[#f5bf46]/60 disabled:opacity-50" />
     </label>
   );
 }
@@ -485,7 +511,7 @@ function FieldText({ label, value, onBlur, disabled, rows = 3, wide, placeholder
       <span className="block text-xs font-black uppercase tracking-wider text-slate-400 mb-1">{label}</span>
       <textarea rows={rows} value={v} placeholder={placeholder} disabled={disabled}
         onChange={(e) => setV(e.target.value)} onBlur={() => { if (v !== value) onBlur(v); }}
-        className="w-full rounded-lg border border-white/15 bg-[#040d1a] px-3 py-2 text-sm text-white outline-none focus:border-[#f0b429]/60 disabled:opacity-50 resize-y" />
+        className="w-full rounded-lg border border-white/15 bg-[#000000] px-3 py-2 text-sm text-white outline-none focus:border-[#f5bf46]/60 disabled:opacity-50 resize-y" />
     </label>
   );
 }

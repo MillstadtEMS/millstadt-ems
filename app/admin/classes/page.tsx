@@ -84,14 +84,14 @@ export default function ClassesAdminPage() {
     }
   }
 
-  if (!authed) return <div style={pageStyle}><p style={{ color: "#94a3b8" }}>Loading…</p></div>;
+  if (!authed) return <div style={pageStyle}><p style={{ color: "#ababab" }}>Loading…</p></div>;
 
   return (
     <div style={pageStyle}>
       <div style={{ maxWidth: 960, margin: "0 auto" }}>
         <Link href="/lounge" style={backLinkStyle}>← Back to Lounge</Link>
         <h1 style={titleStyle}>Classes</h1>
-        <p style={{ color: "#94a3b8", fontSize: "0.92rem", marginTop: 6 }}>
+        <p style={{ color: "#ababab", fontSize: "0.92rem", marginTop: 6 }}>
           Admin-defined roles (EMT, Paramedic, Board Member, etc.). Each class
           declares which certifications its members must keep current.
         </p>
@@ -139,7 +139,7 @@ export default function ClassesAdminPage() {
             />
           ))}
           {classes.length === 0 && (
-            <p style={{ color: "#64748b", fontSize: "0.88rem", padding: 14 }}>
+            <p style={{ color: "#9c9c9c", fontSize: "0.88rem", padding: 14 }}>
               No classes yet. Create one above.
             </p>
           )}
@@ -182,16 +182,16 @@ function ClassRow({
   return (
     <div
       style={{
-        background: "#071428",
-        border: "1px solid rgba(255,255,255,0.06)",
-        borderRadius: 14,
+        background: "#101010",
+        border: "1px solid #343434",
+        borderRadius: 6,
         padding: "16px 18px",
       }}
     >
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10 }}>
         <div style={{ flex: 1, minWidth: 0 }}>
           <div style={{ fontSize: "1.05rem", fontWeight: 800 }}>{cls.name}</div>
-          <div style={{ color: "#94a3b8", fontSize: "0.82rem", marginTop: 2 }}>
+          <div style={{ color: "#ababab", fontSize: "0.82rem", marginTop: 2 }}>
             {cls.description || "—"} · {cls.memberCount ?? 0} member{cls.memberCount === 1 ? "" : "s"} · {(cls.requiredCertTypeIds ?? []).length} required cert{(cls.requiredCertTypeIds ?? []).length === 1 ? "" : "s"}
           </div>
         </div>
@@ -202,7 +202,7 @@ function ClassRow({
       </div>
 
       {expanded && (
-        <div style={{ marginTop: 14, paddingTop: 14, borderTop: "1px solid rgba(255,255,255,0.06)" }}>
+        <div style={{ marginTop: 14, paddingTop: 14, borderTop: "1px solid #343434" }}>
           <div style={{ ...eyebrowStyle, marginBottom: 10 }}>Required certifications</div>
           <div
             style={{
@@ -219,12 +219,12 @@ function ClassRow({
                   alignItems: "center",
                   gap: 8,
                   padding: "8px 10px",
-                  background: selected.has(t.id) ? "rgba(240,180,41,0.08)" : "rgba(255,255,255,0.03)",
+                  background: selected.has(t.id) ? "rgba(245,191,70,0.08)" : "rgba(255,255,255,0.03)",
                   borderRadius: 8,
                   cursor: "pointer",
                   border: selected.has(t.id)
-                    ? "1px solid rgba(240,180,41,0.35)"
-                    : "1px solid rgba(255,255,255,0.06)",
+                    ? "1px solid rgba(245,191,70,0.35)"
+                    : "1px solid #343434",
                   transition: "background 0.15s",
                 }}
               >
@@ -232,7 +232,7 @@ function ClassRow({
                   type="checkbox"
                   checked={selected.has(t.id)}
                   onChange={() => toggle(t.id)}
-                  style={{ accentColor: "#f0b429" }}
+                  style={{ accentColor: "#f5bf46" }}
                 />
                 <span style={{ fontSize: "0.88rem" }}>{t.name}</span>
               </label>
@@ -253,11 +253,11 @@ function ClassRow({
 const pageStyle: React.CSSProperties = {
   padding: "32px 28px 80px",
   minHeight: "100vh",
-  background: "#040d1a",
+  background: "#000000",
   color: "white",
 };
 const backLinkStyle: React.CSSProperties = {
-  color: "#94a3b8",
+  color: "#ababab",
   fontSize: "0.7rem",
   fontWeight: 800,
   letterSpacing: "0.18em",
@@ -272,13 +272,13 @@ const titleStyle: React.CSSProperties = {
 };
 const cardStyle: React.CSSProperties = {
   marginTop: 22,
-  background: "#071428",
-  border: "1px solid rgba(255,255,255,0.06)",
-  borderRadius: 14,
+  background: "#101010",
+  border: "1px solid #343434",
+  borderRadius: 6,
   padding: "18px 20px",
 };
 const eyebrowStyle: React.CSSProperties = {
-  color: "#f0b429",
+  color: "#f5bf46",
   fontSize: "0.7rem",
   fontWeight: 900,
   letterSpacing: "0.22em",
@@ -286,9 +286,9 @@ const eyebrowStyle: React.CSSProperties = {
 };
 const inputStyle: React.CSSProperties = {
   padding: "12px 14px",
-  background: "#040d1a",
-  border: "1px solid rgba(255,255,255,0.10)",
-  borderRadius: 10,
+  background: "#000000",
+  border: "1px solid #343434",
+  borderRadius: 6,
   color: "white",
   fontSize: "0.93rem",
   outline: "none",
@@ -296,13 +296,13 @@ const inputStyle: React.CSSProperties = {
 };
 const goldBtn: React.CSSProperties = {
   padding: "12px 18px",
-  background: "#f0b429",
-  color: "#040d1a",
+  background: "#f5bf46",
+  color: "#000000",
   fontWeight: 900,
   fontSize: "0.78rem",
   letterSpacing: "0.14em",
   textTransform: "uppercase",
-  borderRadius: 10,
+  borderRadius: 6,
   border: 0,
   cursor: "pointer",
   fontFamily: "inherit",
@@ -310,7 +310,7 @@ const goldBtn: React.CSSProperties = {
 const smallBtn: React.CSSProperties = {
   padding: "8px 12px",
   background: "rgba(255,255,255,0.05)",
-  border: "1px solid rgba(255,255,255,0.10)",
+  border: "1px solid #343434",
   color: "white",
   borderRadius: 8,
   fontWeight: 700,

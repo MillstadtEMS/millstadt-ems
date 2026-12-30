@@ -99,6 +99,19 @@ test("broken or nested brackets cannot smuggle a note through", () => {
   assert.equal(publicNatureText(null), "");
 });
 
+test("nested tags and malformed delimiters cannot publish free text", () => {
+  const line = "[TEST] Exercise";
+  for (const suffix of [
+    "(PRIVATE (Mutual Aid Given) INTERNAL)",
+    "(PRIVATE) INTERNAL)",
+    "(PRIVATE (INTERNAL)",
+    "(PRIVATE ".repeat(128) + ")".repeat(128),
+    "(PRIVATE) INTERNAL (MORE)",
+  ]) assert.equal(publicNatureText(line + " " + suffix), line);
+  assert.equal(publicNatureText(line + " (PRIVATE (INTERNAL); Mutual Aid Given to Dupo EMS)"),
+    line + " (Mutual Aid Given to Dupo EMS)");
+});
+
 test("standby keeps its event name; assist keeps only one of the three fixed targets", () => {
   assert.equal(publicNatureText("[M3935] Standby at Millstadt Homecoming", "Standby"), "[M3935] Standby at Millstadt Homecoming");
   assert.equal(

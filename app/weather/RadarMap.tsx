@@ -45,6 +45,8 @@ export default function RadarMap() {
   const [hazardMap, setHazardMap] = useState<{ map: LeafletMap; leaflet: typeof L } | null>(null);
   const [framesReady, setFramesReady] = useState(false);
 
+  const boundaries = useRef<LeafletTileLayer[]>([]);
+  const [missingTiles, setMissingTiles] = useState(false);
   const [retry, setRetry] = useState(0);
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<LeafletMap | null>(null);
@@ -85,14 +87,19 @@ export default function RadarMap() {
       lines.style.zIndex = "250";
       lines.style.filter = "invert(1)";
       lines.style.pointerEvents = "none";
-      L.tileLayer(
+      const counties = L.tileLayer(
         "https://mesonet.agron.iastate.edu/c/tile.py/1.0.0/uscounties/{z}/{x}/{y}.png",
         { pane: "lines", opacity: 0.22, maxZoom: 12, attribution: "Boundaries: Iowa Environmental Mesonet" }
-      ).addTo(map);
-      L.tileLayer(
+      );
+      const states = L.tileLayer(
         "https://mesonet.agron.iastate.edu/c/tile.py/1.0.0/usstates/{z}/{x}/{y}.png",
         { pane: "lines", opacity: 0.55, maxZoom: 12 }
-      ).addTo(map);
+      );
+      boundaries.current = [counties, states];
+      for (const layer of boundaries.current) {
+        layer.on("tileerror", () => { if (alive) setMissingTiles(true); });
+        layer.addTo(map);
+      }
       // [name, lat, lon, the zoom it appears from]: the nearby towns crowd each other zoomed out.
       const towns: Array<[string, number, number, number]> = [
         ["St. Louis", 38.627, -90.199, 0], ["Alton", 38.891, -90.184, 0], ["Sparta", 38.123, -89.702, 0],
@@ -117,7 +124,7 @@ export default function RadarMap() {
       home.textContent = "Millstadt";
       L.marker(MILLSTADT, {
         title: "Millstadt, Illinois",
-        icon: L.divIcon({ html: home, className: styles.home, iconSize: [13, 13], iconAnchor: [6, 6] }),
+        icon: L.divIcon({ html: home, className: styles.home, iconSize: [44, 44], iconAnchor: [22, 22] }),
       }).addTo(map).bindPopup("Millstadt, IL");
 
       setHazardMap({ map, leaflet: L });
@@ -183,8 +190,11 @@ export default function RadarMap() {
           maxNativeZoom: 7,
         }
       );
-      layer.addTo(map);
+      layer.on("tileerror", () => {
+        if (layersRef.current.includes(layer)) setMissingTiles(true);
+      });
       layersRef.current.push(layer);
+      layer.addTo(map);
     });
   }, [mapReady, frames, rvHost]);
 
@@ -222,6 +232,13 @@ export default function RadarMap() {
             <LocateFixed size={20} aria-hidden />
           </button>
         </div>
+        {missingTiles && <div className={styles.tileWarning} role="status">
+          Some map tiles did not load. Boundaries or radar may be incomplete.
+          <button type="button" onClick={() => {
+            setMissingTiles(false);
+            for (const layer of [...boundaries.current, ...layersRef.current]) layer.redraw();
+          }}>Retry map</button>
+        </div>}
         <div className={styles.playback}>
           {frame ? (
             <>

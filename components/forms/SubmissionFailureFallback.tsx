@@ -37,6 +37,8 @@ export function printableFieldsFromFormData(formData: FormData): PrintableSubmis
 
 function printableHtml(formType: string, fields: PrintableSubmissionFields) {
   const rows = Object.entries(fields)
+    // A raw snapshot from another caller must never print authentication data or ink.
+    .filter(([name]) => !OMITTED_FIELDS.has(name))
     .map(([name, value]) => `
       <tr>
         <th>${escapeMarkup(formFieldLabel(name))}</th>
@@ -63,7 +65,7 @@ function printableHtml(formType: string, fields: PrintableSubmissionFields) {
   <div class="actions"><button onclick="window.print()">Print this form</button></div>
   <div class="agency">Millstadt Ambulance Service</div>
   <h1>${escapeMarkup(formType)}</h1>
-  <div>Backup copy created ${escapeMarkup(new Date().toLocaleString("en-US"))}</div>
+  <div>Backup copy created ${escapeMarkup(new Date().toLocaleString("en-US", { timeZone: "America/Chicago", timeZoneName: "short" }))}</div>
   <div class="notice"><strong>Online delivery was not completed.</strong> Email this saved copy to <strong>millstadtems@gmail.com</strong> with the subject “Online form submission failed — ${escapeMarkup(formType)},” or print and mail/deliver it to 100 E Laurel St, Millstadt, IL 62260.</div>
   <h2>Submitted information</h2>
   <table><tbody>${rows}</tbody></table>

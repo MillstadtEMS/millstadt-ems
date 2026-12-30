@@ -109,21 +109,21 @@ export default function AssignmentDetailPage() {
 
   if (error) {
     return (
-      <div className="min-h-screen bg-[#040d1a] text-slate-100 p-8">
+      <div className="min-h-screen bg-[#000000] text-slate-100 p-8">
         <p className="text-red-300">{error}</p>
-        <Link href="/admin/forms" className="text-[#f0b429] underline mt-4 inline-block">← Back to Forms</Link>
+        <Link href="/admin/forms" className="text-[#f5bf46] underline mt-4 inline-block">← Back to Forms</Link>
       </div>
     );
   }
   if (!assignment) {
-    return <div className="min-h-screen bg-[#040d1a] text-slate-400 p-8">Loading assignment…</div>;
+    return <div className="min-h-screen bg-[#000000] text-slate-400 p-8">Loading assignment…</div>;
   }
 
   const pct = progress.assigned > 0 ? Math.round((progress.finalized / progress.assigned) * 100) : 0;
 
   return (
-    <div className="min-h-screen bg-[#040d1a] text-slate-100" style={{ paddingTop: "env(safe-area-inset-top)", paddingBottom: "env(safe-area-inset-bottom)" }}>
-      <header className="border-b border-white/10 bg-[#071428]/80 backdrop-blur sticky top-0 z-20">
+    <div className="min-h-screen bg-[#000000] text-slate-100" style={{ paddingTop: "env(safe-area-inset-top)", paddingBottom: "env(safe-area-inset-bottom)" }}>
+      <header className="border-b border-white/10 bg-[#101010] sticky top-0 z-20">
         <div className="max-w-5xl mx-auto px-5 py-4 flex items-center gap-4">
           <Link href="/admin/forms" className="text-slate-400 hover:text-slate-200 text-sm">← Forms</Link>
           <div className="ml-auto text-xs uppercase tracking-[0.18em] text-slate-500">
@@ -131,7 +131,7 @@ export default function AssignmentDetailPage() {
           </div>
         </div>
         <div className="max-w-5xl mx-auto px-5 pb-4">
-          <div className="text-[10px] font-black uppercase tracking-[0.22em] text-[#f0b429]">Assignment</div>
+          <div className="text-[10px] font-black uppercase tracking-[0.22em] text-[#f5bf46]">Assignment</div>
           <h1 className="text-2xl font-black text-white mt-1">{assignment.title}</h1>
           {assignment.summary && (
             <p className="text-slate-400 text-sm mt-2 max-w-3xl">{assignment.summary}</p>
@@ -147,7 +147,7 @@ export default function AssignmentDetailPage() {
       <main className="max-w-5xl mx-auto px-5 py-6 space-y-5">
 
         {/* Progress card */}
-        <section className="bg-[rgba(7,20,40,0.55)] border border-white/8 rounded-2xl p-5">
+        <section className="bg-[#101010] border border-white/8 rounded-2xl p-5">
           <div className="flex flex-wrap items-center gap-6">
             <div>
               <div className="text-[10px] font-black uppercase tracking-[0.22em] text-slate-500">Progress</div>
@@ -200,7 +200,7 @@ export default function AssignmentDetailPage() {
         </section>
 
         {/* Roster */}
-        <section className="bg-[rgba(7,20,40,0.55)] border border-white/8 rounded-2xl p-5">
+        <section className="bg-[#101010] border border-white/8 rounded-2xl p-5">
           <div className="flex items-center justify-between mb-3">
             <h2 className="text-white font-black text-lg">Roster</h2>
             <div className="flex gap-1">
@@ -211,7 +211,7 @@ export default function AssignmentDetailPage() {
                   onClick={() => setFilter(k)}
                   className={`text-[10px] font-black uppercase tracking-wider px-2 py-1 rounded ${
                     filter === k
-                      ? "bg-[#f0b429] text-[#040d1a]"
+                      ? "bg-[#f5bf46] text-[#000000]"
                       : "bg-white/5 text-slate-300 hover:bg-white/10"
                   }`}
                 >
@@ -234,7 +234,7 @@ export default function AssignmentDetailPage() {
                   <span className="text-white font-bold flex-1 min-w-[180px]">
                     {r.employeeName}
                     {r.employeeCertification && <span className="ml-2 text-slate-500 text-xs">· {r.employeeCertification}</span>}
-                    {r.employeeIsAdmin && <span className="ml-2 text-[9px] uppercase tracking-widest text-[#f0b429]">Admin</span>}
+                    {r.employeeIsAdmin && <span className="ml-2 text-[9px] uppercase tracking-widest text-[#f5bf46]">Admin</span>}
                   </span>
                   <StatusPill status={r.status} />
                   <span className="text-slate-500 text-xs ml-auto">
@@ -242,7 +242,7 @@ export default function AssignmentDetailPage() {
                   </span>
                   {r.pdfUrl ? (
                     <a href={r.pdfUrl} target="_blank" rel="noopener noreferrer"
-                      className="text-[#f0b429] hover:underline text-xs font-bold uppercase tracking-wider">
+                      className="text-[#f5bf46] hover:underline text-xs font-bold uppercase tracking-wider">
                       Open PDF
                     </a>
                   ) : (

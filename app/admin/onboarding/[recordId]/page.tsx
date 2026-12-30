@@ -50,8 +50,8 @@ function statusTone(s: ItemStatus): { bg: string; fg: string } {
   if (s === "completed")              return { bg: "rgba(16,185,129,0.18)", fg: "#34d399" };
   if (s === "completed_with_followup")return { bg: "rgba(245,158,11,0.18)", fg: "#fcd34d" };
   if (s === "not_met")                return { bg: "rgba(248,113,113,0.18)", fg: "#fca5a5" };
-  if (s === "not_applicable")         return { bg: "rgba(148,163,184,0.18)", fg: "#cbd5e1" };
-  return                                     { bg: "rgba(255,255,255,0.06)", fg: "#94a3b8" };
+  if (s === "not_applicable")         return { bg: "rgba(170,170,170,0.18)", fg: "#d6d6d6" };
+  return                                     { bg: "rgba(255,255,255,0.06)", fg: "#ababab" };
 }
 
 function fmtDateTime(iso: string | null): string {
@@ -123,7 +123,7 @@ export default function OnboardingDetailPage() {
     return { totalRequired, completedRequired, pct };
   }, [items, progByItem]);
 
-  if (!me || !record) return <p style={{ color: "#94a3b8", padding: 22 }}>Loading…</p>;
+  if (!me || !record) return <p style={{ color: "#ababab", padding: 22 }}>Loading…</p>;
 
   const finalized = record.status === "finalized";
   const rescinded = record.status === "rescinded";
@@ -235,11 +235,11 @@ export default function OnboardingDetailPage() {
       <header style={stickyHeader}>
         <div style={{ display: "flex", flexWrap: "wrap", gap: 12, justifyContent: "space-between", alignItems: "flex-start" }}>
           <div style={{ minWidth: 0, flex: "1 1 auto" }}>
-            <Link href="/admin/onboarding" style={{ color: "#94a3b8", fontSize: 12, textDecoration: "none", letterSpacing: "0.14em", textTransform: "uppercase", fontWeight: 700 }}>
+            <Link href="/admin/onboarding" style={{ color: "#ababab", fontSize: 12, textDecoration: "none", letterSpacing: "0.14em", textTransform: "uppercase", fontWeight: 700 }}>
               ← Onboarding
             </Link>
             <h1 style={{ margin: "6px 0 0", fontSize: "1.6rem", fontWeight: 900 }}>{record.employeeName}</h1>
-            <div style={{ color: "#94a3b8", fontSize: 13, marginTop: 2 }}>
+            <div style={{ color: "#ababab", fontSize: 13, marginTop: 2 }}>
               {record.position ?? "Position TBD"}
               {record.employmentType ? ` · ${EMPLOYMENT_TYPE_LABELS[record.employmentType]}` : ""}
               {record.credentialLevel ? ` · ${CREDENTIAL_LEVEL_LABELS[record.credentialLevel]}` : ""}
@@ -253,18 +253,18 @@ export default function OnboardingDetailPage() {
           </div>
         </div>
         <div style={{ marginTop: 12 }}>
-          <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 6, fontSize: 11, color: "#94a3b8", letterSpacing: "0.12em", textTransform: "uppercase", fontWeight: 700 }}>
+          <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 6, fontSize: 11, color: "#ababab", letterSpacing: "0.12em", textTransform: "uppercase", fontWeight: 700 }}>
             <span>Required progress</span>
             <span>{summary.completedRequired} / {summary.totalRequired} · {summary.pct}%</span>
           </div>
           <div style={{ height: 6, background: "rgba(255,255,255,0.08)", borderRadius: 4 }}>
-            <div style={{ height: "100%", width: `${summary.pct}%`, background: "#f0b429", borderRadius: 4 }} />
+            <div style={{ height: "100%", width: `${summary.pct}%`, background: "#f5bf46", borderRadius: 4 }} />
           </div>
         </div>
       </header>
 
       {status && (
-        <div style={{ marginBottom: 12, padding: 12, borderRadius: 10, fontSize: 13, whiteSpace: "pre-wrap", background: status.kind === "ok" ? "rgba(16,185,129,0.12)" : "rgba(248,113,113,0.12)", color: status.kind === "ok" ? "#34d399" : "#fca5a5" }}>
+        <div style={{ marginBottom: 12, padding: 12, borderRadius: 6, fontSize: 13, whiteSpace: "pre-wrap", background: status.kind === "ok" ? "rgba(16,185,129,0.12)" : "rgba(248,113,113,0.12)", color: status.kind === "ok" ? "#34d399" : "#fca5a5" }}>
           {status.text}
         </div>
       )}
@@ -315,12 +315,12 @@ export default function OnboardingDetailPage() {
               aria-expanded={isOpen}
             >
               <span>
-                <span style={{ color: "#94a3b8", fontSize: 11, fontWeight: 800, letterSpacing: "0.14em", textTransform: "uppercase", marginRight: 8 }}>Section {idx + 1}</span>
+                <span style={{ color: "#ababab", fontSize: 11, fontWeight: 800, letterSpacing: "0.14em", textTransform: "uppercase", marginRight: 8 }}>Section {idx + 1}</span>
                 <span style={{ color: "white", fontWeight: 900, fontSize: 15 }}>{sec.title}</span>
               </span>
-              <span style={{ display: "flex", gap: 10, alignItems: "center", color: "#94a3b8", fontSize: 12 }}>
+              <span style={{ display: "flex", gap: 10, alignItems: "center", color: "#ababab", fontSize: 12 }}>
                 <span>{completedInSec} / {sectionItems.length}</span>
-                <span style={{ width: 24, textAlign: "center", color: "#f0b429" }}>{isOpen ? "▾" : "▸"}</span>
+                <span style={{ width: 24, textAlign: "center", color: "#f5bf46" }}>{isOpen ? "▾" : "▸"}</span>
               </span>
             </button>
             {isOpen && (
@@ -373,7 +373,7 @@ export default function OnboardingDetailPage() {
       {!readOnly && (
         <section style={card}>
           <Card title="Finalize & save to file">
-            <p style={{ color: "#cbd5e1", fontSize: 13, lineHeight: 1.55, marginTop: 0 }}>
+            <p style={{ color: "#d6d6d6", fontSize: 13, lineHeight: 1.55, marginTop: 0 }}>
               When the checklist is complete, all three signatures are in, and a final outcome is set, choose how the resulting PDF should be filed.
               Email is not recallable once delivered.
             </p>
@@ -401,13 +401,13 @@ export default function OnboardingDetailPage() {
       <section style={card}>
         <Card title="Audit log">
           {audit.length === 0 ? (
-            <p style={{ color: "#94a3b8", fontSize: 13 }}>No activity recorded yet.</p>
+            <p style={{ color: "#ababab", fontSize: 13 }}>No activity recorded yet.</p>
           ) : (
             <ul style={{ listStyle: "none", padding: 0, margin: 0, display: "grid", gap: 6 }}>
               {audit.map((a) => (
-                <li key={a.id} style={{ display: "flex", gap: 10, fontSize: 12, color: "#cbd5e1", padding: "6px 10px", background: "#040d1a", borderRadius: 8 }}>
-                  <span style={{ width: 130, color: "#94a3b8", flexShrink: 0 }}>{fmtDateTime(a.createdAt)}</span>
-                  <span style={{ width: 100, color: "#f0b429", textTransform: "uppercase", fontSize: 10, fontWeight: 800, letterSpacing: "0.12em", flexShrink: 0, paddingTop: 2 }}>{a.action}</span>
+                <li key={a.id} style={{ display: "flex", gap: 10, fontSize: 12, color: "#d6d6d6", padding: "6px 10px", background: "#000000", borderRadius: 8 }}>
+                  <span style={{ width: 130, color: "#ababab", flexShrink: 0 }}>{fmtDateTime(a.createdAt)}</span>
+                  <span style={{ width: 100, color: "#f5bf46", textTransform: "uppercase", fontSize: 10, fontWeight: 800, letterSpacing: "0.12em", flexShrink: 0, paddingTop: 2 }}>{a.action}</span>
                   <span style={{ flex: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis" }}>{a.actorName ?? "—"}{a.details ? ` · ${a.details}` : ""}</span>
                 </li>
               ))}
@@ -428,7 +428,7 @@ function StatusBadge({ status }: { status: OnboardingRecord["status"] }) {
 function Card({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <>
-      <div style={{ padding: "14px 16px 4px", color: "#f0b429", fontSize: 10, fontWeight: 900, letterSpacing: "0.22em", textTransform: "uppercase" }}>{title}</div>
+      <div style={{ padding: "14px 16px 4px", color: "#f5bf46", fontSize: 10, fontWeight: 900, letterSpacing: "0.22em", textTransform: "uppercase" }}>{title}</div>
       <div style={{ padding: "8px 16px 16px" }}>{children}</div>
     </>
   );
@@ -437,7 +437,7 @@ function Card({ title, children }: { title: string; children: React.ReactNode })
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <label style={{ display: "block" }}>
-      <span style={{ display: "block", color: "#94a3b8", fontSize: 10, fontWeight: 800, letterSpacing: "0.14em", textTransform: "uppercase", marginBottom: 4 }}>{label}</span>
+      <span style={{ display: "block", color: "#ababab", fontSize: 10, fontWeight: 800, letterSpacing: "0.14em", textTransform: "uppercase", marginBottom: 4 }}>{label}</span>
       {children}
     </label>
   );
@@ -464,10 +464,10 @@ function ChecklistRow({
       <div style={{ display: "flex", gap: 10, alignItems: "flex-start", flexWrap: "wrap" }}>
         <div style={{ flex: "1 1 280px", minWidth: 220 }}>
           <div style={{ fontSize: 14, color: "white", fontWeight: item.required ? 800 : 500 }}>
-            {item.label}{item.required && <span style={{ color: "#f0b429" }}> *</span>}
+            {item.label}{item.required && <span style={{ color: "#f5bf46" }}> *</span>}
           </div>
           {progress?.completedByName && (status === "completed" || status === "completed_with_followup") && (
-            <div style={{ color: "#94a3b8", fontSize: 11, marginTop: 2 }}>
+            <div style={{ color: "#ababab", fontSize: 11, marginTop: 2 }}>
               {progress.completedByName} · {fmtDateTime(progress.completedAt)}
             </div>
           )}
@@ -479,7 +479,7 @@ function ChecklistRow({
           style={{ ...statusSelect, background: tone.bg, color: tone.fg, borderColor: tone.fg + "55" }}
         >
           {STATUS_ORDER.map((s) => (
-            <option key={s} value={s} style={{ background: "#040d1a", color: "white" }}>{ITEM_STATUS_LABELS[s]}</option>
+            <option key={s} value={s} style={{ background: "#000000", color: "white" }}>{ITEM_STATUS_LABELS[s]}</option>
           ))}
         </select>
       </div>
@@ -487,7 +487,7 @@ function ChecklistRow({
         <div style={{ marginTop: 10, display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: 10 }}>
           {item.hasUpload && (
             <div>
-              <span style={{ display: "block", color: "#94a3b8", fontSize: 10, fontWeight: 800, letterSpacing: "0.14em", textTransform: "uppercase", marginBottom: 4 }}>Document</span>
+              <span style={{ display: "block", color: "#ababab", fontSize: 10, fontWeight: 800, letterSpacing: "0.14em", textTransform: "uppercase", marginBottom: 4 }}>Document</span>
               {progress?.fileUrl ? (
                 <div style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 12 }}>
                   <a href={progress.fileUrl} target="_blank" rel="noreferrer" style={{ color: "#38bdf8", textDecoration: "none", fontWeight: 800 }}>↗ {progress.fileName ?? "Open file"}</a>
@@ -513,14 +513,14 @@ function ChecklistRow({
           )}
           {item.hasExpiration && (
             <div>
-              <span style={{ display: "block", color: "#94a3b8", fontSize: 10, fontWeight: 800, letterSpacing: "0.14em", textTransform: "uppercase", marginBottom: 4 }}>Expiration</span>
+              <span style={{ display: "block", color: "#ababab", fontSize: 10, fontWeight: 800, letterSpacing: "0.14em", textTransform: "uppercase", marginBottom: 4 }}>Expiration</span>
               <input disabled={readOnly} type="date" defaultValue={progress?.expirationDate ?? ""} onBlur={(e) => onExpiration(e.target.value)} style={fieldStyle} />
               {progress?.expirationDate && <ExpirationBadge date={progress.expirationDate} />}
             </div>
           )}
           {item.hasNotes && (
             <div style={{ gridColumn: "1 / -1" }}>
-              <span style={{ display: "block", color: "#94a3b8", fontSize: 10, fontWeight: 800, letterSpacing: "0.14em", textTransform: "uppercase", marginBottom: 4 }}>Notes</span>
+              <span style={{ display: "block", color: "#ababab", fontSize: 10, fontWeight: 800, letterSpacing: "0.14em", textTransform: "uppercase", marginBottom: 4 }}>Notes</span>
               <textarea disabled={readOnly} defaultValue={progress?.notes ?? ""} rows={2} onBlur={(e) => onNotes(e.target.value)} style={{ ...fieldStyle, resize: "vertical" }} />
             </div>
           )}
@@ -537,8 +537,8 @@ function ExpirationBadge({ date }: { date: string }) {
   const days = referenceTime === null
     ? null
     : Math.round((d.getTime() - referenceTime) / 86_400_000);
-  let bg = "rgba(148,163,184,0.16)";
-  let fg = "#cbd5e1";
+  let bg = "rgba(170,170,170,0.16)";
+  let fg = "#d6d6d6";
   let label = "Checking";
   if (days !== null) {
     bg = "rgba(16,185,129,0.16)";
@@ -569,12 +569,12 @@ function SignatureBlock({
   const [data, setData] = useState<string | null>(existing?.signatureDataUrl ?? null);
 
   return (
-    <div style={{ marginBottom: 16, padding: 14, background: "#040d1a", border: "1px solid rgba(255,255,255,0.06)", borderRadius: 12 }}>
-      <div style={{ color: "#f0b429", fontSize: 10, fontWeight: 900, letterSpacing: "0.16em", textTransform: "uppercase", marginBottom: 4 }}>
+    <div style={{ marginBottom: 16, padding: 14, background: "#000000", border: "1px solid #343434", borderRadius: 6 }}>
+      <div style={{ color: "#f5bf46", fontSize: 10, fontWeight: 900, letterSpacing: "0.16em", textTransform: "uppercase", marginBottom: 4 }}>
         {who === "employee" ? "Employee" : who === "preceptor" ? "Admin / Preceptor" : "Witness"}
       </div>
       <div style={{ color: "white", fontWeight: 800, fontSize: 14, marginBottom: 8 }}>{label}</div>
-      <p style={{ color: "#94a3b8", fontSize: 12, lineHeight: 1.55, marginTop: 0, marginBottom: 10 }}>{attestation}</p>
+      <p style={{ color: "#ababab", fontSize: 12, lineHeight: 1.55, marginTop: 0, marginBottom: 10 }}>{attestation}</p>
 
       {existing && !disabled && (
         <p style={{ color: "#34d399", fontSize: 12, fontWeight: 800, marginBottom: 8 }}>
@@ -583,7 +583,7 @@ function SignatureBlock({
       )}
 
       <label style={{ display: "block", marginBottom: 8 }}>
-        <span style={{ display: "block", color: "#94a3b8", fontSize: 10, fontWeight: 800, letterSpacing: "0.14em", textTransform: "uppercase", marginBottom: 4 }}>Printed name</span>
+        <span style={{ display: "block", color: "#ababab", fontSize: 10, fontWeight: 800, letterSpacing: "0.14em", textTransform: "uppercase", marginBottom: 4 }}>Printed name</span>
         <input disabled={disabled} value={printedName} onChange={(e) => setPrintedName(e.target.value)} style={fieldStyle} />
       </label>
 
@@ -605,37 +605,37 @@ function SignatureBlock({
 
 const stickyHeader: React.CSSProperties = {
   position: "sticky", top: 0, zIndex: 5,
-  background: "#071428", border: "1px solid rgba(255,255,255,0.08)", borderRadius: 16,
+  background: "#101010", border: "1px solid #343434", borderRadius: 6,
   padding: "14px 16px", marginBottom: 14,
 };
 const card: React.CSSProperties = {
-  background: "#071428", border: "1px solid rgba(255,255,255,0.06)", borderRadius: 14, marginBottom: 12, overflow: "hidden",
+  background: "#101010", border: "1px solid #343434", borderRadius: 6, marginBottom: 12, overflow: "hidden",
 };
 const sectionHeader: React.CSSProperties = {
   width: "100%", display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10,
   background: "transparent", border: 0, color: "white", textAlign: "left" as const, padding: "14px 16px", cursor: "pointer", fontFamily: "inherit",
 };
 const fieldStyle: React.CSSProperties = {
-  width: "100%", background: "#040d1a", border: "1px solid rgba(255,255,255,0.08)", borderRadius: 10, padding: "10px 12px", color: "white", fontSize: 13, fontFamily: "inherit",
+  width: "100%", background: "#000000", border: "1px solid #343434", borderRadius: 6, padding: "10px 12px", color: "white", fontSize: 13, fontFamily: "inherit",
 };
 const statusSelect: React.CSSProperties = {
   border: "1px solid rgba(255,255,255,0.15)", borderRadius: 8, padding: "7px 10px", fontSize: 11, fontWeight: 900, letterSpacing: "0.10em", textTransform: "uppercase", fontFamily: "inherit", cursor: "pointer",
 };
 const primaryBtn: React.CSSProperties = {
-  background: "#f0b429", color: "#040d1a", border: 0, padding: "10px 18px", borderRadius: 10, fontWeight: 900, fontSize: 12, letterSpacing: "0.12em", textTransform: "uppercase", cursor: "pointer", fontFamily: "inherit",
+  background: "#f5bf46", color: "#000000", border: 0, padding: "10px 18px", borderRadius: 6, fontWeight: 900, fontSize: 12, letterSpacing: "0.12em", textTransform: "uppercase", cursor: "pointer", fontFamily: "inherit",
 };
 const secondaryBtn: React.CSSProperties = {
-  background: "rgba(125,211,252,0.12)", color: "#7dd3fc", border: "1px solid rgba(125,211,252,0.25)", padding: "10px 18px", borderRadius: 10, fontWeight: 900, fontSize: 12, letterSpacing: "0.12em", textTransform: "uppercase", cursor: "pointer", fontFamily: "inherit",
+  background: "rgba(125,211,252,0.12)", color: "#7dd3fc", border: "1px solid rgba(125,211,252,0.25)", padding: "10px 18px", borderRadius: 6, fontWeight: 900, fontSize: 12, letterSpacing: "0.12em", textTransform: "uppercase", cursor: "pointer", fontFamily: "inherit",
 };
 const dangerBtn: React.CSSProperties = {
-  background: "rgba(248,113,113,0.18)", color: "#fca5a5", border: "1px solid rgba(248,113,113,0.35)", padding: "10px 18px", borderRadius: 10, fontWeight: 900, fontSize: 12, letterSpacing: "0.12em", textTransform: "uppercase", cursor: "pointer", fontFamily: "inherit",
+  background: "rgba(248,113,113,0.18)", color: "#fca5a5", border: "1px solid rgba(248,113,113,0.35)", padding: "10px 18px", borderRadius: 6, fontWeight: 900, fontSize: 12, letterSpacing: "0.12em", textTransform: "uppercase", cursor: "pointer", fontFamily: "inherit",
 };
 const uploadBtn: React.CSSProperties = {
-  background: "rgba(125,211,252,0.12)", color: "#7dd3fc", border: "1px dashed rgba(125,211,252,0.35)", padding: "9px 14px", borderRadius: 10, fontWeight: 800, fontSize: 12, letterSpacing: "0.10em", textTransform: "uppercase", cursor: "pointer", fontFamily: "inherit",
+  background: "rgba(125,211,252,0.12)", color: "#7dd3fc", border: "1px dashed rgba(125,211,252,0.35)", padding: "9px 14px", borderRadius: 6, fontWeight: 800, fontSize: 12, letterSpacing: "0.10em", textTransform: "uppercase", cursor: "pointer", fontFamily: "inherit",
 };
 const miniBtn: React.CSSProperties = {
-  background: "transparent", color: "#94a3b8", border: "1px solid rgba(255,255,255,0.08)", padding: "4px 8px", borderRadius: 6, fontSize: 10, letterSpacing: "0.10em", textTransform: "uppercase", cursor: "pointer", fontFamily: "inherit", fontWeight: 700,
+  background: "transparent", color: "#ababab", border: "1px solid #343434", padding: "4px 8px", borderRadius: 6, fontSize: 10, letterSpacing: "0.10em", textTransform: "uppercase", cursor: "pointer", fontFamily: "inherit", fontWeight: 700,
 };
 const pdfBtn: React.CSSProperties = {
-  background: "#f0b429", color: "#040d1a", padding: "8px 14px", borderRadius: 10, fontWeight: 900, fontSize: 11, letterSpacing: "0.12em", textTransform: "uppercase", textDecoration: "none",
+  background: "#f5bf46", color: "#000000", padding: "8px 14px", borderRadius: 6, fontWeight: 900, fontSize: 11, letterSpacing: "0.12em", textTransform: "uppercase", textDecoration: "none",
 };

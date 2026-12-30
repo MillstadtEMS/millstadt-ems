@@ -110,14 +110,14 @@ export default function FormsAdminPage() {
   const bulkOnly = registry.filter((r) => r.bulkAssignable);
 
   return (
-    <div className="min-h-screen bg-[#040d1a] text-slate-100">
-      <header className="border-b border-white/10 bg-[#071428]/80 backdrop-blur sticky top-0 z-20">
+    <div className="min-h-screen bg-[#000000] text-slate-100">
+      <header className="border-b border-white/10 bg-[#101010] sticky top-0 z-20">
         <div className="max-w-5xl mx-auto px-5 py-4 flex items-center gap-4">
           <Link href="/admin" className="text-slate-400 hover:text-slate-200 text-sm">← Admin</Link>
           <div className="ml-auto text-xs uppercase tracking-[0.18em] text-slate-500">Forms & Personnel Documentation</div>
         </div>
         <div className="max-w-5xl mx-auto px-5 pb-4">
-          <div className="text-[10px] font-black uppercase tracking-[0.22em] text-[#f0b429]">Bulk push</div>
+          <div className="text-[10px] font-black uppercase tracking-[0.22em] text-[#f5bf46]">Bulk push</div>
           <h1 className="text-2xl font-black text-white mt-1">Send a form to many employees at once</h1>
         </div>
       </header>
@@ -127,16 +127,16 @@ export default function FormsAdminPage() {
         <PendingRequestsCard />
         <AwaitingReviewCard />
 
-        <section className="bg-[rgba(7,20,40,0.55)] border border-white/8 rounded-2xl p-5">
+        <section className="bg-[#101010] border border-white/8 rounded-2xl p-5">
           <h2 className="text-white font-black text-lg mb-1">1. Pick the form</h2>
           <p className="text-slate-400 text-xs mb-3">
-            All {allForms.length} form types are listed. Forms marked <span className="text-[#f0b429] font-bold">Bulk</span> can be pushed to many employees at once via the audience selector below; others can be opened to print a blank.
+            All {allForms.length} form types are listed. Forms marked <span className="text-[#f5bf46] font-bold">Bulk</span> can be pushed to many employees at once via the audience selector below; others can be opened to print a blank.
           </p>
           <div className="grid sm:grid-cols-2 gap-2">
             {allForms.map((r) => (
               <div
                 key={r.id}
-                className={`rounded-xl px-4 py-3 border transition ${selected === r.id ? "border-[#f0b429] bg-[#f0b429]/10" : "border-white/10 bg-[#071428] hover:border-[#f0b429]/30"}`}
+                className={`rounded-xl px-4 py-3 border transition ${selected === r.id ? "border-[#f5bf46] bg-[#f5bf46]/10" : "border-white/10 bg-[#101010] hover:border-[#f5bf46]/30"}`}
               >
                 <button type="button"
                   onClick={() => { setSelected(r.id); setTitle(r.label); if (!r.bulkAssignable) setTargetKind("explicit"); }}
@@ -145,7 +145,7 @@ export default function FormsAdminPage() {
                   <div className="flex items-center gap-2">
                     <span className="text-white font-bold text-sm flex-1">{r.label}</span>
                     {r.bulkAssignable
-                      ? <span className="text-[9px] font-black uppercase tracking-[0.16em] text-[#f0b429] bg-[#f0b429]/10 border border-[#f0b429]/30 px-1.5 py-0.5 rounded">Bulk</span>
+                      ? <span className="text-[9px] font-black uppercase tracking-[0.16em] text-[#f5bf46] bg-[#f5bf46]/10 border border-[#f5bf46]/30 px-1.5 py-0.5 rounded">Bulk</span>
                       : <span className="text-[9px] font-black uppercase tracking-[0.16em] text-sky-300 bg-sky-500/10 border border-sky-500/30 px-1.5 py-0.5 rounded">One-on-one</span>
                     }
                   </div>
@@ -164,7 +164,7 @@ export default function FormsAdminPage() {
         </section>
 
         {selected && (
-          <section className="bg-[rgba(7,20,40,0.55)] border border-white/8 rounded-2xl p-5 space-y-4">
+          <section className="bg-[#101010] border border-white/8 rounded-2xl p-5 space-y-4">
             <h2 className="text-white font-black text-lg">2. Details + audience</h2>
             <label className="block">
               <span className="text-slate-400 text-xs uppercase tracking-wider">Title shown to employees *</span>
@@ -200,16 +200,16 @@ export default function FormsAdminPage() {
                 return options.map((opt) => (
                   <label key={opt.v} className="flex items-center gap-2 text-sm text-slate-300">
                     <input type="radio" name="targetKind" checked={targetKind === opt.v}
-                      onChange={() => setTargetKind(opt.v)} style={{ accentColor: "#f0b429" }} />
+                      onChange={() => setTargetKind(opt.v)} style={{ accentColor: "#f5bf46" }} />
                     {opt.label}
                   </label>
                 ));
               })()}
               {targetKind === "explicit" && (
-                <div className="grid sm:grid-cols-2 gap-1 max-h-64 overflow-y-auto bg-[#040d1a]/40 border border-white/5 rounded-xl p-2">
+                <div className="grid sm:grid-cols-2 gap-1 max-h-64 overflow-y-auto bg-[#000000]/40 border border-white/5 rounded-xl p-2">
                   {employees.map((e) => (
                     <label key={e.id} className="flex items-center gap-2 text-sm text-slate-300 px-2 py-1 rounded hover:bg-white/5">
-                      <input type="checkbox" checked={picks.has(e.id)} onChange={() => togglePick(e.id)} style={{ accentColor: "#f0b429" }} />
+                      <input type="checkbox" checked={picks.has(e.id)} onChange={() => togglePick(e.id)} style={{ accentColor: "#f5bf46" }} />
                       <span>{e.firstName} {e.lastName}{e.certification ? ` · ${e.certification}` : ""}{e.isAdmin ? " · admin" : ""}</span>
                     </label>
                   ))}
@@ -227,7 +227,7 @@ export default function FormsAdminPage() {
                   ["emailAdminInbox", "Email the PDF to millstadtems@gmail.com"],
                 ] as const).map(([k, label]) => (
                   <label key={k} className="flex items-center gap-2 text-sm text-slate-300">
-                    <input type="checkbox" checked={share[k]} onChange={(e) => setShare((s) => ({ ...s, [k]: e.target.checked }))} style={{ accentColor: "#f0b429" }} />
+                    <input type="checkbox" checked={share[k]} onChange={(e) => setShare((s) => ({ ...s, [k]: e.target.checked }))} style={{ accentColor: "#f5bf46" }} />
                     {label}
                   </label>
                 ))}
@@ -236,7 +236,7 @@ export default function FormsAdminPage() {
 
             <div className="flex items-center gap-3">
               <button type="button" onClick={publish} disabled={busy}
-                className="bg-[#f0b429] hover:bg-[#fbbf3a] text-[#040d1a] font-black uppercase tracking-wider text-xs px-5 py-2.5 rounded-lg disabled:opacity-50">
+                className="bg-[#f5bf46] hover:bg-[#fbbf3a] text-[#000000] font-black uppercase tracking-wider text-xs px-5 py-2.5 rounded-lg disabled:opacity-50">
                 {busy ? "Publishing…" : "Publish to selected"}
               </button>
               {status && <span className={`text-sm font-bold ${status.kind === "ok" ? "text-emerald-300" : "text-red-300"}`}>{status.text}</span>}
@@ -245,7 +245,7 @@ export default function FormsAdminPage() {
         )}
 
         {selected && (
-          <section className="bg-[rgba(7,20,40,0.55)] border border-white/8 rounded-2xl p-5">
+          <section className="bg-[#101010] border border-white/8 rounded-2xl p-5">
             <h2 className="text-white font-black text-lg mb-3">Recent pushes for {registry.find((r) => r.id === selected)?.label}</h2>
             {assignments.length === 0 ? (
               <p className="text-slate-500 text-sm">None yet.</p>
@@ -255,7 +255,7 @@ export default function FormsAdminPage() {
                   <li key={a.id}>
                     <Link
                       href={`/admin/forms/${a.id}`}
-                      className="block border border-white/10 hover:border-[#f0b429]/40 rounded-xl px-4 py-3 bg-[#071428] transition-colors"
+                      className="block border border-white/10 hover:border-[#f5bf46]/40 rounded-xl px-4 py-3 bg-[#101010] transition-colors"
                     >
                       <div className="flex flex-wrap items-center gap-3 text-sm">
                         <span className="text-white font-bold">{a.title}</span>
@@ -302,7 +302,7 @@ function AwaitingReviewCard() {
 
   if (items === null) {
     return (
-      <section className="bg-[rgba(7,20,40,0.55)] border border-white/8 rounded-2xl p-5">
+      <section className="bg-[#101010] border border-white/8 rounded-2xl p-5">
         <div className="text-slate-500 text-sm">Loading awaiting-review queue…</div>
       </section>
     );
@@ -320,13 +320,13 @@ function AwaitingReviewCard() {
           <li key={it.formId}>
             <Link
               href={`/admin/employees/${it.employeeId}/forms/${it.formId}`}
-              className="flex flex-wrap items-center gap-3 px-3 py-2 bg-[#071428] border border-white/10 rounded-xl hover:border-amber-400/40 text-sm"
+              className="flex flex-wrap items-center gap-3 px-3 py-2 bg-[#101010] border border-white/10 rounded-xl hover:border-amber-400/40 text-sm"
             >
               <span className="text-white font-bold">{it.employeeName}</span>
               {it.employeeCertification && <span className="text-slate-500 text-xs">· {it.employeeCertification}</span>}
               <span className="text-amber-300 text-xs uppercase tracking-wider">{it.formLabel}</span>
               <span className="text-slate-500 text-xs ml-auto">Submitted {fmtDate(it.submittedAt)}</span>
-              <span className="text-[#f0b429] text-xs font-bold uppercase tracking-wider">Review →</span>
+              <span className="text-[#f5bf46] text-xs font-bold uppercase tracking-wider">Review →</span>
             </Link>
           </li>
         ))}
@@ -394,7 +394,7 @@ function InsightsCard() {
   ];
 
   const toneClass = (tone: typeof tiles[number]["tone"]) => ({
-    gold:    "border-[#f0b429]/30 text-[#f0b429]",
+    gold:    "border-[#f5bf46]/30 text-[#f5bf46]",
     sky:     "border-sky-500/30 text-sky-300",
     amber:   "border-amber-400/30 text-amber-300",
     emerald: "border-emerald-500/30 text-emerald-300",
@@ -404,15 +404,15 @@ function InsightsCard() {
   const maxCount = Math.max(1, ...data.byTypeLast30.map((r) => r.count));
 
   return (
-    <section className="bg-[rgba(7,20,40,0.55)] border border-white/8 rounded-2xl p-5">
+    <section className="bg-[#101010] border border-white/8 rounded-2xl p-5">
       <div className="flex flex-wrap items-baseline gap-3 mb-4">
-        <span className="text-[10px] font-black uppercase tracking-[0.22em] text-[#f0b429]">HR snapshot</span>
+        <span className="text-[10px] font-black uppercase tracking-[0.22em] text-[#f5bf46]">HR snapshot</span>
         <h2 className="text-white font-black text-lg">Forms activity</h2>
       </div>
 
       <div className="grid grid-cols-2 md:grid-cols-3 gap-2 mb-5" style={{ gap: 8 }}>
         {tiles.map((t) => (
-          <div key={t.label} className={`rounded-xl border bg-[#040d1a]/40 ${toneClass(t.tone)}`} style={{ padding: "12px 14px" }}>
+          <div key={t.label} className={`rounded-xl border bg-[#000000]/40 ${toneClass(t.tone)}`} style={{ padding: "12px 14px" }}>
             <div className="text-[10px] font-black uppercase" style={{ letterSpacing: "0.18em" }}>{t.label}</div>
             <div className="text-white font-black tabular-nums" style={{ fontSize: 26, marginTop: 4 }}>{t.value}</div>
           </div>
@@ -433,7 +433,7 @@ function InsightsCard() {
                     <span className="text-slate-400 text-xs tabular-nums">{r.count}</span>
                   </div>
                   <div className="h-1.5 bg-white/5 rounded">
-                    <div className="h-full rounded bg-[#f0b429]" style={{ width: `${(r.count / maxCount) * 100}%` }} />
+                    <div className="h-full rounded bg-[#f5bf46]" style={{ width: `${(r.count / maxCount) * 100}%` }} />
                   </div>
                 </li>
               ))}
@@ -530,7 +530,7 @@ function PendingRequestsCard() {
       </div>
       <ul className="space-y-2">
         {items.map((it) => (
-          <li key={it.id} className="p-3 bg-[#071428] border border-white/10 rounded-xl">
+          <li key={it.id} className="p-3 bg-[#101010] border border-white/10 rounded-xl">
             <div className="flex flex-wrap items-baseline gap-3">
               <span className="text-white font-bold">{it.employeeName}</span>
               <span className="text-sky-300 text-xs uppercase tracking-wider">{it.formLabel}</span>
@@ -543,7 +543,7 @@ function PendingRequestsCard() {
               <button
                 disabled={busy === it.id}
                 onClick={() => approve(it.id)}
-                className="px-3 py-1.5 bg-[#f0b429] text-[#040d1a] rounded-lg text-[11px] font-black uppercase tracking-[0.12em] hover:bg-[#fbbf3a] disabled:opacity-60"
+                className="px-3 py-1.5 bg-[#f5bf46] text-[#000000] rounded-lg text-[11px] font-black uppercase tracking-[0.12em] hover:bg-[#fbbf3a] disabled:opacity-60"
               >
                 Approve & push
               </button>

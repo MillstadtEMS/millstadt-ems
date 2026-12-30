@@ -3,7 +3,7 @@
  *   Edit any flag on an item — label, required, has_upload, share_*,
  *   display_order, active, section assignment.
  * DELETE /api/admin/onboarding/template/items/[id]
- *   Delete an item. Cascades to per-record progress rows.
+ *   Delete an unused item. Existing progress must be retained.
  */
 import { NextRequest, NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/admin/auth";
@@ -17,6 +17,9 @@ export async function PATCH(req: NextRequest, ctx: { params: Promise<{ id: strin
   const { id } = await ctx.params;
   const body = await req.json().catch(() => null) as null | Record<string, unknown>;
   if (!body) return NextResponse.json({ error: "Invalid JSON" }, { status: 400 });
+  if (body.label !== undefined && (typeof body.label !== "string" || !body.label.trim())) {
+    return NextResponse.json({ error: "A label is required." }, { status: 400 });
+  }
 
   const b = (k: string) => typeof body[k] === "boolean" ? body[k] as boolean : undefined;
   const s = (k: string) => typeof body[k] === "string" ? body[k] as string : undefined;
@@ -42,6 +45,10 @@ export async function PATCH(req: NextRequest, ctx: { params: Promise<{ id: strin
 export async function DELETE(_req: NextRequest, ctx: { params: Promise<{ id: string }> }) {
   const denied = await requireAdmin(); if (denied) return denied;
   const { id } = await ctx.params;
-  await deleteItem(id);
+  if (!await deleteItem(id)) {
+    return NextResponse.json({
+      error: "This item is missing or used by an existing checklist. To preserve progress, use Hide instead.",
+    }, { status: 409 });
+  }
   return NextResponse.json({ ok: true });
 }

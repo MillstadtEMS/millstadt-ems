@@ -221,7 +221,9 @@ test("ordinary truck retains its session gate and no winter scene is imported on
   assert.match(ordinary, /millstadt:ambulance-drive-by-shown/);
   assert.match(ordinary, /sessionStorage\.getItem\(SESSION_KEY\)/);
   assert.match(ordinary, /onAnimationStart=[\s\S]*sessionStorage\.setItem\(SESSION_KEY, "true"\)/);
-  assert.match(ordinary, /\/images\/millstadt-ems\/cartoon-ambo\.png/);
+  assert.doesNotMatch(ordinary, /cartoon-ambo/);
+  assert.equal(ordinary.match(/src=\{MEDIC\}/g)?.length, 2, "both the static and moving truck use the fleet cutout");
+  assert.deepEqual(readFileSync("public/images/millstadt-ems/medic-3935.webp"), readFileSync("public/images/winter/fleet/3935.webp"));
   assert.match(ordinary, /dynamic\(\(\) => import\("\.\/drive-by\/WinterDriveBy"\)\)/);
   assert.doesNotMatch(ordinary + read("components/AmboScroll.module.css"), /\/images\/winter\/|^import .*?from .*?drive-by\/(?:art|Winter|ParkedStill)/m);
 });

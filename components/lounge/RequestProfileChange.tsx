@@ -51,7 +51,10 @@ export default function RequestProfileChange({ fields }: { fields: FieldOption[]
     setMsg(null);
   }
 
+  const submitting = useRef(false);
   async function submit() {
+    if (submitting.current) return;
+    submitting.current = true;
     setBusy(true);
     setMsg(null);
     try {
@@ -66,13 +69,14 @@ export default function RequestProfileChange({ fields }: { fields: FieldOption[]
         setMsg({ kind: "err", text: d?.error ?? "Could not submit your request." });
         return;
       }
-      setMsg({ kind: "ok", text: "Submitted. Leadership has been notified and you'll get an email confirmation shortly." });
       reset();
+      setMsg({ kind: "ok", text: "Request submitted for review." });
       setOpen(false);
       await loadHistory();
     } catch {
       setMsg({ kind: "err", text: "Could not submit your request." });
     } finally {
+      submitting.current = false;
       setBusy(false);
     }
   }
@@ -136,9 +140,9 @@ export default function RequestProfileChange({ fields }: { fields: FieldOption[]
           </div>
 
           <div>
-            <label style={fieldLabel}>Attachment (optional, up to 10MB)</label>
+            <label htmlFor="pcr-file" style={fieldLabel}>Attachment (optional, up to 10MB)</label>
             <input
-              ref={fileRef}
+              id="pcr-file" ref={fileRef}
               type="file"
               accept="image/*,application/pdf"
               onChange={(e) => setFile(e.target.files?.[0] ?? null)}
@@ -163,7 +167,7 @@ export default function RequestProfileChange({ fields }: { fields: FieldOption[]
       )}
 
       {msg && (
-        <div style={{ ...statusBox, color: msg.kind === "ok" ? "#86efac" : "#fca5a5" }}>
+        <div role="status" style={{ ...statusBox, color: msg.kind === "ok" ? "#86efac" : "#fca5a5" }}>
           {msg.text}
         </div>
       )}
@@ -176,7 +180,7 @@ export default function RequestProfileChange({ fields }: { fields: FieldOption[]
               <li key={h.id} style={historyRow}>
                 <span style={{ flex: 1 }}>
                   <strong style={{ color: "white" }}>{h.fieldLabel}</strong>
-                  {h.proposedValue ? <span style={{ color: "#cbd5e1" }}> → {h.proposedValue}</span> : null}
+                  {h.proposedValue ? <span style={{ color: "#d6d6d6" }}> → {h.proposedValue}</span> : null}
                   <span style={historyDate}> · {new Date(h.createdAt).toLocaleDateString("en-US", { month: "short", day: "numeric" })}</span>
                 </span>
                 <StatusPill status={h.status} />
@@ -194,7 +198,7 @@ function StatusPill({ status }: { status: PriorRequest["status"] }) {
     ? { background: "rgba(34,197,94,0.15)", color: "#86efac", border: "1px solid rgba(34,197,94,0.35)" }
     : status === "denied"
       ? { background: "rgba(239,68,68,0.15)", color: "#fca5a5", border: "1px solid rgba(239,68,68,0.35)" }
-      : { background: "rgba(240,180,41,0.15)", color: "#f0b429", border: "1px solid rgba(240,180,41,0.35)" };
+      : { background: "rgba(245,191,70,0.15)", color: "#f5bf46", border: "1px solid rgba(245,191,70,0.35)" };
   return (
     <span style={{
       ...styles,
@@ -213,12 +217,12 @@ function StatusPill({ status }: { status: PriorRequest["status"] }) {
 // ── Styles ────────────────────────────────────────────────────────────────
 const card: React.CSSProperties = {
   padding: 20,
-  background: "rgba(7,20,40,0.55)",
-  border: "1px solid rgba(255,255,255,0.08)",
-  borderRadius: 16,
+  background: "#101010",
+  border: "1px solid #343434",
+  borderRadius: 6,
 };
 const kicker: React.CSSProperties = {
-  color: "#f0b429",
+  color: "#f5bf46",
   fontSize: 10,
   fontWeight: 900,
   letterSpacing: "0.24em",
@@ -233,14 +237,14 @@ const heading: React.CSSProperties = {
   margin: "4px 0 6px",
 };
 const lede: React.CSSProperties = {
-  color: "#cbd5e1",
+  color: "#d6d6d6",
   fontSize: 13.5,
   lineHeight: 1.55,
   margin: 0,
 };
 const fieldLabel: React.CSSProperties = {
   display: "block",
-  color: "#94a3b8",
+  color: "#ababab",
   fontSize: 11,
   fontWeight: 700,
   letterSpacing: "0.10em",
@@ -251,8 +255,8 @@ const input: React.CSSProperties = {
   width: "100%",
   padding: "10px 12px",
   background: "rgba(255,255,255,0.04)",
-  border: "1px solid rgba(255,255,255,0.10)",
-  borderRadius: 10,
+  border: "1px solid #343434",
+  borderRadius: 6,
   color: "white",
   fontSize: 14,
   fontFamily: "inherit",
@@ -271,23 +275,23 @@ const fileBtn: React.CSSProperties = {
   padding: "10px 12px",
   background: "rgba(255,255,255,0.04)",
   border: "1px dashed rgba(255,255,255,0.15)",
-  borderRadius: 10,
-  color: "#cbd5e1",
+  borderRadius: 6,
+  color: "#d6d6d6",
   fontSize: 13,
   fontFamily: "inherit",
   cursor: "pointer",
 };
 const attachmentName: React.CSSProperties = {
   marginTop: 6,
-  color: "#94a3b8",
+  color: "#ababab",
   fontSize: 12,
 };
 const primary: React.CSSProperties = {
   padding: "10px 18px",
-  background: "#f0b429",
-  color: "#040d1a",
+  background: "#f5bf46",
+  color: "#000000",
   border: 0,
-  borderRadius: 11,
+  borderRadius: 6,
   fontWeight: 900,
   fontSize: 13,
   letterSpacing: "0.10em",
@@ -298,9 +302,9 @@ const primary: React.CSSProperties = {
 const ghost: React.CSSProperties = {
   padding: "10px 14px",
   background: "transparent",
-  color: "#94a3b8",
-  border: "1px solid rgba(255,255,255,0.10)",
-  borderRadius: 11,
+  color: "#ababab",
+  border: "1px solid #343434",
+  borderRadius: 6,
   fontWeight: 800,
   fontSize: 13,
   cursor: "pointer",
@@ -310,15 +314,15 @@ const statusBox: React.CSSProperties = {
   marginTop: 12,
   padding: "10px 12px",
   background: "rgba(255,255,255,0.03)",
-  border: "1px solid rgba(255,255,255,0.06)",
-  borderRadius: 10,
+  border: "1px solid #343434",
+  borderRadius: 6,
   fontSize: 13,
   fontWeight: 700,
 };
 const historyBlock: React.CSSProperties = {
   marginTop: 18,
   paddingTop: 14,
-  borderTop: "1px solid rgba(255,255,255,0.06)",
+  borderTop: "1px solid #343434",
 };
 const historyRow: React.CSSProperties = {
   display: "flex",
@@ -327,11 +331,11 @@ const historyRow: React.CSSProperties = {
   padding: "8px 10px",
   background: "rgba(255,255,255,0.025)",
   border: "1px solid rgba(255,255,255,0.05)",
-  borderRadius: 10,
+  borderRadius: 6,
   fontSize: 13,
-  color: "#cbd5e1",
+  color: "#d6d6d6",
 };
 const historyDate: React.CSSProperties = {
-  color: "#64748b",
+  color: "#9c9c9c",
   marginLeft: 4,
 };

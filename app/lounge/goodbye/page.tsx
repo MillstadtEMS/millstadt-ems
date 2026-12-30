@@ -42,10 +42,7 @@ const GOODBYE_CSS = `
   place-items: center;
   padding: 1rem;
   color: white;
-  background:
-    radial-gradient(900px 520px at 50% -10%, rgba(240,180,41,0.08), transparent 62%),
-    radial-gradient(700px 420px at 50% 105%, rgba(37,99,235,0.16), transparent 62%),
-    #040d1a;
+  background: #000;
 }
 .goodbye-card {
   width: min(100%, 430px);
@@ -54,13 +51,8 @@ const GOODBYE_CSS = `
   text-align: center;
   padding: 30px 24px 26px;
   border: 1px solid rgba(255,255,255,0.09);
-  border-radius: 26px;
-  background:
-    linear-gradient(180deg, rgba(7,20,40,0.84), rgba(2,9,18,0.92)),
-    #071428;
-  box-shadow:
-    0 26px 70px rgba(0,0,0,0.42),
-    inset 0 1px 0 rgba(255,255,255,0.08);
+  border-radius: 6px;
+  background: #101010;
   animation: goodbye-card-in 460ms cubic-bezier(0.2, 0.9, 0.2, 1) both;
 }
 .goodbye-logo-wrap {
@@ -70,21 +62,17 @@ const GOODBYE_CSS = `
   display: grid;
   place-items: center;
   margin-bottom: 4px;
-  filter:
-    drop-shadow(0 18px 40px rgba(0,0,0,0.6))
-    drop-shadow(0 0 50px rgba(60,120,255,0.40));
 }
 .goodbye-logo {
   width: 100%;
   height: 100%;
   object-fit: contain;
-  animation: goodbye-logo-float 2600ms ease-in-out infinite;
 }
 .goodbye-copy span {
   display: block;
-  color: #f0b429;
+  color: #f5bf46;
   font-size: 0.7rem;
-  font-weight: 950;
+  font-weight: 750;
   letter-spacing: 0.22em;
   text-transform: uppercase;
 }
@@ -94,11 +82,11 @@ const GOODBYE_CSS = `
   font-size: clamp(1.8rem, 8vw, 2.5rem);
   line-height: 0.98;
   letter-spacing: -0.035em;
-  font-weight: 950;
+  font-weight: 750;
 }
 .goodbye-copy p {
   margin: 12px 0 0;
-  color: #94a3b8;
+  color: #ababab;
   font-size: 0.95rem;
   line-height: 1.5;
 }
@@ -114,7 +102,7 @@ const GOODBYE_CSS = `
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  border-radius: 13px;
+  border-radius: 6px;
   text-decoration: none;
   font-weight: 800;
   letter-spacing: 0.10em;
@@ -122,8 +110,8 @@ const GOODBYE_CSS = `
   transition: transform 120ms ease-out, filter 120ms ease-out, background 120ms ease-out, border-color 120ms ease-out, color 120ms ease-out;
 }
 .goodbye-button.is-primary {
-  background: #f0b429;
-  color: #040d1a;
+  background: #f5bf46;
+  color: #000000;
   font-size: 0.84rem;
 }
 .goodbye-button.is-primary:hover {
@@ -132,7 +120,7 @@ const GOODBYE_CSS = `
 }
 .goodbye-button.is-secondary {
   background: transparent;
-  color: #cbd5e1;
+  color: #d6d6d6;
   border: 1px solid rgba(255,255,255,0.16);
   padding: 0 14px;
   font-size: 0.72rem;
@@ -147,10 +135,6 @@ const GOODBYE_CSS = `
 @keyframes goodbye-card-in {
   from { opacity: 0; transform: translateY(14px) scale(0.98); }
   to { opacity: 1; transform: translateY(0) scale(1); }
-}
-@keyframes goodbye-logo-float {
-  0%, 100% { transform: translateY(0); }
-  50% { transform: translateY(-5px); }
 }
 @media (prefers-reduced-motion: reduce) {
   .goodbye-card,

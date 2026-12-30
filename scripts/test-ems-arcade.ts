@@ -124,6 +124,10 @@ test("the phone header and homepage offer the games menu independently of Lead I
   const header = readFileSync("components/nav/NavigationBar.tsx", "utf8");
   const bottom = readFileSync("components/nav/MobileBottomNav.tsx", "utf8");
   const menu = header.match(/<Link href="\/games"[\s\S]*?<\/Link>/)?.[0] ?? "";
+  for (const entry of [menu, bottom, home]) {
+    assert.match(entry, /<GamesController[ />]/);
+    assert.doesNotMatch(entry, /Gamepad2/);
+  }
   assert.match(menu, />Games<\/span>/);
   assert.doesNotMatch(menu.split(">")[0], /\bhidden\b/);
   assert.match(bottom, /href: "\/games", label: "Games"/);
@@ -148,6 +152,19 @@ test("the public Games page preserves its games and keeps winter taps out of the
   for (const file of ["SiteShell", "WinterAtmosphere", "SeasonalThemeController"])
     assert.match(readFileSync("components/" + file + ".tsx", "utf8"), /isGameStage\(/);
   assert.match(readFileSync("components/analytics/AnalyticsTracker.tsx", "utf8"), /EXCLUDED.*"\/games"/);
+});
+
+test("Code Yellow opens its standalone game directly from the public arcade", () => {
+  const hub = readFileSync("app/games/page.tsx", "utf8");
+  const tile = hub.match(/<a\b[^>]*href="\/games\/code-yellow\.html"[^>]*>[\s\S]*?<\/a>/)?.[0];
+  assert.ok(tile);
+  assert.match(tile, /data-snow-own-click/);
+  assert.match(tile, /aria-label="Play Code Yellow: Millstadt Medic"/);
+  assert.match(tile, /src="\/games\/code-yellow-cover\.png"/);
+  assert.ok(readFileSync("public/games/code-yellow-cover.png").length > 0);
+  const html = readFileSync("public/games/code-yellow.html", "utf8");
+  assert.match(html, /<canvas\b/i);
+  assert.doesNotMatch(html, /<(?:script\b[^>]*\bsrc=|link\b[^>]*\brel=["']stylesheet["'])/i);
 });
 
 test("leaving discards a run or a paused countdown, preserves best and starts one fresh clock", async () => {

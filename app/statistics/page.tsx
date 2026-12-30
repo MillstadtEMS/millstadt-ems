@@ -9,57 +9,100 @@
  */
 
 import { useEffect, useState } from "react";
+import * as z from "zod/mini";
+import { chicagoDateTimeKey } from "@/lib/seasonal/themes";
 import styles from "./Statistics.module.css";
-import PeakActivity, { type MonthPeak } from "@/components/PeakActivity";
+import PeakActivity from "@/components/PeakActivity";
 import { PLATFORM_ORIGIN_DISCLAIMER } from "@/lib/cad/disclaimers";
 
-interface GroupCat { name: string; count: number; pct: number }
-interface ClassGroup { count: number; pct: number; categories: GroupCat[] }
-interface FireStat { count: number; pct: number }
-interface PubCall { date: string; time: string; nature: string; category: string; classification: string; fireType: string | null }
-interface Stats {
-  year: number;
-  total: number;
-  groups: { trauma: ClassGroup; medical: ClassGroup; uncategorized: ClassGroup };
-  fire: { count: number; pct: number; still: FireStat; first: FireStat; other: FireStat };
-  cardiac: { count: number; pct: number; medical: number; trauma: number };
-  months: MonthPeak[];
-  calls: PubCall[];
-}
+// Validate the report before rendering percentages, record rows or a heat map.
+// An upstream error, partial response or malformed grid cannot stand in for zero calls.
+const count = z.int().check(z.nonnegative());
+const percentage = { count, pct: z.number() };
+const group = z.object({ ...percentage, categories: z.array(z.object({ name: z.string(), ...percentage })) });
+const report = z.object({
+  year: z.int(), total: count,
+  groups: z.object({ trauma: group, medical: group, uncategorized: group }),
+  fire: z.object({ ...percentage, still: z.object(percentage), first: z.object(percentage), other: z.object(percentage) }),
+  cardiac: z.object({ ...percentage, medical: count, trauma: count }),
+  months: z.array(z.object({
+    key: z.string(), label: z.string(), year: z.int(), total: count,
+    grid: z.array(z.array(count).check(z.length(3))).check(z.length(7)),
+  })),
+  calls: z.array(z.object({
+    date: z.string(), time: z.string(), nature: z.string(), category: z.string(),
+    classification: z.string(), fireType: z.nullable(z.string()),
+  })),
+});
+type Stats = z.infer<typeof report>;
+type ClassGroup = Stats["groups"]["medical"];
+type PubCall = Stats["calls"][number];
 
 export default function StatisticsPage() {
   const [data, setData] = useState<Stats | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
-    let alive = true;
-    const load = () =>
-      fetch("/api/cad/stats", { cache: "no-store" })
-        .then((r) => (r.ok ? r.json() : null))
-        .then((d) => { if (alive) setData(d); })
-        .catch(() => {})
-        .finally(() => { if (alive) setLoading(false); });
-    load();
-    const id = setInterval(load, 86_400_000);
-    return () => { alive = false; clearInterval(id); };
-  }, []);
+    const controller = new AbortController();
+    let pending = false;
+    let verifiedDay = "";
+    async function load() {
+      const today = chicagoDateTimeKey().slice(0, 10);
+      if (pending || today === verifiedDay) return;
+      pending = true;
+      try {
+        const response = await fetch("/api/cad/stats", {
+          cache: "no-store",
+          signal: AbortSignal.any([controller.signal, AbortSignal.timeout(20_000)]),
+        });
+        if (!response.ok) throw new Error("Call statistics unavailable");
+        const result = report.parse(await response.json());
+        if (controller.signal.aborted) return;
+        setData(result);
+        setFailed(false);
+        verifiedDay = today;
+      } catch {
+        if (!controller.signal.aborted) setFailed(true);
+      } finally {
+        pending = false;
+      }
+    }
+    void load();
+    // Recheck the Chicago day even across DST changes and laptop sleep. A failed
+    // request retries in a minute rather than leaving an empty page for a day.
+    const timer = window.setInterval(load, 60_000);
+    document.addEventListener("visibilitychange", load);
+    return () => {
+      controller.abort();
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", load);
+    };
+  }, [attempt]);
 
   const calls = data?.calls ?? [];
 
   return (
     <section className={`public-call-stats ${styles.page}`}>
       <div className={styles.kicker}>
-        {data?.year ?? new Date().getFullYear()} Year to Date · Updated Daily
+        {data && `${data.year} `}Year to Date · Updated Daily
       </div>
       <h1 className={styles.title}>Call Statistics</h1>
       <p className={styles.description}>
         Millstadt EMS call volume by classification. Hover or tap any category to see its calls. Figures refresh when this page opens and then once daily; the live CAD ticker is unaffected.
       </p>
 
-      {loading && !data ? (
-        <p className={styles.note} role="status">Loading…</p>
-      ) : !data || data.total === 0 ? (
-        <p className={styles.note} role="status">No calls recorded yet for this year.</p>
+      {failed && (
+        <div className={styles.note} role="status">
+          Call statistics are temporarily unavailable.{data && " Showing the last verified report."}
+          <button type="button" className="min-h-11 px-3 font-bold underline underline-offset-4"
+            onClick={() => { setFailed(false); setAttempt(value => value + 1); }}>Try again</button>
+        </div>
+      )}
+      {!data ? (
+        !failed && <p className={styles.note} role="status">Loading…</p>
+      ) : data.total === 0 ? (
+        !failed && <p className={styles.note} role="status">No calls recorded yet for this year.</p>
       ) : (
         <>
           <div className={`call-stats-totals ${styles.totals}`}>
@@ -152,28 +195,36 @@ function GroupCard({ title, group, accent, total, calls, classification }: { tit
 }
 
 function Row({ label, count, pct, accent, calls }: { label: string; count: number; pct: number; accent: string; calls: PubCall[] }) {
-  const [show, setShow] = useState(false);
-  const hasCalls = calls.length > 0;
+  const [hover, setHover] = useState(false);
+  const [pinned, setPinned] = useState(false);
+  const show = hover || pinned;
+  const detail = (
+    <>
+      <span className={styles.rowDetail}>
+        <span>{label}</span>
+        <span className={styles.count}>{count} · {pct.toFixed(1)}%</span>
+      </span>
+      <span className={styles.track}>
+        <span className={styles.meter} style={{ width: `${Math.min(100, pct)}%`, "--family-accent": accent } as React.CSSProperties} />
+      </span>
+    </>
+  );
   return (
     <div className={`call-stat-row ${styles.row}`}
-      onPointerEnter={event => { if (event.pointerType === "mouse") setShow(true); }}
-      onPointerLeave={event => { if (event.pointerType === "mouse") setShow(false); }}
+      onPointerEnter={event => { if (event.pointerType === "mouse") setHover(true); }}
+      onPointerLeave={() => setHover(false)}
     >
-      <button
-        type="button"
-        aria-expanded={hasCalls ? show : undefined}
-        onClick={() => setShow((s) => !s)}
-        className={styles.button}
-      >
-        <span className={styles.rowDetail}>
-          <span>{label}</span>
-          <span className={styles.count}>{count} · {pct.toFixed(1)}%</span>
-        </span>
-        <span className={styles.track}>
-          <span className={styles.meter} style={{ width: `${Math.min(100, pct)}%`, "--family-accent": accent } as React.CSSProperties} />
-        </span>
-      </button>
-      {show && hasCalls && (
+      {calls.length ? (
+        <button
+          type="button"
+          aria-expanded={show}
+          onClick={() => { setHover(false); setPinned(value => !value); }}
+          className={styles.button}
+        >
+          {detail}
+        </button>
+      ) : <div className={styles.button}>{detail}</div>}
+      {show && calls.length > 0 && (
         <div className={`call-stat-records ${styles.records}`} role="region" aria-label={label} tabIndex={0}>
           {calls.map((c, i) => (
             <div key={i} className={styles.record}>

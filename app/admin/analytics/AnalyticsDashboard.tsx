@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { Fragment, useCallback, useEffect, useMemo, useState } from "react";
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Download, RefreshCw, ShieldCheck } from "lucide-react";
 import styles from "./AnalyticsDashboard.module.css";
 
@@ -102,7 +102,7 @@ const EXPORT_FIELDS = [
   ["workflow", "Document workflow counts"],
 ] as const;
 
-export default function AnalyticsDashboard() {
+export default function AnalyticsDashboard({ queueEnabled }: { queueEnabled: boolean }) {
   const dates = useMemo(() => defaultDates(), []);
   const [from, setFrom] = useState(dates.from);
   const [to, setTo] = useState(dates.to);
@@ -117,6 +117,23 @@ export default function AnalyticsDashboard() {
   const [exportFields, setExportFields] = useState<string[]>(["overview", "documentActivity"]);
   const [exportConfirmed, setExportConfirmed] = useState(false);
   const [message, setMessage] = useState("");
+
+  const writing = useRef(false);
+  const [pendingAction, setPendingAction] = useState("");
+  const busy = Boolean(pendingAction);
+
+  // Block a second activation synchronously, even before React commits the disabled state.
+  async function runAction(label: string, action: () => Promise<void>) {
+    if (writing.current) return;
+    writing.current = true;
+    setPendingAction(label);
+    try {
+      await action();
+    } finally {
+      writing.current = false;
+      setPendingAction("");
+    }
+  }
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -198,7 +215,12 @@ export default function AnalyticsDashboard() {
   }
 
   if (!data && loading) return <p className={styles.panelText}>Loading Supervisor analytics...</p>;
-  if (!data) return <p className={styles.error} role="alert">{error || "Analytics could not be loaded."}</p>;
+  if (!data) return (
+    <div>
+      <p className={styles.error} role="alert">{error || "Analytics could not be loaded."}</p>
+      <button type="button" className={styles.button} onClick={() => void load()}>Try again</button>
+    </div>
+  );
   const { summary, configuration, identifiedWorkflows } = data;
 
   const metrics = [
@@ -221,12 +243,13 @@ export default function AnalyticsDashboard() {
           <p>Aggregate and pseudonymous website measurements, separated from identified request and report workflows.</p>
         </div>
         <div className={styles.filters} aria-label="Analytics date range">
-          <label className={styles.field}>From<input type="date" value={from} max={to} onChange={(event) => setFrom(event.target.value)} /></label>
-          <label className={styles.field}>To<input type="date" value={to} min={from} onChange={(event) => setTo(event.target.value)} /></label>
-          <button className={styles.button} type="button" onClick={() => void load()} disabled={loading}><RefreshCw aria-hidden size={15} />{loading ? "Refreshing" : "Refresh"}</button>
+          <label className={styles.field}>From<input type="date" disabled={busy} value={from} max={to} onChange={(event) => setFrom(event.target.value)} /></label>
+          <label className={styles.field}>To<input type="date" disabled={busy} value={to} min={from} onChange={(event) => setTo(event.target.value)} /></label>
+          <button className={styles.button} type="button" onClick={() => void load()} disabled={busy || loading}><RefreshCw aria-hidden size={15} />{loading ? "Refreshing" : "Refresh"}</button>
         </div>
       </header>
 
+      {pendingAction && <p role="status" className={styles.panelText}>{pendingAction}</p>}
       <div className={styles.mode}>
         <ShieldCheck aria-hidden size={20} />
         <div><strong>{configuration.mode === "limited" ? "Limited mode" : "Optional analytics enabled"}</strong><br />{configuration.mode === "limited" ? "Only essential operational and security records are available. Optional collection remains off until every production gate is complete." : "Optional collection passed the configured runtime, privacy, security, provider, retention, role, and legal-review gates."}</div>
@@ -291,19 +314,23 @@ export default function AnalyticsDashboard() {
               </tbody>
             </table>
           </div>
-          <p className={styles.method}><Link className={styles.link} href="/admin/financials">Open the protected financial review queue</Link></p>
+          <p className={styles.method}>
+            {queueEnabled
+              ? <Link className={styles.link} href="/admin/financials">Open the protected financial review queue</Link>
+              : "The protected financial review queue is disabled in this environment."}
+          </p>
         </Panel>
 
         <Panel title="Security summary">
           <dl className={styles.definitionList}>{Object.entries(summary.security).map(([key, value]) => <Fragment key={key}><dt>{humanize(key)}</dt><dd>{value}</dd></Fragment>)}</dl>
-          <button className={styles.button} type="button" style={{ marginTop: 15 }} onClick={() => setRawOpen((current) => !current)}>{rawOpen ? "Close raw review" : "Review protected security details"}</button>
-          {rawOpen ? <div className={styles.rawForm}><label className={styles.field}>Required investigation reason<textarea value={rawReason} maxLength={240} onChange={(event) => setRawReason(event.target.value)} placeholder="Describe the actual security, abuse, troubleshooting, or legal need." /></label><button className={styles.button} type="button" disabled={rawReason.trim().length < 12} onClick={() => void reviewRawSecurity()}>Open audited security review</button><SimpleTable headers={["Time", "Type", "Route", "Status", "Protected IP", "Client"]} rows={rawEvents.map((event) => [formatDate(event.occurredAt), event.eventType, `${event.method} ${event.route}`, event.responseStatus ?? "-", event.ipAddress ?? "Unavailable", event.userAgentCategory])} empty="No raw security records loaded." /></div> : null}
+          <button className={styles.button} type="button" style={{ marginTop: 15 }} disabled={busy} onClick={() => setRawOpen((current) => !current)}>{rawOpen ? "Close raw review" : "Review protected security details"}</button>
+          {rawOpen ? <div className={styles.rawForm}><label className={styles.field}>Required investigation reason<textarea disabled={busy} value={rawReason} maxLength={240} onChange={(event) => setRawReason(event.target.value)} placeholder="Describe the actual security, abuse, troubleshooting, or legal need." /></label><button className={styles.button} type="button" disabled={busy || rawReason.trim().length < 12} onClick={() => void runAction("Loading protected details…", reviewRawSecurity)}>Open audited security review</button><SimpleTable headers={["Time", "Type", "Route", "Status", "Protected IP", "Client"]} rows={rawEvents.map((event) => [formatDate(event.occurredAt), event.eventType, `${event.method} ${event.route}`, event.responseStatus ?? "-", event.ipAddress ?? "Unavailable", event.userAgentCategory])} empty="No raw security records loaded." /></div> : null}
           <div className={styles.rawForm}>
             <h3>Incident preservation holds</h3>
             <p className={styles.panelText}>A hold temporarily prevents scheduled deletion of protected security events in the selected date range. Holds expire automatically after {configuration.retention.incidentHoldDays} days unless released earlier.</p>
-            <label className={styles.field}>Required incident reason<textarea value={holdReason} maxLength={240} onChange={(event) => setHoldReason(event.target.value)} placeholder="Describe the actual incident and why evidence preservation is necessary." /></label>
-            <button className={styles.button} type="button" disabled={holdReason.trim().length < 12 || configuration.retention.incidentHoldDays < 1} onClick={() => void updateHold("create")}>Create audited hold for this date range</button>
-            {data.preservationHolds.length ? <><label className={styles.field}>Required release reason<textarea value={releaseReason} maxLength={240} onChange={(event) => setReleaseReason(event.target.value)} placeholder="Explain why the preservation hold may be released." /></label><div className={styles.tableWrap}><table className={styles.table}><thead><tr><th>Held range</th><th>Expires</th><th>Reason</th><th>Action</th></tr></thead><tbody>{data.preservationHolds.map((hold) => <tr key={hold.id}><td>{formatDate(hold.rangeFrom)}<br />through {formatDate(hold.rangeTo)}</td><td>{formatDate(hold.expiresAt)}</td><td>{hold.reason}</td><td><button className={styles.button} type="button" disabled={releaseReason.trim().length < 12} onClick={() => void updateHold("release", hold.id)}>Release hold</button></td></tr>)}</tbody></table></div></> : <p className={styles.empty}>No active preservation holds.</p>}
+            <label className={styles.field}>Required incident reason<textarea disabled={busy} value={holdReason} maxLength={240} onChange={(event) => setHoldReason(event.target.value)} placeholder="Describe the actual incident and why evidence preservation is necessary." /></label>
+            <button className={styles.button} type="button" disabled={busy || holdReason.trim().length < 12 || configuration.retention.incidentHoldDays < 1} onClick={() => void runAction("Creating hold…", () => updateHold("create"))}>Create audited hold for this date range</button>
+            {data.preservationHolds.length ? <><label className={styles.field}>Required release reason<textarea disabled={busy} value={releaseReason} maxLength={240} onChange={(event) => setReleaseReason(event.target.value)} placeholder="Explain why the preservation hold may be released." /></label><div className={styles.tableWrap}><table className={styles.table}><thead><tr><th>Held range</th><th>Expires</th><th>Reason</th><th>Action</th></tr></thead><tbody>{data.preservationHolds.map((hold) => <tr key={hold.id}><td>{formatDate(hold.rangeFrom)}<br />through {formatDate(hold.rangeTo)}</td><td>{formatDate(hold.expiresAt)}</td><td>{hold.reason}</td><td><button className={styles.button} type="button" disabled={busy || releaseReason.trim().length < 12} onClick={() => void runAction("Releasing hold…", () => updateHold("release", hold.id))}>Release hold</button></td></tr>)}</tbody></table></div></> : <p className={styles.empty}>No active preservation holds.</p>}
           </div>
         </Panel>
 
@@ -320,9 +347,9 @@ export default function AnalyticsDashboard() {
 
         <Panel title="Protected aggregate export" wide>
           <p className={styles.panelText}>Choose only the aggregate fields needed. Identified requests, signatures, narratives, document contents, and raw security identifiers are excluded.</p>
-          <div className={styles.checkboxes}>{EXPORT_FIELDS.map(([value, label]) => <label key={value}><input type="checkbox" checked={exportFields.includes(value)} onChange={() => setExportFields((current) => current.includes(value) ? current.filter((item) => item !== value) : [...current, value])} />{label}</label>)}</div>
-          <label className={styles.confirmation}><input type="checkbox" checked={exportConfirmed} onChange={(event) => setExportConfirmed(event.target.checked)} />I confirm that this aggregate export is necessary for an approved operational purpose. My identity, selected fields, date range, creation time, and download will be audited.</label>
-          <button className={styles.button} type="button" disabled={!exportConfirmed || !exportFields.length} onClick={() => void createExport()}><Download aria-hidden size={15} />Create protected export</button>
+          <div className={styles.checkboxes}>{EXPORT_FIELDS.map(([value, label]) => <label key={value}><input type="checkbox" disabled={busy} checked={exportFields.includes(value)} onChange={() => setExportFields((current) => current.includes(value) ? current.filter((item) => item !== value) : [...current, value])} />{label}</label>)}</div>
+          <label className={styles.confirmation}><input type="checkbox" disabled={busy} checked={exportConfirmed} onChange={(event) => setExportConfirmed(event.target.checked)} />I confirm that this aggregate export is necessary for an approved operational purpose. My identity, selected fields, date range, creation time, and download will be audited.</label>
+          <button className={styles.button} type="button" disabled={busy || !exportConfirmed || !exportFields.length} onClick={() => void runAction("Preparing protected export…", createExport)}><Download aria-hidden size={15} />Create protected export</button>
         </Panel>
       </div>
       {message ? <p className={styles.message} role="status">{message}</p> : null}

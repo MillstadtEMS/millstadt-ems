@@ -29,6 +29,7 @@
 .link, .resultLine button, .advice a, .more { color: var(--paper); font-weight: 700; }
 .link, .advice a { text-decoration: underline; text-underline-offset: .24rem; }
 .link { min-height: 44px; font-size: .91rem; }
+.advice a { display: inline-block; min-height: 24px; line-height: inherit; }
 .layout a:hover { color: white; }
 .muted, .advice, .firm, .expanded, .about { font-size: .925rem; color: var(--quiet); }
 .advice { padding-left: 1rem; border-left: 3px solid var(--paper); margin-bottom: 1.25rem; }

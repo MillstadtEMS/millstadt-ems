@@ -1,12 +1,12 @@
 "use client";
 
-import { CheckSquare, ExternalLink, FileText, Filter, Search, X } from "lucide-react";
+import { ExternalLink, FileText, Filter, Search, X } from "lucide-react";
 import Image from "next/image";
 import { useMemo, useState } from "react";
 import type { PublicLibraryDocument } from "@/lib/financials-hub/public-library";
 import { PENDING_ANNUAL_AUDITS } from "@/lib/financials-hub/annual-audits";
 import { filingYearGroups, matchesLibraryCategory, payReportsForYear } from "@/lib/financials-hub/fiscal-year-documents";
-import { documentSearchText, matchesSearch, normalizeSearch, PENDING_COPY, PENDING_SEARCH, PENDING_TITLE, reportExcerpt, searchReportSections, VOTER_RESOURCES_URL, FACEBOOK_URL } from "@/lib/financials-hub/transparency-content";
+import { documentSearchText, matchesSearch, normalizeSearch, PENDING_COPY, PENDING_SEARCH, PENDING_TITLE, reportExcerpt, searchReportSections, FACEBOOK_URL } from "@/lib/financials-hub/transparency-content";
 import AnnualCallSummary from "./AnnualCallSummary";
 import AnnualAudits from "./AnnualAudits";
 import DebtLiabilities from "./DebtLiabilities";
@@ -49,7 +49,6 @@ export default function PublicDocumentLibrary({documents}:{documents:PublicLibra
         <div className={styles.heroBrand}><Image src="/images/financial-transparency/millstadt-ems-financial-transparency.png" alt="" width={384} height={256} className={styles.heroLogo}/></div>
         <div className={styles.heroActions} aria-label="Official external resources">
           <a href={FACEBOOK_URL} target="_blank" rel="noopener noreferrer">Follow Millstadt EMS <ExternalLink aria-hidden="true"/></a>
-          <a href={VOTER_RESOURCES_URL} target="_blank" rel="noopener noreferrer"><CheckSquare aria-hidden="true"/>Voter Resources <ExternalLink aria-hidden="true"/></a>
         </div>
       </div>
     </section>
@@ -104,7 +103,6 @@ export default function PublicDocumentLibrary({documents}:{documents:PublicLibra
         <div className={styles.technicalReport}><ReportProblem/><p>For website bugs and technical problems only. Requests are not accepted. Reports go to webdev@millstadtems.org.</p></div>
       </div>
     </section>
-    <section className={styles.voteSection} id="voter-resources" aria-labelledby="vote-title"><div className={styles.shell}><a className={styles.voteCard} href={VOTER_RESOURCES_URL} target="_blank" rel="noopener noreferrer"><Image src="/images/financial-transparency/get-out-and-vote.png" alt="Get Out & Vote, with a ballot box and red, white, and blue stars" width={1536} height={1024} sizes="(max-width:700px) 100vw, 450px"/><div><p className={styles.eyebrow}>Official civic resources</p><h2 id="vote-title">Ready to Vote?</h2><p>Access official St. Clair County voter-registration, polling-place, election, and voter-information resources.</p><span className={styles.voteCta}>View Official Voter Resources <ExternalLink aria-hidden="true"/></span></div></a></div></section>
   </div>;
 }
 

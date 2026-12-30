@@ -4,7 +4,7 @@ import Link from "next/link";
 import EmsTaxCalculator from "@/components/EmsTaxCalculator";
 import EmsReferendumFacts from "@/components/EmsReferendumFacts";
 import { PublicPageHero } from "@/components/site/PublicChrome";
-import { requireElectionAccess } from "@/lib/election-review";
+import { hasElectionReviewSession, requireElectionAccess } from "@/lib/election-review";
 import LockElectionReview from "@/components/LockElectionReview";
 
 export const metadata: Metadata = {
@@ -17,9 +17,10 @@ export const metadata: Metadata = {
 
 export default async function EmsTaxCalculatorPage() {
   await requireElectionAccess("/ems-tax-calculator");
+  const reviewing = await hasElectionReviewSession();
   return (
     <>
-      <LockElectionReview />
+      <LockElectionReview privateReview={reviewing} />
       <PublicPageHero
         title="EMS Tax"
         accent="Calculator"
@@ -27,13 +28,14 @@ export default async function EmsTaxCalculatorPage() {
       />
       <nav className={`wrap ${interior.navigation}`} aria-label="Calculator page sections">
         <Link href="/">← Back to homepage</Link>
-        <Link href="/election-information">Election Results</Link>
-        <a href="#referendum-facts">Referendum facts</a>
-        <a href="#service-continuity">Funding &amp; service</a>
-        <a href="#flyer-review">Flyer comparison</a>
+        {reviewing && <>
+          <a href="#referendum-facts">Referendum facts</a>
+          <a href="#service-continuity">Funding &amp; service</a>
+          <a href="#flyer-review">Flyer comparison</a>
+        </>}
       </nav>
       <EmsTaxCalculator />
-      <EmsReferendumFacts />
+      {reviewing && <EmsReferendumFacts />}
     </>
   );
 }

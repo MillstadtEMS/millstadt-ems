@@ -71,16 +71,13 @@ export default function MyCertsClient() {
     setLoadError(false);
     setLoading(true);
     try {
-      const [records, types] = await Promise.all([
-        fetch("/api/lounge/certs"),
-        fetch("/api/admin/cert-types"),
-      ]);
-      if (!records.ok || !types.ok) throw new Error();
-      const [s, t] = await Promise.all([records.json(), types.json()]);
-      if (!Array.isArray(s.status) || !Array.isArray(s.certs) || !Array.isArray(t.certTypes)) throw new Error();
+      const records = await fetch("/api/lounge/certs", { cache: "no-store" });
+      if (!records.ok) throw new Error();
+      const s = await records.json();
+      if (!Array.isArray(s.status) || !Array.isArray(s.certs) || !Array.isArray(s.certTypes)) throw new Error();
       setStatus(s.status);
       setCerts(s.certs);
-      setAllTypes(t.certTypes);
+      setAllTypes(s.certTypes);
     } catch {
       setLoadError(true);
     } finally {
@@ -103,7 +100,7 @@ export default function MyCertsClient() {
   }
 
   if (!me || (loading && !status.length && !allTypes.length)) {
-    return <div style={pageStyle}><p role="status" style={{ color: "#cbd5e1" }}>Loading certifications…</p></div>;
+    return <div style={pageStyle}><p role="status" style={{ color: "#d6d6d6" }}>Loading certifications…</p></div>;
   }
 
   // Build the canonical row list: every status row + any cert types not
@@ -150,11 +147,11 @@ export default function MyCertsClient() {
         </div>
       )}
       {requiredMissing.length > 0 && (
-        <section style={{ marginBottom: 18, padding: "14px 16px", background: "rgba(56,189,248,0.08)", border: "1px solid rgba(56,189,248,0.25)", borderLeft: "4px solid #38bdf8", borderRadius: 12 }}>
+        <section style={{ marginBottom: 18, padding: "14px 16px", background: "rgba(56,189,248,0.08)", border: "1px solid rgba(56,189,248,0.25)", borderLeft: "4px solid #38bdf8", borderRadius: 6 }}>
           <div style={{ color: "#7dd3fc", fontSize: 11, fontWeight: 900, letterSpacing: "0.18em", textTransform: "uppercase", marginBottom: 4 }}>
             Required for your role — not yet uploaded
           </div>
-          <div style={{ color: "#e2e8f0", fontSize: 13.5 }}>
+          <div style={{ color: "#eeeeee", fontSize: 13.5 }}>
             {requiredMissing.map((r) => r.certType.name).join(" · ")}
           </div>
         </section>
@@ -162,7 +159,7 @@ export default function MyCertsClient() {
 
       <section style={{ display: "grid", gap: 10 }}>
         {everythingElse.length === 0 && requiredMissing.length === 0 ? (
-          !loadError && <p style={{ color: "#cbd5e1", fontSize: 14 }}>No cert types defined yet — ask leadership.</p>
+          !loadError && <p style={{ color: "#d6d6d6", fontSize: 14 }}>No cert types defined yet — ask leadership.</p>
         ) : (
           [...requiredMissing, ...everythingElse].map((row) => (
             <CertRow
@@ -257,10 +254,10 @@ function CertRow({
     <div
       style={{
         minWidth: 0,
-        background: "#071428",
+        background: "#101010",
         border: `1px solid ${accent.border}`,
         borderLeft: `4px solid ${accent.stripe}`,
-        borderRadius: 12,
+        borderRadius: 6,
         padding: "14px 16px",
       }}
     >
@@ -289,7 +286,7 @@ function CertRow({
             {statusLabel}
           </div>
           {cert?.expiresOn && (
-            <div style={{ color: "#94a3b8", fontSize: "0.78rem", marginTop: 3 }}>
+            <div style={{ color: "#ababab", fontSize: "0.78rem", marginTop: 3 }}>
               Expires {cardDate(cert.expiresOn)}
               {cert.issuedOn && ` · Issued ${cardDate(cert.issuedOn)}`}
             </div>
@@ -308,7 +305,7 @@ function CertRow({
 
       {uploadError && <p role="alert" style={{ margin: "12px 0 0", color: "#fca5a5" }}>{uploadError}</p>}
       {expanded && (
-        <div style={{ marginTop: 14, paddingTop: 14, borderTop: "1px solid rgba(255,255,255,0.06)", display: "grid", gap: 10 }}>
+        <div style={{ marginTop: 14, paddingTop: 14, borderTop: "1px solid #343434", display: "grid", gap: 10 }}>
           {certType.requiresExpiration && (
             <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 180px), 1fr))", gap: 10 }}>
               <label style={{ display: "grid", gap: 5, minWidth: 0 }}>
@@ -321,7 +318,7 @@ function CertRow({
                 />
               </label>
               <label style={{ display: "grid", gap: 5, minWidth: 0 }}>
-                <span style={fieldLabelStyle}>Expires on <span style={{ color: "#f0b429" }}>*</span></span>
+                <span style={fieldLabelStyle}>Expires on <span style={{ color: "#f5bf46" }}>*</span></span>
                 <input
                   type="date"
                   aria-required="true"
@@ -332,7 +329,7 @@ function CertRow({
               </label>
             </div>
           )}
-          <p style={{ color: "#cbd5e1", fontSize: 14, margin: 0, lineHeight: 1.5 }}>
+          <p style={{ color: "#d6d6d6", fontSize: 14, margin: 0, lineHeight: 1.5 }}>
             {certType.requiresExpiration && !expiresOn && "Enter the expiration date first. "}
             Choose an image or PDF up to 15 MB. Selecting a file starts the upload immediately.
             {cert && " This replaces the current file."}
@@ -378,7 +375,7 @@ function CertRow({
                       borderRadius: 8,
                     }}
                   >
-                    <div style={{ fontSize: "0.82rem", color: "#cbd5e1" }}>
+                    <div style={{ fontSize: "0.82rem", color: "#d6d6d6" }}>
                       {c.fileName ?? "file"} · uploaded {new Date(c.uploadedAt).toLocaleDateString()}
                     </div>
                     <button type="button" aria-label={`Remove ${certType.name} upload ${c.fileName ?? ""}`} onClick={() => onDelete(c.id, certType.name)} style={{ ...smallBtn, color: "#fca5a5" }}>
@@ -404,7 +401,7 @@ function statusColor(
     return { stripe: "#38bdf8", border: "rgba(56,189,248,0.30)", text: "#7dd3fc" };
   }
   if (!hasCert) {
-    return { stripe: "rgba(255,255,255,0.10)", border: "rgba(255,255,255,0.06)", text: "#94a3b8" };
+    return { stripe: "rgba(255,255,255,0.10)", border: "rgba(255,255,255,0.06)", text: "#ababab" };
   }
   switch (status) {
     case "expired":   return { stripe: "#ef4444", border: "rgba(239,68,68,0.45)",  text: "#fca5a5" };
@@ -430,11 +427,11 @@ function friendlyStatus(c: EmployeeCert): string {
 const pageStyle: React.CSSProperties = {
   padding: "32px 22px 80px",
   minHeight: "100vh",
-  background: "#040d1a",
+  background: "#000000",
   color: "white",
 };
 const fieldLabelStyle: React.CSSProperties = {
-  color: "#94a3b8",
+  color: "#ababab",
   fontSize: "0.7rem",
   fontWeight: 800,
   letterSpacing: "0.14em",
@@ -442,9 +439,9 @@ const fieldLabelStyle: React.CSSProperties = {
 };
 const inputStyle: React.CSSProperties = {
   padding: "12px 14px",
-  background: "#040d1a",
-  border: "1px solid rgba(255,255,255,0.10)",
-  borderRadius: 10,
+  background: "#000000",
+  border: "1px solid #343434",
+  borderRadius: 6,
   color: "white",
   fontSize: 16,
   width: "100%",
@@ -458,13 +455,13 @@ const goldBtn: React.CSSProperties = {
   minHeight: 44,
   minWidth: 0,
   padding: "12px 18px",
-  background: "#f0b429",
-  color: "#040d1a",
+  background: "#f5bf46",
+  color: "#000000",
   fontWeight: 900,
   fontSize: "0.78rem",
   letterSpacing: "0.14em",
   textTransform: "uppercase",
-  borderRadius: 10,
+  borderRadius: 6,
   border: 0,
   cursor: "pointer",
   fontFamily: "inherit",
@@ -474,7 +471,7 @@ const smallBtn: React.CSSProperties = {
   alignItems: "center",
   padding: "8px 12px",
   background: "rgba(255,255,255,0.05)",
-  border: "1px solid rgba(255,255,255,0.10)",
+  border: "1px solid #343434",
   color: "white",
   borderRadius: 8,
   fontWeight: 700,
@@ -492,9 +489,9 @@ const toastStyle: React.CSSProperties = {
   pointerEvents: "none",
   left: "50%",
   transform: "translateX(-50%)",
-  background: "#071428",
-  border: "1px solid rgba(255,255,255,0.12)",
-  borderRadius: 10,
+  background: "#101010",
+  border: "1px solid #343434",
+  borderRadius: 6,
   padding: "10px 16px",
   color: "white",
   fontSize: "0.88rem",

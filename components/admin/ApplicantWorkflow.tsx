@@ -62,11 +62,11 @@ export default function ApplicantWorkflowPanel({
   const styles = STATUS_STYLES[status];
 
   return (
-    <div className="mb-6 overflow-hidden rounded-2xl border-2 border-[#f0b429]/30 bg-[#071428]">
+    <div className="mb-6 overflow-hidden rounded-2xl border-2 border-[#f5bf46]/30 bg-[#101010]">
       {/* Header — current status + transition controls */}
-      <header className="flex flex-col gap-4 border-b border-white/10 bg-[#040d1a]/60 px-6 py-5 sm:flex-row sm:items-center sm:justify-between">
+      <header className="flex flex-col gap-4 border-b border-white/10 bg-[#000000]/60 px-6 py-5 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <div className="text-xs font-black uppercase tracking-[0.2em] text-[#f0b429]">Hiring Workflow</div>
+          <div className="text-xs font-black uppercase tracking-[0.2em] text-[#f5bf46]">Hiring Workflow</div>
           <div className="mt-1 text-sm text-slate-400">Current status:</div>
           <div className={`mt-2 inline-flex items-center rounded-full border-2 px-4 py-1.5 text-sm font-black uppercase tracking-wider ${styles.bg} ${styles.border} ${styles.text}`}>
             {styles.label}
@@ -186,7 +186,7 @@ function FlatSection({
   children: React.ReactNode;
 }) {
   const accentColors: Record<string, { bar: string; text: string }> = {
-    amber: { bar: "bg-[#f0b429]", text: "text-[#f0b429]" },
+    amber: { bar: "bg-[#f5bf46]", text: "text-[#f5bf46]" },
     purple: { bar: "bg-purple-500", text: "text-purple-300" },
     emerald: { bar: "bg-emerald-500", text: "text-emerald-300" },
     slate: { bar: "bg-slate-400", text: "text-slate-400" },
@@ -194,9 +194,9 @@ function FlatSection({
   const c = accentColors[accent];
 
   return (
-    <div className="my-6 mx-6 rounded-xl border-2 border-white/10 bg-[#040d1a] overflow-hidden">
+    <div className="my-6 mx-6 rounded-xl border-2 border-white/10 bg-[#000000] overflow-hidden">
       <div className={`${c.bar} h-1`} />
-      <div className="px-6 py-4 bg-[#071428] border-b-2 border-white/10 flex items-center gap-3">
+      <div className="px-6 py-4 bg-[#101010] border-b-2 border-white/10 flex items-center gap-3">
         <span className={`flex-1 font-black text-base uppercase tracking-[0.16em] ${c.text}`}>{title}</span>
         {progress && (
           <span className="flex items-center gap-3">
@@ -232,10 +232,10 @@ function InterviewChecklist({
   }
   return (
     <div className="px-6 py-5 space-y-5">
-      <div className="rounded-lg border border-white/10 bg-[#040d1a]/40 p-4">
+      <div className="rounded-lg border border-white/10 bg-[#000000]/40 p-4">
         <label className="flex items-start gap-3 cursor-pointer">
           <input type="checkbox" checked={!!local.contacted} onChange={(e) => save({ contacted: e.target.checked, contactedAt: e.target.checked && !local.contactedAt ? new Date().toISOString() : local.contactedAt })}
-            disabled={busy} className="mt-1 accent-[#f0b429] w-5 h-5 shrink-0" />
+            disabled={busy} className="mt-1 accent-[#f5bf46] w-5 h-5 shrink-0" />
           <div className="flex-1">
             <div className="text-sm font-bold text-white">Contacted applicant</div>
             <div className="grid sm:grid-cols-2 gap-3 mt-3">
@@ -246,10 +246,10 @@ function InterviewChecklist({
         </label>
       </div>
 
-      <div className="rounded-lg border border-white/10 bg-[#040d1a]/40 p-4">
+      <div className="rounded-lg border border-white/10 bg-[#000000]/40 p-4">
         <label className="flex items-start gap-3 cursor-pointer">
           <input type="checkbox" checked={!!local.attemptedContact} onChange={(e) => save({ attemptedContact: e.target.checked, attemptedContactAt: e.target.checked && !local.attemptedContactAt ? new Date().toISOString() : local.attemptedContactAt })}
-            disabled={busy} className="mt-1 accent-[#f0b429] w-5 h-5 shrink-0" />
+            disabled={busy} className="mt-1 accent-[#f5bf46] w-5 h-5 shrink-0" />
           <div className="flex-1">
             <div className="text-sm font-bold text-white">Attempted contact (no response)</div>
             <div className="grid sm:grid-cols-1 gap-3 mt-3 max-w-xs">
@@ -259,10 +259,10 @@ function InterviewChecklist({
         </label>
       </div>
 
-      <div className="rounded-lg border-2 border-[#f0b429]/30 bg-[#f0b429]/[0.04] p-4">
+      <div className="rounded-lg border-2 border-[#f5bf46]/30 bg-[#f5bf46]/[0.04] p-4">
         <label className="flex items-start gap-3 cursor-pointer">
           <input type="checkbox" checked={!!local.scheduled} onChange={(e) => save({ scheduled: e.target.checked })}
-            disabled={busy} className="mt-1 accent-[#f0b429] w-5 h-5 shrink-0" />
+            disabled={busy} className="mt-1 accent-[#f5bf46] w-5 h-5 shrink-0" />
           <div className="flex-1">
             <div className="text-sm font-bold text-white">Interview scheduled</div>
             <div className="text-xs text-amber-300 mt-1">When marked complete, an email is sent to the hiring team.</div>
@@ -272,13 +272,13 @@ function InterviewChecklist({
               <TextArea label="Notes" value={local.notes ?? ""} onBlur={(v) => save({ notes: v })} disabled={busy} rows={2} wide />
             </div>
             {workflow.interviewEmailSentAt && (
-              <div className="mt-3 text-xs text-emerald-400 font-bold">✓ Email sent {new Date(workflow.interviewEmailSentAt).toLocaleString("en-US", { timeZone: "America/Chicago" })} CT</div>
+              <div className="mt-3 text-xs text-emerald-400 font-bold">Email sent {new Date(workflow.interviewEmailSentAt).toLocaleString("en-US", { timeZone: "America/Chicago" })} CT</div>
             )}
           </div>
         </label>
       </div>
 
-      <div className="rounded-lg border border-white/10 bg-[#040d1a]/40 p-4">
+      <div className="rounded-lg border border-white/10 bg-[#000000]/40 p-4">
         <div className="text-sm font-bold text-white mb-3">Interviewers assigned</div>
         <Input label="Names (comma-separated)" value={(local.interviewers ?? []).join(", ")} onBlur={(v) => save({ interviewers: v.split(",").map(s => s.trim()).filter(Boolean) })} disabled={busy} placeholder="e.g., Kenneth James, Jennifer Goetz" />
       </div>
@@ -305,8 +305,8 @@ function EvaluationForm({
     <div className="px-6 py-5 space-y-5">
       <div className="grid sm:grid-cols-2 gap-3">
         {EVALUATION_CHECKS.map((c) => (
-          <label key={c.key} className="flex items-center gap-3 px-4 py-3 bg-[#040d1a]/60 border border-white/10 rounded-lg cursor-pointer hover:border-[#f0b429]/40">
-            <input type="checkbox" checked={!!local[c.key]} onChange={(ev) => save({ [c.key]: ev.target.checked } as Partial<EvaluationData>)} disabled={busy} className="accent-[#f0b429] w-5 h-5 shrink-0" />
+          <label key={c.key} className="flex items-center gap-3 px-4 py-3 bg-[#000000]/60 border border-white/10 rounded-lg cursor-pointer hover:border-[#f5bf46]/40">
+            <input type="checkbox" checked={!!local[c.key]} onChange={(ev) => save({ [c.key]: ev.target.checked } as Partial<EvaluationData>)} disabled={busy} className="accent-[#f5bf46] w-5 h-5 shrink-0" />
             <span className="text-sm text-slate-300">{c.label}</span>
           </label>
         ))}
@@ -320,8 +320,8 @@ function EvaluationForm({
               <button key={n} type="button" onClick={() => save({ overallRating: n })} disabled={busy}
                 className={`w-10 h-10 rounded-lg border-2 font-black text-lg transition ${
                   local.overallRating === n
-                    ? "border-[#f0b429] bg-[#f0b429] text-[#040d1a]"
-                    : "border-white/15 bg-[#040d1a] text-slate-400 hover:border-[#f0b429]/50"
+                    ? "border-[#f5bf46] bg-[#f5bf46] text-[#000000]"
+                    : "border-white/15 bg-[#000000] text-slate-400 hover:border-[#f5bf46]/50"
                 }`}>{n}</button>
             ))}
           </div>
@@ -334,9 +334,9 @@ function EvaluationForm({
                 className={`rounded-lg border-2 px-4 py-2 text-xs font-black uppercase tracking-wider transition ${
                   local.recommendation === r
                     ? r === "Hire" ? "border-emerald-500 bg-emerald-500 text-white"
-                    : r === "Waitlist" ? "border-amber-500 bg-amber-500 text-[#040d1a]"
+                    : r === "Waitlist" ? "border-amber-500 bg-amber-500 text-[#000000]"
                     : "border-red-500 bg-red-500 text-white"
-                    : "border-white/15 bg-[#040d1a] text-slate-400 hover:border-white/30"
+                    : "border-white/15 bg-[#000000] text-slate-400 hover:border-white/30"
                 }`}>{r}</button>
             ))}
           </div>
@@ -390,11 +390,11 @@ function OnboardingChecklist({
     <div className="px-6 py-5 space-y-6">
       {ONBOARDING_GROUPS.map((group) => (
         <div key={group.title}>
-          <div className="text-xs font-black uppercase tracking-[0.16em] text-[#f0b429] mb-3">{group.icon} {group.title}</div>
+          <div className="text-xs font-black uppercase tracking-[0.16em] text-[#f5bf46] mb-3">{group.icon} {group.title}</div>
           <div className="grid sm:grid-cols-2 gap-2">
             {group.items.map((item) => (
-              <label key={item.key} className="flex items-center gap-3 px-3 py-2 bg-[#040d1a]/60 border border-white/10 rounded-lg cursor-pointer hover:border-[#f0b429]/40">
-                <input type="checkbox" checked={!!local[item.key]} onChange={() => toggle(item.key)} disabled={busy} className="accent-[#f0b429] w-4 h-4 shrink-0" />
+              <label key={item.key} className="flex items-center gap-3 px-3 py-2 bg-[#000000]/60 border border-white/10 rounded-lg cursor-pointer hover:border-[#f5bf46]/40">
+                <input type="checkbox" checked={!!local[item.key]} onChange={() => toggle(item.key)} disabled={busy} className="accent-[#f5bf46] w-4 h-4 shrink-0" />
                 <span className="text-sm text-slate-300">{item.label}</span>
               </label>
             ))}
@@ -433,7 +433,7 @@ function Input({ label, value, onBlur, disabled, type = "text", placeholder }: {
       <span className="block text-xs font-black uppercase tracking-wider text-slate-400 mb-1">{label}</span>
       <input type={type} value={v} placeholder={placeholder} disabled={disabled}
         onChange={(e) => setV(e.target.value)} onBlur={() => { if (v !== value) onBlur(v); }}
-        className="w-full rounded-lg border border-white/15 bg-[#040d1a] px-3 py-2 text-sm text-white outline-none focus:border-[#f0b429]/60 disabled:opacity-50" />
+        className="w-full rounded-lg border border-white/15 bg-[#000000] px-3 py-2 text-sm text-white outline-none focus:border-[#f5bf46]/60 disabled:opacity-50" />
     </label>
   );
 }
@@ -453,7 +453,7 @@ function TextArea({ label, value, onBlur, disabled, rows = 3, wide, placeholder 
       <span className="block text-xs font-black uppercase tracking-wider text-slate-400 mb-1">{label}</span>
       <textarea rows={rows} value={v} placeholder={placeholder} disabled={disabled}
         onChange={(e) => setV(e.target.value)} onBlur={() => { if (v !== value) onBlur(v); }}
-        className="w-full rounded-lg border border-white/15 bg-[#040d1a] px-3 py-2 text-sm text-white outline-none focus:border-[#f0b429]/60 disabled:opacity-50 resize-y" />
+        className="w-full rounded-lg border border-white/15 bg-[#000000] px-3 py-2 text-sm text-white outline-none focus:border-[#f5bf46]/60 disabled:opacity-50 resize-y" />
     </label>
   );
 }

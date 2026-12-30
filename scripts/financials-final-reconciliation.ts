@@ -34,9 +34,9 @@ for(const document of publicFinancialDocumentLibrary()) {
   rows.push({id:document.id,canonicalPath:local?file:document.downloadUrl,canonicalPublicUrl:document.downloadUrl,viewUrl:document.viewUrl,printUrl:document.printUrl,publicTitle:document.title,period:document.periodLabel,year:document.filingYear??null,employee:document.employee??null,role:document.kind,pageCount:pages,sha256:sha(bytes),originalApprovedSource:sourcePath??null,servedStatus,sourcePage:document.taxData?.sourcePage??null,taxTranscriptionVisuallyVerified:document.kind==='tax_computation'?true:null});
 }
 const artSource='/Users/kj/Downloads/ChatGPT Image Aug 25, 2026, 07_19_32 PM.png';
-const artPublic='public/images/financial-transparency/get-out-and-vote.png';
-assert.equal(sha(readFileSync(artSource)),sha(readFileSync(artPublic)));
-writeFileSync(output,JSON.stringify({baseline:'381e0e84e4838dfa398daef6cc8c55437741cd0b',previewOnly:true,documentCount:rows.length,sourceReconciliation:'All 88 document mappings reconciled. All 22 tax sheets visually checked against the 064 AMBULANCE row and Total + Overlap Rate Setting EAV. All 66 local PDFs served byte-for-byte.',liveBinding:{component:'app/financials-information-hub/AnnualCallSummary.tsx',endpoint:'/api/cad/log',refreshMs:60000,status:'Preserved; local database configuration unavailable'},documents:rows,artwork:{canonicalPath:resolve(artPublic),originalSource:artSource,role:'civic-resource artwork',title:'Get Out & Vote',width:1536,height:1024,sha256:sha(readFileSync(artPublic)),unchanged:true}},null,2));
-console.log(`Reconciled ${rows.length} documents, 66 local PDF responses, and unchanged artwork.`);
+const archivedArt='docs/archive/election-2026/get-out-and-vote.png';
+assert.equal(sha(readFileSync(artSource)),sha(readFileSync(archivedArt)));
+writeFileSync(output,JSON.stringify({baseline:'381e0e84e4838dfa398daef6cc8c55437741cd0b',previewOnly:true,documentCount:rows.length,sourceReconciliation:'All 88 document mappings reconciled. All 22 tax sheets visually checked against the 064 AMBULANCE row and Total + Overlap Rate Setting EAV. All 66 local PDFs served byte-for-byte.',liveBinding:{component:'app/financials-information-hub/AnnualCallSummary.tsx',endpoint:'/api/cad/log',refreshMs:60000,status:'Preserved; local database configuration unavailable'},documents:rows,artwork:{canonicalPath:resolve(archivedArt),originalSource:artSource,role:'archived civic-resource artwork',title:'Get Out & Vote',width:1536,height:1024,sha256:sha(readFileSync(archivedArt)),unchanged:true}},null,2));
+console.log(`Reconciled ${rows.length} documents, 66 local PDF responses, and unchanged archived artwork.`);
 }
 void main();

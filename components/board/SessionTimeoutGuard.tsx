@@ -1,75 +1,82 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { useRouter } from "next/navigation";
 
 const IDLE_LIMIT_MS = 30 * 60 * 1000;
 const WARNING_MS = 2 * 60 * 1000;
 const REFRESH_INTERVAL_MS = 5 * 60 * 1000;
 
 export default function SessionTimeoutGuard() {
-  const router = useRouter();
-  const lastActivityRef = useRef(0);
-  const lastRefreshRef = useRef(0);
+  const lastActivity = useRef(0);
+  const lastRefresh = useRef(0);
+  const refreshing = useRef(false);
+  const leaving = useRef(false);
   const [warning, setWarning] = useState(false);
-  const [secondsLeft, setSecondsLeft] = useState(Math.floor(WARNING_MS / 1000));
+  const [secondsLeft, setSecondsLeft] = useState(WARNING_MS / 1000);
 
-  const refreshSession = useCallback(async () => {
-    const res = await fetch("/api/board/session/refresh", { method: "POST" });
-    if (!res.ok) throw new Error("Session refresh failed");
-    lastRefreshRef.current = Date.now();
+  const signOut = useCallback(() => {
+    if (leaving.current) return;
+    leaving.current = true;
+    // Clear the protected document immediately, even with a stalled network.
+    void fetch("/api/board/logout", { method: "POST", keepalive: true }).catch(() => null);
+    window.location.replace("/board/login");
   }, []);
 
-  const signOut = useCallback(async () => {
-    await fetch("/api/board/logout", { method: "POST" }).catch(() => null);
-    router.replace("/board/login");
-    router.refresh();
-  }, [router]);
+  const refreshSession = useCallback(async (explicit: boolean) => {
+    if (refreshing.current || leaving.current) return;
+    refreshing.current = true;
+    try {
+      const response = await fetch("/api/board/session/refresh", {
+        method: "POST", signal: AbortSignal.timeout(10000),
+      });
+      if (!response.ok) { signOut(); return; }
+      lastRefresh.current = Date.now();
+      if (explicit) {
+        lastActivity.current = lastRefresh.current;
+        setWarning(false);
+      }
+    } catch {
+      if (explicit) signOut();
+    } finally {
+      refreshing.current = false;
+    }
+  }, [signOut]);
 
   useEffect(() => {
-    const now = Date.now();
-    lastActivityRef.current = now;
-    lastRefreshRef.current = now;
+    lastActivity.current = lastRefresh.current = Date.now();
+    const tick = () => {
+      const remaining = IDLE_LIMIT_MS - (Date.now() - lastActivity.current);
+      if (remaining <= 0) { signOut(); return; }
+      setWarning(remaining <= WARNING_MS);
+      if (remaining <= WARNING_MS) setSecondsLeft(Math.ceil(remaining / 1000));
+    };
 
     const noteActivity = () => {
-      lastActivityRef.current = Date.now();
-      if (!warning && Date.now() - lastRefreshRef.current > REFRESH_INTERVAL_MS) {
-        void refreshSession().catch(() => null);
-      }
+      const now = Date.now();
+      // Once the warning appears, only an explicit renewal extends the session.
+      if (now - lastActivity.current >= IDLE_LIMIT_MS - WARNING_MS) { tick(); return; }
+      lastActivity.current = now;
+      if (now - lastRefresh.current >= REFRESH_INTERVAL_MS) void refreshSession(false);
     };
-
     const events = ["click", "keydown", "pointerdown", "scroll", "touchstart"] as const;
-    events.forEach((eventName) => window.addEventListener(eventName, noteActivity, { passive: true }));
-
-    const interval = window.setInterval(() => {
-      const idleFor = Date.now() - lastActivityRef.current;
-      const remaining = Math.max(0, IDLE_LIMIT_MS - idleFor);
-      setWarning(remaining <= WARNING_MS);
-      setSecondsLeft(Math.ceil(remaining / 1000));
-      if (remaining <= 0) void signOut();
-    }, 1000);
-
+    events.forEach(name => window.addEventListener(name, noteActivity, { passive: true }));
+    document.addEventListener("visibilitychange", tick);
+    window.addEventListener("pageshow", tick);
+    const interval = window.setInterval(tick, 1000);
     return () => {
-      window.clearInterval(interval);
-      events.forEach((eventName) => window.removeEventListener(eventName, noteActivity));
+      clearInterval(interval);
+      document.removeEventListener("visibilitychange", tick);
+      window.removeEventListener("pageshow", tick);
+      events.forEach(name => window.removeEventListener(name, noteActivity));
     };
-  }, [refreshSession, signOut, warning]);
+  }, [refreshSession, signOut]);
 
   if (!warning) return null;
-
   return (
-    <div className="board-session-warning" role="dialog" aria-live="assertive" aria-label="Session timeout warning">
+    <div className="board-session-warning" role="dialog" aria-label="Session timeout warning">
       <strong>Still there?</strong>
-      <span>Your board session will sign out in {Math.max(0, secondsLeft)} seconds.</span>
-      <button
-        type="button"
-        onClick={() => {
-          lastActivityRef.current = Date.now();
-          void refreshSession().then(() => setWarning(false)).catch(() => signOut());
-        }}
-      >
-        Stay signed in
-      </button>
+      <span>Your board session will sign out in {secondsLeft} seconds.</span>
+      <button type="button" onClick={() => void refreshSession(true)}>Stay signed in</button>
     </div>
   );
 }

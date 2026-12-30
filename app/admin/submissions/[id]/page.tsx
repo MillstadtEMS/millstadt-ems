@@ -1,11 +1,11 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { buildApplicationFlags } from "@/lib/application-flags";
 import ApplicantWorkflowPanel from "@/components/admin/ApplicantWorkflow";
-import type { ApplicantWorkflow } from "@/lib/applicant-workflow";
+import { APPLICANT_STATUSES, type ApplicantWorkflow } from "@/lib/applicant-workflow";
 
 interface Submission { id: string; formType: string; fields: Record<string, string | string[]>; submittedAt: string; readAt: string | null; }
 
@@ -30,32 +30,79 @@ export default function SubmissionDetail() {
   const [loading, setLoading] = useState(true);
   const [deleting, setDeleting] = useState(false);
 
+  const [error, setError] = useState("");
+  const [attempt, setAttempt] = useState(0);
+  const deletingRef = useRef(false);
+
   useEffect(() => {
-    fetch(`/api/admin/submissions?id=${id}`)
-      .then(r => r.json())
-      .then(async (data) => {
+    let active = true;
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 20_000);
+    const { signal } = controller;
+    setLoading(true);
+    setSub(null);
+    setWorkflow(null);
+    setError("");
+    async function load() {
+      try {
+        const response = await fetch(`/api/admin/submissions?id=${encodeURIComponent(id)}`, { signal, cache: "no-store" });
+        if (!active) return;
+        if (response.status === 404) { setError("Submission not found."); return; }
+        if (response.status === 401 || response.status === 403) { setError("Sign in as an administrator to view this submission."); return; }
+        if (!response.ok) throw new Error();
+        const data: Submission = await response.json();
+        if (!active) return;
+        if (data?.id !== id || !data.formType || !data.submittedAt ||
+          !data.fields || typeof data.fields !== "object" || Array.isArray(data.fields)) throw new Error();
         setSub(data);
         setLoading(false);
-        // Mark as read
-        if (data && !data.readAt) {
-          await fetch("/api/admin/submissions", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id }) });
+        // Only the requested, successfully decoded submission can be marked read.
+        const tasks: Promise<void>[] = [];
+        if (!data.readAt) {
+          tasks.push(fetch("/api/admin/submissions", {
+            signal, method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id }),
+          }).then(async result => {
+            if (!result.ok || (await result.json())?.ok !== true) throw new Error();
+            if (active) setSub({ ...data, readAt: new Date().toISOString() });
+          }).catch(() => { if (active) setError("Could not mark this submission as read."); }));
         }
-        // Load the applicant workflow if this is an Employment Application
-        if (data?.formType === "Employment Application") {
-          fetch(`/api/admin/applicants/${id}`)
-            .then(r => r.json())
-            .then(d => { if (d?.workflow) setWorkflow(d.workflow); })
-            .catch(() => {});
+        if (data.formType === "Employment Application") {
+          tasks.push(fetch(`/api/admin/applicants/${encodeURIComponent(id)}`, { signal, cache: "no-store" })
+            .then(async result => {
+              if (!result.ok) throw new Error();
+              const { workflow } = await result.json();
+              if (workflow?.submissionId !== id || !APPLICANT_STATUSES.includes(workflow.status)) throw new Error();
+              if (active) setWorkflow(workflow);
+            }).catch(() => { if (active) setError("The hiring workflow could not be loaded."); }));
         }
-      })
-      .catch(() => setLoading(false));
-  }, [id]);
+        await Promise.all(tasks);
+      } catch {
+        if (active) setError("The submission could not be loaded.");
+      } finally {
+        clearTimeout(timeout);
+        if (active) setLoading(false);
+      }
+    }
+    void load();
+    return () => { active = false; clearTimeout(timeout); controller.abort(); };
+  }, [id, attempt]);
 
   async function del() {
-    if (!confirm("Delete this submission permanently?")) return;
+    if (deletingRef.current || !sub || !confirm("Delete this submission permanently?")) return;
+    deletingRef.current = true;
     setDeleting(true);
-    await fetch("/api/admin/submissions", { method: "DELETE", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id }) });
-    router.push(`/admin/submissions?type=${encodeURIComponent(sub?.formType ?? "")}`);
+    try {
+      const response = await fetch("/api/admin/submissions", {
+        method: "DELETE", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id }),
+        signal: AbortSignal.timeout(20_000),
+      });
+      if (!response.ok || (await response.json())?.ok !== true) throw new Error();
+      router.push(`/admin/submissions?type=${encodeURIComponent(sub.formType)}`);
+    } catch {
+      deletingRef.current = false;
+      setDeleting(false);
+      setError("Could not confirm deletion. Reload to check the submission.");
+    }
   }
 
   // Open a clean printable window formatted like a proper paper employment
@@ -442,8 +489,14 @@ export default function SubmissionDetail() {
     w.document.close();
   }
 
-  if (loading) return <div className="text-slate-500 text-sm py-12">Loading…</div>;
-  if (!sub) return <div className="text-slate-500 text-sm py-12">Submission not found.</div>;
+  if (loading || (sub && sub.id !== id)) return <div role="status" className="text-slate-300 py-12">Loading…</div>;
+  const feedback = error && (
+    <div role="alert" className="no-print mb-5 space-y-3">
+      <p>{error}</p>
+      <button type="button" className="min-h-11 rounded border px-4" onClick={() => setAttempt(value => value + 1)}>Reload</button>
+    </div>
+  );
+  if (!sub) return <div className="py-12">{feedback}<Link className="underline" href="/admin/submissions">All submissions</Link></div>;
 
   const fieldEntries = Object.entries(sub.fields).filter(([k]) =>
     k !== "formType" && k !== "review_flags" && k !== "signature_data_url");
@@ -487,17 +540,18 @@ export default function SubmissionDetail() {
           Back to {sub.formType}
         </Link>
 
+        {feedback}
         {/* Header */}
         <div className="no-print mb-8">
           <div className="flex items-center gap-3 mb-2"><span className="h-px w-8 bg-[#f0b429]" /><span className="text-[#f0b429] text-xs font-black tracking-[0.25em] uppercase">{sub.formType}</span></div>
-          <div className="flex items-start justify-between gap-4">
+          <div className="flex flex-wrap items-start justify-between gap-4">
             <div>
               <h1 className="text-3xl font-black text-white">
                 {String(sub.fields.first_name ?? sub.fields.name ?? "Submission")} {String(sub.fields.last_name ?? "")}
               </h1>
               <p className="text-slate-400 text-sm mt-1">{fmtDate(sub.submittedAt)}</p>
             </div>
-            <div className="flex items-center gap-2 shrink-0">
+            <div className="flex flex-wrap items-center gap-2">
               <button onClick={printPdf} className="no-print flex items-center gap-2 bg-[#071428] border border-white/10 hover:border-white/20 text-slate-300 font-bold px-4 py-2.5 rounded-xl text-sm transition-colors">
                 <svg viewBox="0 0 24 24" className="w-4 h-4 fill-current"><path d="M19 8H5c-1.66 0-3 1.34-3 3v6h4v4h12v-4h4v-6c0-1.66-1.34-3-3-3zm-3 11H8v-5h8v5zm3-7c-.55 0-1-.45-1-1s.45-1 1-1 1 .45 1 1-.45 1-1 1zm-1-9H6v4h12V3z"/></svg>
                 Print / PDF
@@ -547,12 +601,12 @@ export default function SubmissionDetail() {
             <div className="text-slate-400 text-sm mt-1">{sub.formType} — {fmtDate(sub.submittedAt)}</div>
           </div>
 
-          <div className="p-8 space-y-6">
+          <div className="p-4 sm:p-8 space-y-6 [overflow-wrap:anywhere]">
             {fieldEntries.map(([key, val]) => {
               const value = Array.isArray(val) ? val.join(", ") : (val || "—");
               const isLong = value.length > 80;
               return (
-                <div key={key} className={isLong ? "" : "grid grid-cols-[1fr_2fr] gap-4 items-start"}>
+                <div key={key} className={isLong ? "" : "grid sm:grid-cols-[1fr_2fr] gap-1 sm:gap-4 items-start"}>
                   <div className="text-slate-400 text-sm font-semibold">{formatKey(key)}</div>
                   <div className={`text-white text-sm leading-relaxed ${isLong ? "mt-2 pl-0" : ""}`}>
                     {value === "—" ? <span className="text-slate-600">—</span> : value}
@@ -564,7 +618,7 @@ export default function SubmissionDetail() {
 
           <div className="px-8 py-4 border-t border-white/8 flex items-center justify-between">
             <span className="text-slate-600 text-xs">Submission ID: {sub.id}</span>
-            <span className="text-slate-600 text-xs">{sub.readAt ? `Read ${new Date(sub.readAt).toLocaleDateString()}` : "Unread"}</span>
+            <span className="text-slate-600 text-xs">{sub.readAt ? `Read ${new Date(sub.readAt).toLocaleDateString("en-US", { timeZone: "America/Chicago" })}` : "Unread"}</span>
           </div>
         </div>
       </div>

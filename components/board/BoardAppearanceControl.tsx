@@ -22,16 +22,23 @@ export default function BoardAppearanceControl({ compact = false }: { compact?: 
   const [appearance, setAppearance] = useState<Appearance>("system");
 
   useEffect(() => {
-    const saved = window.localStorage.getItem("board_appearance") as Appearance | null;
+    let saved: string | null = null;
+    try { saved = window.localStorage.getItem("board_appearance"); }
+    catch { /* Use the system theme. */ }
     const next = saved === "light" || saved === "dark" || saved === "system" ? saved : "system";
     setAppearance(next);
     applyAppearance(next);
+    const sync = (event: Event) => setAppearance((event as CustomEvent<Appearance>).detail);
+    window.addEventListener("board:appearance", sync);
+    return () => window.removeEventListener("board:appearance", sync);
   }, []);
 
   function choose(value: Appearance) {
     setAppearance(value);
-    window.localStorage.setItem("board_appearance", value);
+    try { window.localStorage.setItem("board_appearance", value); }
+    catch { /* The active theme can still change. */ }
     applyAppearance(value);
+    window.dispatchEvent(new window.CustomEvent("board:appearance", { detail: value }));
   }
 
   return (
@@ -44,6 +51,7 @@ export default function BoardAppearanceControl({ compact = false }: { compact?: 
           onClick={() => choose(value)}
           aria-pressed={appearance === value}
           title={label}
+          aria-label={label}
         >
           <Icon size={16} aria-hidden="true" />
           {!compact && <span>{label}</span>}

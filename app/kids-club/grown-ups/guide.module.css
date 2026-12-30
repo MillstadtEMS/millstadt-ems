@@ -8,6 +8,9 @@
 .ideas p { margin:.2em 0; font-size:.95em }
 .ideas a { min-height:44px }
 .guide :is(p,ul) a { color:#114e9d; text-decoration:underline; text-underline-offset:3px; font-weight:900 }
+/* Keep the text links on the existing baseline and use the whole line box. */
+.guide p a { display:inline-block; min-height:24px; line-height:inherit }
 .sources { margin-bottom:27px }
-.sources li { border-top:2px dotted #a7b3be; padding:10px 0 }
+.sources a { display:flex; align-items:center; min-height:44px }
+.sources li { border-top:2px dotted #a7b3be; padding:4px 0 10px }
 .sources small { display:block; color:#385372 }

@@ -40,9 +40,9 @@ const GAMES: GameDef[] = [
     iconSrc: "/lounge/games/lead-ii-pads.png",
     alt: "Lead II by Ten Eight",
     apiBase: "/api/lounge/games/lead-ii",
-    borderColor: "rgba(161,196,249,0.40)",
-    shadow: "0 18px 40px rgba(161,196,249,0.18)",
-    captionColor: "#a1c4f9",
+    borderColor: "rgba(47,245,135,0.40)",
+    shadow: "none",
+    captionColor: "#8adf9d",
   },
   {
     key: "abg-sim",
@@ -52,7 +52,7 @@ const GAMES: GameDef[] = [
     alt: "ABG Simulator",
     apiBase: "/api/lounge/games/abg-sim",
     borderColor: "rgba(220,38,38,0.45)",
-    shadow: "0 18px 40px rgba(220,38,38,0.18)",
+    shadow: "none",
     captionColor: "#fca5a5",
   },
 ];
@@ -61,7 +61,7 @@ export default function GamesLanding({ meId }: { meId: string }) {
   return (
     <div>
       <header style={{ marginBottom: 18 }}>
-        <div style={{ color: "#f0b429", fontSize: "0.7rem", fontWeight: 900, letterSpacing: "0.22em", textTransform: "uppercase" }}>
+        <div style={{ color: "#f5bf46", fontSize: "0.7rem", fontWeight: 900, letterSpacing: "0.22em", textTransform: "uppercase" }}>
           Games
         </div>
         <h1 style={{ margin: "4px 0 6px", fontSize: "1.85rem", fontWeight: 900, letterSpacing: "-0.015em" }}>
@@ -132,7 +132,7 @@ function GameSection({ game, meId }: { game: GameDef; meId: string }) {
 
       <section aria-label={`${game.title} leaderboard`} style={{
         marginTop: 20, overflowWrap: "anywhere",
-        background: "#071428",
+        background: "#101010",
         border: "1px solid rgba(255,255,255,0.06)",
         borderRadius: 16,
         padding: "16px 18px",
@@ -186,9 +186,9 @@ function GameSection({ game, meId }: { game: GameDef; meId: string }) {
                     borderRadius: 10,
                   }}>
                     <div style={{ display: "flex", alignItems: "center", gap: 10, minWidth: 0 }}>
-                      <span style={{ width: 28, textAlign: "right", color: i < 3 ? "#f0b429" : "#94a3b8", fontWeight: 900, fontFamily: "ui-monospace, SFMono-Regular, monospace" }}>{i + 1}</span>
+                      <span style={{ width: 28, textAlign: "right", color: i < 3 ? "#f5bf46" : "#94a3b8", fontWeight: 900, fontFamily: "ui-monospace, SFMono-Regular, monospace" }}>{i + 1}</span>
                       <span style={{ color: "white", fontWeight: 800, fontSize: 13.5 }}>{s.player.firstName} {s.player.lastName}</span>
-                      {isMe && <span style={{ color: "#f0b429", fontSize: 10, fontWeight: 900, letterSpacing: "0.18em", textTransform: "uppercase" }}>You</span>}
+                      {isMe && <span style={{ color: "#f5bf46", fontSize: 10, fontWeight: 900, letterSpacing: "0.18em", textTransform: "uppercase" }}>You</span>}
                     </div>
                     <span style={{ color: "#bbf7d0", fontWeight: 900, fontSize: 16, fontFamily: "ui-monospace, SFMono-Regular, monospace" }}>{s.score}</span>
                   </li>
@@ -206,7 +206,7 @@ function GameSection({ game, meId }: { game: GameDef; meId: string }) {
                   width: "100%",
                   background: "transparent",
                   border: "1px solid rgba(240,180,41,0.30)",
-                  color: "#f0b429",
+                  color: "#f5bf46",
                   padding: "8px 12px",
                   borderRadius: 999,
                   fontSize: 11,

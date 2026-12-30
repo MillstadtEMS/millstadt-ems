@@ -73,7 +73,7 @@ function RadioGroup({ name, options }: {
     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
       {options.map((opt) => (
         <label key={opt.value} className="flex items-center gap-3 cursor-pointer rounded-xl border border-white/15 bg-[#020912]/75 px-4 py-3.5 transition-colors hover:border-[#f0b429]/40">
-          <input type="radio" name={name} value={opt.value} className="accent-[#f0b429] w-4 h-4" />
+          <input type="radio" name={name} required={REQUIRED_APPLICATION_FIELDS.includes(name)} value={opt.value} className="accent-[#f0b429] w-4 h-4" />
           <span className="text-sm font-semibold leading-snug text-slate-300">{opt.label}</span>
         </label>
       ))}
@@ -235,6 +235,7 @@ export default function ApplicationForm() {
   const [employers, setEmployers] = useState<Employer[]>([defaultEmployer(), defaultEmployer(), defaultEmployer()]);
   const [references, setReferences] = useState<Reference[]>([defaultReference(), defaultReference(), defaultReference()]);
   const [colleges, setColleges] = useState<College[]>([defaultCollege()]);
+  const submitting = useRef(false);
   const [status, setStatus] = useState<"idle" | "sending" | "sent" | "error">("idle");
   const [errorMsg, setErrorMsg] = useState("");
   const [signature, setSignature] = useState<string | null>(null);
@@ -258,6 +259,7 @@ export default function ApplicationForm() {
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    if (submitting.current) return;
     setFallbackFields(null);
     setErrorMsg("");
 
@@ -271,6 +273,7 @@ export default function ApplicationForm() {
     }
 
     if (!securityCheckToken) {
+      e.currentTarget.querySelector<HTMLInputElement>('[aria-label="Security check"] input[type="checkbox"]')?.focus();
       setErrorMsg("Please select “I’m not a robot” before submitting.");
       setStatus("error");
       return;
@@ -312,14 +315,17 @@ export default function ApplicationForm() {
     }
 
     if (!signature) {
+      e.currentTarget.querySelector("canvas")?.focus();
       setErrorMsg("Please sign at the bottom of the form before submitting.");
       setStatus("error");
       return;
     }
     fd.set("signature_data_url", signature);
-    fd.set("applicant_signed_at", new Date().toLocaleString("en-US", { timeZone: "America/Chicago" }) + " CDT");
+    fd.set("applicant_signed_at", new Date().toLocaleString("en-US", { timeZone: "America/Chicago", timeZoneName: "short" }));
     const fallbackSnapshot = printableFieldsFromFormData(fd);
 
+    // A second submit event can fire before React disables the button.
+    submitting.current = true;
     try {
       await submitPublicForm({
         endpoint: "/api/apply",
@@ -332,6 +338,7 @@ export default function ApplicationForm() {
       setFallbackFields(null);
       setStatus("sent");
     } catch (error) {
+      submitting.current = false;
       setErrorMsg(error instanceof PublicFormSubmissionError && error.status === 413
         ? `__TOO_LARGE__:${(totalBytes / 1024 / 1024).toFixed(1)}`
         : error instanceof Error ? error.message : "The application could not be submitted. Your answers are still here. Please try again.");
@@ -344,9 +351,9 @@ export default function ApplicationForm() {
   if (status === "sent") {
     return (
       <div className="min-h-[60vh] flex items-center justify-center bg-[#0A0A0A] py-16">
-        <div className="wrap text-center max-w-lg">
-          <div className="text-6xl mb-6">🚑</div>
-          <h1 className="text-white uppercase mb-4 font-black text-3xl sm:text-4xl tracking-wide">Application Received</h1>
+        <div role="status" tabIndex={-1} data-form-receipt="" ref={element => { element?.focus(); }}
+          className="wrap max-w-lg">
+          <h2 className="text-white mb-4 font-bold text-3xl sm:text-4xl">Application Received</h2>
           <p className="text-slate-400 mb-8 leading-relaxed">
             Thank you for your interest in serving with Millstadt Ambulance Service.
             Your application has been securely received by our department.
@@ -363,7 +370,7 @@ export default function ApplicationForm() {
   return (
     <div className="bg-[#0A0A0A] py-12 sm:py-16">
       <div className="wrap" style={{ maxWidth: "920px" }}>
-        <form ref={formRef} onSubmit={handleSubmit} encType="multipart/form-data" noValidate>
+        <form ref={formRef} aria-label="Employment application" aria-busy={status === "sending"} onSubmit={handleSubmit} encType="multipart/form-data" noValidate>
           <div aria-hidden="true" className="absolute -left-[10000px] h-px w-px overflow-hidden">
             <label htmlFor="application-website">Website</label>
             <input
@@ -415,7 +422,7 @@ export default function ApplicationForm() {
 
           {/* ── SECTION 2: Personal Information ── */}
           <Section>
-            <SectionHeader number="2" title="Personal Information" subtitle="All fields are required unless noted." />
+            <SectionHeader number="2" title="Personal Information" subtitle="Fields marked with an asterisk are required." />
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
               <div>
                 <Label required>First Name</Label>
@@ -470,15 +477,15 @@ export default function ApplicationForm() {
                 <RadioGroup name="authorized_us" options={[{ label: "Yes", value: "Yes" }, { label: "No", value: "No" }]} />
               </div>
               <div>
-                <Label>Have you ever been convicted of a felony?</Label>
+                <Label required>Have you ever been convicted of a felony?</Label>
                 <RadioGroup name="felony" options={[{ label: "Yes", value: "Yes" }, { label: "No", value: "No" }]} />
               </div>
               <div>
-                <Label>Have you ever been excluded from Medicare or Medicaid?</Label>
+                <Label required>Have you ever been excluded from Medicare or Medicaid?</Label>
                 <RadioGroup name="excluded_medicare" options={[{ label: "Yes", value: "Yes" }, { label: "No", value: "No" }]} />
               </div>
               <div>
-                <Label>Have you ever had a professional license suspended or revoked?</Label>
+                <Label required>Have you ever had a professional license suspended or revoked?</Label>
                 <RadioGroup name="license_suspended" options={[{ label: "Yes", value: "Yes" }, { label: "No", value: "No" }]} />
               </div>
             </div>
@@ -607,7 +614,14 @@ export default function ApplicationForm() {
                     {i < defaultCerts.length ? (
                       <div className="text-white text-sm py-3">{cert.name}</div>
                     ) : (
-                      <Input name={`cert_${i}_name`} value={cert.name} onChange={(e) => updateCert(i, "name", e.target.value)} placeholder="Cert name" />
+                      <>
+                        <Input name={`cert_${i}_name`} value={cert.name} onChange={(e) => updateCert(i, "name", e.target.value)} placeholder="Cert name" />
+                        <button type="button" className="mt-2 text-sm font-bold" disabled={status === "sending"}
+                          aria-label={`Remove custom certification ${i - defaultCerts.length + 1}`}
+                          onClick={() => setCerts(rows => rows.filter((_, index) => index !== i))}>
+                          Remove
+                        </button>
+                      </>
                     )}
                   </div>
                   {cert.noExpiry ? (
@@ -723,7 +737,7 @@ export default function ApplicationForm() {
             <SectionHeader number="9" title="Driving History" />
             <div className="space-y-6">
               <div>
-                <Label>Do you have a valid driver&apos;s license?</Label>
+                <Label required>Do you have a valid driver&apos;s license?</Label>
                 <RadioGroup name="valid_dl" options={[{ label: "Yes", value: "Yes" }, { label: "No", value: "No" }]} />
               </div>
               <div>
@@ -846,10 +860,11 @@ export default function ApplicationForm() {
                 value={signature}
                 onChange={setSignature}
                 label="Sign here"
+                disabled={status === "sending"}
                 height={170}
               />
-              <p className="mt-3 text-slate-600 text-xs">
-                {signature ? "Signature captured. You may resign if you need to redo it." : "A signature is required to submit."}
+              <p className="mt-3 text-slate-600 text-xs" role="status">
+                {signature ? "Signature captured. Select Clear to sign again." : "A signature is required to submit."}
               </p>
             </div>
           </Section>
@@ -864,6 +879,7 @@ export default function ApplicationForm() {
           <div className="mt-8 flex flex-col sm:flex-row gap-3">
             <button
               type="submit"
+              aria-live="polite"
               disabled={status === "sending"}
               title={!signature ? "Add your signature above before submitting." : undefined}
               className="bg-[#f0b429] text-[#040d1a] font-black uppercase tracking-wider px-8 py-4 hover:bg-[#f7c847] transition-colors disabled:opacity-60 disabled:cursor-not-allowed text-sm sm:text-base"
@@ -876,7 +892,7 @@ export default function ApplicationForm() {
           </div>
 
           {errorMsg && errorMsg.startsWith("__TOO_LARGE__") && (
-            <div className="mt-6 p-6 bg-amber-950/30 border-2 border-amber-500/40">
+            <div role="alert" className="mt-6 p-6 bg-amber-950/30 border-2 border-amber-500/40">
               <div className="flex items-start gap-3 mb-3">
                 <svg viewBox="0 0 24 24" className="w-6 h-6 fill-current text-amber-400 shrink-0 mt-0.5">
                   <path d="M1 21h22L12 2 1 21zm12-3h-2v-2h2v2zm0-4h-2v-4h2v4z"/>

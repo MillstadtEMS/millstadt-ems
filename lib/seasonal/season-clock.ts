@@ -4,7 +4,9 @@ import { isSeasonalThemeId, resolveSeasonalTheme, type SeasonalThemePublicConfig
 // environment overrides and server-rendered share cards remain authoritative.
 export function appearanceAt(config: SeasonalThemePublicConfig, query: URLSearchParams, now: Date) {
   const preview = query.get("preview") === "ve" ? query.get("season-preview") : null;
-  return isSeasonalThemeId(preview) ? preview : resolveSeasonalTheme({ ...config, now });
+  return isSeasonalThemeId(preview)
+    ? resolveSeasonalTheme({ now, override: preview })
+    : resolveSeasonalTheme({ ...config, now });
 }
 
 // Align with the next whole minute. Both the recurring Chicago boundaries and

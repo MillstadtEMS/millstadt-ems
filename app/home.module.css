@@ -32,6 +32,9 @@
   pointer-events: none;
 }
 .intro > * { pointer-events: auto; max-width: 54%; }
+.intro .kicker {
+  gap: clamp(7px, 1.2vw, 12px);
+}
 .kicker {
   display: flex;
   gap: 12px;
@@ -98,7 +101,7 @@
 
 .shortcuts { background-color: var(--surface); border-block: 1px solid var(--rule); }
 .shortcuts > div, .facts { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); }
-.shortcuts a, .directory a, .textLinks a, .publicInfo a:last-child {
+.shortcuts a, .directory a, .textLinks a {
   display: flex;
   align-items: center;
   gap: clamp(8px,1vw,16px);
@@ -112,10 +115,10 @@
 .shortcuts a:first-child { padding-left: 0; }
 .shortcuts a:last-child { padding-right: 0; }
 .shortcuts a + a, .facts > div + div { border-left: 1px solid var(--rule); }
-.shortcuts svg, .directory svg, .textLinks svg, .publicInfo svg, .kids svg { flex: none; color: var(--accent); }
+.shortcuts svg, .directory svg, .textLinks svg, .kids svg { flex: none; color: var(--accent); }
 .shortcuts svg:last-child, .directory svg:last-child { margin-left: auto; }
 .shortcuts svg:last-child { color: var(--muted); }
-.shortcuts a:hover, .directory a:hover,.textLinks a:hover, .publicInfo a:hover, .kids:hover { color: var(--accent); }
+.shortcuts a:hover, .directory a:hover,.textLinks a:hover, .kids:hover { color: var(--accent); }
 .numbers { padding-block: clamp(36px,4.5vw,66px) 10px; }
 .facts > div { text-align:center; padding: 5px 10px; }
 .facts > div > div:first-child { font-size: clamp(1.4rem,2.35vw,2.25rem); color: var(--paper); letter-spacing: -.04em; font-weight: 760; }
@@ -128,11 +131,13 @@
 .spread, .support { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: clamp(30px,6vw,90px); align-items: center; padding-block:var(--spacing-section); }
 .portrait { position: relative; aspect-ratio: 1.35; overflow: hidden; border-radius: var(--radius-panel); }
 .portrait img { object-fit: cover; }
+.support { grid-template-columns: minmax(0, 1fr) auto; }
+.support .copy { max-width: 42rem; }
 .copy h2 { font-size: var(--text-title); letter-spacing: -.05em; line-height: 1.04; font-weight: 800; margin: 16px 0; }
 .copy p, .kids p { color: var(--muted); font-size: var(--text-copy); line-height: 1.65; }
-.textLinks { column-gap: 28px; margin-top: 1rem; }
+.textLinks { column-gap: 28px; }
 .textLinks a { border-bottom: 1px solid var(--accent); }
-.textLinks svg, .directory svg, .publicInfo svg { width: 19px; height: 19px; }
+.textLinks svg, .directory svg { width: 19px; height: 19px; }
 .directory { margin-top: 28px; border-top: 1px solid var(--rule); }
 .directory a { min-height: 60px; border-bottom: 1px solid var(--rule); }
 .community { background: var(--surface); padding-bottom: 30px; }
@@ -140,8 +145,6 @@
 .kids h3 { font-size: clamp(1.25rem,2vw,1.7rem); font-weight: 750; letter-spacing:-.03em; }
 .kids img { width: clamp(52px,7vw,86px); height:auto; }
 .kids svg { margin-left: auto; }
-.publicInfo { display: flex; flex-direction: column; align-items: center; gap: .8rem; border-left: 1px solid var(--rule); }
-.publicInfo a:first-child { margin: 0; font-size: var(--text-copy); }
 /* Keep the branded link in the same reading order and hit area as its caption. */
 .transparency {
   --badge: 4.75rem;
@@ -229,7 +232,6 @@
   .community .portrait { grid-row:1; }
   .portrait { aspect-ratio: 1.55; }
   .kids p { font-size:.9rem; }
-  .publicInfo { border-left: 0; border-top: 1px solid var(--rule); padding-top: 20px; }
 }
 
 /* Leave the contact routes, photo controls and bottom tabs their own rows. */
@@ -247,7 +249,8 @@
 /* Keep the game menu and the Lead II shortcut separate on every screen. */
 .gameLinks {
   display: flex;
-  align-items: center;
+  align-items: stretch;
+  align-self: center;
   justify-content: center;
   gap: 10px;
   border-left: 1px solid var(--rule);
@@ -268,7 +271,14 @@
   text-decoration: none;
   white-space: nowrap;
 }
-.shortcuts .gamesTab svg:first-child { width: 38px; height: auto; }
+.shortcuts .gameLinks .gamesTab {
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
+  font-size: .9rem;
+  line-height: 1.2;
+}
+.shortcuts .gamesTab img { width: 42px; height: auto; flex: none; }
 .shortcuts .gameLinks .leadTab {
   color: #c7eafe;
   border-color: #5885aa;
@@ -278,8 +288,8 @@
 .shortcuts .gameLinks a:is(:focus-visible,:hover) {border-color: #ffe287; background: #102f47;}
 .shortcuts .gameLinks a:active {box-shadow: inset 0 -1px #11584f;}
 @media (prefers-reduced-motion: no-preference) {
-  .gamesTab svg {transition:rotate .2s ease}
-  .gamesTab:is(:hover,:focus-visible) svg {rotate:12deg}
+  .gamesTab img {transition:rotate .2s ease}
+  .gamesTab:is(:hover,:focus-visible) img {rotate:-6deg}
 }
 @media (min-width: 1121px) {
   .shortcuts > div {grid-template-columns:1.1fr .95fr 1.2fr .92fr auto}
@@ -291,5 +301,115 @@
 }
 @media (max-width: 359px) {
   .shortcuts .gameLinks a {padding-inline: 9px; gap: 5px; font-size: .925rem;}
-  .shortcuts .gamesTab svg:first-child {width: 32px;}
+  .shortcuts .gamesTab img {width: 36px;}
+}
+
+/* The service name and the photograph share a straight edge. */
+:global(html[data-mems-season="normal"]) .cover {
+  --ink: #000;
+  --photo-inset: max(46%, 50% - 64px);
+  color: var(--paper);
+  background: var(--ink);
+}
+:global(html[data-mems-season="normal"]) .cover .intro {
+  min-height: clamp(505px, 64svh, 704px);
+  padding-block: clamp(36px, 3.6vw, 72px);
+}
+:global(html[data-mems-season="normal"]) .intro > * { max-width: 44%; }
+:global(html[data-mems-season="normal"]) .intro h1 {
+  /* Leave room for “Ambulance” in the narrowest two-column layout. */
+  font-size: clamp(min(3rem, 6.75vw), 5.85vw, 5.5rem);
+  letter-spacing: -.055em;
+  line-height: .99;
+  font-weight: 710;
+  margin-block: .23em .25em;
+  text-shadow: none;
+}
+:global(html[data-mems-season="normal"]) .intro h1 span { color: inherit; }
+:global(html[data-mems-season="normal"]) .intro p {
+  font-size: clamp(1rem, 1.25vw, 1.125rem);
+  max-width: min(41%, 31rem);
+  line-height: 1.54;
+  color: var(--muted); font-weight: 430;
+}
+:global(html[data-mems-season="normal"]) .intro .kicker {
+  color: var(--accent);
+  font-weight: 640;
+  letter-spacing: clamp(.065em, .15vw, .13em);
+}
+:global(html[data-mems-season="normal"]) .kicker::before {
+  flex-basis: 30px;
+  height: 2px;
+  box-shadow: none;
+  transform: none;
+}
+:global(html[data-mems-season="normal"]) .intro .kicker::before {
+  flex-basis: clamp(14px, 2.5vw, 30px);
+}
+:global(html[data-mems-season="normal"]) .intro .heroLinks {
+  flex-direction: column;
+  align-items: stretch;
+  max-width: 39%;
+  margin-top: clamp(16px, 1.6vw, 24px);
+  gap: .75rem;
+}
+:global(html[data-mems-season="normal"]) .actions a {
+  flex: 1 1 auto;
+  color: var(--paper);
+  border-color: #707070;
+  background: transparent;
+  border-radius: 4px;
+}
+:global(html[data-mems-season="normal"]) .actions a:first-child { background: var(--accent); color: #000; border-color: var(--accent); }
+:global(html[data-mems-season="normal"]) .actions a:hover { background: #fff; color: #000; border-color: #fff; }
+:global(html[data-mems-season="normal"]) .transparency {
+  --badge: 3.6rem;
+  padding: .45rem 0 0;
+  border: 0;
+  border-top: 1px solid var(--rule);
+}
+:global(html[data-mems-season="normal"]) .transparency > span {
+  max-width: none;
+  color: var(--paper);
+  text-shadow: none;
+  justify-content: space-between;
+}
+:global(html[data-mems-season="normal"]) .transparency:hover > span { text-decoration: underline; text-underline-offset: 4px; }
+:global(html[data-mems-season="normal"]) .transparency svg { color: inherit; }
+:global(html[data-mems-season="normal"]) :is(.shortcuts,.numbers,.spread,.community,.support) { --surface: var(--color-navy-900); }
+:global(html[data-mems-season="normal"]) .shortcuts .gameLinks a {
+  border-radius: 4px;
+  border-color: #ffffff4a;
+  background: transparent;
+  box-shadow: none;
+  font-weight: 650;
+  color: var(--paper);
+}
+:global(html[data-mems-season="normal"]) .shortcuts .gameLinks a:hover { border-color: var(--accent); color: var(--accent); }
+:global(html[data-mems-season="normal"]) .shortcuts .leadTab svg:first-child { color: var(--accent); }
+:global(html[data-mems-season="normal"]) .numbers { padding-top:clamp(30px,3.1vw,56px); }
+:global(html[data-mems-season="normal"]) .facts > div { text-align: left; padding-inline: clamp(14px, 3vw, 60px); }
+:global(html[data-mems-season="normal"]) .facts > div:first-child { padding-left: 0; }
+:global(html[data-mems-season="normal"]) .facts > div > div:first-child { font-weight: 720; }
+@media (max-width: 1040px) {
+  :global(html[data-mems-season="normal"]) .intro .heroLinks { max-width: 41%; }
+  :global(html[data-mems-season="normal"]) .actions { gap: 8px; }
+  :global(html[data-mems-season="normal"]) .actions a { padding: 9px; min-height: 48px; font-size: .93rem; gap: 7px; }
+  :global(html[data-mems-season="normal"]) .transparency > span { font-size:.89rem; }
+}
+@media (max-width: 760px) {
+  :global(html[data-mems-season="normal"]) .cover { --photo-height: clamp(180px, 53vw, 320px); }
+  :global(html[data-mems-season="normal"]) .cover .intro { min-height: 0; padding-block: calc(var(--photo-height) + 22px) 16px; }
+  :global(html[data-mems-season="normal"]) .cover .intro > * { max-width: 100%; }
+  :global(html[data-mems-season="normal"]) .cover .intro h1 {
+    font-size: clamp(1.66rem, 8.92vw, 3.8rem);
+    line-height: 1.03;
+    letter-spacing: -.05em;
+    margin-block: 12px;
+  }
+  :global(html[data-mems-season="normal"]) .intro p { font-size: 1rem; line-height: 1.5; }
+  :global(html[data-mems-season="normal"]) .intro p br { display: none; }
+  :global(html[data-mems-season="normal"]) .actions a { min-height: 52px; font-size: 1rem; }
+  :global(html[data-mems-season="normal"]) .facts > div:nth-child(odd) { padding-left: 0; }
+  :global(html[data-mems-season="normal"]) .facts > div { padding-right: 0; }
 }

@@ -13,7 +13,7 @@ export default async function PublicDataPage() {
   const cards = await Promise.all(sources.map(load=>load()));
   return <main className="mx-auto max-w-7xl space-y-6 px-4 py-6 sm:px-8">
     <header className="space-y-2">
-      <p className="text-xs font-semibold uppercase tracking-widest text-[#f0b429]">Operations intelligence · Admin only</p>
+      <p className="text-xs font-semibold uppercase tracking-widest text-[#f5bf46]">Operations intelligence · Admin only</p>
       <h1 className="text-3xl font-bold">Public Data &amp; Planning</h1>
       <p className="text-sm opacity-80">Free official data for preparedness, compliance and budgeting. Sources are independent; a missing or stale response is not an all-clear. Not a dispatch, clinical, credentialing or billing decision system.</p>
       <a href="/lounge/recalls" className="inline-block py-2 text-sm font-semibold text-amber-300 underline">Review FDA drug and device recalls →</a>

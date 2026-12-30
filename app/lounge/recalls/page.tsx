@@ -29,7 +29,7 @@ export default async function RecallsPage() {
         photoPosition="center 55%"
         actions={
           <a className="inline-flex min-h-11 items-center justify-center gap-2 rounded-(--mas-r-2) border border-(--mas-border-strong) bg-(--mas-surface) px-4 text-sm font-semibold text-(--mas-brand-gold) hover:border-(--mas-brand-gold)"
-            href="https://www.accessdata.fda.gov/scripts/ires/index.cfm" rel="noreferrer" target="_blank">
+            href="https://www.fda.gov/safety/recalls-market-withdrawals-safety-alerts/enforcement-reports" rel="noreferrer" target="_blank">
             All FDA enforcement reports <ArrowUpRight aria-hidden size={16} />
           </a>
         }

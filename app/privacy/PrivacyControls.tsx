@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import styles from "./PrivacyPage.module.css";
 
 const AREAS = [
@@ -26,26 +26,34 @@ export function ManagePreferencesButton() {
 
 export function CommunityAreaSurvey() {
   const [area, setArea] = useState("");
+  const inFlight = useRef(false);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState("");
 
   async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!area) return;
+    if (!area || inFlight.current) return;
+    inFlight.current = true;
     setSaving(true);
     setMessage("");
     try {
       const response = await fetch("/api/analytics/community-area", {
         method: "POST",
+        signal: AbortSignal.timeout(15_000),
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ area }),
       });
-      const data = (await response.json()) as { error?: string };
-      setMessage(response.ok ? "Your unlinked survey response was recorded." : data.error || "Survey response could not be recorded.");
-      if (response.ok) setArea("");
+      const data = await response.json();
+      if (response.ok && data?.accepted === true) {
+        setMessage("Your unlinked survey response was recorded.");
+        setArea("");
+      } else {
+        setMessage(typeof data?.error === "string" && data.error ? data.error : "We could not confirm your response. Your selection is still here.");
+      }
     } catch {
-      setMessage("Survey response could not be recorded.");
+      setMessage("We could not confirm your response. Your selection is still here.");
     } finally {
+      inFlight.current = false;
       setSaving(false);
     }
   }
@@ -53,7 +61,7 @@ export function CommunityAreaSurvey() {
   return (
     <form className={styles.survey} onSubmit={submit}>
       <label htmlFor="community-area">Broad community area</label>
-      <select id="community-area" value={area} onChange={(event) => setArea(event.target.value)} required>
+      <select id="community-area" value={area} disabled={saving} onChange={(event) => { setArea(event.target.value); setMessage(""); }} required>
         <option value="">Select an area</option>
         {AREAS.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
       </select>

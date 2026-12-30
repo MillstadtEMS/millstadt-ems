@@ -18,7 +18,12 @@ export async function GET(req: NextRequest) {
   // crew use it as a "did this already happen this week" reference.
   const unit = req.nextUrl.searchParams.get("unit") || undefined;
   const logs = await listTruckWashLogs({ unit });
-  return NextResponse.json({ logs });
+  return NextResponse.json({ logs: me.isAdmin ? logs : logs.map(log => ({
+    id: log.id, unit: log.unit, washedAt: log.washedAt, exempt: log.exempt, exemptReason: log.exemptReason,
+    truckExteriorWashed: log.truckExteriorWashed, interiorFloorsMopped: log.interiorFloorsMopped,
+    crew: log.crew, submittedBy: { id: log.submittedBy.id, firstName: log.submittedBy.firstName, lastName: log.submittedBy.lastName },
+    createdAt: log.createdAt,
+  })) });
 }
 
 export async function POST(req: NextRequest) {
@@ -33,7 +38,11 @@ export async function POST(req: NextRequest) {
   }
 
   const washedAtRaw = typeof body.washedAt === "string" ? body.washedAt : "";
-  const washedAt = washedAtRaw ? new Date(washedAtRaw).toISOString() : new Date().toISOString();
+  const washTime = new Date(washedAtRaw);
+  if (!Number.isFinite(washTime.getTime())) {
+    return NextResponse.json({ error: "Enter a valid wash date and time." }, { status: 400 });
+  }
+  const washedAt = washTime.toISOString();
 
   const exempt = !!body.exempt;
   const exemptReason = exempt
@@ -95,7 +104,7 @@ export async function POST(req: NextRequest) {
   const crewLine = crew.map((c) => `${c.firstName} ${c.lastName}`).join(", ");
   const notesLine = typeof body.notes === "string" ? body.notes.trim() : "";
   const summaryText =
-    `${verb} ${unit} on ${new Date(washedAt).toLocaleString("en-US", { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}.` +
+    `${verb} ${unit} on ${new Date(washedAt).toLocaleString("en-US", { timeZone: "America/Chicago", weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}.` +
     (exempt && exemptReason ? `\nExempt reason: ${exemptReason}.` : "") +
     `\nCrew: ${crewLine}.` +
     (notesLine ? `\nNotes: ${notesLine}` : "");

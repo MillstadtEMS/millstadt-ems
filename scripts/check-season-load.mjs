@@ -18,7 +18,7 @@ const scene = [
 ].join(",");
 const seasonalAsset = /\/(?:api|images)\/winter\/|youtube\.com\/embed\/ByK84WFMaJw|christmas-|winter-soundtrack/i;
 const seasonalScene = /data-winter-video|data-snowball-(?:sky|timeout)|christmas-in-millstadt|_winterLane\b|\/api\/winter\/snowfall|winter-soundtrack|data-board-(?:holly|lights)|\/images\/winter\/evergreen-swag\.webp/i;
-const paths = ["/", "/about", "/statistics", "/leadership", "/election-information", "/offline"];
+const paths = ["/", "/about", "/statistics", "/leadership", "/donate", "/offline"];
 const headers = { "X-Forwarded-Proto": "https" };
 
 // An import graph alone won't catch Next merging scene CSS with another
@@ -101,6 +101,8 @@ try {
     await page.goto(origin, { waitUntil: "load" });
     const main = await page.locator("#main-content").elementHandle();
     assert.deepEqual([...unexpected], []);
+    // Preview should work again after the one-time early close.
+    await page.clock.setFixedTime(new Date("2027-03-15T12:00:00Z"));
     normal = false;
     await page.evaluate(() => history.replaceState(null, "", "/?preview=ve&season-preview=winter"));
     await page.locator("[data-winter-signs]").first().waitFor({ state: "attached" });

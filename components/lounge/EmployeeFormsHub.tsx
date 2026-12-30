@@ -150,12 +150,12 @@ export default function EmployeeFormsHub() {
     <div style={{ display: "grid", gap: 16, minWidth: 0, overflowWrap: "anywhere" }}>
       {status && (
         <p role={status.kind === "ok" ? "status" : "alert"} style={{
-          padding: "12px 14px", margin: 0, borderRadius: 10, fontSize: 14,
+          padding: "12px 14px", margin: 0, borderRadius: 6, fontSize: 14,
           background: status.kind === "ok" ? "rgba(16,185,129,0.12)" : "rgba(248,113,113,0.12)",
           color: status.kind === "ok" ? "#6ee7b7" : "#fca5a5",
         }}>{status.text}</p>
       )}
-      {loading && <p role="status" style={{ margin: 0, color: "#cbd5e1" }}>Loading forms and requests…</p>}
+      {loading && <p role="status" style={{ margin: 0, color: "#d6d6d6" }}>Loading forms and requests…</p>}
       {loadError && (
         <div role="alert">
           <p style={{ margin: "0 0 8px", color: "#fca5a5" }}>{loadError}</p>
@@ -173,7 +173,7 @@ export default function EmployeeFormsHub() {
               <li key={p.id}>
                 <Link href={`/lounge/forms/${p.id}`} style={row}>
                   <span style={{ flex: "1 1 12rem", minWidth: 0, color: "white", fontWeight: 800, fontSize: 14 }}>{p.formLabel}</span>
-                  <span style={{ color: "#94a3b8", fontSize: 12, marginRight: 8 }}>Sent {fmtDate(p.createdAt)}</span>
+                  <span style={{ color: "#ababab", fontSize: 12, marginRight: 8 }}>Sent {fmtDate(p.createdAt)}</span>
                   <span style={chip("amber")}>Open & sign</span>
                 </Link>
               </li>
@@ -190,7 +190,7 @@ export default function EmployeeFormsHub() {
               <li key={d.id}>
                 <Link href={`/lounge/forms/${d.id}`} style={row}>
                   <span style={{ flex: "1 1 12rem", minWidth: 0, color: "white", fontWeight: 800, fontSize: 14 }}>{d.formLabel}</span>
-                  <span style={{ color: "#94a3b8", fontSize: 12, marginRight: 8 }}>Saved {fmtDate(d.createdAt)}</span>
+                  <span style={{ color: "#ababab", fontSize: 12, marginRight: 8 }}>Saved {fmtDate(d.createdAt)}</span>
                   <span style={chip("sky")}>Continue</span>
                 </Link>
               </li>
@@ -205,12 +205,12 @@ export default function EmployeeFormsHub() {
           form picker now. */}
       {selected && (
         <Card kicker="Confirm request" title={selected.label} accent="gold">
-          <p style={{ color: "#cbd5e1", fontSize: 13, lineHeight: 1.55, margin: "0 0 10px" }}>
+          <p style={{ color: "#d6d6d6", fontSize: 13, lineHeight: 1.55, margin: "0 0 10px" }}>
             {selected.blurb}
           </p>
           <div style={{ display: "grid", gap: 10 }}>
             <label style={{ display: "block" }}>
-              <span style={{ display: "block", color: "#94a3b8", fontSize: 11, fontWeight: 800, letterSpacing: "0.14em", textTransform: "uppercase", marginBottom: 4 }}>Message (optional)</span>
+              <span style={{ display: "block", color: "#ababab", fontSize: 11, fontWeight: 800, letterSpacing: "0.14em", textTransform: "uppercase", marginBottom: 4 }}>Message (optional)</span>
               <textarea
                 value={message}
                 onChange={(e) => setMessage(e.target.value)}
@@ -236,7 +236,7 @@ export default function EmployeeFormsHub() {
                     window.history.replaceState({}, "", u.toString());
                   }
                 }}
-                style={{ ...primaryBtn, background: "transparent", color: "#cbd5e1", border: "1px solid rgba(255,255,255,0.12)" }}
+                style={{ ...primaryBtn, background: "transparent", color: "#d6d6d6", border: "1px solid #343434" }}
               >
                 Cancel
               </button>
@@ -250,15 +250,15 @@ export default function EmployeeFormsHub() {
         <Card kicker="History" title="Your requests" accent="sky">
           <ul style={list}>
             {requests.map((r) => (
-              <li key={r.id} style={{ padding: "10px 12px", background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.06)", borderRadius: 10, marginBottom: 6 }}>
+              <li key={r.id} style={{ padding: "10px 12px", background: "rgba(255,255,255,0.03)", border: "1px solid #343434", borderRadius: 6, marginBottom: 6 }}>
                 <div style={{ display: "flex", alignItems: "baseline", gap: 8, flexWrap: "wrap" }}>
                   <span style={{ color: "white", fontWeight: 800, fontSize: 14 }}>{r.formLabel}</span>
                   <span style={{ ...requestPill, ...(r.status === "approved" ? requestPillApproved : r.status === "denied" ? requestPillDenied : requestPillPending) }}>
                     {r.status === "approved" ? "Approved — check above" : r.status === "denied" ? "Denied" : "Pending review"}
                   </span>
-                  <span style={{ marginLeft: "auto", color: "#94a3b8", fontSize: 12 }}>{fmtDate(r.createdAt)}</span>
+                  <span style={{ marginLeft: "auto", color: "#ababab", fontSize: 12 }}>{fmtDate(r.createdAt)}</span>
                 </div>
-                {r.message && <div style={{ color: "#cbd5e1", fontSize: 12, marginTop: 4 }}>You wrote: {r.message}</div>}
+                {r.message && <div style={{ color: "#d6d6d6", fontSize: 12, marginTop: 4 }}>You wrote: {r.message}</div>}
                 {r.status === "denied" && r.deniedReason && <div style={{ color: "#fca5a5", fontSize: 12, marginTop: 4 }}>Reason: {r.deniedReason}</div>}
               </li>
             ))}
@@ -275,13 +275,13 @@ export default function EmployeeFormsHub() {
                 {v.pdfUrl ? (
                   <a href={v.pdfUrl} target="_blank" rel="noopener noreferrer" style={row}>
                     <span style={{ flex: "1 1 12rem", minWidth: 0, color: "white", fontWeight: 700, fontSize: 14 }}>{v.formLabel}</span>
-                    <span style={{ color: "#94a3b8", fontSize: 12, marginRight: 8 }}>Signed {fmtDate(v.finalizedAt)}</span>
+                    <span style={{ color: "#ababab", fontSize: 12, marginRight: 8 }}>Signed {fmtDate(v.finalizedAt)}</span>
                     <span style={chip("emerald")}>Open PDF</span>
                   </a>
                 ) : (
                   <div style={row}>
                     <span style={{ flex: "1 1 12rem", minWidth: 0, color: "white", fontWeight: 700, fontSize: 14 }}>{v.formLabel}</span>
-                    <span style={{ color: "#94a3b8", fontSize: 12 }}>Signed {fmtDate(v.finalizedAt)}</span>
+                    <span style={{ color: "#ababab", fontSize: 12 }}>Signed {fmtDate(v.finalizedAt)}</span>
                   </div>
                 )}
               </li>
@@ -292,7 +292,7 @@ export default function EmployeeFormsHub() {
 
       {!loading && !loadError && pending.length === 0 && drafts.length === 0 && visible.length === 0 && requests.length === 0 && !pick && (
         <Card kicker="Forms" title="Nothing here yet" accent="gold">
-          <p style={{ color: "#cbd5e1", fontSize: 13.5 }}>
+          <p style={{ color: "#d6d6d6", fontSize: 13.5 }}>
             When leadership sends you something to sign, or you request a form from the
             <strong> Forms &amp; Paperwork</strong> menu in the sidebar, it shows up on this page.
           </p>
@@ -307,7 +307,7 @@ export default function EmployeeFormsHub() {
 type Accent = "amber" | "sky" | "emerald" | "gold";
 
 function accentColor(a: Accent): string {
-  return a === "amber" ? "#fbbf24" : a === "sky" ? "#7dd3fc" : a === "emerald" ? "#34d399" : "#f0b429";
+  return a === "amber" ? "#fbbf24" : a === "sky" ? "#7dd3fc" : a === "emerald" ? "#34d399" : "#f5bf46";
 }
 
 function Card({ kicker, title, accent, children }: { kicker: string; title: string; accent: Accent; children: React.ReactNode }) {
@@ -315,9 +315,9 @@ function Card({ kicker, title, accent, children }: { kicker: string; title: stri
     <section style={{
       padding: "clamp(12px, 4vw, 20px)",
       minWidth: 0,
-      background: "rgba(7,20,40,0.55)",
-      border: `1px solid rgba(255,255,255,0.08)`,
-      borderRadius: 16,
+      background: "#101010",
+      border: `1px solid #343434`,
+      borderRadius: 6,
     }}>
       <header style={{ marginBottom: 12 }}>
         <div style={{
@@ -345,7 +345,7 @@ function chip(accent: Accent): React.CSSProperties {
   return {
     padding: "5px 10px",
     background: accentColor(accent),
-    color: "#040d1a",
+    color: "#000000",
     fontWeight: 900,
     fontSize: 10,
     letterSpacing: "0.14em",
@@ -369,16 +369,16 @@ const row: React.CSSProperties = {
   alignItems: "center",
   padding: "10px 12px",
   background: "rgba(255,255,255,0.03)",
-  border: "1px solid rgba(255,255,255,0.06)",
-  borderRadius: 10,
+  border: "1px solid #343434",
+  borderRadius: 6,
   textDecoration: "none",
-  color: "#cbd5e1",
+  color: "#d6d6d6",
 };
 const fieldStyle: React.CSSProperties = {
   width: "100%",
-  background: "rgba(4,13,26,0.6)",
-  border: "1px solid rgba(255,255,255,0.10)",
-  borderRadius: 10,
+  background: "rgba(0,0,0,0.6)",
+  border: "1px solid #343434",
+  borderRadius: 6,
   padding: "10px 12px",
   color: "white",
   fontSize: 16,
@@ -387,11 +387,11 @@ const fieldStyle: React.CSSProperties = {
 };
 const primaryBtn: React.CSSProperties = {
   minHeight: 44,
-  background: "#f0b429",
-  color: "#040d1a",
+  background: "#f5bf46",
+  color: "#000000",
   border: 0,
   padding: "10px 18px",
-  borderRadius: 10,
+  borderRadius: 6,
   fontWeight: 900,
   fontSize: 12,
   letterSpacing: "0.12em",

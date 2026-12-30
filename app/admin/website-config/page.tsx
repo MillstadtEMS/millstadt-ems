@@ -24,11 +24,11 @@ export default async function WebsiteConfigPage() {
   return (
     <>
       <header style={{ marginBottom: 22 }}>
-        <div style={{ color: "#f0b429", fontSize: "0.7rem", fontWeight: 900, letterSpacing: "0.22em", textTransform: "uppercase" }}>
+        <div style={{ color: "#f5bf46", fontSize: "0.7rem", fontWeight: 900, letterSpacing: "0.22em", textTransform: "uppercase" }}>
           Admin
         </div>
         <h1 style={{ margin: "4px 0 0", fontSize: "1.85rem", fontWeight: 900, letterSpacing: "-0.015em" }}>Website Configuration</h1>
-        <p style={{ color: "#94a3b8", fontSize: "0.92rem", marginTop: 4 }}>
+        <p style={{ color: "#ababab", fontSize: "0.92rem", marginTop: 4 }}>
           Manage classes, certs, the public call ticker, applicants, and visual content.
         </p>
       </header>
@@ -40,19 +40,19 @@ export default async function WebsiteConfigPage() {
             href={s.href}
             style={{
               display: "block",
-              background: "#071428",
-              border: "1px solid rgba(255,255,255,0.06)",
-              borderRadius: 16,
+              background: "#101010",
+              border: "1px solid #343434",
+              borderRadius: 6,
               padding: "20px 22px",
               textDecoration: "none",
               color: "white",
             }}
           >
-            <div style={{ color: "#f0b429", fontSize: 11, fontWeight: 900, letterSpacing: "0.18em", textTransform: "uppercase" }}>
+            <div style={{ color: "#f5bf46", fontSize: 11, fontWeight: 900, letterSpacing: "0.18em", textTransform: "uppercase" }}>
               Configure
             </div>
             <div style={{ fontWeight: 900, fontSize: 17, marginTop: 6 }}>{s.label}</div>
-            <p style={{ color: "#94a3b8", fontSize: 13, marginTop: 8, lineHeight: 1.5 }}>{s.description}</p>
+            <p style={{ color: "#ababab", fontSize: 13, marginTop: 8, lineHeight: 1.5 }}>{s.description}</p>
           </Link>
         ))}
       </div>

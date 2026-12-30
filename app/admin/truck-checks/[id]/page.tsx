@@ -65,25 +65,25 @@ export default async function TruckCheckDetail({ params }: { params: Promise<{ i
   const okItems = Object.entries(checklist).filter(([, v]) => v === "OK");
 
   return (
-    <main className="min-h-screen bg-[#040d1a] py-10">
+    <main className="min-h-screen bg-[#000000] py-10">
       <div className="wrap max-w-3xl">
-        <Link href="/admin/truck-checks" className="text-[#f0b429] text-xs font-black uppercase tracking-widest">← All Truck Checks</Link>
+        <Link href="/admin/truck-checks" className="text-[#f5bf46] text-xs font-black uppercase tracking-widest">← All Truck Checks</Link>
         <h1 className="text-3xl font-black text-white mt-3">
           Truck {f.truckNumber || "—"} · <span className="capitalize">{f.frequency || "Truck"} check</span>
         </h1>
         <div className="text-slate-400 text-sm mt-1">{when}</div>
 
         {/* Crew */}
-        <section className="mt-8 p-6 rounded-2xl bg-[#071428] border border-white/8">
+        <section className="mt-8 p-6 rounded-2xl bg-[#101010] border border-white/8">
           <h2 className="text-white font-black text-lg mb-4">Crew</h2>
           <dl className="grid grid-cols-2 gap-4 text-sm">
             <div>
-              <dt className="text-[#f0b429] font-black text-xs uppercase tracking-widest mb-1">Attendant 1</dt>
+              <dt className="text-[#f5bf46] font-black text-xs uppercase tracking-widest mb-1">Attendant 1</dt>
               <dd className="text-white text-base">{f.attendant1Name || "—"}</dd>
             </div>
             {crew.map((person, i) => (
               <div key={i}>
-                <dt className="text-[#f0b429] font-black text-xs uppercase tracking-widest mb-1">Attendant {i + 2}</dt>
+                <dt className="text-[#f5bf46] font-black text-xs uppercase tracking-widest mb-1">Attendant {i + 2}</dt>
                 <dd className="text-white text-base">{person.name}</dd>
               </div>
             ))}
@@ -94,7 +94,7 @@ export default async function TruckCheckDetail({ params }: { params: Promise<{ i
         {checks.length > 0 && <CheckItems title="Inspection results" items={checks} />}
 
         {/* Older checks stored readings outside the item list. */}
-        {!items.length && <section className="mt-6 p-6 rounded-2xl bg-[#071428] border border-white/8">
+        {!items.length && <section className="mt-6 p-6 rounded-2xl bg-[#101010] border border-white/8">
           <h2 className="text-white font-black text-lg mb-4">Readings</h2>
           <dl className="grid grid-cols-2 sm:grid-cols-4 gap-4 text-sm">
             <Reading label="Odometer" value={f.odometer} />
@@ -118,13 +118,13 @@ export default async function TruckCheckDetail({ params }: { params: Promise<{ i
 
         {/* Notes */}
         {f.notes && (
-          <section className="mt-6 p-6 rounded-2xl bg-[#071428] border border-white/8">
+          <section className="mt-6 p-6 rounded-2xl bg-[#101010] border border-white/8">
             <h2 className="text-white font-black text-lg mb-3">Notes</h2>
             <p className="text-slate-200 leading-relaxed whitespace-pre-wrap">{f.notes}</p>
           </section>
         )}
 
-        {Object.keys(checklist).length > 0 && <section className="mt-6 p-6 rounded-2xl bg-[#071428] border border-white/8">
+        {Object.keys(checklist).length > 0 && <section className="mt-6 p-6 rounded-2xl bg-[#101010] border border-white/8">
           <h2 className="text-white font-black text-lg mb-4">Checklist Summary</h2>
           <div className="grid sm:grid-cols-3 gap-3 text-xs">
             <span className="px-3 py-2 rounded-lg bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 font-black uppercase tracking-wider text-center">{okItems.length} OK</span>
@@ -134,7 +134,7 @@ export default async function TruckCheckDetail({ params }: { params: Promise<{ i
         </section>}
 
         {/* Signatures */}
-        <section className="mt-6 p-6 rounded-2xl bg-[#071428] border border-white/8">
+        <section className="mt-6 p-6 rounded-2xl bg-[#101010] border border-white/8">
           <h2 className="text-white font-black text-lg mb-4">Signatures</h2>
           <div className="grid gap-6">
             <SignatureBlock label="Attendant 1" name={f.attendant1Name} dataUrl={f.attendant1Signature} />
@@ -175,7 +175,7 @@ function CheckItems({ title, items }: { title: string; items: TruckCheckSubmissi
 function Reading({ label, value }: { label: string; value?: string }) {
   return (
     <div>
-      <dt className="text-[#f0b429] font-black text-xs uppercase tracking-widest mb-1">{label}</dt>
+      <dt className="text-[#f5bf46] font-black text-xs uppercase tracking-widest mb-1">{label}</dt>
       <dd className="text-white text-base">{value || "—"}</dd>
     </div>
   );
@@ -184,7 +184,7 @@ function Reading({ label, value }: { label: string; value?: string }) {
 function SignatureBlock({ label, name, dataUrl }: { label: string; name?: string; dataUrl?: string }) {
   return (
     <div>
-      <div className="text-[#f0b429] font-black text-xs uppercase tracking-widest mb-2">{label} {name ? `— ${name}` : ""}</div>
+      <div className="text-[#f5bf46] font-black text-xs uppercase tracking-widest mb-2">{label} {name ? `— ${name}` : ""}</div>
       {dataUrl ? (
         // eslint-disable-next-line @next/next/no-img-element
         <img src={dataUrl} alt={`${label} signature`} className="rounded-xl bg-white border border-white/15" style={{ maxWidth: "100%", display: "block" }} />

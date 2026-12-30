@@ -6,16 +6,29 @@
   min-height: 44px;
 }
 
-.bar [data-mems-brand="menu"] img,
-.bar [data-mems-brand="lounge"] img {
+.bar [data-mems-brand="menu"] img {
   display: block;
   height: clamp(30px, 4vw, 44px);
   width: auto;
 }
 
-.bar [data-mems-brand="lounge"] img { height: clamp(36px, 4.6vw, 52px); }
+.gamesController {
+  display: block;
+  flex: none;
+  width: 58px;
+  height: auto;
+  object-fit: contain;
+  user-select: none;
+}
+.tabs .gamesController { width: 34px; }
+@media (max-width: 59rem) {
+  .bar .gamesController { width: 44px; }
+}
+@media (max-width: 360px) {
+  .bar .gamesController { width: 39px; }
+}
 
-/* Leave room for the logo and an active weather alert next to the three actions. */
+/* Leave room for the logo and an active weather alert next to Games and Menu. */
 @media (max-width: 400px) {
   .bar :global(.mems-nav-content) { padding-inline: 8px; }
   .bar :global(.mems-nav-actions) { gap: 4px; }
@@ -42,7 +55,7 @@
   position: fixed;
   inset: var(--mems-nav-end, 8rem) 0 var(--mems-tabs-height, 0px);
   touch-action: none;
-  background: #02091299;
+  background: #0009;
 }
 
 .panel {
@@ -54,7 +67,7 @@
   z-index: 2;
   max-height: var(--menu-room);
   overflow: hidden;
-  background: #030c1a;
+  background: var(--color-navy-900);
   border: 1px solid #ffffff26;
   border-radius: 0 0 .75rem .75rem;
 }
@@ -69,7 +82,7 @@
   flex: none;
   border-bottom: 1px solid #ffffff21;
   padding: .5rem .75rem;
-  background: #020912;
+  background: var(--color-navy-950);
 }
 
 .panelHeading :is(button, a) {
@@ -91,7 +104,7 @@
   overflow: auto;
   overscroll-behavior: contain;
   overflow-anchor: none;
-  scrollbar-color: #697e98 #061424;
+  scrollbar-color: #797979 var(--color-navy-950);
   scroll-padding-block: .4rem;
 }
 
@@ -140,7 +153,7 @@
 
 .region {
   border-top: 1px solid #ffffff17;
-  background: #02091288;
+  background: #0008;
   padding: .625rem;
 }
 
@@ -200,7 +213,7 @@
 
 .tabs > div > div {
   display: grid;
-  grid-template-columns: 1fr 1.1fr 1.45fr 1fr 1fr 1fr;
+  grid-template-columns: 1fr 1.1fr 1.45fr 1fr 1fr;
   padding-inline: env(safe-area-inset-left) env(safe-area-inset-right);
 }
 
@@ -273,7 +286,7 @@
   overflow-y: auto;
   overscroll-behavior: contain;
   text-align: left;
-  background: linear-gradient(165deg, #0a1628, #020912);
+  background: var(--color-navy-900);
   color: #cbd5e1;
   border: 1px solid #ffffff29;
   border-top-width: 3px;

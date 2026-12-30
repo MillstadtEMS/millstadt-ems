@@ -97,9 +97,9 @@ export default function PersonnelRecordsPanel({ employeeId }: { employeeId: stri
   return (
     <section style={{
       marginTop: 18,
-      background: "#071428",
+      background: "#101010",
       border: "1px solid rgba(220,38,38,0.20)",
-      borderRadius: 18,
+      borderRadius: 6,
       padding: "22px 24px",
     }}>
       <div style={{ display: "flex", justifyContent: "space-between", flexWrap: "wrap", gap: 10, marginBottom: 16 }}>
@@ -108,7 +108,7 @@ export default function PersonnelRecordsPanel({ employeeId }: { employeeId: stri
             Admin Only · Personnel Records
           </div>
           <h2 style={{ margin: "4px 0 0", color: "white", fontWeight: 900, fontSize: 17 }}>Secure personnel file</h2>
-          <p style={{ color: "#94a3b8", fontSize: 12, margin: "4px 0 0", maxWidth: 560 }}>
+          <p style={{ color: "#ababab", fontSize: 12, margin: "4px 0 0", maxWidth: 560 }}>
             Records below are hidden from the employee unless explicitly flagged employee-visible. All views and changes are audit logged.
           </p>
         </div>
@@ -127,7 +127,7 @@ export default function PersonnelRecordsPanel({ employeeId }: { employeeId: stri
         </div>
       </div>
 
-      <div style={{ display: "flex", gap: 6, flexWrap: "wrap", borderBottom: "1px solid rgba(255,255,255,0.06)", paddingBottom: 8 }}>
+      <div style={{ display: "flex", gap: 6, flexWrap: "wrap", borderBottom: "1px solid #343434", paddingBottom: 8 }}>
         {CATEGORIES.map((c) => {
           const active = activeCat === c.key;
           return (
@@ -136,11 +136,11 @@ export default function PersonnelRecordsPanel({ employeeId }: { employeeId: stri
               type="button"
               onClick={() => setActiveCat(c.key)}
               style={{
-                background: active ? "rgba(240,180,41,0.12)" : "transparent",
-                border: `1px solid ${active ? "rgba(240,180,41,0.40)" : "rgba(255,255,255,0.08)"}`,
-                color: active ? "#f0b429" : "#cbd5e1",
+                background: active ? "rgba(245,191,70,0.12)" : "transparent",
+                border: `1px solid ${active ? "rgba(245,191,70,0.40)" : "rgba(255,255,255,0.08)"}`,
+                color: active ? "#f5bf46" : "#d6d6d6",
                 padding: "8px 12px",
-                borderRadius: 10,
+                borderRadius: 6,
                 fontSize: 12,
                 fontWeight: 800,
                 cursor: "pointer",
@@ -156,9 +156,9 @@ export default function PersonnelRecordsPanel({ employeeId }: { employeeId: stri
       {showNew && <NewRecordForm employeeId={employeeId} category={activeCat} onCreated={() => { setShowNew(false); load(); }} />}
 
       {loading
-        ? <p style={{ color: "#94a3b8", marginTop: 14 }}>Loading…</p>
+        ? <p style={{ color: "#ababab", marginTop: 14 }}>Loading…</p>
         : filtered.length === 0
-          ? <p style={{ color: "#94a3b8", marginTop: 14 }}>No records in this category yet.</p>
+          ? <p style={{ color: "#ababab", marginTop: 14 }}>No records in this category yet.</p>
           : (
             <div style={{ marginTop: 16, display: "grid", gap: 10 }}>
               {filtered.map((r) => <RecordRow key={r.id} record={r} onChanged={load} />)}
@@ -239,7 +239,7 @@ function NewRecordForm({ employeeId, category, onCreated }: { employeeId: string
   const isAccommodation = category === "accommodations";
 
   return (
-    <div style={{ marginTop: 14, padding: 16, background: "#040d1a", border: "1px solid rgba(240,180,41,0.20)", borderRadius: 14 }}>
+    <div style={{ marginTop: 14, padding: 16, background: "#000000", border: "1px solid rgba(245,191,70,0.20)", borderRadius: 6 }}>
       <h3 style={{ color: "white", margin: 0, fontSize: 14, fontWeight: 900 }}>New {CATEGORIES.find((c) => c.key === category)?.label} record</h3>
 
       <div style={grid}>
@@ -258,7 +258,7 @@ function NewRecordForm({ employeeId, category, onCreated }: { employeeId: string
       <Label label="Admin notes (private)" full><textarea value={form.adminNotes} onChange={(e) => set("adminNotes", e.target.value)} rows={2} style={{ ...input, resize: "vertical", minHeight: 56 }} placeholder="Internal context — not shown to the employee." /></Label>
 
       {isAccommodation && (
-        <div style={{ marginTop: 12, padding: 12, background: "rgba(56,189,248,0.06)", border: "1px solid rgba(56,189,248,0.25)", borderRadius: 12 }}>
+        <div style={{ marginTop: 12, padding: 12, background: "rgba(56,189,248,0.06)", border: "1px solid rgba(56,189,248,0.25)", borderRadius: 6 }}>
           <div style={{ color: "#7dd3fc", fontSize: 11, fontWeight: 900, letterSpacing: "0.16em", textTransform: "uppercase", marginBottom: 8 }}>
             Accommodation details
           </div>
@@ -317,7 +317,7 @@ function RecordRow({ record, onChanged }: { record: PRecord; onChanged: () => vo
     record.severity === "critical" || record.severity === "serious" ? "#fca5a5" :
     record.severity === "moderate" || record.severity === "minor" ? "#fdba74" :
     record.severity === "coaching" ? "#7dd3fc" :
-    "#94a3b8";
+    "#ababab";
 
   async function loadAtts() {
     const r = await fetch(`/api/admin/personnel-records/${record.id}/attachments`);
@@ -373,18 +373,18 @@ function RecordRow({ record, onChanged }: { record: PRecord; onChanged: () => vo
 
   return (
     <article style={{
-      background: "#040d1a",
+      background: "#000000",
       border: `1px solid ${record.restrictedVisibility ? "rgba(56,189,248,0.30)" : "rgba(255,255,255,0.08)"}`,
-      borderRadius: 12,
+      borderRadius: 6,
       padding: 14,
     }}>
       <header style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 12, flexWrap: "wrap" }}>
         <div>
           <span style={{ color: "white", fontWeight: 800, fontSize: 14 }}>{record.title}</span>
-          <span style={{ color: "#94a3b8", marginLeft: 10, fontSize: 12 }}>{record.recordType}</span>
+          <span style={{ color: "#ababab", marginLeft: 10, fontSize: 12 }}>{record.recordType}</span>
         </div>
         <div style={{ display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center" }}>
-          <Pill bg="rgba(240,180,41,0.10)" fg="#f0b429">{record.status}</Pill>
+          <Pill bg="rgba(245,191,70,0.10)" fg="#f5bf46">{record.status}</Pill>
           <Pill bg={`${sevColor}22`} fg={sevColor}>{record.severity}</Pill>
           {record.employeeVisible && <Pill bg="rgba(34,197,94,0.10)" fg="#86efac">Employee-visible</Pill>}
           {record.restrictedVisibility && <Pill bg="rgba(56,189,248,0.10)" fg="#7dd3fc">HR-only</Pill>}
@@ -395,7 +395,7 @@ function RecordRow({ record, onChanged }: { record: PRecord; onChanged: () => vo
           )}
         </div>
       </header>
-      <div style={{ marginTop: 6, color: "#94a3b8", fontSize: 12 }}>
+      <div style={{ marginTop: 6, color: "#ababab", fontSize: 12 }}>
         {record.incidentDate ? `Event ${record.incidentDate}` : "No incident date"} · Created {new Date(record.createdAt).toLocaleDateString()}
       </div>
       <button type="button" onClick={() => setOpen((v) => !v)} style={{ ...secondaryBtn, marginTop: 10 }}>
@@ -427,7 +427,7 @@ function RecordRow({ record, onChanged }: { record: PRecord; onChanged: () => vo
             </button>
           </div>
 
-          <div style={{ marginTop: 8, padding: 12, background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.06)", borderRadius: 10 }}>
+          <div style={{ marginTop: 8, padding: 12, background: "rgba(255,255,255,0.03)", border: "1px solid #343434", borderRadius: 6 }}>
             <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: 10 }}>
               <strong style={{ color: "white", fontSize: 13 }}>Attachments ({atts.length})</strong>
               <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
@@ -443,15 +443,15 @@ function RecordRow({ record, onChanged }: { record: PRecord; onChanged: () => vo
               </div>
             </div>
             {atts.length === 0 ? (
-              <p style={{ color: "#94a3b8", fontSize: 12, marginTop: 8 }}>No files yet.</p>
+              <p style={{ color: "#ababab", fontSize: 12, marginTop: 8 }}>No files yet.</p>
             ) : (
               <ul style={{ listStyle: "none", margin: "10px 0 0", padding: 0, display: "grid", gap: 6 }}>
                 {atts.map((a) => (
-                  <li key={a.id} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10, padding: "8px 10px", background: "#040d1a", borderRadius: 8, border: "1px solid rgba(255,255,255,0.06)" }}>
+                  <li key={a.id} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10, padding: "8px 10px", background: "#000000", borderRadius: 8, border: "1px solid #343434" }}>
                     <a href={a.fileUrl} target="_blank" rel="noreferrer" style={{ color: "#38bdf8", fontSize: 13, textDecoration: "none", flex: 1, minWidth: 0 }}>
                       {a.fileName}
                     </a>
-                    <span style={{ color: "#94a3b8", fontSize: 11 }}>{a.visibilityLevel}</span>
+                    <span style={{ color: "#ababab", fontSize: 11 }}>{a.visibilityLevel}</span>
                     <button type="button" onClick={() => deleteAtt(a.id)} style={{ background: "transparent", border: 0, color: "#fca5a5", fontSize: 12, fontWeight: 800, cursor: "pointer" }}>
                       Delete
                     </button>
@@ -466,23 +466,23 @@ function RecordRow({ record, onChanged }: { record: PRecord; onChanged: () => vo
               {showAudit ? "Hide audit trail" : "Show audit trail"}
             </button>
             {showAudit && (
-              <div style={{ marginTop: 10, background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.06)", borderRadius: 10, padding: 10, maxHeight: 280, overflowY: "auto" }}>
+              <div style={{ marginTop: 10, background: "rgba(255,255,255,0.03)", border: "1px solid #343434", borderRadius: 6, padding: 10, maxHeight: 280, overflowY: "auto" }}>
                 {auditLoading ? (
-                  <p style={{ color: "#94a3b8", fontSize: 12 }}>Loading…</p>
+                  <p style={{ color: "#ababab", fontSize: 12 }}>Loading…</p>
                 ) : audit.length === 0 ? (
-                  <p style={{ color: "#94a3b8", fontSize: 12 }}>No audit entries yet.</p>
+                  <p style={{ color: "#ababab", fontSize: 12 }}>No audit entries yet.</p>
                 ) : (
                   <ul style={{ listStyle: "none", margin: 0, padding: 0, display: "grid", gap: 6 }}>
                     {audit.map((e) => (
-                      <li key={e.id} style={{ padding: "6px 8px", background: "#040d1a", borderRadius: 6, fontSize: 12 }}>
+                      <li key={e.id} style={{ padding: "6px 8px", background: "#000000", borderRadius: 6, fontSize: 12 }}>
                         <div style={{ display: "flex", justifyContent: "space-between", gap: 10 }}>
-                          <span style={{ color: "#cbd5e1" }}>
-                            <strong style={{ color: "#f0b429" }}>{e.action}</strong> by {e.actorName ?? "system"}
+                          <span style={{ color: "#d6d6d6" }}>
+                            <strong style={{ color: "#f5bf46" }}>{e.action}</strong> by {e.actorName ?? "system"}
                           </span>
-                          <span style={{ color: "#64748b" }}>{new Date(e.at).toLocaleString()}</span>
+                          <span style={{ color: "#9c9c9c" }}>{new Date(e.at).toLocaleString()}</span>
                         </div>
                         {e.detail !== null && e.detail !== undefined && (
-                          <div style={{ color: "#64748b", fontSize: 11, marginTop: 2, fontFamily: "ui-monospace, monospace", whiteSpace: "pre-wrap", wordBreak: "break-word" }}>
+                          <div style={{ color: "#9c9c9c", fontSize: 11, marginTop: 2, fontFamily: "ui-monospace, monospace", whiteSpace: "pre-wrap", wordBreak: "break-word" }}>
                             {JSON.stringify(e.detail)}
                           </div>
                         )}
@@ -506,11 +506,11 @@ function RecordRow({ record, onChanged }: { record: PRecord; onChanged: () => vo
 
 function Toggle({ label, sub, value, onChange }: { label: string; sub: string; value: boolean; onChange: (v: boolean) => void }) {
   return (
-    <label style={{ display: "flex", gap: 12, padding: 10, background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.06)", borderRadius: 10, cursor: "pointer" }}>
+    <label style={{ display: "flex", gap: 12, padding: 10, background: "rgba(255,255,255,0.03)", border: "1px solid #343434", borderRadius: 6, cursor: "pointer" }}>
       <input type="checkbox" checked={value} onChange={(e) => onChange(e.target.checked)} style={{ marginTop: 4 }} />
       <span>
         <span style={{ color: "white", fontWeight: 700, fontSize: 13 }}>{label}</span>
-        <span style={{ display: "block", color: "#94a3b8", fontSize: 12, marginTop: 2 }}>{sub}</span>
+        <span style={{ display: "block", color: "#ababab", fontSize: 12, marginTop: 2 }}>{sub}</span>
       </span>
     </label>
   );
@@ -523,7 +523,7 @@ function Pill({ children, bg, fg }: { children: React.ReactNode; bg: string; fg:
 function Label({ label, full, children }: { label: string; full?: boolean; children: React.ReactNode }) {
   return (
     <label style={{ display: "block", marginTop: 12, gridColumn: full ? "1 / -1" : undefined }}>
-      <span style={{ display: "block", color: "#94a3b8", fontSize: 11, fontWeight: 800, letterSpacing: "0.12em", textTransform: "uppercase", marginBottom: 6 }}>{label}</span>
+      <span style={{ display: "block", color: "#ababab", fontSize: 11, fontWeight: 800, letterSpacing: "0.12em", textTransform: "uppercase", marginBottom: 6 }}>{label}</span>
       {children}
     </label>
   );
@@ -532,8 +532,8 @@ function Label({ label, full, children }: { label: string; full?: boolean; child
 function Block({ label, value, muted }: { label: string; value: string; muted?: boolean }) {
   return (
     <div>
-      <div style={{ color: muted ? "#64748b" : "#94a3b8", fontSize: 11, fontWeight: 800, letterSpacing: "0.12em", textTransform: "uppercase" }}>{label}</div>
-      <div style={{ color: muted ? "#94a3b8" : "#e2e8f0", fontSize: 13, marginTop: 4, whiteSpace: "pre-wrap" }}>{value}</div>
+      <div style={{ color: muted ? "#9c9c9c" : "#ababab", fontSize: 11, fontWeight: 800, letterSpacing: "0.12em", textTransform: "uppercase" }}>{label}</div>
+      <div style={{ color: muted ? "#ababab" : "#eeeeee", fontSize: 13, marginTop: 4, whiteSpace: "pre-wrap" }}>{value}</div>
     </div>
   );
 }
@@ -546,9 +546,9 @@ const grid: React.CSSProperties = {
 };
 const input: React.CSSProperties = {
   width: "100%",
-  background: "#040d1a",
-  border: "1px solid rgba(255,255,255,0.10)",
-  borderRadius: 10,
+  background: "#000000",
+  border: "1px solid #343434",
+  borderRadius: 6,
   color: "white",
   padding: "10px 12px",
   fontSize: 13,
@@ -556,11 +556,11 @@ const input: React.CSSProperties = {
   fontFamily: "inherit",
 };
 const primaryBtn: React.CSSProperties = {
-  background: "#f0b429",
-  color: "#040d1a",
+  background: "#f5bf46",
+  color: "#000000",
   border: 0,
   padding: "8px 14px",
-  borderRadius: 10,
+  borderRadius: 6,
   fontSize: 12,
   fontWeight: 900,
   letterSpacing: "0.10em",
@@ -570,10 +570,10 @@ const primaryBtn: React.CSSProperties = {
 };
 const secondaryBtn: React.CSSProperties = {
   background: "transparent",
-  color: "#cbd5e1",
-  border: "1px solid rgba(255,255,255,0.10)",
+  color: "#d6d6d6",
+  border: "1px solid #343434",
   padding: "6px 12px",
-  borderRadius: 10,
+  borderRadius: 6,
   fontSize: 12,
   fontWeight: 800,
   cursor: "pointer",

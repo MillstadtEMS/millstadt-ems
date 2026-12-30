@@ -26,7 +26,7 @@ export default function Call911GuidePage() {
       `}</style>
       <div className="wrap">
         <div className="print-hide mb-8 flex flex-wrap items-center justify-between gap-4">
-          <Link href="/kids-club/games#call" className="font-black text-[#1b58c9] underline underline-offset-4">Practice a pretend call</Link>
+          <Link href="/kids-club/games#call" className="inline-flex min-h-11 items-center font-black text-[#1b58c9] underline underline-offset-4">Practice a pretend call</Link>
           <PrintPageButton />
         </div>
 

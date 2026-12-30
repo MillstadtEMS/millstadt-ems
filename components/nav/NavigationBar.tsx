@@ -1,6 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
-import { Gamepad2 } from "lucide-react";
+import GamesController from "../GamesController";
+import { Menu, X } from "lucide-react";
 import { useEffect, useState, type MouseEventHandler, type ReactNode, type Ref } from "react";
 import CommunityAlertTicker, { CommunityAlertProvider } from "../CommunityAlertTicker";
 import brandStyles from "../BrandPlacement.module.css";
@@ -51,12 +52,13 @@ export default function NavigationBar({ menuButtonRef, open, toggleMenu, activeH
                 className="h-14 w-auto object-contain group-hover:opacity-80 motion-safe:transition-opacity"
               />
             </Link>
-            {!winter && <div className="mems-quick-nav">
-              <Link href="/about" aria-current={isActive("/about") ? "page" : undefined}>About</Link>
-              <Link href="/forms" aria-current={isActive("/forms") ? "page" : undefined}>Forms</Link>
-              <Link href="/contact" aria-current={isActive("/contact") ? "page" : undefined}>Contact</Link>
-            </div>}
-            <CommunityAlertTicker placement="left" />
+            <CommunityAlertTicker placement="left" emptyState={!winter && (
+              <div className="mems-quick-nav">
+                <Link href="/about" aria-current={isActive("/about") ? "page" : undefined}>About</Link>
+                <Link href="/forms" aria-current={isActive("/forms") ? "page" : undefined}>Forms</Link>
+                <Link href="/contact" aria-current={isActive("/contact") ? "page" : undefined}>Contact</Link>
+              </div>
+            )} />
           </div>
 
           <div className="mems-nav-weather flex-1 flex items-center justify-center min-w-0">
@@ -67,16 +69,8 @@ export default function NavigationBar({ menuButtonRef, open, toggleMenu, activeH
             <CommunityAlertTicker placement="right" />
             <Link href="/games" aria-current={isActive("/games") ? "page" : undefined}
               className="flex flex-col items-center justify-center shrink-0 md:mr-1.5 text-slate-200 hover:text-[#ffca54] aria-[current=page]:text-[#ffca54]">
-              <Gamepad2 aria-hidden className="size-8 md:size-[clamp(36px,4.6vw,52px)]" strokeWidth={1.8} />
+              <GamesController className={styles.gamesController} />
               <span className={`${styles.label} ${winter?.styles.label ?? ""}`}>Games</span>
-            </Link>
-            <Link href="/lounge" aria-label="Employee Lounge"
-              className="lounge-hover-expand shrink-0 flex flex-col items-center group relative md:mr-1.5">
-              <span data-mems-brand="lounge" className={brandStyles.lounge}>
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src="/lounge/lounge-button.png" alt="" className="lounge-hover-expand-img" />
-              </span>
-              <span className={`text-[#f0b429] ${styles.label} ${winter?.styles.label ?? ""}`}>Lounge</span>
             </Link>
             <button
               ref={menuButtonRef}
@@ -87,12 +81,13 @@ export default function NavigationBar({ menuButtonRef, open, toggleMenu, activeH
               aria-expanded={open}
               aria-controls="site-navigation-panel"
             >
-              <span data-mems-brand="menu"
+              {!winter && !dispatchFlash && (open ? <X aria-hidden size={21} /> : <Menu aria-hidden size={21} />)}
+              <span data-mems-brand="menu" data-dispatch={dispatchFlash}
                 className={`${brandStyles.menu} ambo-menu-img ${open || dispatchFlash ? "ambo-img-active" : ""}`}>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src="/images/millstadt-ems/cartoon-ambo.png" alt="" />
               </span>
-              <span className={`text-slate-300 ${styles.label} ${winter?.styles.label ?? ""}`}>menu</span>
+              <span className={`text-slate-300 ${styles.label} ${winter?.styles.label ?? ""}`}>{open ? "Close" : "Menu"}</span>
             </button>
           </div>
         </div>

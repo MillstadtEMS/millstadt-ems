@@ -1,3 +1,4 @@
+import { Shield } from "lucide-react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { currentEmployee } from "@/lib/lounge/auth";
@@ -39,7 +40,7 @@ export default async function AboutMePage() {
           padding: 20,
           background: "rgba(239,68,68,0.06)",
           border: "1px solid rgba(239,68,68,0.20)",
-          borderRadius: 14,
+          borderRadius: 6,
           color: "#fecaca",
           fontSize: 14,
         }}>
@@ -107,12 +108,12 @@ export default async function AboutMePage() {
 
       {session.isAdmin && (
         <div style={adminBanner}>
-          <span style={{ fontSize: 18 }} aria-hidden>🛡</span>
+          <Shield size={18} aria-hidden />
           <div style={{ flex: 1, minWidth: 0 }}>
             <div style={{ color: "#fde68a", fontWeight: 900, fontSize: 13 }}>
               You&apos;re an admin — you can edit any About Me record directly.
             </div>
-            <div style={{ color: "#cbd5e1", fontSize: 12.5, marginTop: 2 }}>
+            <div style={{ color: "#d6d6d6", fontSize: 12.5, marginTop: 2 }}>
               Crew see this same page in read-only mode and submit change requests below.
             </div>
           </div>
@@ -148,20 +149,20 @@ const adminBanner: React.CSSProperties = {
   alignItems: "center",
   gap: 14,
   padding: "12px 16px",
-  background: "linear-gradient(180deg, rgba(240,180,41,0.10), rgba(240,180,41,0.04))",
-  border: "1px solid rgba(240,180,41,0.30)",
-  borderRadius: 14,
+  background: "rgba(245,191,70,0.07)",
+  border: "1px solid rgba(245,191,70,0.30)",
+  borderRadius: 6,
   marginBottom: 18,
   flexWrap: "wrap",
 };
 const adminLink: React.CSSProperties = {
   padding: "8px 14px",
-  background: "#f0b429",
-  color: "#040d1a",
+  background: "#f5bf46",
+  color: "#000000",
   fontSize: 12,
   fontWeight: 900,
   letterSpacing: "0.10em",
   textTransform: "uppercase",
-  borderRadius: 10,
+  borderRadius: 6,
   textDecoration: "none",
 };

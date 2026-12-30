@@ -44,6 +44,7 @@ export async function GET() {
   }
 
   const workbook = await getCurrentBoardWorkbookView();
+  if (!workbook) return noStoreJson({ error: "The budget workbook is temporarily unavailable." }, { status: 503 });
   if (decision.fullWorkbook) return noStoreJson(workbook);
 
   const allSheetNames = workbook.sheets.map((sheet) => sheet.name);

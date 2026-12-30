@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { startRegistration as browserStartRegistration } from "@simplewebauthn/browser";
 
 /**
@@ -33,6 +33,7 @@ function thisDeviceLabel(): string {
 }
 
 export default function PasskeyPrompt() {
+  const registering = useRef(false);
   const [show, setShow] = useState(false);
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState<null | { kind: "ok" | "err"; msg: string }>(null);
@@ -40,8 +41,10 @@ export default function PasskeyPrompt() {
   useEffect(() => {
     if (typeof window === "undefined") return;
     if (!window.PublicKeyCredential) return;
-    if (window.localStorage.getItem(DISMISS_KEY) === "1") return;
-    if (window.localStorage.getItem(ENROLLED_KEY) === "1") return;
+    try {
+      if (window.localStorage.getItem(DISMISS_KEY) === "1") return;
+      if (window.localStorage.getItem(ENROLLED_KEY) === "1") return;
+    } catch { /* Registration can still work when storage is unavailable. */ }
     setShow(true);
   }, []);
 
@@ -55,6 +58,8 @@ export default function PasskeyPrompt() {
   }
 
   async function enable() {
+    if (registering.current) return;
+    registering.current = true;
     setBusy(true);
     setStatus(null);
     try {
@@ -81,71 +86,41 @@ export default function PasskeyPrompt() {
       setTimeout(hideForNow, 1800);
     } catch (e) {
       const msg = e instanceof Error ? e.message : "Cancelled.";
-      if (!/NotAllowed|cancel/i.test(msg)) setStatus({ kind: "err", msg });
+      setStatus({ kind: "err", msg: /NotAllowed|cancel/i.test(msg) ? "Passkey setup canceled." : msg });
     } finally {
+      registering.current = false;
       setBusy(false);
     }
   }
 
   if (!show) return null;
   return (
-    <div style={{
-      marginBottom: 16,
-      padding: "14px 16px",
-      background: "linear-gradient(180deg, rgba(56,189,248,0.10), rgba(240,180,41,0.08))",
-      border: "1px solid rgba(240,180,41,0.35)",
-      borderRadius: 14,
-      display: "flex",
-      gap: 14,
-      alignItems: "center",
-      flexWrap: "wrap",
-    }}>
-      <span style={{ fontSize: 26 }} aria-hidden>🔓</span>
-      <div style={{ flex: "1 1 200px", minWidth: 0 }}>
-        <div style={{ fontWeight: 900, fontSize: 14, color: "white" }}>
-          Sign in with Face ID / fingerprint next time?
-        </div>
-        <div style={{ color: "#cbd5e1", fontSize: 12.5, marginTop: 3 }}>
-          Saves you from typing your password and 2FA every time on this device.
-        </div>
-      </div>
-      <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-        <button type="button" onClick={hideForNow} style={ghost}>Not now</button>
-        <button type="button" onClick={dismissForever} style={ghost}>Don&apos;t ask again</button>
-        <button type="button" onClick={enable} disabled={busy} style={primary}>
+    <section aria-label="Passkey setup" className="mas-rail-card">
+      <h3 className="mas-rail-card-title">Sign in with a passkey</h3>
+      <p style={{ color: "var(--mas-ink-muted)", fontSize: 14, lineHeight: 1.5, marginBottom: 12 }}>
+        Use Face ID or a fingerprint next time you sign in on this device.
+      </p>
+      <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+        <button type="button" onClick={enable} disabled={busy || status?.kind === "ok"} style={primary}>
           {busy ? "Enrolling…" : "Enable"}
         </button>
+        <button type="button" disabled={busy} onClick={hideForNow} style={ghost}>Not now</button>
+        <button type="button" disabled={busy} onClick={dismissForever} style={ghost}>Don&apos;t ask again</button>
       </div>
       {status && (
-        <div style={{ width: "100%", color: status.kind === "ok" ? "#86efac" : "#fca5a5", fontSize: 12.5, fontWeight: 700 }}>
+        <p role="status" style={{ marginTop: 10, color: status.kind === "ok" ? "#86efac" : "#fca5a5", fontSize: 14 }}>
           {status.msg}
-        </div>
+        </p>
       )}
-    </div>
+    </section>
   );
 }
 
-const primary: React.CSSProperties = {
-  padding: "8px 16px",
-  background: "#f0b429",
-  color: "#040d1a",
-  border: 0,
-  borderRadius: 10,
-  fontWeight: 900,
-  fontSize: 12,
-  letterSpacing: "0.10em",
-  textTransform: "uppercase",
-  cursor: "pointer",
-  fontFamily: "inherit",
-};
 const ghost: React.CSSProperties = {
-  padding: "8px 14px",
-  background: "transparent",
-  color: "#94a3b8",
-  border: "1px solid rgba(255,255,255,0.10)",
-  borderRadius: 10,
-  fontWeight: 800,
-  fontSize: 12,
-  cursor: "pointer",
-  fontFamily: "inherit",
+  minHeight: 44, padding: "8px 10px", background: "transparent", color: "#c7c7c7",
+  border: "1px solid var(--mas-border-strong)", borderRadius: 6,
+  fontWeight: 600, fontSize: 13, cursor: "pointer", fontFamily: "inherit",
+};
+const primary: React.CSSProperties = {
+  ...ghost, background: "var(--mas-brand-gold)", color: "var(--mas-ink-on-light)", borderColor: "transparent",
 };

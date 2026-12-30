@@ -53,7 +53,7 @@ export interface FailedParse {
 
 // ── Schema ─────────────────────────────────────────────────────────────────
 
-async function ensureSchema() {
+export async function ensureSchema() {
   const db = sql();
   await db`
     CREATE TABLE IF NOT EXISTS cad_calls (

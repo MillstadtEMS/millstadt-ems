@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { optionalDate as date, phone, requiredDate } from "./public-form-schemas";
 import {
   EMPLOYMENT_CONSENT_OPTIONS,
   EMPLOYMENT_DAYS_AVAILABLE_OPTIONS,
@@ -10,9 +11,7 @@ import { formValidationMessage } from "./form-validation-messages";
 
 const text = (maximum = 240) => z.string().trim().max(maximum).optional().default("");
 const required = (maximum = 240) => z.string().trim().min(1).max(maximum);
-const date = z.string().trim().regex(/^$|^\d{4}-\d{2}-\d{2}$/).optional().default("");
 const email = z.string().trim().email().max(254).transform((value) => value.toLowerCase());
-const phone = z.string().trim().min(7).max(24).regex(/^[0-9+().\-\s]+$/);
 
 const schema = z.object({
   position: required(160),
@@ -23,7 +22,7 @@ const schema = z.object({
   first_name: required(80),
   middle_name: text(80),
   last_name: required(80),
-  dob: z.string().trim().regex(/^\d{4}-\d{2}-\d{2}$/),
+  dob: requiredDate,
   phone,
   email,
   address: text(240),

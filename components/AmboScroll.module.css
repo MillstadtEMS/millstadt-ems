@@ -1,10 +1,11 @@
 .marker {
   height: 1px;
+  flex-shrink: 0;
   pointer-events: none;
 }
 
 .normalLane {
-  --truck-width: clamp(168px, 21vw, 252px);
+  --truck-width: min(280px, 36vh, max(min(57vw, 220px), 23vw));
   position: fixed;
   right: 0;
   left: 0;
@@ -12,20 +13,49 @@
   overflow: hidden;
   pointer-events: none;
   bottom: max(10px, env(safe-area-inset-bottom));
-  height: calc(var(--truck-width) * 2 / 3 + 8px);
+  height: calc(var(--truck-width) * 452 / 760 + 26px);
 }
 
-/* Keep the whole vehicle above the five fixed navigation tabs. */
 @media (max-width: 767px) {
   .normalLane { bottom: calc(69px + env(safe-area-inset-bottom)); }
 }
 
+/* On short phones reserve space for the stacked contact block and fixed tabs. */
+@media (max-width: 767px) and (max-height: 610px) {
+  .normalLane { --truck-width: clamp(130px, 23.5vh, 144px); }
+}
+
 .solo {
   position: absolute;
-  bottom: 0;
+  bottom: 6px;
   left: 0;
   width: var(--truck-width);
+  aspect-ratio: 760 / 452;
   transform: translateX(calc(100vw + 20px));
+  isolation: isolate;
+}
+
+.solo[data-moving] {
+  animation-name: ordinaryDrive;
+  animation-duration: var(--drive-duration);
+  animation-timing-function: linear;
+  animation-fill-mode: forwards;
+}
+
+.solo[data-moving]::before {
+  content: "";
+  position: absolute;
+  inset: 78% 2% 3% 1%;
+  transform: skewY(-7deg);
+  background: radial-gradient(ellipse, #000e 0 35%, #0006 58%, transparent 72%);
+}
+
+.body, .overlay {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+  width: 100%;
+  overflow: visible;
 }
 
 .truck {
@@ -37,48 +67,38 @@
 
 .parked {
   display: block;
-  width: min(168px, 48%);
+  width: min(180px, 48%);
   height: auto;
   margin: 8px auto 0;
 }
 
-/* The truck has already accelerated offstage. Eliminate the old 600px of
-   invisible easing so the detail stays readable through the centre. */
-.solo[data-moving] {
-  animation: ordinaryDrive 10s linear forwards;
+.solo[data-moving] .body {
+  transform-origin: 44% 94%;
+  animation: suspension 1.72s ease-in-out infinite;
 }
 
-@media (min-width: 768px) {
-  .solo[data-moving] { animation-duration: 14s; }
+/* The wheel animation has the same duration as the traverse. Pause all
+   layers together when the tab is hidden or the road is obstructed. */
+.solo[data-moving] .body,
+.solo[data-moving] .overlay,
+.solo[data-moving] .overlay g { animation-play-state: inherit; }
+.spin {
+  animation-duration: var(--drive-duration);
+  transform-origin: 0 0;
+  transform-box: view-box;
+  animation-name: roll;
+  animation-timing-function: linear;
+  animation-fill-mode: forwards;
 }
 
-@media (min-width: 1600px) {
-  .solo[data-moving] { animation-duration: 19s; }
+@keyframes suspension {
+  0%, 51%, 100% { transform: none; }
+  14% { transform: translateY(.48px) rotate(.14deg); }
+  26% { transform: translateY(-.36px) rotate(-.12deg); }
+  39% { transform: translateY(.15px) rotate(.07deg); }
+  78% { transform: translateY(-.34px) rotate(.08deg); }
 }
-
-.solo[data-moving]::before {
-  content: "";
-  position: absolute;
-  inset: 79% 1% 8%;
-  background: radial-gradient(ellipse, rgb(3 14 28 / .56), transparent 72%);
-}
-
-.solo[data-moving] .truck {
-  transform-origin: 44% 84%;
-  animation: road 2.8s ease-in-out infinite;
-  animation-play-state: inherit;
-}
-
-/* The wheels and their reflections are painted into the original frame.
-   Keep the contact patch steady and let the cab pitch settle after a dip. */
-@keyframes road {
-  0%, 58%, 100% { transform: translateY(0) rotate(0); }
-  18% { transform: translateY(.35px) rotate(.14deg); }
-  32% { transform: translateY(-.4px) rotate(-.11deg); }
-  45% { transform: translateY(.1px) rotate(.06deg); }
-  78% { transform: translateY(-.24px) rotate(.1deg); }
-}
-
+@keyframes roll { to { transform: rotate(var(--rotation)); } }
 @keyframes ordinaryDrive {
   from { transform: translateX(calc(100vw + 20px)); }
   to { transform: translateX(calc(-100% - 20px)); }

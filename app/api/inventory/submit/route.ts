@@ -1,9 +1,7 @@
-import { randomUUID } from "node:crypto";
 import { NextRequest } from "next/server";
 import { createSubmission, getItems } from "@/lib/inventory/db";
 import { sendInventoryEmail, sendInventoryOrderEmail } from "@/lib/inventory/email";
 import { currentEmployee } from "@/lib/lounge/auth";
-import { sql } from "@/lib/lounge/db";
 import {
   contentLengthWithin,
   hasContentType,
@@ -133,24 +131,10 @@ export async function POST(req: NextRequest) {
       categorySlug: body.categorySlug,
       itemsUpdated: body.itemsUpdated,
       notes: body.notes,
+      signature: body.signature
+        ? { employeeId: employee.id, purpose: body.purpose, image: body.signature }
+        : undefined,
     });
-
-    if (body.signature) {
-      try {
-        const db = sql();
-        await db`
-          INSERT INTO lounge_signatures
-            (id, employee_id, purpose, reference_id, image_data_url)
-          VALUES
-            (${randomUUID()}, ${employee.id}, ${body.purpose},
-             ${String(submission.id)}, ${body.signature})
-        `;
-      } catch (signatureError) {
-        console.error("Inventory signature persist failed", {
-          name: signatureError instanceof Error ? signatureError.name : "UnknownError",
-        });
-      }
-    }
 
     try {
       await sendInventoryEmail({

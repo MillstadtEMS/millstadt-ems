@@ -13,8 +13,9 @@
  */
 
 import Link from "next/link";
-import { useCallback, useEffect, useMemo, useState } from "react";
-import { useRouter } from "next/navigation";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { LoadError, useAdminAccess } from "@/components/admin/AdminData";
+import { chicagoDateTimeKey } from "@/lib/seasonal/themes";
 import PeakActivity, { type MonthPeak } from "@/components/PeakActivity";
 import { PLATFORM_ORIGIN_DISCLAIMER } from "@/lib/cad/disclaimers";
 
@@ -24,13 +25,13 @@ const MUTUAL_AID_AGENCIES = [
   "Abbott EMS","Mascoutah EMS","New Baden EMS","O'Fallon EMS",
 ] as const;
 
-const UNIT_TONE: Record<string, string> = { M3925: "#f0b429", M3926: "#7dd3fc", M3935: "#c4b5fd" };
+const UNIT_TONE: Record<string, string> = { M3925: "#f5bf46", M3926: "#7dd3fc", M3935: "#c4b5fd" };
 // Color per disposition so refusal vs transport reads at a glance.
 const DISPO_TONE: Record<string, string> = {
   "Transport": "#34d399",
   "Refusal": "#fb923c",
-  "Disregarded on scene": "#94a3b8",
-  "Disregarded prior to arrival": "#64748b",
+  "Disregarded on scene": "#ababab",
+  "Disregarded prior to arrival": "#9c9c9c",
   "Support Only": "#7dd3fc",
 };
 
@@ -76,42 +77,28 @@ type Mode = "ytd" | "thisMonth" | "thisQuarter" | "last30" | "ym" | "year" | "ra
 
 /** Compute the concrete YYYY-MM-DD pair for the simple presets. */
 function presetRange(mode: "ytd" | "thisMonth" | "thisQuarter" | "last30"): { from: string; to: string } {
-  const now = new Date();
-  const iso = (d: Date) => d.toISOString().slice(0, 10);
-  if (mode === "ytd") {
-    return { from: iso(new Date(now.getFullYear(), 0, 1)), to: iso(now) };
+  // Use a UTC calendar for arithmetic on the Chicago date. DST changes never skip a day.
+  const to = chicagoDateTimeKey().slice(0, 10);
+  const start = new Date(to + "T00:00:00Z");
+  if (mode === "last30") start.setUTCDate(start.getUTCDate() - 29);
+  else {
+    start.setUTCDate(1);
+    if (mode === "ytd") start.setUTCMonth(0);
+    if (mode === "thisQuarter") start.setUTCMonth(Math.floor(start.getUTCMonth() / 3) * 3);
   }
-  if (mode === "thisMonth") {
-    return { from: iso(new Date(now.getFullYear(), now.getMonth(), 1)), to: iso(now) };
-  }
-  if (mode === "thisQuarter") {
-    const q = Math.floor(now.getMonth() / 3);
-    return { from: iso(new Date(now.getFullYear(), q * 3, 1)), to: iso(now) };
-  }
-  // last30
-  const start = new Date(now);
-  start.setDate(start.getDate() - 29);
-  return { from: iso(start), to: iso(now) };
+  return { from: start.toISOString().slice(0, 10), to };
 }
 
 export default function CallReportsPage() {
-  const router = useRouter();
-  const [me, setMe] = useState<{ isAdmin: boolean } | null>(null);
-  useEffect(() => {
-    fetch("/api/lounge/me").then(async (r) => {
-      if (!r.ok) { router.push("/lounge/login"); return; }
-      const d = await r.json();
-      if (!d.employee?.isAdmin) { router.push("/lounge"); return; }
-      setMe(d.employee);
-    });
-  }, [router]);
-
-  const now = new Date();
+  const access = useAdminAccess();
+  const me = access.allowed;
+  const today = chicagoDateTimeKey().slice(0, 10);
+  const thisYear = Number(today.slice(0, 4));
   const [mode, setMode] = useState<Mode>("ytd");
-  const [year, setYear] = useState(now.getFullYear());
-  const [month, setMonth] = useState(now.getMonth() + 1);
-  const [from, setFrom] = useState<string>(now.toISOString().slice(0, 10));
-  const [to, setTo]     = useState<string>(now.toISOString().slice(0, 10));
+  const [year, setYear] = useState(thisYear);
+  const [month, setMonth] = useState(Number(today.slice(5, 7)));
+  const [from, setFrom] = useState<string>(today);
+  const [to, setTo]     = useState<string>(today);
 
   const [unit, setUnit] = useState("");
   const [agency, setAgency] = useState("");
@@ -122,6 +109,9 @@ export default function CallReportsPage() {
   const [data, setData] = useState<ReportData | null>(null);
   const [categories, setCategories] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState(false);
+  const pending = useRef<AbortController | null>(null);
+  const invalidRange = mode === "range" && (!from || !to || from > to);
   // Clickable drill-down: which calls to list in the modal.
   const [drill, setDrill] = useState<{ title: string; calls: DrillCall[] } | null>(null);
   function openDrill(title: string, pred: (c: DrillCall) => boolean) {
@@ -130,6 +120,11 @@ export default function CallReportsPage() {
   }
 
   const load = useCallback(async ({ quiet = false } = {}) => {
+    if (quiet && pending.current) return;
+    pending.current?.abort();
+    if (invalidRange) return;
+    const controller = new AbortController();
+    pending.current = controller;
     if (!quiet) setLoading(true);
     const p = new URLSearchParams();
     if (mode === "year") p.set("year", String(year));
@@ -146,12 +141,31 @@ export default function CallReportsPage() {
     if (category)   p.set("category", category);
     if (maStatus)   p.set("maStatus", maStatus);
     if (hemsStatus) p.set("hemsStatus", hemsStatus);
-    const r = await fetch(`/api/admin/calls/reports?${p.toString()}`, { cache: "no-store" });
-    if (r.ok) setData(await r.json());
-    setLoading(false);
-  }, [mode, year, month, from, to, unit, agency, category, maStatus, hemsStatus]);
+    try {
+      const response = await fetch(`/api/admin/calls/reports?${p.toString()}`, {
+        cache: "no-store", signal: AbortSignal.any([controller.signal, AbortSignal.timeout(20000)]),
+      });
+      if (!response.ok) throw Error("Report unavailable");
+      const result = await response.json();
+      if (!result?.totals || !Array.isArray(result.calls)) throw Error("Invalid report");
+      if (!controller.signal.aborted) {
+        setData(result);
+        setFailed(false);
+      }
+    } catch {
+      if (!controller.signal.aborted) setFailed(true);
+    } finally {
+      if (!controller.signal.aborted) {
+        pending.current = null;
+        setLoading(false);
+      }
+    }
+  }, [mode, year, month, from, to, unit, agency, category, maStatus, hemsStatus, invalidRange]);
 
-  useEffect(() => { if (me) load(); }, [me, load]);
+  useEffect(() => {
+    if (me) void load();
+    return () => pending.current?.abort();
+  }, [me, load]);
   // Keep the report live as calls are added/edited.
   useEffect(() => {
     if (!me) return;
@@ -159,8 +173,14 @@ export default function CallReportsPage() {
     return () => clearInterval(id);
   }, [me, load]);
   useEffect(() => {
-    fetch("/api/admin/calls/categories").then((r) => r.ok ? r.json() : { categories: [] }).then((d) => setCategories(d.categories ?? []));
-  }, []);
+    if (!me) return;
+    const controller = new AbortController();
+    fetch("/api/admin/calls/categories", { signal: controller.signal })
+      .then(r => r.ok ? r.json() : null)
+      .then(data => { if (!controller.signal.aborted && Array.isArray(data?.categories)) setCategories(data.categories); })
+      .catch(() => { /* Optional filter suggestions. The main report is independent. */ });
+    return () => controller.abort();
+  }, [me]);
 
   const headline = useMemo(() => {
     if (mode === "year") return `${year}`;
@@ -176,7 +196,8 @@ export default function CallReportsPage() {
     ? (data.totals.hemsHandoff / data.totals.hemsRequested) * 100
     : null;
 
-  if (!me) return <p style={{ color: "#94a3b8", padding: 22 }}>Loading…</p>;
+  if (access.failed) return <LoadError subject="your session" retry={access.retry} />;
+  if (!me) return <p style={{ color: "#ababab", padding: 22 }}>Loading…</p>;
 
   return (
     <div>
@@ -188,7 +209,7 @@ export default function CallReportsPage() {
           <h1 style={{ margin: "4px 0 0", fontSize: "1.85rem", fontWeight: 900, letterSpacing: "-0.015em" }}>
             Call Ticker Reports
           </h1>
-          <p style={{ color: "#94a3b8", fontSize: 12.5, marginTop: 4, lineHeight: 1.5, maxWidth: 760 }}>
+          <p style={{ color: "#ababab", fontSize: 12.5, marginTop: 4, lineHeight: 1.5, maxWidth: 760 }}>
             Live aggregations over the structured ticker data. Percentages are <code style={code}>count ÷ total × 100</code> against the filtered window total, never the absolute year — so every column adds up cleanly.
           </p>
         </div>
@@ -207,7 +228,7 @@ export default function CallReportsPage() {
             ["year",        "Year"],
             ["range",       "Custom range"],
           ] as [Mode, string][]).map(([m, label]) => (
-            <button key={m} type="button" onClick={() => setMode(m)} style={mode === m ? chipOn : chipOff}>
+            <button key={m} type="button" aria-pressed={mode === m} onClick={() => setMode(m)} style={mode === m ? chipOn : chipOff}>
               {label}
             </button>
           ))}
@@ -216,7 +237,7 @@ export default function CallReportsPage() {
           {(mode === "year" || mode === "ym") && (
             <Field label="Year">
               <select value={year} onChange={(e) => setYear(parseInt(e.target.value, 10))} style={inputStyle}>
-                {[now.getFullYear() - 2, now.getFullYear() - 1, now.getFullYear(), now.getFullYear() + 1].map((y) => (
+                {[thisYear - 2, thisYear - 1, thisYear, thisYear + 1].map((y) => (
                   <option key={y} value={y}>{y}</option>
                 ))}
               </select>
@@ -273,8 +294,10 @@ export default function CallReportsPage() {
       </section>
 
       {/* ── Headline tiles ────────────────────────────────────────────── */}
-      {loading || !data ? (
-        <p style={{ color: "#94a3b8" }}>Crunching…</p>
+      {invalidRange ? <p role="alert">Choose a start date on or before the end date.</p> :
+        failed && !loading ? <LoadError subject="the call report" retry={() => void load()} /> :
+        loading || !data ? (
+        <p style={{ color: "#ababab" }}>Crunching…</p>
       ) : (
         <>
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(160px, 1fr))", gap: 10, marginBottom: 14 }}>
@@ -287,7 +310,7 @@ export default function CallReportsPage() {
           </div>
 
           {/* ── Classification breakdown — Trauma / Medical / Uncategorized ── */}
-          <p style={{ color: "#64748b", fontSize: 11.5, margin: "0 0 8px" }}>Tap any row to list the matching calls.</p>
+          <p style={{ color: "#9c9c9c", fontSize: 11.5, margin: "0 0 8px" }}>Tap any row to list the matching calls.</p>
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(300px, 1fr))", gap: 14, marginBottom: 14 }}>
             <GroupCard title="Trauma" group={data.groups.trauma} accent="#fca5a5"
               onGroup={() => openDrill("Trauma calls", (c) => c.classification === "trauma")}
@@ -295,7 +318,7 @@ export default function CallReportsPage() {
             <GroupCard title="Medical" group={data.groups.medical} accent="#34d399"
               onGroup={() => openDrill("Medical calls", (c) => c.classification === "medical")}
               onCat={(name) => openDrill(name, (c) => c.category === name && c.classification === "medical")} />
-            <GroupCard title="Uncategorized" group={data.groups.uncategorized} accent="#94a3b8"
+            <GroupCard title="Uncategorized" group={data.groups.uncategorized} accent="#ababab"
               onGroup={() => openDrill("Uncategorized calls", (c) => c.classification === "uncategorized" && !c.isFire)}
               onCat={(name) => openDrill(name, (c) => c.category === name && c.classification === "uncategorized")} />
           </div>
@@ -317,7 +340,7 @@ export default function CallReportsPage() {
               </div>
             </Section>
             <Section title="Cardiac Arrest" subtitle={`${data.cardiac.count} · ${data.cardiac.pct.toFixed(1)}%`}>
-              <ClickRow label="Cardiac Arrest — total" count={data.cardiac.count} pct={data.cardiac.pct} bold accent="#f0b429"
+              <ClickRow label="Cardiac Arrest — total" count={data.cardiac.count} pct={data.cardiac.pct} bold accent="#f5bf46"
                 onClick={() => openDrill("Cardiac Arrest calls", (c) => c.category === "Cardiac Arrest")} />
               <div style={{ paddingLeft: 10, display: "grid", gap: 5, marginTop: 5 }}>
                 <ClickRow label="• Medical" count={data.cardiac.medical} pct={data.cardiac.count ? (data.cardiac.medical / data.cardiac.count) * 100 : 0} accent="#34d399"
@@ -325,13 +348,13 @@ export default function CallReportsPage() {
                 <ClickRow label="• Trauma" count={data.cardiac.trauma} pct={data.cardiac.count ? (data.cardiac.trauma / data.cardiac.count) * 100 : 0} accent="#fca5a5"
                   onClick={() => openDrill("Cardiac Arrest — Trauma", (c) => c.category === "Cardiac Arrest" && c.classification === "trauma")} />
               </div>
-              <p style={{ color: "#64748b", fontSize: 11, marginTop: 8 }}>Adult {data.cardiac.adult} · Pediatric {data.cardiac.pediatric} (back-office only)</p>
+              <p style={{ color: "#9c9c9c", fontSize: 11, marginTop: 8 }}>Adult {data.cardiac.adult} · Pediatric {data.cardiac.pediatric} (back-office only)</p>
             </Section>
           </div>
 
           {/* ── Peak activity ── */}
           <div style={{ marginBottom: 14 }}>
-            <PeakActivity months={data.months} accent="#f0b429" />
+            <PeakActivity months={data.months} accent="#f5bf46" />
           </div>
 
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(320px, 1fr))", gap: 14 }}>
@@ -347,7 +370,7 @@ export default function CallReportsPage() {
                 ? <Empty hint="No unit dispositions recorded in this window. (Per-unit disposition tracking began June 28, 2026.)" />
                 : (
                   <BarList
-                    rows={data.dispositions.byDisposition.map((r) => ({ label: r.name, count: r.count, pct: r.pct, accent: DISPO_TONE[r.name] ?? "#94a3b8" }))}
+                    rows={data.dispositions.byDisposition.map((r) => ({ label: r.name, count: r.count, pct: r.pct, accent: DISPO_TONE[r.name] ?? "#ababab" }))}
                     accent="#34d399"
                   />
                 )}
@@ -356,7 +379,7 @@ export default function CallReportsPage() {
             {/* Category leaderboard */}
             <Section title="Categories" subtitle={`${data.byCategory.length} distinct`}>
               {data.byCategory.length === 0 ? <Empty /> : (
-                <BarList rows={data.byCategory.map((r) => ({ label: r.name, count: r.count, pct: r.pct }))} accent="#f0b429" />
+                <BarList rows={data.byCategory.map((r) => ({ label: r.name, count: r.count, pct: r.pct }))} accent="#f5bf46" />
               )}
             </Section>
 
@@ -398,7 +421,7 @@ export default function CallReportsPage() {
                 rows={[
                   { label: "Requested",      count: data.totals.hemsRequested,   pct: 0, accent: "#fda4af" },
                   { label: "Patient handoff", count: data.totals.hemsHandoff,    pct: data.totals.hemsRequested > 0 ? (data.totals.hemsHandoff / data.totals.hemsRequested) * 100 : 0, accent: "#86efac" },
-                  { label: "Disregarded",    count: data.totals.hemsDisregarded, pct: data.totals.hemsRequested > 0 ? (data.totals.hemsDisregarded / data.totals.hemsRequested) * 100 : 0, accent: "#94a3b8" },
+                  { label: "Disregarded",    count: data.totals.hemsDisregarded, pct: data.totals.hemsRequested > 0 ? (data.totals.hemsDisregarded / data.totals.hemsRequested) * 100 : 0, accent: "#ababab" },
                 ]}
                 accent="#fca5a5"
               />
@@ -417,37 +440,37 @@ export default function CallReportsPage() {
 
       {/* ── Disclaimer / formulas ─────────────────────────────────────── */}
       <section style={{ ...card, marginTop: 14 }}>
-        <div style={{ color: "#94a3b8", fontSize: 12, lineHeight: 1.55 }}>
+        <div style={{ color: "#ababab", fontSize: 12, lineHeight: 1.55 }}>
           <strong style={{ color: "white" }}>Disclaimer.</strong> Call category statistics are based on dispatch / ticker information only and may not reflect the final patient care report impression, diagnosis, or billing classification. Categories, formulas, and projections are subject to change as ticker entries are edited or updated.
         </div>
         <div style={{ color: "#7c899e", fontSize: 11, lineHeight: 1.55, marginTop: 10 }}>
           {PLATFORM_ORIGIN_DISCLAIMER}
         </div>
-        <div style={{ marginTop: 10, fontFamily: "var(--font-mas-mono), ui-monospace, monospace", fontSize: 11, color: "#94a3b8", display: "grid", gap: 3 }}>
-          <div><span style={{ color: "#f0b429" }}>Category %</span>        = category count ÷ total calls (selected period) × 100</div>
-          <div><span style={{ color: "#f0b429" }}>Top categories</span>    = categories ranked by total count for the selected period</div>
-          <div><span style={{ color: "#f0b429" }}>Mutual aid received</span> = outside EMS response into Millstadt EMS venue</div>
-          <div><span style={{ color: "#f0b429" }}>Mutual aid given</span>  = Millstadt EMS response outside its venue</div>
-          <div><span style={{ color: "#f0b429" }}>HEMS handoff rate</span> = patient handoffs ÷ total HEMS requests × 100</div>
+        <div style={{ marginTop: 10, fontFamily: "var(--font-mas-mono), ui-monospace, monospace", fontSize: 11, color: "#ababab", display: "grid", gap: 3 }}>
+          <div><span style={{ color: "#f5bf46" }}>Category %</span>        = category count ÷ total calls (selected period) × 100</div>
+          <div><span style={{ color: "#f5bf46" }}>Top categories</span>    = categories ranked by total count for the selected period</div>
+          <div><span style={{ color: "#f5bf46" }}>Mutual aid received</span> = outside EMS response into Millstadt EMS venue</div>
+          <div><span style={{ color: "#f5bf46" }}>Mutual aid given</span>  = Millstadt EMS response outside its venue</div>
+          <div><span style={{ color: "#f5bf46" }}>HEMS handoff rate</span> = patient handoffs ÷ total HEMS requests × 100</div>
         </div>
       </section>
 
       {drill && (
         <div onClick={() => setDrill(null)} role="dialog" aria-modal="true"
-          style={{ position: "fixed", inset: 0, zIndex: 300, background: "rgba(2,9,18,0.78)", display: "flex", alignItems: "flex-start", justifyContent: "center", padding: "32px 12px", overflowY: "auto" }}>
+          style={{ position: "fixed", inset: 0, zIndex: 300, background: "rgba(0,0,0,0.78)", display: "flex", alignItems: "flex-start", justifyContent: "center", padding: "32px 12px", overflowY: "auto" }}>
           <div onClick={(e) => e.stopPropagation()}
-            style={{ width: "100%", maxWidth: 680, background: "#071428", border: "1px solid rgba(255,255,255,0.1)", borderRadius: 16, padding: 18, boxShadow: "0 30px 80px rgba(0,0,0,0.55)" }}>
+            style={{ width: "100%", maxWidth: 680, background: "#101010", border: "1px solid rgba(255,255,255,0.1)", borderRadius: 6, padding: 18, boxShadow: "0 30px 80px rgba(0,0,0,0.55)" }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 12, gap: 10 }}>
               <h2 style={{ margin: 0, color: "white", fontSize: 15, fontWeight: 700 }}>
-                {drill.title} <span style={{ color: "#94a3b8", fontWeight: 600 }}>· {drill.calls.length}</span>
+                {drill.title} <span style={{ color: "#ababab", fontWeight: 600 }}>· {drill.calls.length}</span>
               </h2>
               <button type="button" onClick={() => setDrill(null)} style={{ ...ghostBtn, padding: "6px 12px" }}>Close</button>
             </div>
             <div style={{ display: "grid", gap: 6, maxHeight: "62vh", overflowY: "auto" }}>
               {drill.calls.length === 0 ? <span style={{ color: "#475569", fontSize: 12.5 }}>No calls.</span> :
                 drill.calls.map((c) => (
-                  <div key={c.id} style={{ display: "flex", gap: 10, padding: "8px 10px", borderRadius: 9, background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.06)", alignItems: "baseline", flexWrap: "wrap" }}>
-                    <span style={{ color: "#94a3b8", fontSize: 11.5, fontVariantNumeric: "tabular-nums", fontFamily: "ui-monospace, SFMono-Regular, Menlo, Monaco, monospace", whiteSpace: "nowrap" }}>{c.date} {c.time}</span>
+                  <div key={c.id} style={{ display: "flex", gap: 10, padding: "8px 10px", borderRadius: 9, background: "rgba(255,255,255,0.03)", border: "1px solid #343434", alignItems: "baseline", flexWrap: "wrap" }}>
+                    <span style={{ color: "#ababab", fontSize: 11.5, fontVariantNumeric: "tabular-nums", fontFamily: "ui-monospace, SFMono-Regular, Menlo, Monaco, monospace", whiteSpace: "nowrap" }}>{c.date} {c.time}</span>
                     <span style={{ color: "white", fontSize: 12.5, fontWeight: 600 }}>{c.nature}</span>
                   </div>
                 ))}
@@ -469,7 +492,7 @@ function GroupCard({ title, group, accent, onGroup, onCat }: {
           <h2 style={{ color: accent, fontSize: 13, fontWeight: 700, margin: 0, letterSpacing: "0.02em" }}>{title}</h2>
           <span style={{ color: "white", fontSize: 19, fontWeight: 800, fontVariantNumeric: "tabular-nums" }}>{group.pct.toFixed(1)}%</span>
         </div>
-        <div style={{ color: "#94a3b8", fontSize: 11.5, margin: "2px 0 10px" }}>{group.count} call{group.count === 1 ? "" : "s"}</div>
+        <div style={{ color: "#ababab", fontSize: 11.5, margin: "2px 0 10px" }}>{group.count} call{group.count === 1 ? "" : "s"}</div>
       </button>
       <div style={{ display: "grid", gap: 6 }}>
         {group.categories.length === 0 ? <span style={{ color: "#475569", fontSize: 12 }}>None.</span> :
@@ -487,8 +510,8 @@ function ClickRow({ label, count, pct, accent, bold, onClick }: {
   return (
     <button type="button" onClick={onClick} style={{ all: "unset", cursor: "pointer", display: "block" }}>
       <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12.5, marginBottom: 3, gap: 8 }}>
-        <span style={{ color: bold ? "white" : "#cbd5e1", fontWeight: bold ? 700 : 600 }}>{label}</span>
-        <span style={{ color: "#94a3b8", fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" }}>{count}<span style={{ color: "#475569" }}> · {pct.toFixed(1)}%</span></span>
+        <span style={{ color: bold ? "white" : "#d6d6d6", fontWeight: bold ? 700 : 600 }}>{label}</span>
+        <span style={{ color: "#ababab", fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" }}>{count}<span style={{ color: "#475569" }}> · {pct.toFixed(1)}%</span></span>
       </div>
       <div style={{ height: 5, background: "rgba(255,255,255,0.05)", borderRadius: 4 }}>
         <div style={{ height: "100%", width: `${Math.min(100, pct)}%`, background: accent, borderRadius: 4, opacity: 0.85 }} />
@@ -503,8 +526,8 @@ function Section({ title, subtitle, children }: { title: string; subtitle?: stri
   return (
     <section style={card}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", marginBottom: 10 }}>
-        <h2 style={{ color: "#f0b429", fontSize: 10.5, fontWeight: 900, letterSpacing: "0.22em", textTransform: "uppercase", margin: 0 }}>{title}</h2>
-        {subtitle && <span style={{ color: "#64748b", fontSize: 11 }}>{subtitle}</span>}
+        <h2 style={{ color: "#f5bf46", fontSize: 10.5, fontWeight: 900, letterSpacing: "0.22em", textTransform: "uppercase", margin: 0 }}>{title}</h2>
+        {subtitle && <span style={{ color: "#9c9c9c", fontSize: 11 }}>{subtitle}</span>}
       </div>
       {children}
     </section>
@@ -512,12 +535,12 @@ function Section({ title, subtitle, children }: { title: string; subtitle?: stri
 }
 
 function Tile({ label, value, sub, tone }: { label: string; value: string; sub?: string; tone: "gold" | "sky" | "emerald" | "rose" }) {
-  const c = tone === "gold" ? "#f0b429" : tone === "sky" ? "#7dd3fc" : tone === "emerald" ? "#34d399" : "#fca5a5";
+  const c = tone === "gold" ? "#f5bf46" : tone === "sky" ? "#7dd3fc" : tone === "emerald" ? "#34d399" : "#fca5a5";
   return (
     <div style={{ ...card, padding: "12px 14px", margin: 0 }}>
       <div style={{ color: c, fontSize: 9.5, fontWeight: 900, letterSpacing: "0.18em", textTransform: "uppercase" }}>{label}</div>
       <div style={{ color: "white", fontSize: 24, fontWeight: 900, marginTop: 4, fontVariantNumeric: "tabular-nums" }}>{value}</div>
-      {sub && <div style={{ color: "#94a3b8", fontSize: 11, marginTop: 2 }}>{sub}</div>}
+      {sub && <div style={{ color: "#ababab", fontSize: 11, marginTop: 2 }}>{sub}</div>}
     </div>
   );
 }
@@ -529,8 +552,8 @@ function BarList({ rows, accent }: { rows: { label: string; count: number; pct: 
       {rows.map((r) => (
         <li key={r.label}>
           <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 3, fontSize: 12 }}>
-            <span style={{ color: "#cbd5e1", fontWeight: 700 }}>{r.label}</span>
-            <span style={{ color: "#94a3b8", fontVariantNumeric: "tabular-nums" }}>
+            <span style={{ color: "#d6d6d6", fontWeight: 700 }}>{r.label}</span>
+            <span style={{ color: "#ababab", fontVariantNumeric: "tabular-nums" }}>
               {r.count}{r.pct > 0 ? <span style={{ color: "#475569" }}> · {r.pct.toFixed(1)}%</span> : ""}
             </span>
           </div>
@@ -570,36 +593,36 @@ function Empty({ hint }: { hint?: string }) {
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <label style={{ display: "block" }}>
-      <span style={{ display: "block", color: "#94a3b8", fontSize: 10.5, fontWeight: 800, letterSpacing: "0.14em", textTransform: "uppercase", marginBottom: 4 }}>{label}</span>
+      <span style={{ display: "block", color: "#ababab", fontSize: 10.5, fontWeight: 800, letterSpacing: "0.14em", textTransform: "uppercase", marginBottom: 4 }}>{label}</span>
       {children}
     </label>
   );
 }
 
 const card: React.CSSProperties = {
-  background: "#071428", border: "1px solid rgba(255,255,255,0.06)",
-  borderRadius: 14, padding: 16, marginBottom: 12,
+  background: "#101010", border: "1px solid #343434",
+  borderRadius: 6, padding: 16, marginBottom: 12,
 };
 const inputStyle: React.CSSProperties = {
-  width: "100%", background: "#040d1a",
-  border: "1px solid rgba(255,255,255,0.10)", borderRadius: 10,
+  width: "100%", background: "#000000",
+  border: "1px solid #343434", borderRadius: 6,
   padding: "9px 12px", color: "white", fontSize: 13, fontFamily: "inherit",
 };
 const chipOn: React.CSSProperties = {
-  background: "#f0b429", color: "#040d1a", border: 0, padding: "6px 12px",
+  background: "#f5bf46", color: "#000000", border: 0, padding: "6px 12px",
   borderRadius: 999, fontWeight: 900, fontSize: 11, letterSpacing: "0.10em",
   textTransform: "uppercase", cursor: "pointer", fontFamily: "inherit",
 };
 const chipOff: React.CSSProperties = {
-  background: "transparent", color: "#cbd5e1",
-  border: "1px solid rgba(255,255,255,0.12)", padding: "6px 12px",
+  background: "transparent", color: "#d6d6d6",
+  border: "1px solid #343434", padding: "6px 12px",
   borderRadius: 999, fontWeight: 700, fontSize: 11, letterSpacing: "0.10em",
   textTransform: "uppercase", cursor: "pointer", fontFamily: "inherit",
 };
 const ghostBtn: React.CSSProperties = {
-  background: "transparent", color: "#cbd5e1",
-  border: "1px solid rgba(255,255,255,0.12)", padding: "8px 12px",
-  borderRadius: 10, fontWeight: 800, fontSize: 12,
+  background: "transparent", color: "#d6d6d6",
+  border: "1px solid #343434", padding: "8px 12px",
+  borderRadius: 6, fontWeight: 800, fontSize: 12,
   letterSpacing: "0.10em", textTransform: "uppercase",
   textDecoration: "none",
 };

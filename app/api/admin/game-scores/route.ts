@@ -7,7 +7,7 @@ import { boardsAvailable } from "@/lib/ems-arcade/board-store";
 
 export const runtime = "nodejs";
 
-export async function GET(req?: NextRequest) {
+export async function GET(req: NextRequest) {
   try {
     if (!await currentAdmin()) return reply({ error: copy.unauthorized }, 401);
     if (req?.nextUrl.searchParams.get("count") === "1") {

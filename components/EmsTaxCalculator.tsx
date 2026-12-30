@@ -129,7 +129,7 @@ export default function EmsTaxCalculator() {
         <p>We use the planned 0.30% ESD rate. Our plan adds no separate IMRF levy. For Millstadt Fire District, the comparison replaces the existing 0.09% ambulance levy.</p>
         <p>The county’s 2025 report lists Millstadt’s 0.09% ambulance levy on <a href={`${COUNTY_RATES}#page=57`} target="_blank" rel="noopener noreferrer">page 57</a>. The <a href={`${COUNTY_RATES}#page=53`} target="_blank" rel="noopener noreferrer">Hecker</a> and <a href={`${COUNTY_RATES}#page=72`} target="_blank" rel="noopener noreferrer">Waterloo</a> pages list no separate ambulance levy. The address lookup uses the district in your county record.</p>
         <p>Use these estimates for property inside the proposed ESD. A mailing address alone does not establish the tax district. A future bill can change with property values, exemptions and the adopted tax rate. Other taxes are outside this comparison.</p>
-        <p><a href="https://www.co.st-clair.il.us/Departments/Assessor/FAQ" target="_blank" rel="noopener noreferrer">County property-value guide</a> · <a href="https://tax.illinois.gov/localgovernments/property/taxrelief.html" target="_blank" rel="noopener noreferrer">Illinois exemption guide</a> · <a href="#referendum-facts">Referendum facts and ballot language</a></p>
+        <p><a href="https://www.co.st-clair.il.us/Departments/Assessor/FAQ" target="_blank" rel="noopener noreferrer">County property-value guide</a> · <a href="https://tax.illinois.gov/localgovernments/property/taxrelief.html" target="_blank" rel="noopener noreferrer">Illinois exemption guide</a></p>
       </details>
     </div>
   </section>;

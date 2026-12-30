@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#120f0e">
+<title>Rescue Roll | Millstadt EMS Arcade</title>
+<link rel="stylesheet" href="./style.css">
+</head>
+<body>
+<main aria-label="Rescue Roll">
+  <div class="bay"></div>
+  <div class="machine">
+    <canvas id="lane" tabindex="0" aria-label="Rescue Roll. Drag up to roll or aim with the arrows and hold space to charge."></canvas>
+    <div id="cue"></div>
+  </div>
+  <nav>
+    <button id="back"><svg viewBox="0 0 24 24"><path d="M20 12H4m7-7-7 7 7 7"/></svg>Arcade</button>
+    <div>
+      <button id="sound" aria-label="Sound" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3Z"/><path id="waves" d="M16 9q3 3 0 6m3-9q6 6 0 12"/><path id="mute" d="m16 9 6 6m0-6-6 6"/></svg></button>
+      <button id="help" aria-label="How to play"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M8.8 9A3.3 3.1 0 1 1 14 11.6c-1.1.6-2 1.3-2 2.4M12 17v.1"/></svg></button>
+    </div>
+  </nav>
+  <div class="rack" role="group" aria-label="Ball design">
+    <button aria-label="Medic 3935" title="Medic 3935"><canvas width="144" height="144"></canvas>EMS</button>
+    <button aria-label="Engine 3910" title="Engine 3910"><canvas width="144" height="144"></canvas>Fire</button>
+    <button aria-label="Police Interceptor" title="Police Interceptor"><canvas width="144" height="144"></canvas>Police</button>
+  </div>
+  <div class="friends">
+    <button id="play"><svg viewBox="0 0 24 24"><path d="M2 8a15 15 0 0 1 20 0M5 12a10.3 10.3 0 0 1 14 0M8.6 15.5a5.2 5.2 0 0 1 6.8 0M12 19h.01" stroke-width="2.7"/></svg><span>Play a friend</span></button>
+    <small>Same Wi-Fi or pass &amp; play</small>
+  </div>
+  <output class="sr" id="live" aria-live="polite"></output>
+</main>
+<dialog aria-labelledby="heading">
+  <button id="close" aria-label="Close"><svg viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
+  <h1 id="heading"></h1>
+  <section id="how">
+    <p>Drag up from the lane. Slide left or right to aim, then release. A longer pull gives you more power.</p>
+    <p>Try about 37% for 30, 60% for 40, or 88% for a shot at the 100s. A hard bank off the rail can save your roll.</p>
+    <p>You get nine balls. Pick a design before any roll. All three weigh the same.</p>
+    <p>On a keyboard, aim with ← and →. Hold Space to charge, then let go. On a controller, use the stick and A. Use the bumpers to switch balls and Menu for multiplayer.</p>
+    <button class="primary" id="resume">Back to lane</button>
+  </section>
+  <section id="modes" hidden>
+    <p>Take turns rolling nine balls each. High score wins.</p>
+    <button class="primary" id="host">Host on Wi-Fi</button>
+    <button id="join">Join on Wi-Fi</button>
+    <button id="local">Pass &amp; play</button>
+    <button id="manual">Host with a full invite</button>
+    <p id="pairInfo"></p>
+    <p id="resetInfo">Starting a match replaces this round.</p>
+  </section>
+  <section id="pair" hidden>
+    <p role="status" id="status"></p>
+    <output id="code" hidden></output>
+    <div id="outgoing" hidden>
+      <textarea id="invite" readonly aria-label="Private pairing message" rows="2"></textarea>
+      <button id="copy">Copy invite</button>
+    </div>
+    <div id="incoming" hidden>
+      <label for="input" id="prompt">Room code or full invite</label>
+      <input type="text" id="input" maxlength="12288" spellcheck="false" autocomplete="off" autocapitalize="off">
+      <button class="primary" id="connect">Connect</button>
+    </div>
+    <button id="cancel">Cancel</button>
+  </section>
+  <section id="failed" hidden>
+    <p id="problem" role="alert"></p>
+    <button class="primary" id="retry">Try again</button>
+    <button id="soloFail">Play solo</button>
+  </section>
+  <section id="leave" hidden>
+    <p id="leaveText">This ends the match for both players.</p>
+    <button id="quit">End match</button>
+    <button class="primary" id="stay">Keep playing</button>
+  </section>
+  <section id="results" hidden>
+    <div id="lines"></div>
+    <p id="record"></p>
+    <button class="primary" id="again">Play again</button>
+    <button id="change">Play a friend</button>
+    <button id="exit">Arcade</button>
+  </section>
+</dialog>
+<script type="module" src="./main.js"></script>
+</body>
+</html>

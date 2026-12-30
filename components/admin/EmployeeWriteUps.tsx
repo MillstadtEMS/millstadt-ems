@@ -69,7 +69,7 @@ export default function EmployeeWriteUps({ employeeId }: { employeeId: string })
           type="button"
           onClick={createWriteUp}
           disabled={busy}
-          className="bg-[#f0b429] hover:bg-[#fbbf3a] text-[#040d1a] font-black uppercase tracking-wider text-xs px-4 py-2 rounded-lg disabled:opacity-50"
+          className="bg-[#f5bf46] hover:bg-[#fbbf3a] text-[#000000] font-black uppercase tracking-wider text-xs px-4 py-2 rounded-lg disabled:opacity-50"
         >
           {busy ? "Creating…" : "Create Write-Up"}
         </button>
@@ -94,7 +94,7 @@ export default function EmployeeWriteUps({ employeeId }: { employeeId: string })
             <Link
               key={w.id}
               href={`/admin/employees/${employeeId}/writeups/${w.id}`}
-              className={`block rounded-xl border px-4 py-3 transition hover:border-[#f0b429]/40 ${
+              className={`block rounded-xl border px-4 py-3 transition hover:border-[#f5bf46]/40 ${
                 w.status === "finalized"
                   ? "bg-emerald-500/5 border-emerald-500/25"
                   : "bg-amber-500/5 border-amber-500/25"

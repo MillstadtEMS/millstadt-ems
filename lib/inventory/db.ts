@@ -4,6 +4,7 @@
  *         inventory_audit_log, inventory_submissions, inventory_reports
  */
 
+import { randomUUID } from "node:crypto";
 import { neon } from "@neondatabase/serverless";
 
 function sql() {
@@ -790,12 +791,24 @@ export async function createSubmission(data: {
   categorySlug?: string;
   itemsUpdated: number;
   notes?: string;
+  signature?: { employeeId: string; purpose: string; image: string };
 }): Promise<InventorySubmission> {
   await ensureInventorySchema();
   const db = sql();
   const id = uid();
-  await db`INSERT INTO inventory_submissions (id, submitted_by, category_slug, items_updated, notes) VALUES (${id}, ${data.submittedBy ?? "inventory"}, ${data.categorySlug ?? null}, ${data.itemsUpdated}, ${data.notes ?? null})`;
-  const rows = await db`SELECT * FROM inventory_submissions WHERE id = ${id}`;
+  // A signed count must never be recorded without its certification.
+  // Use one transaction so a failed signature cannot leave a partial count.
+  const [rows] = await db.transaction(tx => [
+    tx`INSERT INTO inventory_submissions (id, submitted_by, category_slug, items_updated, notes)
+       VALUES (${id}, ${data.submittedBy ?? "inventory"}, ${data.categorySlug ?? null},
+               ${data.itemsUpdated}, ${data.notes ?? null})
+       RETURNING *`,
+    ...(data.signature ? [
+      tx`INSERT INTO lounge_signatures (id, employee_id, purpose, reference_id, image_data_url)
+         VALUES (${randomUUID()}, ${data.signature.employeeId}, ${data.signature.purpose},
+                 ${id}, ${data.signature.image})`,
+    ] : []),
+  ]);
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   return toSubmission((rows as any[])[0]);
 }

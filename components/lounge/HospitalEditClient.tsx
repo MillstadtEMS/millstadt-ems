@@ -1,6 +1,10 @@
 "use client";
 
+import { Hospital, Phone, MapPin, KeyRound, Radio, NotebookPen, type LucideIcon } from "lucide-react";
+
+
 import { useRouter } from "next/navigation";
+import { usePendingWrite } from "@/components/admin/AdminData";
 import { useState } from "react";
 import type { HospitalRecord, AccessCode, AccessCodeKind } from "@/lib/lounge/hospitals";
 
@@ -9,6 +13,7 @@ const ACCESS_KINDS: AccessCodeKind[] = ["ER", "EMS Room", "Non-ER", "Nursing Hom
 
 export default function HospitalEditClient({ hospital }: { hospital: HospitalRecord }) {
   const router = useRouter();
+  const once = usePendingWrite();
   const [form, setForm] = useState({
     name: hospital.name,
     city: hospital.city,
@@ -48,71 +53,81 @@ export default function HospitalEditClient({ hospital }: { hospital: HospitalRec
     setCodes((s) => s.filter((_, idx) => idx !== i));
   }
 
-  async function save() {
-    setSaving(true);
-    setStatus(null);
-    try {
-      const lat = Number(form.latitude);
-      const lng = Number(form.longitude);
-      if (!Number.isFinite(lat) || !Number.isFinite(lng)) {
-        setStatus({ kind: "err", msg: "Latitude/longitude must be numbers." });
-        return;
-      }
-      // Split codes: keep the first ER as door_code legacy, first EMS Room as ems_room_code legacy.
-      const erFirst = codes.find((c) => c.kind === "ER")?.value || null;
-      const emsRoomFirst = codes.find((c) => c.kind === "EMS Room")?.value || null;
-      // Anything else (including extras) goes into the structured `codes` JSONB.
-      const structured: AccessCode[] = [];
-      let skippedEr = false;
-      let skippedEms = false;
-      for (const c of codes) {
-        if (!c.value.trim()) continue;
-        if (c.kind === "ER" && !skippedEr) { skippedEr = true; continue; }
-        if (c.kind === "EMS Room" && !skippedEms) { skippedEms = true; continue; }
-        structured.push(c);
-      }
-      const body = {
-        name: form.name,
-        city: form.city,
-        state: form.state,
-        system: form.system || null,
-        primaryLabel: form.primaryLabel,
-        primaryPhone: form.primaryPhone,
-        secondaryLabel: form.secondaryLabel || null,
-        secondaryValue: form.secondaryValue || null,
-        address: form.address,
-        latitude: lat,
-        longitude: lng,
-        doorCode: erFirst,
-        emsRoomCode: emsRoomFirst,
-        codes: structured.length > 0 ? structured : null,
-        twelveLeadEmail: form.twelveLeadEmail || null,
-        fax: form.fax || null,
-        notes: form.notes || null,
-        flagForReview: form.flagForReview,
-      };
-      const res = await fetch(`/api/admin/hospitals/${hospital.id}`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(body),
-      });
-      const d = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        setStatus({ kind: "err", msg: d.error || "Save failed." });
-        return;
-      }
-      setStatus({ kind: "ok", msg: "Saved." });
-      router.refresh();
-    } finally { setSaving(false); }
+  function save() {
+    return once(async () => {
+      setSaving(true);
+      setStatus(null);
+      try {
+        const lat = Number(form.latitude);
+        const lng = Number(form.longitude);
+        if (!form.latitude.trim() || !form.longitude.trim() || !Number.isFinite(lat) || !Number.isFinite(lng)
+          || Math.abs(lat) > 90 || Math.abs(lng) > 180) {
+          setStatus({ kind: "err", msg: "Enter latitude from −90 to 90 and longitude from −180 to 180." });
+          return;
+        }
+        // Split codes: keep the first ER as door_code legacy, first EMS Room as ems_room_code legacy.
+        const erFirst = codes.find((c) => c.kind === "ER" && c.value.trim())?.value || null;
+        const emsRoomFirst = codes.find((c) => c.kind === "EMS Room" && c.value.trim())?.value || null;
+        // Anything else (including extras) goes into the structured `codes` JSONB.
+        const structured: AccessCode[] = [];
+        let skippedEr = false;
+        let skippedEms = false;
+        for (const c of codes) {
+          if (!c.value.trim()) continue;
+          if (c.kind === "ER" && !skippedEr) { skippedEr = true; continue; }
+          if (c.kind === "EMS Room" && !skippedEms) { skippedEms = true; continue; }
+          structured.push(c);
+        }
+        const body = {
+          name: form.name,
+          city: form.city,
+          state: form.state,
+          system: form.system || null,
+          primaryLabel: form.primaryLabel,
+          primaryPhone: form.primaryPhone,
+          secondaryLabel: form.secondaryLabel || null,
+          secondaryValue: form.secondaryValue || null,
+          address: form.address,
+          latitude: lat,
+          longitude: lng,
+          doorCode: erFirst,
+          emsRoomCode: emsRoomFirst,
+          codes: structured.length > 0 ? structured : null,
+          twelveLeadEmail: form.twelveLeadEmail || null,
+          fax: form.fax || null,
+          notes: form.notes || null,
+          flagForReview: form.flagForReview,
+        };
+        const res = await fetch(`/api/admin/hospitals/${hospital.id}`, {
+          method: "PATCH", signal: AbortSignal.timeout(20000),
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(body),
+        });
+        const d = await res.json().catch(() => ({}));
+        if (!res.ok || d?.hospital?.id !== hospital.id) {
+          setStatus({ kind: "err", msg: d?.error || "Save failed." });
+          return;
+        }
+        setStatus({ kind: "ok", msg: "Saved." });
+        router.refresh();
+      } catch {
+        setStatus({ kind: "err", msg: "Could not confirm the changes. Check the directory before trying again." });
+      } finally { setSaving(false); }
+    });
   }
 
-  async function remove() {
-    if (!confirm(`Delete ${hospital.name} from the directory?`)) return;
-    setSaving(true);
-    try {
-      const res = await fetch(`/api/admin/hospitals/${hospital.id}`, { method: "DELETE" });
-      if (res.ok) router.push("/admin/hospitals");
-    } finally { setSaving(false); }
+  function remove() {
+    return once(async () => {
+      if (!confirm(`Delete ${hospital.name} from the directory?`)) return;
+      setSaving(true);
+      try {
+        const res = await fetch(`/api/admin/hospitals/${hospital.id}`, { method: "DELETE", signal: AbortSignal.timeout(20000) });
+        if (!res.ok || (await res.json())?.ok !== true) throw Error("Delete unconfirmed");
+        router.push("/admin/hospitals");
+      } catch {
+        setStatus({ kind: "err", msg: "Could not confirm deletion. Check the directory before trying again." });
+      } finally { setSaving(false); }
+    });
   }
 
   return (
@@ -121,7 +136,7 @@ export default function HospitalEditClient({ hospital }: { hospital: HospitalRec
         <h1 style={{ margin: 0, fontSize: "1.6rem", fontWeight: 900, color: "white" }}>Edit hospital</h1>
       </header>
 
-      <Card eyebrow="🏥" title="Hospital">
+      <Card icon={Hospital} title="Hospital">
         <Field label="Name *">
           <input value={form.name} onChange={(e) => setField("name", e.target.value)} style={inp} />
         </Field>
@@ -138,7 +153,7 @@ export default function HospitalEditClient({ hospital }: { hospital: HospitalRec
         </Field>
       </Card>
 
-      <Card eyebrow="📞" title="Contact">
+      <Card icon={Phone} title="Contact">
         <div>
           <div style={fieldLabel}>Primary Line</div>
           <div style={{ display: "flex", gap: 8, marginTop: 8, flexWrap: "wrap" }}>
@@ -146,7 +161,7 @@ export default function HospitalEditClient({ hospital }: { hospital: HospitalRec
               <button
                 key={l}
                 type="button"
-                onClick={() => setField("primaryLabel", l)}
+                aria-pressed={form.primaryLabel === l} onClick={() => setField("primaryLabel", l)}
                 style={pill(form.primaryLabel === l)}
               >
                 {l}
@@ -167,7 +182,7 @@ export default function HospitalEditClient({ hospital }: { hospital: HospitalRec
         </div>
       </Card>
 
-      <Card eyebrow="📍" title="Address">
+      <Card icon={MapPin} title="Address">
         <Field label="Street Address *">
           <input value={form.address} onChange={(e) => setField("address", e.target.value)} style={inp} />
         </Field>
@@ -181,19 +196,19 @@ export default function HospitalEditClient({ hospital }: { hospital: HospitalRec
         </div>
       </Card>
 
-      <Card eyebrow="🔑" title="Access Codes" right={
+      <Card icon={KeyRound} title="Access Codes" right={
         <button type="button" onClick={addCode} style={addBtn}>+ Add</button>
       }>
         {codes.length === 0 ? (
-          <p style={{ color: "#64748b", fontSize: 13, margin: 0 }}>No codes on file. Tap +&nbsp;Add to record one.</p>
+          <p style={{ color: "#9c9c9c", fontSize: 13, margin: 0 }}>No codes on file. Tap +&nbsp;Add to record one.</p>
         ) : codes.map((c, i) => (
-          <div key={i} style={{ marginTop: i === 0 ? 0 : 14, padding: 12, background: "#040d1a", border: "1px solid rgba(255,255,255,0.06)", borderRadius: 12 }}>
+          <div key={i} style={{ marginTop: i === 0 ? 0 : 14, padding: 12, background: "#000000", border: "1px solid #343434", borderRadius: 6 }}>
             <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 8 }}>
               {ACCESS_KINDS.map((k) => (
                 <button
                   key={k}
                   type="button"
-                  onClick={() => patchCode(i, { kind: k })}
+                  aria-pressed={c.kind === k} onClick={() => patchCode(i, { kind: k })}
                   style={pill(c.kind === k)}
                 >
                   {k}
@@ -220,7 +235,7 @@ export default function HospitalEditClient({ hospital }: { hospital: HospitalRec
         ))}
       </Card>
 
-      <Card eyebrow="📡" title="Communication">
+      <Card icon={Radio} title="Communication">
         <Field label="12-Lead Email">
           <input value={form.twelveLeadEmail} onChange={(e) => setField("twelveLeadEmail", e.target.value)} placeholder="12lead@hospital.org" style={inp} />
         </Field>
@@ -229,7 +244,7 @@ export default function HospitalEditClient({ hospital }: { hospital: HospitalRec
         </Field>
       </Card>
 
-      <Card eyebrow="📝" title="Notes & Admin">
+      <Card icon={NotebookPen} title="Notes & Admin">
         <Field label="Notes">
           <textarea
             value={form.notes}
@@ -242,7 +257,7 @@ export default function HospitalEditClient({ hospital }: { hospital: HospitalRec
         <label style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "10px 0", marginTop: 6 }}>
           <div>
             <div style={{ color: "white", fontWeight: 800, fontSize: 14 }}>Flag for review</div>
-            <div style={{ color: "#94a3b8", fontSize: 12, marginTop: 4 }}>
+            <div style={{ color: "#ababab", fontSize: 12, marginTop: 4 }}>
               Shown with a banner in the list so another admin can double-check.
             </div>
           </div>
@@ -250,14 +265,14 @@ export default function HospitalEditClient({ hospital }: { hospital: HospitalRec
             type="checkbox"
             checked={form.flagForReview}
             onChange={(e) => setField("flagForReview", e.target.checked)}
-            style={{ width: 36, height: 22, accentColor: "#f0b429" }}
+            style={{ width: 36, height: 22, accentColor: "#f5bf46" }}
           />
         </label>
       </Card>
 
       {status && (
-        <div style={{
-          marginTop: 12, padding: 12, borderRadius: 12,
+        <div role={status.kind === "err" ? "alert" : "status"} style={{
+          marginTop: 12, padding: 12, borderRadius: 6,
           background: status.kind === "ok" ? "rgba(134,239,172,0.10)" : "rgba(252,165,165,0.10)",
           border: `1px solid ${status.kind === "ok" ? "rgba(134,239,172,0.30)" : "rgba(252,165,165,0.30)"}`,
           color: status.kind === "ok" ? "#86efac" : "#fca5a5",
@@ -277,13 +292,13 @@ export default function HospitalEditClient({ hospital }: { hospital: HospitalRec
   );
 }
 
-function Card({ eyebrow, title, right, children }: { eyebrow: string; title: string; right?: React.ReactNode; children: React.ReactNode }) {
+function Card({ icon: Icon, title, right, children }: { icon: LucideIcon; title: string; right?: React.ReactNode; children: React.ReactNode }) {
   return (
-    <section style={{ background: "#071428", border: "1px solid rgba(255,255,255,0.06)", borderRadius: 16, padding: "18px 18px 20px", marginTop: 14 }}>
+    <section style={{ background: "#101010", border: "1px solid #343434", borderRadius: 6, padding: "18px 18px 20px", marginTop: 14 }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 14 }}>
         <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-          <span style={{ fontSize: 18 }} aria-hidden>{eyebrow}</span>
-          <span style={{ color: "#94a3b8", fontSize: 11, fontWeight: 900, letterSpacing: "0.20em", textTransform: "uppercase" }}>{title}</span>
+          <Icon aria-hidden size={18} />
+          <span style={{ color: "#ababab", fontSize: 11, fontWeight: 900, letterSpacing: "0.20em", textTransform: "uppercase" }}>{title}</span>
         </div>
         {right}
       </div>
@@ -303,19 +318,19 @@ function pill(active: boolean): React.CSSProperties {
   return {
     padding: "8px 16px",
     borderRadius: 999,
-    background: active ? "#f0b429" : "transparent",
-    color: active ? "#040d1a" : "#cbd5e1",
-    border: `1px solid ${active ? "#f0b429" : "rgba(255,255,255,0.14)"}`,
+    background: active ? "#f5bf46" : "transparent",
+    color: active ? "#000000" : "#d6d6d6",
+    border: `1px solid ${active ? "#f5bf46" : "rgba(255,255,255,0.14)"}`,
     fontFamily: "inherit",
     fontSize: 13,
     fontWeight: 800,
     cursor: "pointer",
   };
 }
-const fieldLabel: React.CSSProperties = { color: "#94a3b8", fontSize: 11, fontWeight: 800, letterSpacing: "0.14em", textTransform: "uppercase" };
-const inp: React.CSSProperties = { width: "100%", padding: "13px 14px", background: "#040d1a", border: "1px solid rgba(255,255,255,0.10)", color: "white", borderRadius: 10, fontSize: 14, outline: "none", fontFamily: "inherit" };
+const fieldLabel: React.CSSProperties = { color: "#ababab", fontSize: 11, fontWeight: 800, letterSpacing: "0.14em", textTransform: "uppercase" };
+const inp: React.CSSProperties = { width: "100%", padding: "13px 14px", background: "#000000", border: "1px solid #343434", color: "white", borderRadius: 6, fontSize: 14, outline: "none", fontFamily: "inherit" };
 const twoCol: React.CSSProperties = { display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(160px, 1fr))", gap: 14 };
-const addBtn: React.CSSProperties = { padding: "6px 14px", background: "transparent", color: "#f0b429", border: "1px solid rgba(240,180,41,0.35)", borderRadius: 999, fontSize: 12, fontWeight: 800, cursor: "pointer", fontFamily: "inherit" };
-const cancelBtn: React.CSSProperties = { padding: "12px 22px", background: "transparent", border: "1px solid rgba(255,255,255,0.14)", color: "#cbd5e1", borderRadius: 12, fontFamily: "inherit", fontWeight: 800, fontSize: 14, cursor: "pointer" };
-const saveBtn: React.CSSProperties = { padding: "12px 28px", background: "#f0b429", color: "#040d1a", border: 0, borderRadius: 12, fontFamily: "inherit", fontWeight: 900, fontSize: 14, cursor: "pointer" };
-const deleteBtn: React.CSSProperties = { padding: "12px 18px", background: "transparent", color: "#fca5a5", border: "1px solid rgba(252,165,165,0.30)", borderRadius: 12, fontFamily: "inherit", fontWeight: 800, fontSize: 13, cursor: "pointer" };
+const addBtn: React.CSSProperties = { padding: "6px 14px", background: "transparent", color: "#f5bf46", border: "1px solid rgba(245,191,70,0.35)", borderRadius: 999, fontSize: 12, fontWeight: 800, cursor: "pointer", fontFamily: "inherit" };
+const cancelBtn: React.CSSProperties = { padding: "12px 22px", background: "transparent", border: "1px solid rgba(255,255,255,0.14)", color: "#d6d6d6", borderRadius: 6, fontFamily: "inherit", fontWeight: 800, fontSize: 14, cursor: "pointer" };
+const saveBtn: React.CSSProperties = { padding: "12px 28px", background: "#f5bf46", color: "#000000", border: 0, borderRadius: 6, fontFamily: "inherit", fontWeight: 900, fontSize: 14, cursor: "pointer" };
+const deleteBtn: React.CSSProperties = { padding: "12px 18px", background: "transparent", color: "#fca5a5", border: "1px solid rgba(252,165,165,0.30)", borderRadius: 6, fontFamily: "inherit", fontWeight: 800, fontSize: 13, cursor: "pointer" };

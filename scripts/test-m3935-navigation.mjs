@@ -120,7 +120,7 @@ test("Employee handoff signs out both sessions only for the named menu and warns
     assert.equal(reply.status, 200);
     const cookies = reply.cookies.getAll();
     assert.deepEqual(cookies.map(c=>c.name), loungeSession ?
-      ["mas_inventory","mas_lounge","mas_lounge_preauth"] : ["mas_inventory"]);
+      ["mas_inventory","mas_lounge","mas_lounge_preauth","mas_truckcheck","ve_session"] : ["mas_inventory"]);
     for (const c of cookies) {
       assert.equal(c.maxAge, 0);
       assert.equal(c.path, "/");

@@ -1,6 +1,8 @@
+import { canPreviewDrafts } from "@/lib/admin/preview-access";
 import Image from "next/image";
 import Link from "next/link";
 import { Activity, ArrowRight, ArrowUpRight, Ambulance, CalendarDays, GraduationCap, Heart, FileText, CreditCard, MapPin, UsersRound } from "lucide-react";
+import GamesController from "@/components/GamesController";
 import styles from "./home.module.css";
 import HolidayOverlay from "@/components/HolidayOverlay";
 import SeasonalVillage, { SeasonalShorts } from "@/components/SeasonalVillage";
@@ -22,7 +24,7 @@ export default async function Home({
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const params = await searchParams;
-  const isPreview = params?.preview === "ve";
+  const isPreview = await canPreviewDrafts(params?.preview);
 
   const [
     eyebrow,
@@ -68,7 +70,7 @@ export default async function Home({
         <HeroCarousel />
         <HolidayOverlay />
         <div className={`wrap hero-content ${styles.intro}`}>
-          <div className={styles.kicker}>{eyebrow}</div>
+          <div className={styles.kicker}>{eyebrow.replace(/\b(Est\.?)\s+(?=\d{4}\b)/i, "$1\u00a0")}</div>
           <h1 id="agency-name">{titleLine1} <br /><span>{titleLine2}</span>{" "}<span className={styles.lastLine}>{titleLine3}</span></h1>
           <p>{subtitle} <br />{subtitle2}</p>
           <div className={styles.heroLinks} data-no-trinkets="">
@@ -105,18 +107,7 @@ export default async function Home({
           ))}
           <div className={styles.gameLinks}>
             <Link className={styles.gamesTab} href="/games" prefetch={false}>
-              <svg width="52" height="40" viewBox="0 0 52 40" fill="none" aria-hidden>
-                <path fill="#ffc955" d="M4 3h2v3h3v2H6v3H4V8H1V6h3zm42 22h2v2h2v2h-2v2h-2v-2h-2v-2h2z"/>
-                <g transform="rotate(-10 26 20)" stroke="#0b182b" strokeWidth="2" strokeLinejoin="round">
-                  <path fill="#6ec4d4" d="M15 11h22q6 0 8 7l3 12q1 10-8 7l-7-6H19l-7 6q-9 3-8-7l3-12q2-7 8-7Z"/>
-                  <path fill="#f5fbff" d="M15 8h22q6 0 8 7l3 12q1 10-8 7l-7-6H19l-7 6q-9 3-8-7l3-12q2-7 8-7Z"/>
-                  <path fill="#11273e" stroke="none" d="M15 12h4v4h4v4h-4v4h-4v-4h-4v-4h4Z"/>
-                  <circle cx="33" cy="20.5" r="2.7" fill="#10df9c" strokeWidth="1.5"/>
-                  <circle cx="39" cy="15.5" r="2.7" fill="#ff674e" strokeWidth="1.5"/>
-                  <path stroke="#037675" strokeWidth="1.5" d="M22 23h2l1-3 2 5 1-2h2"/>
-                </g>
-                <path fill="#60f3bb" d="M44 0h2v3h3v2h-3v3h-2V5h-3V3h3Z"/>
-              </svg>
+              <GamesController />
               <span>All games</span>
             </Link>
             <Link className={styles.leadTab} href="/games/lead-ii" prefetch={false} aria-label="Play Lead II" title="Lead II by Ten Eight">
@@ -196,18 +187,15 @@ export default async function Home({
       </section>
 
       <SectionDivider />
-      <section className={`wrap ${styles.support}`} aria-label="Support and public information">
+      <section className={`wrap ${styles.support}`} aria-label="Support Millstadt EMS">
         <div className={styles.copy}>
           <div className={styles.kicker}>Support Millstadt EMS</div>
           <h2>Help equip our crews</h2>
           <p>Your donations help pay for equipment, supplies and training for the people who respond to emergencies in our community.</p>
-          <div className={styles.textLinks}>
-            <Link href="/donate">Donate now <ArrowRight /></Link>
-            <Link href="/contact">Contact us <ArrowRight /></Link>
-          </div>
         </div>
-        <div className={styles.publicInfo}>
-          <Link href="/election-information">ESD election results <ArrowRight /></Link>
+        <div className={styles.textLinks}>
+          <Link href="/donate">Donate now <ArrowRight /></Link>
+          <Link href="/contact">Contact us <ArrowRight /></Link>
         </div>
       </section>
       <SerenityPrayer />

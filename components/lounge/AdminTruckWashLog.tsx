@@ -59,13 +59,13 @@ export default function AdminTruckWashLog({ initialLogs }: { initialLogs: Log[] 
             <option value="exempt">Exempt only</option>
           </select>
         </label>
-        <span style={{ color: "#64748b", fontSize: 12, marginLeft: "auto" }}>
+        <span style={{ color: "#9c9c9c", fontSize: 12, marginLeft: "auto" }}>
           Showing {filtered.length} of {logs.length}
         </span>
       </div>
 
       {filtered.length === 0 ? (
-        <p style={{ color: "#64748b", fontSize: 14 }}>No wash entries match this filter.</p>
+        <p style={{ color: "#9c9c9c", fontSize: 14 }}>No wash entries match this filter.</p>
       ) : (
         <div style={{ display: "grid", gap: 10 }}>
           {filtered.map((l) => (
@@ -74,7 +74,7 @@ export default function AdminTruckWashLog({ initialLogs }: { initialLogs: Log[] 
                 <div style={{ fontWeight: 800, fontSize: 14.5, color: "white" }}>
                   {l.unit} · {new Date(l.washedAt).toLocaleString("en-US", { timeZone: "America/Chicago", month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" })}
                 </div>
-                <div style={{ color: "#94a3b8", fontSize: 12.5, marginTop: 3 }}>
+                <div style={{ color: "#ababab", fontSize: 12.5, marginTop: 3 }}>
                   {l.crew.map((c) => `${c.firstName} ${c.lastName}`).join(", ")}
                 </div>
               </div>
@@ -88,7 +88,7 @@ export default function AdminTruckWashLog({ initialLogs }: { initialLogs: Log[] 
                   {l.exempt ? "Exempt" : "Complete"}
                 </span>
                 {l.exempt && l.exemptReason && (
-                  <div style={{ color: "#94a3b8", fontSize: 11, marginTop: 4 }}>{l.exemptReason}</div>
+                  <div style={{ color: "#ababab", fontSize: 11, marginTop: 4 }}>{l.exemptReason}</div>
                 )}
               </div>
             </button>
@@ -103,24 +103,24 @@ export default function AdminTruckWashLog({ initialLogs }: { initialLogs: Log[] 
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            style={{ width: "100%", maxWidth: 640, background: "#040d1a", border: "1px solid rgba(240,180,41,0.30)", borderRadius: 16, padding: 22, color: "white", maxHeight: "90vh", overflow: "auto" }}
+            style={{ width: "100%", maxWidth: 640, background: "#000000", border: "1px solid rgba(245,191,70,0.30)", borderRadius: 6, padding: 22, color: "white", maxHeight: "90vh", overflow: "auto" }}
           >
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 8 }}>
               <div>
-                <div style={{ color: "#f0b429", fontSize: 11, fontWeight: 900, letterSpacing: "0.16em", textTransform: "uppercase" }}>
+                <div style={{ color: "#f5bf46", fontSize: 11, fontWeight: 900, letterSpacing: "0.16em", textTransform: "uppercase" }}>
                   {open.unit}
                 </div>
                 <h3 style={{ margin: "4px 0 0", fontSize: 20, fontWeight: 900 }}>
                   {new Date(open.washedAt).toLocaleString("en-US", { timeZone: "America/Chicago", weekday: "long", month: "long", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" })}
                 </h3>
               </div>
-              <button onClick={() => setOpen(null)} type="button" style={{ background: "transparent", border: 0, color: "#cbd5e1", fontSize: 24, cursor: "pointer", lineHeight: 1 }}>×</button>
+              <button onClick={() => setOpen(null)} type="button" style={{ background: "transparent", border: 0, color: "#d6d6d6", fontSize: 24, cursor: "pointer", lineHeight: 1 }}>×</button>
             </div>
 
             <Block label="Crew">
               {open.crew.map((c, i) => (
                 <div key={i} style={{ fontSize: 14 }}>
-                  {c.firstName} {c.lastName} {c.id ? "" : <span style={{ color: "#94a3b8", fontSize: 11, marginLeft: 6 }}>(off-roster)</span>}
+                  {c.firstName} {c.lastName} {c.id ? "" : <span style={{ color: "#ababab", fontSize: 11, marginLeft: 6 }}>(off-roster)</span>}
                 </div>
               ))}
             </Block>
@@ -130,24 +130,26 @@ export default function AdminTruckWashLog({ initialLogs }: { initialLogs: Log[] 
                 <div style={{ color: "#fbbf24" }}>Exempt — {open.exemptReason}</div>
               ) : (
                 <div>
-                  <div>{open.truckExteriorWashed ? "✓ Exterior washed" : "—"}</div>
-                  <div>{open.interiorFloorsMopped ? "✓ Interior floors mopped" : "—"}</div>
+                  <div>{open.truckExteriorWashed ? "Exterior washed" : "—"}</div>
+                  <div>{open.interiorFloorsMopped ? "Interior floors mopped" : "—"}</div>
                 </div>
               )}
             </Block>
 
             {open.notes && (
               <Block label="Notes">
-                <div style={{ whiteSpace: "pre-wrap", color: "#e2e8f0", fontSize: 13.5 }}>{open.notes}</div>
+                <div style={{ whiteSpace: "pre-wrap", color: "#eeeeee", fontSize: 13.5 }}>{open.notes}</div>
               </Block>
             )}
 
             <Block label="Submitter signature">
-              <div style={{ background: "white", borderRadius: 10, padding: 8 }}>
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={open.signatureDataUrl} alt="Signature" style={{ width: "100%", display: "block" }} />
+              <div style={{ background: "white", borderRadius: 6, padding: 8 }}>
+                {open.signatureDataUrl ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={open.signatureDataUrl} alt="Signature" style={{ width: "100%", display: "block" }} />
+                ) : <p style={{ color: "#152536" }}>Legacy entry. No signature on file.</p>}
               </div>
-              <div style={{ marginTop: 8, color: "#94a3b8", fontSize: 12 }}>
+              <div style={{ marginTop: 8, color: "#ababab", fontSize: 12 }}>
                 Submitted by {open.submittedBy.firstName} {open.submittedBy.lastName} at{" "}
                 {new Date(open.createdAt).toLocaleString()}
               </div>
@@ -157,7 +159,7 @@ export default function AdminTruckWashLog({ initialLogs }: { initialLogs: Log[] 
               <button
                 type="button"
                 onClick={() => remove(open.id)}
-                style={{ background: "transparent", border: "1px solid rgba(252,165,165,0.30)", color: "#fca5a5", padding: "8px 14px", borderRadius: 10, fontFamily: "inherit", fontSize: 12, fontWeight: 800, letterSpacing: "0.10em", textTransform: "uppercase", cursor: "pointer" }}
+                style={{ background: "transparent", border: "1px solid rgba(252,165,165,0.30)", color: "#fca5a5", padding: "8px 14px", borderRadius: 6, fontFamily: "inherit", fontSize: 12, fontWeight: 800, letterSpacing: "0.10em", textTransform: "uppercase", cursor: "pointer" }}
               >
                 Delete entry
               </button>
@@ -172,7 +174,7 @@ export default function AdminTruckWashLog({ initialLogs }: { initialLogs: Log[] 
 function Block({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <section style={{ marginTop: 14 }}>
-      <div style={{ color: "#f0b429", fontSize: 11, fontWeight: 900, letterSpacing: "0.16em", textTransform: "uppercase", marginBottom: 6 }}>
+      <div style={{ color: "#f5bf46", fontSize: 11, fontWeight: 900, letterSpacing: "0.16em", textTransform: "uppercase", marginBottom: 6 }}>
         {label}
       </div>
       {children}
@@ -180,6 +182,6 @@ function Block({ label, children }: { label: string; children: React.ReactNode }
   );
 }
 
-const chip: React.CSSProperties = { display: "inline-flex", alignItems: "center", gap: 8, padding: "8px 12px", background: "#071428", border: "1px solid rgba(255,255,255,0.08)", borderRadius: 10, color: "#94a3b8", fontSize: 11, fontWeight: 800, letterSpacing: "0.12em", textTransform: "uppercase" };
-const selStyle: React.CSSProperties = { background: "#040d1a", border: "1px solid rgba(255,255,255,0.10)", color: "white", padding: "6px 10px", borderRadius: 8, fontSize: 13, outline: "none", fontFamily: "inherit" };
-const row: React.CSSProperties = { width: "100%", display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, padding: "14px 16px", background: "#071428", border: "1px solid rgba(255,255,255,0.06)", borderRadius: 14, color: "white", textAlign: "left", cursor: "pointer", fontFamily: "inherit" };
+const chip: React.CSSProperties = { display: "inline-flex", alignItems: "center", gap: 8, padding: "8px 12px", background: "#101010", border: "1px solid #343434", borderRadius: 6, color: "#ababab", fontSize: 11, fontWeight: 800, letterSpacing: "0.12em", textTransform: "uppercase" };
+const selStyle: React.CSSProperties = { background: "#000000", border: "1px solid #343434", color: "white", padding: "6px 10px", borderRadius: 8, fontSize: 13, outline: "none", fontFamily: "inherit" };
+const row: React.CSSProperties = { width: "100%", display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, padding: "14px 16px", background: "#101010", border: "1px solid #343434", borderRadius: 6, color: "white", textAlign: "left", cursor: "pointer", fontFamily: "inherit" };
