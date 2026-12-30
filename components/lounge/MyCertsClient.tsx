@@ -71,16 +71,13 @@ export default function MyCertsClient() {
     setLoadError(false);
     setLoading(true);
     try {
-      const [records, types] = await Promise.all([
-        fetch("/api/lounge/certs"),
-        fetch("/api/admin/cert-types"),
-      ]);
-      if (!records.ok || !types.ok) throw new Error();
-      const [s, t] = await Promise.all([records.json(), types.json()]);
-      if (!Array.isArray(s.status) || !Array.isArray(s.certs) || !Array.isArray(t.certTypes)) throw new Error();
+      const records = await fetch("/api/lounge/certs", { cache: "no-store" });
+      if (!records.ok) throw new Error();
+      const s = await records.json();
+      if (!Array.isArray(s.status) || !Array.isArray(s.certs) || !Array.isArray(s.certTypes)) throw new Error();
       setStatus(s.status);
       setCerts(s.certs);
-      setAllTypes(t.certTypes);
+      setAllTypes(s.certTypes);
     } catch {
       setLoadError(true);
     } finally {

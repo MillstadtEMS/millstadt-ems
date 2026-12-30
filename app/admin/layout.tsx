@@ -36,7 +36,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   };
 
   return (
-    <PortalSurface>
+    <PortalSurface admin>
       <LoungeShell me={me}>{children}</LoungeShell>
     </PortalSurface>
   );

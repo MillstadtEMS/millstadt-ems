@@ -1392,6 +1392,8 @@ function IdentityChip({ me, compact }: { me: SidebarMe; compact?: boolean }) {
         }}
       >
         {me.photoUrl ? (
+          // This employee-only image requires the browser’s authenticated request.
+          // eslint-disable-next-line @next/next/no-img-element
           <img src={me.photoUrl} alt="" style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} />
         ) : (
           initials

@@ -176,8 +176,6 @@ export default function CallsAdmin() {
   }
   useEffect(() => { load(); }, []);
 
-  function startEdit(c: Call) { setEditingId(c.id); setEditValue(c.dispatchNature); }
-
   async function openStructuredEdit(c: Call) {
     setStructEditCall(c);
     setStructEditValue(EMPTY_STRUCTURED);
@@ -333,14 +331,14 @@ export default function CallsAdmin() {
           <span className="h-px w-8 bg-[#f0b429]/70" />
           <span className="text-[#f0b429] text-[11px] font-semibold tracking-[0.12em] uppercase">Dispatch</span>
         </div>
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+        <div className="flex flex-col gap-4 xl:flex-row xl:items-end xl:justify-between">
           <div>
             <h1 className="text-2xl sm:text-[1.7rem] font-semibold tracking-[-0.02em] text-white leading-tight">Live Call Ticker Editor</h1>
             <p className="text-slate-400 text-sm mt-1.5 leading-relaxed">
-              {new Date().getFullYear()} — {calls.length} calls. Active calls show on the public top ticker; edits update within 30 seconds.
+              {new Intl.DateTimeFormat("en-US", { timeZone: "America/Chicago", year: "numeric" }).format(new Date())} — {calls.length} calls. Active calls show on the public top ticker; edits update within 30 seconds.
             </p>
           </div>
-          <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-2 sm:shrink-0">
+          <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center xl:justify-end">
             <PhoneEditorButton />
             <ForcePollButton onAfter={() => load()} />
             <Link href="/admin/calls/reports"
@@ -652,6 +650,8 @@ function PhoneEditorButton() {
             <div style={{ color: "#5eead4", fontSize: 11, fontWeight: 800, letterSpacing: "0.16em", textTransform: "uppercase", marginBottom: 4 }}>Mobile Ticker Editor</div>
             <h2 style={{ color: "white", fontSize: 18, fontWeight: 800, margin: "0 0 12px" }}>Add it to your phone</h2>
             {qr
+              // Generated locally as a data URL.
+              // eslint-disable-next-line @next/next/no-img-element
               ? <img src={qr} alt="QR code" width={220} height={220} style={{ width: 220, height: 220, borderRadius: 12, margin: "0 auto", display: "block" }} />
               : <div style={{ height: 220, display: "flex", alignItems: "center", justifyContent: "center", color: "#64748b", fontSize: 13 }}>Generating QR…</div>}
             <ol style={{ textAlign: "left", color: "#cbd5e1", fontSize: 13, lineHeight: 1.6, margin: "14px 0 0", paddingLeft: 20 }}>

@@ -28,11 +28,17 @@ export interface AlertState {
   label: string;
 }
 
+const chicagoDate = new Intl.DateTimeFormat("en-CA", {
+  timeZone: "America/Chicago", year: "numeric", month: "2-digit", day: "2-digit",
+});
+
 export function daysUntil(expiresOn: Date | string, now: Date = new Date()): number {
   const exp = typeof expiresOn === "string" ? new Date(expiresOn) : expiresOn;
   const msPerDay = 24 * 60 * 60 * 1000;
-  // Use start-of-day in UTC for both to avoid TZ off-by-ones.
-  const a = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate());
+  // A database DATE is a calendar date, not an instant. Compare it with
+  // the Chicago calendar day, without treating 23/25-hour days differently.
+  const today = Object.fromEntries(chicagoDate.formatToParts(now).map(part => [part.type, part.value]));
+  const a = Date.UTC(Number(today.year), Number(today.month) - 1, Number(today.day));
   const b = Date.UTC(exp.getUTCFullYear(), exp.getUTCMonth(), exp.getUTCDate());
   return Math.round((b - a) / msPerDay);
 }
@@ -463,6 +469,12 @@ export interface CertStatusForEmployee {
 export async function certStatusForEmployee(
   employeeId: string,
 ): Promise<CertStatusForEmployee[]> {
+  return (await credentialOverviewForEmployee(employeeId)).status;
+}
+
+/** Return the signed-in employee’s records and the public-facing fields of
+ * every selectable type in one read, including types without a current upload. */
+export async function credentialOverviewForEmployee(employeeId: string) {
   const db = sql();
   const [certTypes, employeeCerts, requiredRows] = await Promise.all([
     listCertTypes(),
@@ -479,13 +491,20 @@ export async function certStatusForEmployee(
   for (const c of employeeCerts) {
     if (!mostRecent.has(c.certTypeId)) mostRecent.set(c.certTypeId, c);
   }
-  return certTypes
+  const status = certTypes
     .filter((t) => required.has(t.id) || mostRecent.has(t.id))
     .map((t) => ({
       certType: t,
       cert: mostRecent.get(t.id) ?? null,
       required: required.has(t.id),
     }));
+  return {
+    status,
+    certs: employeeCerts,
+    certTypes: certTypes.map(({ id, name, slug, requiresExpiration, isBuiltIn }) => ({
+      id, name, slug, requiresExpiration, isBuiltIn,
+    })),
+  };
 }
 
 /** Returns only certs that are expiring soon or expired. For dashboard banners. */

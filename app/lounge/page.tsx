@@ -66,9 +66,11 @@ export default async function LoungeHome() {
         <nav className="mas-station-links" aria-label="Crew shortcuts">
           {/* These two links must make a full same-origin request to establish
               each tool’s secure session. Never prefetch an SSO endpoint. */}
+          {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
           <a className="mas-dispatch" href="/api/lounge/sso/truckcheck">
             <LoungeIcon name="ambulance" size={24} /> Truck Check
           </a>
+          {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
           <a className="mas-stock" href="/api/lounge/sso/inventory">
             <LoungeIcon name="box" size={22} /> Inventory
           </a>

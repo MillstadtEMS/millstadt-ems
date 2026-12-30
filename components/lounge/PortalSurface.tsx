@@ -1,9 +1,9 @@
 import { loungeMono } from "@/app/fonts";
 
 /** Keep crew and admin typography, interaction states and touch targets in sync. */
-export default function PortalSurface({ children }: { children: React.ReactNode }) {
+export default function PortalSurface({ children, admin = false }: { children: React.ReactNode; admin?: boolean }) {
   return (
-    <div className={`lounge-root ${loungeMono.variable}`}>
+    <div className={`lounge-root ${loungeMono.variable}`} data-admin={admin || undefined}>
       <style>{LOUNGE_TOKENS}</style>
       {children}
     </div>
@@ -163,6 +163,38 @@ html[data-lounge-view="desktop"] body {
 @media (max-width: 899px) {
   html[data-lounge-view="desktop"] .lounge-shell-grid { grid-template-columns: 264px minmax(0,1fr) !important; }
   html[data-lounge-view="desktop"] .lounge-sidebar-desktop { display: block !important; }
+}
+
+/* Text-only admin actions, including inline back and source links. Keep
+   large block links and custom button layouts intact. */
+@media screen {
+  .lounge-root[data-admin] .lounge-shell-main :where(a[href],summary,button) { min-height: 44px; }
+  .lounge-root[data-admin] .lounge-shell-main :where(a[href]:not(.flex,.grid,.hidden,.block,.admin-queue,:has(div,section,article,figure,img))) {
+    display: inline-flex;
+    align-items: center;
+    max-width: 100%;
+    overflow-wrap: anywhere;
+  }
+  .lounge-root[data-admin] .lounge-shell-main summary { padding-block: 10px; }
+  .lounge-root:not([data-admin]) .lounge-shell-main :where(a[href="/lounge"],a[href*="fda.gov"]) {
+    display: inline-flex; align-items: center; min-height: 44px;
+  }
+  .lounge-root .lounge-shell-main :where(label:has(input[type=checkbox],input[type=radio])) {
+    min-height: 44px;
+    align-items: center;
+  }
+  .lounge-root .lounge-shell-main :where(input[type=checkbox],input[type=radio]):not(.sr-only,[hidden]) {
+    min-width: 24px;
+    min-height: 24px;
+    flex-shrink: 0;
+    accent-color: var(--mas-brand-gold);
+  }
+  .lounge-root[data-admin] .lounge-shell-main :where(.text-slate-500,.text-slate-600) { color: var(--mas-ink-soft); }
+  .lounge-root[data-admin] .lounge-shell-main a[href$="/blank-pdf"] {
+    display: inline-flex; align-items: center; padding: 8px 12px;
+    color: var(--mas-brand-gold); border: 1px solid var(--mas-border-strong);
+    border-radius: 6px; font-size: .875rem; letter-spacing: 0; text-transform: none; font-weight: 650;
+  }
 }
 
 /* Honor reduced-motion preferences across the lounge. */
