@@ -177,7 +177,7 @@ function scanner(container, found, message, close) {
 
 // Return a disposer for the pending dialog. Once connected, ownership of the
 // channel and peer passes to the game via onConnected({channel, role, close}).
-export function setupLan(container, onConnected) {
+export function setupLan(container, onConnected, nightSeed = 0) {
   const panel = document.createElement('div');
   panel.className = 'sb-lan';
   container.replaceChildren(panel);
@@ -223,6 +223,7 @@ export function setupLan(container, onConnected) {
     const row = add(panel, 'div', '', 'sb-row');
     button(row, 'Host a lane', () => pair(), true);
     button(row, 'Join a lane', () => join());
+    if (nightSeed) button(panel, 'Host Night Shift', () => pair(undefined, nightSeed), true);
     panel.append(status);
     message(error);
   }
@@ -302,7 +303,7 @@ export function setupLan(container, onConnected) {
     manual.value = code;
   }
 
-  async function pair(invite) {
+  async function pair(invite, seed = 0) {
     reset();
     const host = invite === undefined;
     const controller = attempt = new AbortController();
@@ -337,7 +338,8 @@ export function setupLan(container, onConnected) {
         else fail(Error(NETWORK));
       };
       function attach(channel) {
-        if (channel.label !== LABEL || live || signal.aborted) return channel.close();
+        const night = /^station-bowl-night-([1-9][0-9]{0,8})$/.exec(channel.label);
+        if ((channel.label !== LABEL && !night) || live || signal.aborted) return channel.close();
         channel.onopen = () => {
           if (signal.aborted || live) return;
           live = finished = true;
@@ -346,11 +348,11 @@ export function setupLan(container, onConnected) {
           panel.remove();
           channel.onopen = null;
           channel.addEventListener('close', close, {once:true});
-          onConnected({channel, role: host ? 'host' : 'guest', close});
+          onConnected({channel, role: host ? 'host' : 'guest', close, seed:night ? Number(night[1]) : 0});
         };
         if (channel.readyState === 'open') channel.onopen();
       }
-      if (host) attach(peer.createDataChannel(LABEL, {ordered:true}));
+      if (host) attach(peer.createDataChannel(seed ? 'station-bowl-night-' + seed : LABEL, {ordered:true}));
       else {
         peer.ondatachannel = e => attach(e.channel);
         await peer.setRemoteDescription(incoming.description);

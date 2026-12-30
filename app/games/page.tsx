@@ -66,9 +66,9 @@ export default function GamesPage() {
           sizes="(max-width: 719px) 100vw, 426px" className="h-full w-full object-contain" />
         <div>
           <h2>Station Bowl</h2>
-          <p>Take aim on lane 39 with a Medic 3935, fire or police ball. Bowl solo, play the computer, take turns with up to four players or challenge a friend on the same Wi-Fi.</p>
+          <p>Bowl ten frames or take the Night Shift. Hit gold pins on six calls and send Medic 3935, Fire and Police down the lane together.</p>
           <span><Play size={19} aria-hidden /> Play Station Bowl</span>
-          <small>Play with touch, mouse, keyboard or a controller.</small>
+          <small>Solo, computer, up to four on one screen or two on Wi-Fi.</small>
         </div>
       </a>
       <Link href="/games/medics-vs-nurses" data-snow-own-click="" prefetch={false} aria-label="Play Medics vs Nurses"

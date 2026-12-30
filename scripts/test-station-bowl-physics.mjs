@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {createShot, fullRack, laneX} from '../public/games/station-bowl/physics.mjs'
+import {createShot, escortShots, fullRack, laneX} from '../public/games/station-bowl/physics.mjs'
 import {score, isSplit} from '../public/games/station-bowl/scoring.mjs'
 
 const nineOpen = Array(18).fill(0)
@@ -122,4 +122,104 @@ test('identical replay at different frame rates, including a carried leave and s
   const spare = createShot({aim:.42}, fullRack().slice(-1))
   spare.step(8)
   assert.deepEqual(spare.remaining, [])
+})
+
+test('house, short, long and dry patterns have distinct skids and roll-out', () => {
+  const input = {x:0,aim:0,power:.65,hook:.36}
+  const patterns = ['long','house','short','dry']
+  const paths = patterns.map(oil => ({...input,oil}))
+  const ends = paths.map(p => laneX(p,18.288))
+  assert.ok(ends.every((v,i) => !i || v > ends[i-1]))
+  assert.equal(ends[1],laneX(input,18.288))
+  assert.equal(ends[1],laneX({...input,oil:'unknown'},18.288))
+  assert.equal(laneX(paths[0],12),0)
+  assert.ok(laneX(paths[3],8) > 0)
+  const distance = []
+  for (const path of paths) {
+    const a = createShot(path)
+    a.step(2)
+    distance.push(-a.ball.z)
+    assert.equal(a.ball.x,laneX(path,-a.ball.z))
+    // In the last few inches axis rotation has been used up. Equal board
+    // intervals now produce equal lateral travel instead of more curvature.
+    const before = laneX(path,18.1)-laneX(path,18)
+    const after = laneX(path,18.2)-laneX(path,18.1)
+    assert.ok(Math.abs(after-before)<1e-10)
+    assert.equal(laneX({...path,hook:0},15),0)
+  }
+  assert.ok(distance.every((d,i) => !i || d < distance[i-1]))
+  const middle = laneX(input,18.288)
+  assert.ok(laneX({...input,x:.34,aim:.34},18.288)-.34 > middle)
+})
+
+test('LAN opening line still leaves two and four right nudges still strike', () => {
+  const center = createShot(), pocket = createShot({aim:.08})
+  center.step(8)
+  pocket.step(8)
+  assert.equal(center.remaining.length,2)
+  assert.equal(pocket.remaining.length,0)
+  assert.equal(pocket.impactTime,pocket.hits[0].time)
+  assert.deepEqual(center.escorts,[])
+})
+
+test('the deck waits for the late 7 and 8 to fall before spotting the 10', () => {
+  const lane = createShot({power:.22,aim:.06576})
+  lane.step(3.5)
+  assert.ok(lane.impactTime > 0)
+  lane.step(lane.impactTime + 1.45 - lane.time)
+  const standing = lane.pins.filter(({q,y}) => y > .13 && 1-2*(q[0]**2+q[2]**2) > .976)
+  assert.deepEqual(standing.map(p=>p.id),[7,8,10])
+  assert.equal(lane.done,false)
+  lane.step(4)
+  assert.deepEqual(lane.remaining.map(p=>p.id),[10])
+  const spare = createShot({aim:.44},lane.remaining)
+  spare.step(8)
+  assert.ok(spare.done && !spare.remaining.length)
+})
+
+test('three physical balls can collect a split the primary misses', () => {
+  const rack = fullRack().filter(p=>p.id===4 || p.id===6)
+  const single = createShot({},rack)
+  single.step(8)
+  assert.deepEqual(single.remaining,rack)
+  const input = {convoy:true,x:0,aim:0,hook:0,oil:'house'}
+  const guides = escortShots(input)
+  assert.deepEqual(guides.map(s=>[s.x,s.aim]),[[-.32,-.32],[.32,.32]])
+  assert.deepEqual(escortShots({}),[])
+  const shot = createShot(input,rack)
+  shot.step(1)
+  assert.equal(shot.impactTime,null)
+  assert.equal(shot.escorts.length,2)
+  for (const [i,b] of shot.escorts.entries()) {
+    assert.equal(b.x,laneX(guides[i],-b.z))
+    assert.ok(Math.abs(Math.hypot(...b.q)-1) < 1e-6)
+  }
+  shot.step(7)
+  assert.ok(shot.done && shot.impactTime > 0 && !shot.gutter)
+  assert.deepEqual(shot.remaining,[])
+  assert.ok(shot.escorts.every(b=>Math.abs(b.x) !== .32))
+})
+
+test('convoy gutters are independent and do not revive pins or duplicate replay events', () => {
+  const input = {convoy:true,aim:.7,oil:'short'}
+  const a = createShot(input), b = createShot(input)
+  const consumed = []
+  a.step(8)
+  for (let i=0; i<300 && !b.done; i++) {
+    b.step(1/30)
+    consumed.push(...b.hits.splice(0))
+  }
+  assert.ok(!a.gutter && a.remaining.length > 0 && a.remaining.length < 10)
+  assert.equal(a.hits.filter(e=>e.type==='gutter').length,2)
+  assert.deepEqual(consumed,a.hits)
+  assert.deepEqual(a.escorts,b.escorts)
+  assert.deepEqual(a.remaining,b.remaining)
+  b.step(1)
+  assert.deepEqual(b.hits,[])
+  const all = createShot({...input,hook:1,oil:'dry',power:0})
+  all.step(8)
+  assert.ok(all.done && all.gutter)
+  assert.equal(all.impactTime,null)
+  assert.deepEqual(all.remaining,fullRack())
+  assert.ok(all.hits.every(e=>e.type==='gutter'))
 })

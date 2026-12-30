@@ -148,3 +148,91 @@ h1{font:italic 800 34px/1.1 Condensed;text-transform:uppercase}
 #wifi.paired{border-color:var(--gold)}
 #wifi.paired span{display:inline;color:var(--gold)}
 @media(max-width:470px){#wifi.paired{font-size:0}#wifi.paired span{font-size:14px}#wifi.paired svg{margin:0}}
+
+/* A second set of rules on the same lane. The frame strip becomes six calls. */
+#night{padding:0 12px;gap:7px;border-radius:6px;background:#ffd254;color:#10181e;font:italic 800 19px/1 Condensed;text-transform:uppercase;white-space:nowrap}
+#night:hover{background:#ffdf80;color:#111}
+#night svg{width:23px;height:23px}
+#night[aria-pressed=true]{background:#9a3026;color:#fff9ee}
+.options [data-mode=night]{background:#51311e;border-left:4px solid var(--gold)}
+#callName{font:italic 800 clamp(20px,3.7cqh,36px)/1 Condensed;text-transform:uppercase;padding:0 14px 12px}
+.night #frames,.night .score-row{grid-template-columns:repeat(6,1fr)}
+.night #hint{color:var(--cream);background:#0d161eee;font-size:clamp(15px,2.4cqh,22px)}
+.night .cell i{color:var(--gold);font-weight:700}
+.night #pinmap .focus{outline:1px solid #ffe1aa;outline-offset:1px;background:var(--gold)}
+.night .turn{font-size:15px}
+#replay{position:absolute;bottom:3%;right:max(2%,env(safe-area-inset-right));background:#10181eea;border:1px solid #fffbda77;border-radius:6px;gap:7px;padding:0 12px;font:700 17px/1 Condensed;text-transform:uppercase}
+#replay svg{color:var(--gold);width:20px}
+.replaying #hint{background:#10181e;color:var(--gold)}
+.replaying #aim,.replaying #board,.replaying #pinmap{display:none}
+.convoy #aim{width:min(98%,113cqh)}
+#burst{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+#burst i{position:absolute;width:6px;height:13px;animation:streamer var(--time) cubic-bezier(.14,.55,.54,.92) forwards}
+@keyframes streamer{0%{opacity:0}10%{opacity:1}43%{transform:translate(calc(var(--x)*.74),var(--y)) rotate(230deg)}100%{transform:translate(var(--x),43cqh) rotate(670deg);opacity:0}}
+.shift-intro{position:relative;overflow:hidden;min-height:134px;margin:0 0 14px;padding:17px 12px;background:#1d2a31;border-radius:6px;isolation:isolate}
+.shift-intro:before{position:absolute;content:'';inset:48% -12% 0 28%;transform:skewY(-12deg);background:linear-gradient(0deg,#e5462e 32%,#fff7df 32% 64%,#ffcc43 64%);z-index:-2}
+.shift-intro img{position:absolute;bottom:3%;right:0;width:52%;height:auto;z-index:-1}
+.shift-intro span,.shift-intro strong,.shift-intro small{display:block;font:700 15px/1.02 Condensed;text-transform:uppercase;letter-spacing:.05em}
+.shift-intro strong{font:italic 800 clamp(31px,8vw,46px)/.98 Condensed;color:var(--gold);letter-spacing:0;margin:5px 0}
+.shift-intro small{background:var(--ink);padding:3px;width:fit-content;font-size:14px}
+#content .brief{margin:0 0 12px}
+#content .record{font:700 17px/1.25 Condensed;color:var(--gold);margin-bottom:8px;text-transform:uppercase}
+#content .fleet-link{border-top:1px solid var(--line);color:var(--gold);margin-top:15px;text-align:center}
+#content .fleet-link:hover{text-decoration:underline}
+#content .finish{margin:12px 0;color:var(--muted);font-size:15px}
+#content .download{min-height:46px;border:1px solid #57666e;border-radius:5px;margin-top:14px}
+#content .options .group>div{gap:6px}
+#content .options .group button{min-width:44px}
+@media(max-width:1120px){
+  #night{font-size:17px;padding:0 7px;gap:4px;margin-right:4px}
+  #night svg{width:19px}
+}
+@media(max-width:980px) and (min-width:781px){
+  .brand svg{display:none}#night span{display:none}#night svg{width:24px}
+}
+@media(max-width:780px) and (min-height:490px){
+  #night{min-height:38px}
+  #replay{padding:0 6px;min-width:42px}
+  #replay span{display:none}
+  #callName{font-size:20px;padding:0 9px 8px}
+  .night #hint{max-width:calc(100% - 100px);white-space:normal;padding:5px 7px;font-size:14px}
+  .night .turn{font-size:14px}
+}
+@media(max-width:520px){
+  .brand svg{display:none}
+  #help{display:none}
+  #night{font-size:16px}
+  #night svg{width:17px}
+  #hint{font-size:12px}
+  #hint b{margin-inline:1px}
+  .shift-intro{min-height:112px}
+  .shift-intro span{font-size:13px}
+}
+@media(max-width:365px){
+  #night svg,#wifi svg{display:none}
+  .brand span{font-size:18px}
+  #sound{min-width:32px}#hint{padding-inline:4px;font-size:11px}
+  dialog{padding-inline:14px}
+}
+@media(max-height:489px){
+  #night{min-height:38px;min-width:36px}#night span{display:none}
+  #callName{font-size:17px;padding:0 8px 6px}
+  .night .turn{font-size:12px}
+  #replay{min-height:36px;min-width:39px;padding:0 8px}
+  #replay span{display:none}
+  .night #hint,.replaying #hint{display:block;font-size:13px;bottom:1.8%;padding:2px 9px}
+  .night #pinmap{display:flex;padding:5px 6px;gap:2px}
+  #pinmap i{width:7px}
+}
+@media(prefers-reduced-motion:reduce){#burst{display:none}}
+.shift-intro strong{max-width:57%}
+#content .shift-intro strong{font-size:clamp(26px,7.5vw,39px)}
+#content .options button:first-child:has(span){background:#f9cc59;color:var(--ink)}
+#content .options button:first-child:has(span) span{color:#5b340f}
+@media(max-width:420px) and (min-height:490px){
+  .convoy #aim{top:64%}
+  #content .options [data-mode=night] span{font-size:13px}
+  #content .options .group button{min-width:38px}
+  .shift-intro:before{left:48%}
+  .shift-intro small{font-size:12px}
+}
