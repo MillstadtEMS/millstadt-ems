@@ -10,7 +10,7 @@ const opts={executablePath:process.env.ICE_BROWSER,args:['--enable-unsafe-swifts
 const browsers=[];
 async function open(url,w=1100,h=640,touch=false){
   const b=await chromium.launch(opts);browsers.push(b);
-  const p=await b.newPage({viewport:{width:w,height:h},hasTouch:touch});
+  const p=await b.newPage({viewport:{width:w,height:h},hasTouch:touch,deviceScaleFactor:Number(process.env.ICE_TEST_SCALE||1)});
   p.on('pageerror',e=>errors.push(e.message));
   p.on('console',msg=>{if(/GL_INVALID|shader error/i.test(msg.text()))errors.push(msg.text())});
   p.on('request',r=>{if(!['http:','https:'].includes(new URL(r.url()).protocol))return;
@@ -105,12 +105,16 @@ async function checkCenter(page){
 // Drive exactly one sampled frame of a controller, then one neutral frame.
 // These tests use the game's ordinary polling loop, including menu debouncing.
 async function pressPad(page,button,player=0){
-  await page.evaluate(async ([button,index])=>{
+  return page.evaluate(async ([button,index])=>{
     const b=window.pads[index].buttons[button];
     b.pressed=true;b.value=1;
     await new Promise(requestAnimationFrame);
+    // Read the transient HUD on the press frame. A software-rendered
+    // neutral frame can take longer than the 1.15 s camera notification.
+    const notice=document.querySelector('#roomTag').textContent;
     b.pressed=false;b.value=0;
     await new Promise(requestAnimationFrame);
+    return notice;
   },[button,player]);
 }
 
@@ -135,11 +139,11 @@ async function controllerMatch(page){
   const expected=await page.evaluate(()=>[2,3].map(i=>window.CODE3_TEAMS[i].abbr));
   await pad(9);await phase(page,'play');
   assert.deepEqual(await page.locator('#score span').allTextContents(),expected);
-  await pad(8);assert.match(await page.locator('#roomTag').textContent(),/Wide camera/);
+  assert.match(await pad(8),/Wide camera/);
   await pad(9,1);await phase(page,'pause');
   assert.match(await page.locator('[data-do="camera"]').textContent(),/Wide/);
   await pad(9,1);await phase(page,'play');
-  await pad(8);assert.match(await page.locator('#roomTag').textContent(),/Action camera/);
+  assert.match(await pad(8),/Action camera/);
   await page.waitForSelector('#event.play',{state:'attached'});
   await page.evaluate(()=>{for(const pad of window.pads){pad.axes[0]=.85;pad.buttons[4].pressed=true}});
   await page.waitForFunction(()=>document.querySelectorAll('#power b').length===4&&
