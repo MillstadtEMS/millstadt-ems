@@ -7,7 +7,7 @@ import type { Station } from "@/lib/lounge/games/lead-ii/topics";
 import { flushSync } from "react-dom";
 import { onInterruption } from "./interruption";
 import { Activity, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { Compass, Library, Ruler, PanelsTopLeft, Waypoints, Stethoscope, ArrowLeft, ArrowRight, BookOpen, MonitorPlay, ScanLine, ChartNoAxesColumn, ChevronRight, GraduationCap, HeartPulse, Pause, Play, Radio, RotateCcw, Timer, Trophy, X } from "lucide-react";
+import { ArrowUpRight, Syringe, Ambulance, List, Compass, Library, Ruler, PanelsTopLeft, Waypoints, Stethoscope, ArrowLeft, ArrowRight, BookOpen, MonitorPlay, ScanLine, ChartNoAxesColumn, ChevronRight, GraduationCap, HeartPulse, Pause, Play, Radio, RotateCcw, Timer, Trophy, X } from "lucide-react";
 import { advance, CALLS, createPatient, DRAFT, type Patient } from "@/lib/lounge/games/lead-ii/patient";
 import { blank, completeRun, dispatch, readHistory, type History, type Run, type RunMode } from "@/lib/lounge/games/lead-ii/runs";
 import type { LevelId } from "@/lib/lounge/games/lead-ii/levels/levelRhythms";
@@ -30,6 +30,8 @@ import Basics from "./Basics";
 import Layer from "./Layer";
 import s from "./Panel.module.css";
 import m from "./Missions.module.css";
+import h from "./Training.module.css";
+import PreviewStrip from "./PreviewStrip";
 
 function Loading() {return <p className={m.loading} role="status">Opening practice…</p>;}
 const TopicGuide=dynamic(()=>import("./TopicGuide"),{loading:Loading});
@@ -49,7 +51,8 @@ export default function LeadIIApp({ playerName, initialLevel, playerKey = player
 }) {
   const localOnly = access !== "staff";
   const root = useRef<HTMLDialogElement>(null);
-  const [screen, navigate] = useState<Screen>(initialLevel ? "quiz" : "intro");
+  const [screen, navigate] = useState<Screen>(initialLevel ? "quiz" : "home");
+  const [section, selectSection] = useState<"Train" | "Practice stations" | "Progress">("Train");
   const [example, showExample]=useState<RhythmId>();
   const [related, setRelated] = useState<Station>();
   // Keep only this visit's guide while its own unranked station is open.
@@ -167,7 +170,26 @@ export default function LeadIIApp({ playerName, initialLevel, playerKey = player
   return <dialog aria-label="Lead II by Ten Eight training" className={s.app} ref={root}
     onCancel={e => { e.preventDefault(); if (live) suspend(); else home(); }}>
     {screen === "intro" ? <TitleSequence enter={home}/> : <>
-      <header className={s.header}>
+      {screen === "home" ? <header className={h.bar}>
+        <div className={h.chrome}>
+          <div className={h.brand}>
+            <Crest/>
+            <h1 tabIndex={-1} data-focus>Lead II
+              <span>by <Image src="/lounge/games/lead-ii/ten-eight-header-night.png" width={750} height={120} alt="Ten Eight" unoptimized/></span>
+            </h1>
+          </div>
+          <div className={h.utilities}>
+            <Sound/>
+            {access !== "preview" && <a href={access === "public" ? "/" : "/lounge/games"}>
+              <ArrowLeft size={16}/>{access === "public" ? "Home" : "Games"}</a>}
+          </div>
+          <nav className={h.nav} aria-label="Lead II">
+            {(["Train","Practice stations","Progress"] as const).map(item =>
+              <button key={item} aria-current={section === item ? "page" : undefined}
+                onClick={() => selectSection(item)}>{item}</button>)}
+          </nav>
+        </div>
+      </header> : <header className={s.header}>
         {linkedPractice ? <div style={{display:"flex", alignItems:"center", gridRow:"1 / 3", gap:3}}>
           <Crest/>
           <button onClick={returnToGuide} aria-label="Back to ECG A–Z" title="Back to ECG A–Z"
@@ -179,56 +201,81 @@ export default function LeadIIApp({ playerName, initialLevel, playerKey = player
         <span>{DRAFT}</span>
         <Sound/>
         {live && <button onClick={suspend} aria-label="Pause"><Pause size={18}/></button>}
-        {screen === "home" ? <a href={access === "public" ? "/" : "/lounge/games"}>
-          <ArrowLeft size={16}/>{access === "public" ? "Home" : "Games"}</a> :
-          <button onClick={home}><X size={16}/> Quit</button>}
-      </header>
-      {screen === "home" && <main className={s.scroll}><div className={m.home}>
-        <div className={m.mast}>
-          <h1 tabIndex={-1} data-focus className={m.wordmark}>
-            Lead <em>II</em>
-            <span>by <Image src="/lounge/games/lead-ii/ten-eight-header-night.png" width={750} height={120} alt="Ten Eight" unoptimized/></span>
-          </h1>
-          <RecordPanel history={history}/>
+        <button onClick={home}><X size={16}/> Quit</button>
+      </header>}
+      {screen === "home" && <main key={section} aria-label={section} className={s.scroll}>
+        <div className={h.body}>
+          {section === "Train" && <>
+            <button className={h.monitor} aria-label="Free Monitor" onClick={() => {
+              unlockAudio();
+              setFree(advance(createPatient(defaultSeed()),12));
+              navigate("play");
+            }}>
+              <PreviewStrip/>
+              <span className={h.caption}>
+                <span>Normal sinus rhythm</span>
+                <b>Free Monitor <ArrowUpRight size={18}/></b>
+              </span>
+            </button>
+
+            <div className={h.columns}>
+              <section className={h.calls}>
+                <div className={h.line}><h2>Run a Call</h2><span>{CALLS.length} adult cases</span></div>
+                <div className={h.actions}>
+                  <button data-primary={!history.guided} onClick={() => prepare("guided")}>
+                    <Play size={16} fill="currentColor" aria-hidden/>Guided call
+                  </button>
+                  <button data-primary={!!history.guided} onClick={() => navigate("calls")}>
+                    <List size={18} aria-hidden/>Choose call
+                  </button>
+                </div>
+                <div className={h.rows}>
+                  <button onClick={() => prepare("shift")}><Timer/><b>Shift</b>
+                    <span>{history.longestShift ? "Longest run · "+history.longestShift+(history.longestShift===1 ? " call" : " calls") : "Run consecutive calls"}</span>
+                  </button>
+                  <button onClick={() => navigate("sim")}><Ambulance/><b>Sim Lab</b><span>Assess a patient and give handoff</span></button>
+                </div>
+              </section>
+              <section>
+                <div className={h.line}><h2>ECG training</h2></div>
+                <div className={h.rows}>
+                  <button onClick={() => {unlockAudio(); navigate("learn");}}>
+                    <MonitorPlay/><b>Learn Rhythms</b><span>Study one strip at a time</span></button>
+                  <button onClick={() => { unlockAudio(); navigate("quiz"); }}>
+                    <GraduationCap/><b>Rhythm Quiz</b><span>Practice or race the clock</span></button>
+                  <button onClick={() => navigate("basics")}>
+                    <BookOpen/><b>ECG Basics</b><span>27 lessons · 18 questions</span></button>
+                  <button onClick={() => {unlockAudio(); navigate("lab");}}>
+                    <ScanLine/><b>Rhythm Lab</b><span>Compare rhythms and mechanisms</span></button>
+                </div>
+              </section>
+            </div>
+          </>}
+          {section === "Practice stations" && <section aria-label="Practice stations" className={h.stations}>
+            <div className={h.line}><h2>Practice stations</h2><span>Unranked · Fictional adults</span></div>
+            <div className={h.rows}>
+              <button onClick={() => navigate("sim")}><Ambulance aria-hidden/><b>Sim Lab</b><span>Run an EMS or ED case through handoff</span></button>
+              <button onClick={() => navigate("guide")}><Library aria-hidden/><b>ECG A–Z</b><span>Look up a topic and open related strips</span></button>
+              <button onClick={() => {unlockAudio(); navigate("DrugRounds");}}><Syringe aria-hidden/><b>Drug response</b><span>Compare patients before and after treatment</span></button>
+              <button onClick={() => {unlockAudio(); navigate("Vessels");}}><HeartPulse aria-hidden/><b>Guess the Vessel</b><span>Locate the injury and identify the artery</span></button>
+              <button onClick={() => navigate("Measurement")}><Ruler aria-hidden/><b>Strip workshop</b><span>Mark beats, measure intervals and trace a pause</span></button>
+              <button onClick={() => navigate("DiagnosticDesk")}><PanelsTopLeft aria-hidden/><b>Diagnostic desk</b><span>Review 12 leads, signal quality and lab results</span></button>
+              <button onClick={() => navigate("Axis")}><Compass aria-hidden/><b>Axis and voltage</b><span>Plot direction and measure voltage across leads</span></button>
+              <button onClick={() => navigate("Conference")}><Waypoints aria-hidden/><b>Rhythm conference</b><span>Compare irregular, narrow and wide rhythms</span></button>
+              <button onClick={() => navigate("FieldRounds")}><Stethoscope aria-hidden/><b>Field rounds</b><span>Check pulses and pacers as a scene changes</span></button>
+            </div>
+          </section>}
+          {section === "Progress" && <section className={h.progress}>
+            <div className={h.line}><h2>Progress</h2><span>On this device</span></div>
+            <RecordPanel history={history}/>
+            {access !== "preview" && <button onClick={() => navigate("scores")}><Trophy size={16}/>Leaderboards</button>}
+          </section>}
+          <footer className={h.foot}>
+            <p>Fictional patients for training only. {DRAFT}</p>
+            <button onClick={() => navigate("intro")}><RotateCcw size={15}/>Replay opening</button>
+          </footer>
         </div>
-        <div className={m.feature}>
-          <Radio size={32} aria-hidden/>
-          <div><h2>Run a Call</h2><p>13 adult calls. Your first one has a walkthrough.</p></div>
-          <div className={m.actions}>
-            <button className={!history.guided ? s.go : undefined} onClick={() => prepare("guided")}>Guided call <ChevronRight size={16}/></button>
-            <button className={history.guided ? s.go : undefined} onClick={() => navigate("calls")}>Choose call <ChevronRight size={16}/></button>
-          </div>
-        </div>
-        <div className={m.tiles}>
-          <button onClick={() => {unlockAudio(); navigate("learn");}}>
-            <MonitorPlay/><b>Learn Rhythms</b><span>Watch one strip at a time</span></button>
-          <button className={m.monitorLaunch} onClick={() => {unlockAudio(); setFree(advance(createPatient(defaultSeed()),12)); navigate("play");}}>
-            <HeartPulse/><b>Free Monitor</b><span>Live ECG, pleth and capnography</span></button>
-          <button onClick={() => prepare("shift")}><Timer/><b>Shift</b><span>{history.longestShift ? "Longest run · "+history.longestShift+(history.longestShift===1 ? " call" : " calls") : "How many calls can you clear?"}</span></button>
-          <button onClick={() => { unlockAudio(); navigate("quiz"); }}><GraduationCap/><b>Rhythm Quiz</b><span>Practice or beat the clock</span></button>
-          <button onClick={() => navigate("basics")}><BookOpen/><b>ECG Basics</b><span>27 lessons · 18 questions</span></button>
-          <button onClick={() => {unlockAudio(); navigate("lab");}}><ScanLine/><b>Rhythm Lab</b><span>Field to EP · Compare AVNRT</span></button>
-        </div>
-        <section aria-label="Practice stations" className={m.stations}>
-          <h2>Practice stations</h2><p>Fictional adults · No leaderboard</p>
-          <div className={m.tiles}>
-            <button onClick={() => navigate("sim")}><Stethoscope aria-hidden/><b>Sim Lab</b><span>Run a live EMS or ED case from assessment through handoff</span></button>
-            <button onClick={() => navigate("guide")}><Library aria-hidden/><b>ECG A–Z</b><span>Search topics, reveal evidence and open related strips</span></button>
-            <button onClick={() => {unlockAudio(); navigate("DrugRounds");}}><Stethoscope aria-hidden/><b>Drug response</b><span>Compare two patients before and after treatment</span></button>
-            <button onClick={() => {unlockAudio(); navigate("Vessels");}}><HeartPulse aria-hidden/><b>Guess the Vessel</b><span>Locate the injury and predict the culprit artery</span></button>
-            <button onClick={() => navigate("Measurement")}><Ruler aria-hidden/><b>Strip workshop</b><span>Mark beats, measure intervals and trace a pause</span></button>
-            <button onClick={() => navigate("DiagnosticDesk")}><PanelsTopLeft aria-hidden/><b>Diagnostic desk</b><span>Review 12 leads, signal quality, labs and exposures</span></button>
-            <button onClick={() => navigate("Axis")}><Compass aria-hidden/><b>Axis and voltage</b><span>Plot direction and measure voltage across leads</span></button>
-            <button onClick={() => navigate("Conference")}><Waypoints aria-hidden/><b>Rhythm conference</b><span>Compare irregular, narrow and wide rhythms, then test EP mechanisms</span></button>
-            <button onClick={() => navigate("FieldRounds")}><Stethoscope aria-hidden/><b>Field rounds</b><span>Match pulses, check pacers and manage a changing scene</span></button>
-          </div>
-        </section>
-        <div className={m.foot}>
-          <div className={s.row}>{access === "preview" ? <span>Preview · Local scores only</span> : <button onClick={() => navigate("scores")}><Trophy size={16}/>Leaderboards</button>}
-          <button onClick={() => navigate("intro")}><RotateCcw size={16}/>Replay opening</button></div>
-          <p className={m.note}>Training simulation only. This is not a medical device or a substitute for protocol. All patients are fictional.</p>
-        </div>
-      </div></main>}
+      </main>}
       {screen === "calls" && <main className={s.scroll}><div className={m.home}>
         <div className={m.welcome}><h1 tabIndex={-1} data-focus>Run a Call</h1>
           <button className={s.go} onClick={() => prepare("call")}>Random dispatch <Radio size={17}/></button></div>

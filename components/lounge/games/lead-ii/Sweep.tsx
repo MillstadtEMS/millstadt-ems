@@ -84,7 +84,7 @@ export class Screen {
   private clipping = false;
 
   constructor(canvas: HTMLCanvasElement, private ecgOnly: boolean, private warn?: (on: boolean) => void,
-    private moveEdge?: (center: number | null) => void) {
+    private moveEdge?: (center: number | null) => void, private silent = false) {
     this.ctx = canvas.getContext("2d")!;
   }
 
@@ -132,7 +132,7 @@ export class Screen {
   }
 
   frame(p: Source, c: Controls) {
-    const rate = this.ring.update(p, c.lead, beep, () => cancelSound("beat"));
+    const rate = this.ring.update(p, c.lead, this.silent ? () => {} : beep, () => { if (!this.silent) cancelSound("beat"); });
     if (this.ring.head < 0) {
       if (this.last >= 0) this.reset();
       return rate;
