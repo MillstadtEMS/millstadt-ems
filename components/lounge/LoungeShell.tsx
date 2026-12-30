@@ -4,6 +4,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Fragment, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
+import { watchCrewSession } from "./crew-session";
 import VersionWatcher from "./VersionWatcher";
 import PresenceHeartbeat from "./PresenceHeartbeat";
 import { NotificationsToast } from "./NotificationsCenter";
@@ -260,26 +261,13 @@ export default function LoungeShell({
     };
   }, [isAdmin]);
 
-  // Slide the session forward while the user is active. The cookie has a
-  // 15-minute TTL; we ping every 5 minutes IF the user has interacted
-  // recently (mouse, keyboard, touch) so idle tabs eventually time out
-  // but working users stay logged in.
-  useEffect(() => {
-    let lastActivity = Date.now();
-    const bump = () => { lastActivity = Date.now(); };
-    const events: (keyof DocumentEventMap)[] = ["mousedown", "keydown", "touchstart", "scroll", "visibilitychange"];
-    for (const ev of events) document.addEventListener(ev, bump, { passive: true });
-    const id = setInterval(() => {
-      // Only beat if the user touched the page in the last 10 minutes.
-      if (Date.now() - lastActivity < 10 * 60 * 1000) {
-        fetch("/api/lounge/heartbeat", { method: "POST" }).catch(() => {});
-      }
-    }, 5 * 60 * 1000);
-    return () => {
-      for (const ev of events) document.removeEventListener(ev, bump);
-      clearInterval(id);
-    };
-  }, []);
+  useEffect(() => watchCrewSession(() => {
+    // A disconnected phone may be unable to load the login page immediately.
+    // Remove the private view from both the screen and accessibility tree first.
+    document.body.hidden = true;
+    document.body.style.display = "none";
+    window.location.replace("/lounge/login");
+  }), []);
 
   function openMenu(event: React.MouseEvent<HTMLButtonElement>) {
     opener.current = event.currentTarget;
@@ -306,7 +294,9 @@ export default function LoungeShell({
       window.removeEventListener("popstate", close);
       root.style.overflow = overflow;
       menu.close();
-      if (trigger?.isConnected && trigger.getClientRects().length) trigger.focus({ preventScroll: true });
+      window.requestAnimationFrame(() => {
+        if (!menu.open && trigger?.isConnected && trigger.getClientRects().length) trigger.focus({ preventScroll: true });
+      });
     };
   }, [drawerOpen]);
 
