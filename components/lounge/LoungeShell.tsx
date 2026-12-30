@@ -1322,10 +1322,12 @@ function UnreadDot({ corner, count }: { corner?: boolean; count?: number }) {
 
 function SignOutButton({ compact }: { compact?: boolean } = {}) {
   const [pending, setPending] = useState(false);
+  const signingOut = useRef(false);
   return (
     <form action="/api/lounge/logout" method="post" onSubmit={event => {
-      if (pending) event.preventDefault();
-      else setPending(true);
+      if (signingOut.current) { event.preventDefault(); return; }
+      signingOut.current = true;
+      setPending(true);
     }} style={{ display: compact ? "inline-flex" : "flex", margin: 0 }}>
       <button
         type="submit"

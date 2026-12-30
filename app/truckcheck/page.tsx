@@ -53,7 +53,7 @@ export default async function TruckCheckPage() {
         </div>
         <form action="/api/truckcheck/logout" method="post">
           <button type="submit" style={{ background: "transparent", color: "#ababab", border: "1px solid rgba(255,255,255,0.15)", minHeight: 44, padding: "8px 12px", borderRadius: 6, fontSize: 12, fontWeight: 700, letterSpacing: "0.08em", textTransform: "uppercase", cursor: "pointer" }}>
-            Sign out
+            Sign out of Truck Check
           </button>
         </form>
       </header>
