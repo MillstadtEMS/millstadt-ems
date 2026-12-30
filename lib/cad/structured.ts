@@ -16,6 +16,7 @@
  */
 
 import { sql } from "@/lib/neon";
+import { ensureSchema as ensureCadSchema } from "./db";
 
 // ── Canonical lists ────────────────────────────────────────────────────
 
@@ -320,6 +321,8 @@ let schemaReady = false;
 
 export async function ensureCadStructuredSchema(): Promise<void> {
   if (schemaReady) return;
+  // The editor can be the first CAD request on a new installation.
+  await ensureCadSchema();
   const db = sql();
 
   await db`ALTER TABLE cad_calls ADD COLUMN IF NOT EXISTS units                       JSONB`;
