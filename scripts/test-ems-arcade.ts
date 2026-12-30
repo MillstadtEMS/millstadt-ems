@@ -154,6 +154,24 @@ test("the public Games page preserves its games and keeps winter taps out of the
   assert.match(readFileSync("components/analytics/AnalyticsTracker.tsx", "utf8"), /EXCLUDED.*"\/games"/);
 });
 
+test("Metro East First Responder Golf launches its self-contained game from the arcade", () => {
+  const hub = readFileSync("app/games/page.tsx", "utf8");
+  const tile = hub.match(/<a\b[^>]*href="\/games\/metro-east-golf\/index\.html"[^>]*>[\s\S]*?<\/a>/)?.[0];
+  assert.ok(tile);
+  assert.match(tile, /data-snow-own-click/);
+  assert.match(tile, /aria-label="Play Metro East First Responder Golf"/);
+  assert.match(tile, /src="\/games\/metro-east-golf\/cover\.webp"/);
+  const directory = "public/games/metro-east-golf/";
+  const html = readFileSync(directory + "index.html", "utf8");
+  assert.match(html, /<canvas\b/i);
+  assert.match(html, /<script src="play\.js"/);
+  assert.match(html, /<link rel="stylesheet" href="style\.css"/);
+  assert.doesNotMatch(html, /\b(?:src|href)=["'](?:https?:)?\/\//i);
+  for (const file of ["cover.webp", "style.css", "play.js"]) {
+    assert.ok(readFileSync(directory + file).length > 0, file);
+  }
+});
+
 test("Code Yellow opens its standalone game directly from the public arcade", () => {
   const hub = readFileSync("app/games/page.tsx", "utf8");
   const tile = hub.match(/<a\b[^>]*href="\/games\/code-yellow\.html"[^>]*>[\s\S]*?<\/a>/)?.[0];
