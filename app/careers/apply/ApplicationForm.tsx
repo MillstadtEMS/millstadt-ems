@@ -73,7 +73,7 @@ function RadioGroup({ name, options }: {
     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
       {options.map((opt) => (
         <label key={opt.value} className="flex items-center gap-3 cursor-pointer rounded-xl border border-white/15 bg-[#020912]/75 px-4 py-3.5 transition-colors hover:border-[#f0b429]/40">
-          <input type="radio" name={name} value={opt.value} className="accent-[#f0b429] w-4 h-4" />
+          <input type="radio" name={name} required={REQUIRED_APPLICATION_FIELDS.includes(name)} value={opt.value} className="accent-[#f0b429] w-4 h-4" />
           <span className="text-sm font-semibold leading-snug text-slate-300">{opt.label}</span>
         </label>
       ))}
@@ -420,7 +420,7 @@ export default function ApplicationForm() {
 
           {/* ── SECTION 2: Personal Information ── */}
           <Section>
-            <SectionHeader number="2" title="Personal Information" subtitle="All fields are required unless noted." />
+            <SectionHeader number="2" title="Personal Information" subtitle="Fields marked with an asterisk are required." />
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
               <div>
                 <Label required>First Name</Label>
@@ -475,15 +475,15 @@ export default function ApplicationForm() {
                 <RadioGroup name="authorized_us" options={[{ label: "Yes", value: "Yes" }, { label: "No", value: "No" }]} />
               </div>
               <div>
-                <Label>Have you ever been convicted of a felony?</Label>
+                <Label required>Have you ever been convicted of a felony?</Label>
                 <RadioGroup name="felony" options={[{ label: "Yes", value: "Yes" }, { label: "No", value: "No" }]} />
               </div>
               <div>
-                <Label>Have you ever been excluded from Medicare or Medicaid?</Label>
+                <Label required>Have you ever been excluded from Medicare or Medicaid?</Label>
                 <RadioGroup name="excluded_medicare" options={[{ label: "Yes", value: "Yes" }, { label: "No", value: "No" }]} />
               </div>
               <div>
-                <Label>Have you ever had a professional license suspended or revoked?</Label>
+                <Label required>Have you ever had a professional license suspended or revoked?</Label>
                 <RadioGroup name="license_suspended" options={[{ label: "Yes", value: "Yes" }, { label: "No", value: "No" }]} />
               </div>
             </div>
@@ -612,7 +612,14 @@ export default function ApplicationForm() {
                     {i < defaultCerts.length ? (
                       <div className="text-white text-sm py-3">{cert.name}</div>
                     ) : (
-                      <Input name={`cert_${i}_name`} value={cert.name} onChange={(e) => updateCert(i, "name", e.target.value)} placeholder="Cert name" />
+                      <>
+                        <Input name={`cert_${i}_name`} value={cert.name} onChange={(e) => updateCert(i, "name", e.target.value)} placeholder="Cert name" />
+                        <button type="button" className="mt-2 text-sm font-bold" disabled={status === "sending"}
+                          aria-label={`Remove custom certification ${i - defaultCerts.length + 1}`}
+                          onClick={() => setCerts(rows => rows.filter((_, index) => index !== i))}>
+                          Remove
+                        </button>
+                      </>
                     )}
                   </div>
                   {cert.noExpiry ? (
@@ -728,7 +735,7 @@ export default function ApplicationForm() {
             <SectionHeader number="9" title="Driving History" />
             <div className="space-y-6">
               <div>
-                <Label>Do you have a valid driver&apos;s license?</Label>
+                <Label required>Do you have a valid driver&apos;s license?</Label>
                 <RadioGroup name="valid_dl" options={[{ label: "Yes", value: "Yes" }, { label: "No", value: "No" }]} />
               </div>
               <div>
@@ -854,7 +861,7 @@ export default function ApplicationForm() {
                 height={170}
               />
               <p className="mt-3 text-slate-600 text-xs">
-                {signature ? "Signature captured. You may resign if you need to redo it." : "A signature is required to submit."}
+                {signature ? "Signature captured. Select Clear to sign again." : "A signature is required to submit."}
               </p>
             </div>
           </Section>

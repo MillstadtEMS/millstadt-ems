@@ -4,9 +4,11 @@ import { formValidationMessage } from "./form-validation-messages";
 const requiredText = (maximum = 160) => z.string().trim().min(1).max(maximum);
 const optionalText = (maximum = 500) => z.string().trim().max(maximum).optional().default("");
 const email = z.string().trim().email().max(254).transform((value) => value.toLowerCase());
-const phone = z.string().trim().min(7).max(24).regex(/^[0-9+().\-\s]+$/);
-const optionalDate = z.string().trim().regex(/^$|^\d{4}-\d{2}-\d{2}$/).optional().default("");
-const requiredDate = z.string().trim().regex(/^\d{4}-\d{2}-\d{2}$/);
+// Keep the signed application and shorter requests on the same contact rules.
+export const phone = z.string().trim().max(24).regex(/^[0-9+().\-\s]+$/)
+  .refine(value => value.replace(/\D/g, "").length >= 7);
+export const requiredDate = z.string().trim().pipe(z.iso.date());
+export const optionalDate = z.string().trim().pipe(z.union([z.literal(""), z.iso.date()])).optional().default("");
 const optionalNumber = z.string().trim().regex(/^$|^\d{1,6}$/).optional().default("");
 
 const requester = {

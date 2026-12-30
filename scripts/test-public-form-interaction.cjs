@@ -170,6 +170,13 @@ test("application education, employer and reference controls add and remove rows
   }
   click("+ Add custom certification");
   assert.ok(query('input[placeholder="Cert name"]'));
+  act(() => query('[aria-label="Remove custom certification 1"]').click());
+  assert.equal(query('input[placeholder="Cert name"]'), null);
+  assert.ok(query('[name=cert_0_number]'));
+  for (const name of ["position", "authorized_us", "felony", "excluded_medicare", "license_suspended", "valid_dl"]) {
+    assert.equal(query('[name="' + name + '"]').required, true);
+  }
+  assert.equal(query('[name=cdl]').required, false);
   assert.equal(posts.length, 0);
 });
 
@@ -193,4 +200,54 @@ test("a previously signed PNG displays without submitting or changing the value"
   assert.equal(onChange.mock.callCount(), 0);
   await act(async () => root.render(createElement(SignaturePad, { value: null, onChange })));
   assert.equal(hasInk(canvas), false);
+});
+
+test("optional survey requires a receipt, prevents double sends and releases a timed-out request", async t => {
+  require.extensions[".css"] = module => { module.exports = {}; };
+  const { CommunityAreaSurvey } = require("../app/privacy/PrivacyControls.tsx");
+  const root = createRoot(query("#app"));
+  t.after(() => act(() => root.unmount()));
+  const requests = [];
+  let release;
+  const timeout = t.mock.method(AbortSignal, "timeout", () => {
+    const abort = new AbortController();
+    release = () => abort.abort();
+    return abort.signal;
+  });
+  t.mock.method(globalThis, "fetch", async (url, init) => {
+    assert.equal(url, "/api/analytics/community-area");
+    requests.push(JSON.parse(init.body));
+    if (requests.length === 1) return Response.json({});
+    if (requests.length === 2) return new Promise((_, reject) => {
+      init.signal.addEventListener("abort", () => reject(new Error("Synthetic timeout")));
+    });
+    if (requests.length === 3) return Response.json({ error: "Survey disabled" }, { status: 404 });
+    return Response.json({ accepted: true }, { status: 201 });
+  });
+  await act(async () => root.render(createElement(CommunityAreaSurvey)));
+  const form = query("form");
+  const area = query("select");
+  const send = query("button");
+  assert.equal(send.disabled, true);
+  act(() => {
+    area.value = "prefer_not_to_say";
+    area.dispatchEvent(new window.Event("change", { bubbles: true }));
+  });
+  await act(async () => repeatSubmit(form));
+  assert.deepEqual(requests, [{ area: "prefer_not_to_say" }]);
+  assert.match(query('[role=status]').textContent, /could not confirm/i);
+  act(() => send.click());
+  assert.equal(timeout.mock.calls[1].arguments[0], 15_000);
+  assert.ok(area.disabled && send.disabled);
+  await act(async () => release());
+  assert.equal(requests.length, 2);
+  assert.equal(area.value, "prefer_not_to_say");
+  assert.ok(!send.disabled && !area.disabled);
+  await act(async () => send.click());
+  assert.match(query('[role=status]').textContent, /Survey disabled/);
+  await act(async () => send.click());
+  assert.equal(requests.length, 4);
+  assert.match(query('[role=status]').textContent, /was recorded/);
+  assert.equal(area.value, "");
+  assert.ok(send.disabled);
 });

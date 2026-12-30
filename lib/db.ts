@@ -571,6 +571,35 @@ import type {
   OnboardingData,
 } from "./applicant-workflow";
 
+// This table is used by the hiring tools only. The first request can be
+// the status index, before any administrator has opened a submission.
+let applicantSchemaPromise: Promise<void> | null = null;
+
+async function createApplicantSchema() {
+  const db = sql();
+  await db`
+    CREATE TABLE IF NOT EXISTS applicant_workflow (
+      submission_id TEXT PRIMARY KEY,
+      status TEXT NOT NULL DEFAULT 'Applied',
+      status_history JSONB NOT NULL DEFAULT '[]'::jsonb,
+      interview JSONB NOT NULL DEFAULT '{}'::jsonb,
+      evaluation JSONB NOT NULL DEFAULT '{}'::jsonb,
+      onboarding JSONB NOT NULL DEFAULT '{}'::jsonb,
+      interview_email_sent_at TIMESTAMPTZ,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    )
+  `;
+}
+
+function ensureApplicantSchema() {
+  applicantSchemaPromise ??= createApplicantSchema().catch(error => {
+    applicantSchemaPromise = null;
+    throw error;
+  });
+  return applicantSchemaPromise;
+}
+
 function toWorkflow(r: Record<string, unknown>): ApplicantWorkflow {
   return {
     submissionId: r.submission_id as string,
@@ -590,6 +619,7 @@ function toWorkflow(r: Record<string, unknown>): ApplicantWorkflow {
 }
 
 export async function getApplicantWorkflow(submissionId: string): Promise<ApplicantWorkflow | null> {
+  await ensureApplicantSchema();
   const db = sql();
   const rows = await db`SELECT * FROM applicant_workflow WHERE submission_id = ${submissionId}`;
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -694,6 +724,7 @@ export async function updateApplicantOnboarding(
 }
 
 export async function markInterviewEmailSent(submissionId: string): Promise<void> {
+  await ensureApplicantSchema();
   const db = sql();
   await db`
     UPDATE applicant_workflow
@@ -704,6 +735,7 @@ export async function markInterviewEmailSent(submissionId: string): Promise<void
 }
 
 export async function getAllApplicantWorkflows(): Promise<ApplicantWorkflow[]> {
+  await ensureApplicantSchema();
   const db = sql();
   const rows = await db`SELECT * FROM applicant_workflow ORDER BY updated_at DESC`;
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
