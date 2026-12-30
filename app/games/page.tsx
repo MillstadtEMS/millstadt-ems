@@ -14,7 +14,7 @@ import { fullTitle, title } from "@/lib/games/medic-munch/copy";
 
 export const metadata = {
   title: "Games",
-  description: "Play District 39: Emergency Response, Medics vs Nurses, " + clearTitle + ", Millstadt Kart Rush, Redline EMS, Escape the Ambulance, Siren Run, " + GAME_NAME + ", " + titles["stand-clear"] + ", " + titles["scene-safe"] + " and " + fullTitle + ", try the Lead II cardiac monitor simulator or visit Kids Club for 68 family games.",
+  description: "Play District 39: Emergency Response, Rescue Roll, Medics vs Nurses, " + clearTitle + ", Millstadt Kart Rush, Redline EMS, Escape the Ambulance, Siren Run, " + GAME_NAME + ", " + titles["stand-clear"] + ", " + titles["scene-safe"] + " and " + fullTitle + ", try the Lead II cardiac monitor simulator or visit Kids Club for 68 family games.",
 };
 
 export default function GamesPage() {
@@ -44,6 +44,17 @@ export default function GamesPage() {
           <span className="text-sm text-slate-200">Practice 150 fictional calls or try the illustrated airway drill. Simulation only.</span>
         </span>
         <span className="flex min-h-12 items-center gap-2 rounded-[10px] bg-[#ffdb49] px-5 font-extrabold text-[#081727]"><Play size={18} aria-hidden /> Open lab</span>
+      </a>
+      <a href="/games/rescue-roll/index.html" data-snow-own-click="" aria-label="Play Rescue Roll" className={styles.scene}>
+        <Image src="/games/rescue-roll/cover.webp" width={1440} height={900}
+          alt="Medic 3935, Engine 3910 and police balls on the Rescue Roll lane"
+          sizes="(max-width: 719px) 100vw, 426px" unoptimized className="h-full w-full object-contain" />
+        <div>
+          <h2>Rescue Roll</h2>
+          <p>Pick a Millstadt rig and roll nine balls up the ramp. Bank one into a 100-point corner or challenge a friend on the same Wi-Fi.</p>
+          <span><Play size={19} aria-hidden /> Play Rescue Roll</span>
+          <small>Play solo, share a device or connect two devices. Use touch, a mouse, a keyboard or a controller.</small>
+        </div>
       </a>
       <Link href="/games/medics-vs-nurses" data-snow-own-click="" prefetch={false} aria-label="Play Medics vs Nurses"
         className={styles.scene}>
