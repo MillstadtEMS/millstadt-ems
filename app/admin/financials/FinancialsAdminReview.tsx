@@ -1,6 +1,6 @@
 "use client";
 
-import { type FormEvent, useEffect, useMemo, useState } from "react";
+import { type FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import {
   Archive,
   ArchiveRestore,
@@ -85,6 +85,25 @@ export default function FinancialsAdminReview() {
   const [message, setMessage] = useState("");
   const [loading, setLoading] = useState(true);
 
+  const pending = useRef(false);
+  const [busy, setBusy] = useState(false);
+
+  async function run(action: () => Promise<void>) {
+    if (pending.current) return;
+    pending.current = true;
+    setBusy(true);
+    setMessage("");
+    try {
+      await action();
+    } catch {
+      setMessage("Action not confirmed. Refresh the list before retrying.");
+    } finally {
+      setUploading(false);
+      setBusy(false);
+      pending.current = false;
+    }
+  }
+
   useEffect(() => {
     void refresh();
   }, []);
@@ -116,7 +135,6 @@ export default function FinancialsAdminReview() {
 
   async function refresh() {
     setLoading(true);
-    setMessage("");
     try {
       const [requestRes, auditRes, catalogRes, reportRes, documentRes] = await Promise.all([
         fetch("/api/admin/financials/access-requests", { cache: "no-store" }),
@@ -125,10 +143,7 @@ export default function FinancialsAdminReview() {
         fetch("/api/admin/financials/accuracy-reports", { cache: "no-store" }),
         fetch("/api/admin/financials/documents", { cache: "no-store" }),
       ]);
-      if (!requestRes.ok || !auditRes.ok || !reportRes.ok || !documentRes.ok) {
-        setMessage("Admin review is unavailable. Sign in with an authorized admin account.");
-        return;
-      }
+      if (!requestRes.ok || !auditRes.ok || !reportRes.ok || !documentRes.ok) throw new Error();
       const requestData = (await requestRes.json()) as { requests: AccessRequestRecord[] };
       const auditData = (await auditRes.json()) as { auditEvents: AuditEvent[] };
       const reportData = (await reportRes.json()) as { reports: AccuracyReportRecord[] };
@@ -145,16 +160,29 @@ export default function FinancialsAdminReview() {
       setManagedDocs(documentData.documents);
       setDrafts((current) => seedDrafts(current, requestData.requests));
       setReportDrafts((current) => seedReportDrafts(current, reportData.reports));
+    } catch {
+      setRequests([]);
+      setAuditEvents([]);
+      setAccuracyReports([]);
+      setDocs([]);
+      setManagedDocs([]);
+      setDrafts({});
+      setReportDrafts({});
+      setMessage("Admin review is unavailable. Check your connection and admin access, then refresh.");
     } finally {
       setLoading(false);
     }
   }
 
-  async function uploadDocument(event: FormEvent<HTMLFormElement>) {
+  function uploadDocument(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    const form = event.currentTarget;
+    void run(() => upload(form));
+  }
+
+  async function upload(form: HTMLFormElement) {
     setUploading(true);
     setMessage("");
-    const form = event.currentTarget;
     const response = await fetch("/api/admin/financials/documents", {
       method: "POST",
       body: new FormData(form),
@@ -216,7 +244,7 @@ export default function FinancialsAdminReview() {
       action === "approve"
         ? {
             approvedDocIds: draft.approvedDocIds,
-            expirationAtUtc: draft.expirationAtUtc,
+            expirationAtUtc: draft.expirationAtUtc ? new Date(draft.expirationAtUtc + "Z").toISOString() : "",
             reviewReason: draft.reviewReason,
             expectedStatus: request.status,
             expectedRequestVersion: request.requestVersion,
@@ -309,6 +337,8 @@ export default function FinancialsAdminReview() {
 
       <section className="financials-workspace">
         <div className="wrap financials-hub-wrap financials-workspace__stack">
+          <fieldset disabled={busy || loading} aria-busy={busy || loading}
+            style={{ minWidth: 0, border: 0, padding: 0, margin: 0 }} className="financials-workspace__stack">
           <section className="financials-panel financials-admin-library">
             <div className="financials-section-head">
               <div>
@@ -454,7 +484,7 @@ export default function FinancialsAdminReview() {
                       <button
                         className="financials-secondary-button"
                         type="button"
-                        onClick={() => setDocumentArchived(document, !document.archivedAtUtc)}
+                        onClick={() => run(() => setDocumentArchived(document, !document.archivedAtUtc))}
                       >
                         {document.archivedAtUtc ? (
                           <ArchiveRestore aria-hidden="true" />
@@ -512,7 +542,7 @@ export default function FinancialsAdminReview() {
                   ))}
                 </select>
               </label>
-              <button className="financials-secondary-button" type="button" onClick={refresh}>
+              <button className="financials-secondary-button" type="button" onClick={() => run(refresh)}>
                 <RefreshCw aria-hidden="true" />
                 Refresh
               </button>
@@ -520,12 +550,12 @@ export default function FinancialsAdminReview() {
                 <Download aria-hidden="true" />
                 Export audit
               </button>
-              <button className="financials-secondary-button" type="button" onClick={resetSyntheticData}>
+              <button className="financials-secondary-button" type="button" onClick={() => run(resetSyntheticData)}>
                 <RotateCcw aria-hidden="true" />
                 Reset requests
               </button>
             </div>
-            {message && <p className="financials-admin-message">{message}</p>}
+            {message && <p role="status" className="financials-admin-message">{message}</p>}
           </section>
 
           <section className="financials-panel">
@@ -551,7 +581,7 @@ export default function FinancialsAdminReview() {
                   draft={drafts[request.id] ?? createDraft(request)}
                   auditEvents={auditEvents.filter((event) => event.requestId === request.id)}
                   onDraftChange={(patch) => updateDraft(request, patch)}
-                  onAction={(action) => runAction(request, action)}
+                  onAction={(action) => run(() => runAction(request, action))}
                 />
               ))}
             </div>
@@ -572,11 +602,12 @@ export default function FinancialsAdminReview() {
                   report={report}
                   draft={reportDrafts[report.id] ?? createReportDraft(report)}
                   onDraftChange={(patch) => updateReportDraft(report, patch)}
-                  onSave={() => saveReportReview(report)}
+                  onSave={() => run(() => saveReportReview(report))}
                 />
               ))}
             </div>
           </section>
+          </fieldset>
         </div>
       </section>
     </main>
@@ -770,7 +801,7 @@ function AdminRequestRow({
           ))}
         </fieldset>
         <label className="financials-field">
-          <span>Expiration date</span>
+          <span>Expiration date (UTC)</span>
           <input
             type="datetime-local"
             value={draft.expirationAtUtc}
