@@ -1,14 +1,17 @@
 /* Keep seasonal artwork and print layouts independent of the everyday site. */
 @media screen {
   html[data-mems-season="normal"] {
-    --color-navy-950: #08121c;
-    --color-navy-900: #101c27;
-    --color-navy-800: #172935;
-    --color-navy-700: #253945;
-    --color-ems-gold: #ffc640;
-    --color-paper: #f7f8f8;
-    --color-secondary-ink: #becad4;
-    --color-rule: #b4c9d438;
+    --color-navy-950: #000;
+    --color-navy-900: #101010;
+    --color-navy-800: #1c1c1c;
+    --color-navy-700: #292929;
+    --color-navy-600: #383838;
+    --mems-ink: #000;
+    --mems-glass: #101010;
+    --color-ems-gold: #f5bf46;
+    --color-paper: #fafafa;
+    --color-secondary-ink: #c5c5c5;
+    --color-rule: #343434;
     --radius-control: 6px;
     --radius-panel: 6px;
     --mems-panel: var(--color-navy-900);
@@ -16,11 +19,11 @@
     --mems-line: var(--color-rule);
     --mems-panel-2: var(--color-navy-800);
 
-    & body { font-family: var(--font-inter), system-ui, sans-serif; }
+    & body { background: #000; color: var(--color-paper); font-family: var(--font-inter), system-ui, sans-serif; }
     & :focus-visible:not([tabindex="-1"]) {
       outline: 3px solid #ffce59;
       outline-offset: 3px;
-      box-shadow: 0 0 0 3px #08121c;
+      box-shadow: 0 0 0 3px #000;
     }
     & :where(button:not(:disabled), summary, select) { cursor: pointer; }
     & :where(table, time, output) { font-variant-numeric: tabular-nums; }
@@ -31,6 +34,19 @@
       backdrop-filter: none;
     }
     & .mems-site-nav .mems-nav-panel { border-radius: 0 0 6px 6px; border-top: 3px solid var(--color-ems-gold); }
+    /* Keep the short log label readable on the same 46px strip at every width. */
+    & :is(#dispatch-log, .select-none:has(.ct-dt), .mems-menu-search) { background: #000; box-shadow: none; }
+    & .ct-moon-sep + button {
+      color: var(--color-paper);
+      padding-inline: 9px;
+      font-size: .78rem;
+      background: transparent;
+      border: none;
+      &:is(:hover, [aria-expanded="true"]) { color: var(--color-ems-gold); }
+      & > span { display: inline; }
+      & > svg { width: 16px; height: 16px; }
+    }
+    & .mems-site-nav .mems-nav-bar { background: #000 !important; border-color: var(--color-rule); }
     & .mems-nav-content { min-height: 72px; padding-block: 7px; }
     & .mems-quick-nav { margin-inline: 26px 12px; }
     & .mems-nav-actions { gap: clamp(.75rem, 1.4vw, 1.5rem); }
@@ -52,8 +68,14 @@
       letter-spacing: -.012em;
     }
     & .mems-nav-actions > a:is(:hover,[aria-current="page"]) { color: var(--color-ems-gold); }
-    & .mems-nav-actions > .ambo-menu-btn { background: var(--color-ems-gold); color: var(--color-navy-950); padding-inline: 16px; }
-    & .mems-nav-actions > .ambo-menu-btn:hover { background: #ffdb83; }
+    & .mems-nav-actions > .ambo-menu-btn {
+      color: var(--color-ems-gold);
+      background: transparent;
+      border: 1px solid #686868;
+      padding-inline: 16px;
+      border-radius: 4px;
+    }
+    & .mems-nav-actions > .ambo-menu-btn:hover { background: #252525; border-color: var(--color-ems-gold); }
     & .mems-nav-actions :is([data-mems-brand="lounge"],[data-dispatch="false"]) { display: none; }
     & .mems-nav-actions [data-dispatch="true"] img { height: 24px; }
     & .mems-nav-weather > [role="status"] { max-width: 12rem; }
@@ -71,22 +93,22 @@
         box-shadow: none;
         &::before { content: none; }
       }
-      & [class*="bg-[var(--color-ems-gold)]"] { background: var(--color-ems-gold) !important; color: #08121c; box-shadow: none; }
-      & :is([class*="bg-[#2563eb]"],[class*="bg-[#1a3a6e]"]) { background: #264354 !important; box-shadow: none; }
+      & [class*="bg-[var(--color-ems-gold)]"] { background: var(--color-ems-gold) !important; color: #000; box-shadow: none; }
+      & :is([class*="bg-[#2563eb]"],[class*="bg-[#1a3a6e]"]) { background: #333 !important; box-shadow: none; }
       & :is(a,button):is([class*="rounded-2xl"],[class*="rounded-xl"]) {
         will-change: auto;
         border-radius: 6px;
         &:hover { box-shadow: none; transform: none; }
       }
       & :is(input,textarea,select):not([type="checkbox"],[type="radio"],[type="range"]) {
-        background-color: #08121c;
+        background-color: #000;
         color: var(--color-paper);
-        border-color: #647987;
+        border-color: #777;
         border-radius: 6px;
         box-shadow: none;
         font-size: max(1rem, 16px);
         &:focus-visible { outline: 3px solid var(--color-ems-gold); outline-offset: 2px; }
-        &::placeholder { color: #a9bac5; }
+        &::placeholder { color: #aaa; }
       }
       & :is(input[type="checkbox"],input[type="radio"]) { accent-color: var(--color-ems-gold); }
       & table :is(td,th) { border-color: var(--color-rule); }
@@ -98,16 +120,9 @@
       border-bottom: 1px solid var(--color-rule);
       padding-block: clamp(26px,4vw,65px);
     }
-    & .mems-page-hero .mems-page-hero__copy h1 { letter-spacing: -.05em; line-height: 1.05; font-weight: 810; }
+    & .mems-page-hero .mems-page-hero__copy h1 { letter-spacing: -.05em; line-height: 1.05; font-weight: 720; }
     & .mems-page-hero h1 span { color: var(--color-ems-gold); }
-    & .mems-eyebrow span {
-      width: 6px;
-      margin-inline: 4px 20px;
-      height: 1.25em;
-      background: var(--color-ems-gold);
-      box-shadow: 9px 0 var(--color-ems-gold), 18px 0 var(--color-ems-gold);
-      transform: skew(-23deg);
-    }
+    & .mems-eyebrow span { width: 28px; height: 2px; background: var(--color-ems-gold); box-shadow: none; transform: none; }
     & .mems-action-grid:has(> .mems-action-card) { grid-template-columns: minmax(0, 1fr); gap: 0; border-top: 1px solid var(--color-rule); }
     & .mems-action-grid > .mems-action-card {
       display: grid;
@@ -125,7 +140,7 @@
       & .mems-icon-tile { color: var(--color-ems-gold); border: 0; background: transparent; }
       & .mems-icon-tile svg { width: 1.75rem; height: 1.75rem; }
       & .mems-card-link { margin: 0; font-size: .95rem; font-weight: 660; text-transform: none; gap: .7rem; }
-      & h2 { font-weight: 740; letter-spacing: -.03em; }
+      & h2 { font-weight: 680; letter-spacing: -.03em; }
       & p { margin-top: 6px; font-size: 1rem; line-height: 1.5; color: var(--color-secondary-ink); }
     }
     @media (min-width: 48rem) {
@@ -141,7 +156,20 @@
       & .mems-nav-actions > .ambo-menu-btn { padding: 5px 10px; }
     }
     @media (max-width: 47.99rem) {
-      & .mems-nav-content { min-height: 62px; padding-block: 6px; }
+      /* Keep the short log label readable on the same 46px strip at every width. */
+    & :is(#dispatch-log, .select-none:has(.ct-dt), .mems-menu-search) { background: #000; box-shadow: none; }
+    & .ct-moon-sep + button {
+      color: var(--color-paper);
+      padding-inline: 9px;
+      font-size: .78rem;
+      background: transparent;
+      border: none;
+      &:is(:hover, [aria-expanded="true"]) { color: var(--color-ems-gold); }
+      & > span { display: inline; }
+      & > svg { width: 16px; height: 16px; }
+    }
+    & .mems-site-nav .mems-nav-bar { background: #000 !important; border-color: var(--color-rule); }
+    & .mems-nav-content { min-height: 62px; padding-block: 6px; }
       & [data-mems-brand="home"] img { height: 48px; }
       & .mems-nav-weather > [role="status"] { width: 21vw; font-size: .69rem; }
       & .mems-nav-actions { gap: clamp(4px, 2.7vw, 12px); }

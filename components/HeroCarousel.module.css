@@ -77,27 +77,27 @@
 
 :global(html[data-mems-season="normal"]) .frame {
   left: var(--photo-inset);
-  clip-path: polygon(var(--cut) 0, 100% 0, 100% 100%, 0 100%);
-  background: var(--accent);
+  background: var(--ink);
 }
-:global(html[data-mems-season="normal"]) .frame img {
-  clip-path: polygon(calc(var(--cut) + 10px) 0, 100% 0, 100% 100%, 10px 100%);
-  animation: none;
-}
+:global(html[data-mems-season="normal"]) .frame img { animation: none; }
 :global(html[data-mems-season="normal"]) .frame::after { background: none; }
 :global(html[data-mems-season="normal"]) .controls {
   opacity: 1;
   pointer-events: auto;
-  border: 0;
-  border-radius: 6px;
-  background: #08121c;
+  border: 1px solid #ffffff45;
+  border-radius: 4px;
+  background: #000;
+  box-shadow: none;
   backdrop-filter: none;
   right: max(2.3vw, calc(50vw - 660px));
   bottom: clamp(18px, 2vw, 32px);
 }
-:global(html[data-mems-season="normal"]) .controls button:first-child { color: var(--accent); }
+:global(html[data-mems-season="normal"]) .controls button {
+  border-radius: 0;
+  &:first-child { color: var(--accent); }
+  &:not(:focus-visible) { outline: none; box-shadow: none; }
+}
 @media (max-width: 760px) {
-  :global(html[data-mems-season="normal"]) .frame { left: 0; border-bottom: 5px solid var(--accent); clip-path: none; }
-  :global(html[data-mems-season="normal"]) .frame img { clip-path: none; }
+  :global(html[data-mems-season="normal"]) .frame { left: 0; }
   :global(html[data-mems-season="normal"]) .controls { right: 12px; bottom: 10px; }
 }

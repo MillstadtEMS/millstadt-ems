@@ -294,25 +294,23 @@
   .shortcuts .gamesTab svg:first-child {width: 32px;}
 }
 
-/* The sloping gold stripe follows the edge of the fleet photograph. */
+/* The service name and the photograph share a straight edge. */
 :global(html[data-mems-season="normal"]) .cover {
-  --ink: #101c27;
-  --paper: #f8f7f2;
-  --photo-inset: max(42%, 50% - 124px);
-  --cut: clamp(52px, 6.2vw, 105px);
-  color: var(--ink);
-  background: var(--paper);
+  --ink: #000;
+  --photo-inset: max(46%, 50% - 64px);
+  color: var(--paper);
+  background: var(--ink);
 }
 :global(html[data-mems-season="normal"]) .cover .intro {
-  min-height: clamp(530px, 65svh, 738px);
-  padding-block: clamp(38px, 3.7vw, 75px);
+  min-height: clamp(505px, 64svh, 704px);
+  padding-block: clamp(36px, 3.6vw, 72px);
 }
 :global(html[data-mems-season="normal"]) .intro > * { max-width: 44%; }
 :global(html[data-mems-season="normal"]) .intro h1 {
-  font-size: clamp(3rem, 6.12vw, 5.625rem);
-  letter-spacing: -.062em;
-  line-height: .973;
-  font-weight: 840;
+  font-size: clamp(3rem, 5.85vw, 5.5rem);
+  letter-spacing: -.055em;
+  line-height: .99;
+  font-weight: 710;
   margin-block: .23em .25em;
   text-shadow: none;
 }
@@ -321,16 +319,14 @@
   font-size: clamp(1rem, 1.25vw, 1.125rem);
   max-width: min(41%, 31rem);
   line-height: 1.54;
-  color: #354652;
+  color: var(--muted); font-weight: 430;
 }
-:global(html[data-mems-season="normal"]) .intro .kicker { color: #364754; }
+:global(html[data-mems-season="normal"]) .intro .kicker { color: var(--accent); font-weight: 640; letter-spacing: .13em; }
 :global(html[data-mems-season="normal"]) .kicker::before {
-  flex-basis: 6px;
-  height: 1.25em;
-  margin-inline: 4px 20px;
-  background: var(--accent);
-  box-shadow: 9px 0 var(--accent), 18px 0 var(--accent);
-  transform: skew(-23deg);
+  flex-basis: 30px;
+  height: 2px;
+  box-shadow: none;
+  transform: none;
 }
 :global(html[data-mems-season="normal"]) .intro .heroLinks {
   flex-direction: column;
@@ -341,30 +337,30 @@
 }
 :global(html[data-mems-season="normal"]) .actions a {
   flex: 1 1 auto;
-  color: var(--ink);
-  border-color: #65727b;
+  color: var(--paper);
+  border-color: #707070;
   background: transparent;
-  border-radius: 6px;
+  border-radius: 4px;
 }
-:global(html[data-mems-season="normal"]) .actions a:first-child { background: var(--accent); border-color: #efb326; }
-:global(html[data-mems-season="normal"]) .actions a:hover { background: var(--ink); color: white; }
+:global(html[data-mems-season="normal"]) .actions a:first-child { background: var(--accent); color: #000; border-color: var(--accent); }
+:global(html[data-mems-season="normal"]) .actions a:hover { background: #fff; color: #000; border-color: #fff; }
 :global(html[data-mems-season="normal"]) .transparency {
   --badge: 3.6rem;
   padding: .45rem 0 0;
   border: 0;
-  border-top: 1px solid #101c273d;
+  border-top: 1px solid var(--rule);
 }
 :global(html[data-mems-season="normal"]) .transparency > span {
   max-width: none;
-  color: var(--ink);
+  color: var(--paper);
   text-shadow: none;
   justify-content: space-between;
 }
 :global(html[data-mems-season="normal"]) .transparency:hover > span { text-decoration: underline; text-underline-offset: 4px; }
 :global(html[data-mems-season="normal"]) .transparency svg { color: inherit; }
-:global(html[data-mems-season="normal"]) :is(.shortcuts,.numbers,.spread,.community,.support) { --surface:#101c27; }
+:global(html[data-mems-season="normal"]) :is(.shortcuts,.numbers,.spread,.community,.support) { --surface: var(--color-navy-900); }
 :global(html[data-mems-season="normal"]) .shortcuts .gameLinks a {
-  border-radius: 6px;
+  border-radius: 4px;
   border-color: #ffffff4a;
   background: transparent;
   box-shadow: none;
@@ -372,7 +368,7 @@
   color: var(--paper);
 }
 :global(html[data-mems-season="normal"]) .shortcuts .gameLinks a:hover { border-color: var(--accent); color: var(--accent); }
-:global(html[data-mems-season="normal"]) .shortcuts .gamesTab svg:first-child { width: 29px; }
+:global(html[data-mems-season="normal"]) .shortcuts .gamesTab svg:first-child { width: 22px; }
 :global(html[data-mems-season="normal"]) .shortcuts .leadTab svg:first-child { color: var(--accent); }
 :global(html[data-mems-season="normal"]) .numbers { padding-top:clamp(30px,3.1vw,56px); }
 :global(html[data-mems-season="normal"]) .facts > div { text-align: left; padding-inline: clamp(14px, 3vw, 60px); }
@@ -389,12 +385,14 @@
   :global(html[data-mems-season="normal"]) .cover .intro { min-height: 0; padding-block: calc(var(--photo-height) + 22px) 16px; }
   :global(html[data-mems-season="normal"]) .cover .intro > * { max-width: 100%; }
   :global(html[data-mems-season="normal"]) .cover .intro h1 {
-    font-size: clamp(1.66rem, 8.68vw, 3.8rem);
+    font-size: clamp(1.66rem, 8.92vw, 3.8rem);
     line-height: 1.03;
     letter-spacing: -.05em;
     margin-block: 12px;
   }
-  :global(html[data-mems-season="normal"]) .intro p { font-size: 1rem; line-height: 1.48; }
+  :global(html[data-mems-season="normal"]) .intro p { font-size: 1rem; line-height: 1.5; }
+  :global(html[data-mems-season="normal"]) .intro p br { display: none; }
+  :global(html[data-mems-season="normal"]) .actions a { min-height: 52px; font-size: 1rem; }
   :global(html[data-mems-season="normal"]) .facts > div:nth-child(odd) { padding-left: 0; }
   :global(html[data-mems-season="normal"]) .facts > div { padding-right: 0; }
 }

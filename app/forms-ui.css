@@ -41,12 +41,12 @@
 
 @media screen and (forced-colors: none) {
   html[data-mems-season="normal"] .mems-main-pad {
-    --form-surface: #101c27;
-    --form-ground: #08121c;
-    --form-line: #374857;
-    --form-ink: #f7f8f8;
-    --form-muted: #becad4;
-    --form-accent: #ffc640;
+    --form-surface: var(--color-navy-900);
+    --form-ground: var(--color-navy-950);
+    --form-line: #454545;
+    --form-ink: var(--color-paper);
+    --form-muted: var(--color-secondary-ink);
+    --form-accent: var(--color-ems-gold);
 
     & > main:has(> section > .wrap > a[href="/forms"]),
     & > div:has(> .wrap > form > [aria-label="Security check"]) { background: var(--form-ground) !important; }
@@ -69,7 +69,7 @@
       color: var(--form-ink);
       color-scheme: dark;
       border-radius: 6px;
-      border: 1px solid #8194a6;
+      border: 1px solid #888;
     }
     & form:has(> [aria-label="Security check"]) {
       --application-focus: var(--form-accent);
@@ -124,7 +124,7 @@
       & :is(input.w-full, textarea, select), & label.cursor-pointer.px-4 {
         background: var(--form-ground) !important;
         color: var(--form-ink) !important;
-        border: 1px solid #8194a6 !important;
+        border: 1px solid #888 !important;
         border-radius: 6px !important;
         box-shadow: none !important;
         color-scheme: dark;
@@ -156,7 +156,7 @@
         background: #f8f7f2 !important;
         border: 0;
         border-radius: 6px;
-        color: #101c27;
+        color: var(--color-navy-900);
         padding: clamp(.875rem, 2vw, 1.25rem);
         & p { color: #233c52 !important; font-size: .9375rem; }
         & p:first-child { color: var(--form-ground) !important; font-size: 1.125rem; }
@@ -166,7 +166,7 @@
         border: 1px solid #526577;
         background: var(--form-surface);
         border-radius: 6px !important;
-        & > label { background: var(--form-ground); border-radius: 6px; border: 1px solid #8194a6; }
+        & > label { background: var(--form-ground); border-radius: 6px; border: 1px solid #888; }
         & > p, & > div > p:first-child { letter-spacing: normal; text-transform: none; font-size: 1rem; }
         & [type="checkbox"]:disabled { opacity: .7; }
       }
@@ -184,7 +184,7 @@
       }
       & button[type="submit"]:enabled:hover, & a[download]:hover { background: #ffda80; }
       & button[type="submit"]:disabled { opacity: 1; background: #c3cccf; }
-      & button[type="button"]:not(.bg-white *) { color: var(--form-accent); border-color: #8194a6; }
+      & button[type="button"]:not(.bg-white *) { color: var(--form-accent); border-color: #888; }
       & > [role="alert"] { background: #3d1b21; border-left-color: #ffb7ab; color: #fff1ed; }
     }
     & [data-form-receipt] {

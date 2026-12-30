@@ -58,7 +58,7 @@ export default async function RootLayout({
       className={`${siteSans.variable} h-full`}
     >
       <head>
-        <meta name="theme-color" content="#040d1a" />
+        <meta name="theme-color" content={seasonalTheme.initialTheme === "normal" ? "#000000" : "#040d1a"} />
       </head>
       <body className="min-h-full flex flex-col bg-[#040d1a] text-slate-100 antialiased overflow-x-hidden">
         <PwaRegistration />
