@@ -317,14 +317,14 @@ export default function LeadIIApp({ playerName, initialLevel, playerKey = player
       {screen === "Vessels" && <Vessels back={stationBack} playerKey={playerKey} paused={paused}/>}
       {screen === "Axis" && <Axis back={stationBack} playerKey={playerKey} paused={paused}/>}
       {screen === "quiz" && <Quiz localOnly={localOnly} publicPlay={access === "public"} playerName={playerKey} initialLevel={initialLevel} paused={paused} onExit={home}/>}
-      {screen === "lab" && <RhythmLab player={playerKey} paused={paused} quit={home}/>}
+      {screen === "lab" && <RhythmLab player={playerKey} paused={paused} quit={stationBack}/>}
       {screen === "Measurement" && <Measurement back={stationBack} playerKey={playerKey} paused={paused}/>}
       {screen === "DiagnosticDesk" && <DiagnosticDesk back={stationBack} playerKey={playerKey} paused={paused}/>}
       {screen === "Conference" && <Conference back={stationBack} playerKey={playerKey} paused={paused}/>}
-      {screen === "FieldRounds" && <FieldRounds back={home} playerKey={playerKey} paused={paused}/>}
+      {screen === "FieldRounds" && <FieldRounds back={stationBack} playerKey={playerKey} paused={paused}/>}
       {access === "public" && screen === "scores" && <PublicBoard/>}
       {!localOnly && screen === "scores" && <Scores playerKey={playerKey}/>}
-      {screen === "basics" && <Basics onExit={home}/>}
+      {screen === "basics" && <Basics onExit={stationBack}/>}
       {(screen==="guide" || (screen==="learn" && example) || linkedPractice) &&
         <Activity mode={screen==="guide"?"visible":"hidden"}>
           <TopicGuide back={home}
