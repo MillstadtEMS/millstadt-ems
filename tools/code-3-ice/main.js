@@ -63,7 +63,7 @@ function screenTo(value,html=''){
   if(logo){
     const paint=()=>paintTower(logo.getContext('2d'),0,0,logo.width);
     paint();
-    if(!document.fonts.check('italic 900 33px Turbo'))document.fonts.ready.then(()=>{if(logo.isConnected)paint()});
+    if(document.fonts?.check&&!document.fonts.check('italic 900 33px Turbo'))document.fonts.ready.then(()=>{if(logo.isConnected)paint()});
   }
   for(const img of main.querySelectorAll('.insignia,.poster img')){
     img.onerror=()=>{if(img.classList.contains('insignia'))img.replaceWith('Millstadt EMS');else img.remove()};
