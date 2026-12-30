@@ -550,3 +550,52 @@ dialog[open]{animation:show .18s ease-out}
  .detail .zoom{padding-bottom:4px}
  .detail .zoom span{bottom:6px}
 }
+
+/* Millstadt's service history. The gold strip opens a guide, never a box. */
+.legends-bar{display:flex;width:100%;min-height:88px;gap:18px;align-items:center;text-align:left;padding:13px 26px;margin:20px 0;border-radius:12px;border:1px solid #866439;color:#ffda83;background:linear-gradient(115deg,#392918 0%,#251f1a 30%,#1b1919 66%,#34271b 100%);box-shadow:inset 0 1px #ffe88024}
+.legends-bar:hover,.legends-bar[aria-pressed=true]{border-color:#efb753}
+.legends-bar>svg{width:49px;height:55px;stroke-width:2.2}
+.legend-title{font:italic 900 clamp(23px,3vw,34px)/1 Turbo,sans-serif;text-transform:uppercase;color:#fff2c9;display:grid;gap:6px}
+.legend-title small{display:flex;align-items:center;gap:6px;font:800 11px/1 Manrope,sans-serif;color:#ffcf66;letter-spacing:.17em}
+.legend-title svg{width:16px;height:16px}
+.legend-count{margin-left:auto;width:clamp(150px,22%,265px);font-size:14px;color:#ffe0a0;font-variant-numeric:tabular-nums}
+.legend-count i,.legend-count b{display:block;border-radius:6px;height:6px;background:#5b4936}
+.legend-count i{margin-top:7px}
+.legend-count b{background:#ffcf69}
+.legend-open{display:flex;align-items:center;gap:5px;margin-left:2vw;background:#f7cf75;color:#1c170e;border-radius:7px;padding:10px 15px;font-size:14px}
+.legend-open svg{width:17px;height:17px}
+.series.departments{grid-template-columns:repeat(4,minmax(0,1fr));margin-bottom:12px}
+.departments button[aria-pressed=true]{background:#34291d;box-shadow:inset 0 -3px #ffcc6f;color:#ffdc8c}
+.departments button[aria-pressed=true] small{color:#ffeabd}
+.history-note{font-size:14px;color:#c2c7cf;margin:0 0 22px}
+.sketch-note{display:block;color:#ffe09e;font-size:12px;margin:12px 0 0}
+.gallery-photos .illustration .photo{background:radial-gradient(ellipse at center,#45433e,#1b1d22 84%)}
+.gallery-photos .illustration .photo img{padding:clamp(24px,3vw,32px) 6px}
+@media(max-width:760px){
+ .legends-bar{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:5px 12px;padding:14px;margin:14px 0;min-height:76px}
+ .legends-bar>svg{grid-row:1/3;width:36px;height:44px}
+ .legend-title{font-size:clamp(19px,5vw,28px);gap:3px}
+ .legend-title small{font-size:9px;letter-spacing:.12em}
+ .legend-title svg{width:12px;height:12px}
+ .legend-count{grid-column:2;width:100%;display:flex;align-items:center;gap:9px;font-size:11px}
+ .legend-count i{flex:1;max-width:125px;margin:0;height:4px}
+ .legend-count b{height:4px}
+ .legend-open{grid-column:3;grid-row:1/3;margin:0;font-size:12px;padding:10px;gap:2px}
+ .history-note{font-size:12px;margin-bottom:16px}
+}
+@media(max-width:420px){
+ .legends-bar{gap:5px 7px;padding:12px 9px}
+ .legends-bar>svg{width:29px}
+ .legend-open{padding:10px 6px;font-size:11px}
+ .legend-open svg{width:14px}
+ .legend-title{font-size:clamp(16px,5.2vw,22px)}
+ .legend-count{font-size:10px}
+ .gallery-photos .illustration .photo img{padding:24px 4px}
+ .gallery-photos .illustration .art-label,.gallery-photos .illustration .photo .tier{font-size:8px;padding:3px 5px}
+}
+@media(max-width:350px){
+ .legends-bar{grid-template-columns:minmax(0,1fr) auto}
+ .legends-bar>svg{display:none}
+ .legend-count{grid-column:1}
+ .legend-open{grid-column:2}
+}
