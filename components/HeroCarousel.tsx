@@ -15,8 +15,8 @@ interface HeroImage {
 }
 
 const STATIC_IMAGES: HeroImage[] = [
-  { src: "/images/millstadt-ems/hero/7A8662CA-9125-4252-8E4C-F029CE247079.jpeg", alt: "Millstadt ambulance with its lights on at night" },
   { src: "/images/millstadt-ems/IMG_7771.jpeg", alt: "Millstadt’s black and yellow paramedic unit by the water tower" },
+  { src: "/images/millstadt-ems/hero/7A8662CA-9125-4252-8E4C-F029CE247079.jpeg", alt: "Millstadt ambulance with its lights on at night" },
   { src: "/images/millstadt-ems/hero/811D6F5D-4DD7-4E6C-B758-7B4167F03B38.jpeg", alt: "Northern lights over a Millstadt ambulance" },
   { src: "/images/millstadt-ems/hero/IMG_5333.jpeg", alt: "A Millstadt crew’s ambulance outside the hospital at night" },
   { src: "/images/millstadt-ems/hero/IMG_7773.jpeg", alt: "Millstadt EMS paramedic unit" },
@@ -95,7 +95,7 @@ export default function HeroCarousel() {
       role="group" aria-roledescription="carousel" aria-label="Millstadt EMS photographs" data-no-trinkets="">
       {slides.map((slide, i) => (
         <Image key={slide.src} src={slide.src} alt={slide === shown ? slide.alt : ""} fill
-          sizes="(max-width: 760px) 100vw, 73vw" loading="eager"
+          sizes="(max-width: 760px) 100vw, 61vw" loading="eager"
           fetchPriority={slide === shown ? "high" : "auto"} unoptimized={slide.src.startsWith("https://")}
           className={pending && i === 1 ? styles.pending : styles.shown}
           onLoad={() => {

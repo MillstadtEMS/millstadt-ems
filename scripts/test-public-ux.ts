@@ -56,7 +56,7 @@ async function main() {
   const clearWeatherEnd = nav.indexOf("</span>", nav.indexOf("</span>", clearWeatherStart) + 1);
   assert.ok(clearWeatherStart > -1 && clearWeatherEnd > clearWeatherStart);
   assert.doesNotMatch(nav.slice(clearWeatherStart, clearWeatherEnd), /✓/);
-  assert.match(nav, /⚠/);
+  assert.equal(nav.match(/<TriangleAlert aria-hidden/g)?.length, 2, "Alert icon on phone and desktop");
 
   for (const destination of [
     "/about",

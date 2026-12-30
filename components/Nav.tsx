@@ -1,5 +1,6 @@
 "use client";
 
+import { TriangleAlert } from "lucide-react";
 import { usePathname } from "next/navigation";
 import { useState, type MouseEvent } from "react";
 import { useReducedMotion } from "@/lib/motion";
@@ -132,12 +133,12 @@ function WeatherTicker({ pathname, winter, menuOpen, weather }: {
           <span className={`weather-status-chip ${styles.compactAlert}`}
             style={{ color, borderColor: `${color}70`, background: `${color}16`,
               animation: reduced ? undefined : `weather-pulse-${current.level} 2.5s ease-in-out infinite` }}>
-            ⚠ {realAlerts.length}
+            <TriangleAlert aria-hidden size={18} /> {realAlerts.length}
           </span>
           <span key={current.text}
             className={`weather-status-chip ${styles.event} ${realAlerts.length > 1 && !reduced ? "weather-alert-swap" : ""}`}
             style={{ color, borderColor: `${color}59`, background: `${color}14` }}>
-            <span aria-hidden>⚠</span>
+            <TriangleAlert aria-hidden size={18} className="shrink-0" />
             <span>{eventLabel}</span>
           </span>
         </>

@@ -1,6 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
-import { Gamepad2 } from "lucide-react";
+import { Gamepad2, KeyRound, Menu, X } from "lucide-react";
 import { useEffect, useState, type MouseEventHandler, type ReactNode, type Ref } from "react";
 import CommunityAlertTicker, { CommunityAlertProvider } from "../CommunityAlertTicker";
 import brandStyles from "../BrandPlacement.module.css";
@@ -72,6 +72,7 @@ export default function NavigationBar({ menuButtonRef, open, toggleMenu, activeH
             </Link>
             <Link href="/lounge" aria-label="Employee Lounge"
               className="lounge-hover-expand shrink-0 flex flex-col items-center group relative md:mr-1.5">
+              {!winter && <KeyRound aria-hidden size={20} />}
               <span data-mems-brand="lounge" className={brandStyles.lounge}>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src="/lounge/lounge-button.png" alt="" className="lounge-hover-expand-img" />
@@ -87,12 +88,13 @@ export default function NavigationBar({ menuButtonRef, open, toggleMenu, activeH
               aria-expanded={open}
               aria-controls="site-navigation-panel"
             >
-              <span data-mems-brand="menu"
+              {!winter && !dispatchFlash && (open ? <X aria-hidden size={21} /> : <Menu aria-hidden size={21} />)}
+              <span data-mems-brand="menu" data-dispatch={dispatchFlash}
                 className={`${brandStyles.menu} ambo-menu-img ${open || dispatchFlash ? "ambo-img-active" : ""}`}>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src="/images/millstadt-ems/cartoon-ambo.png" alt="" />
               </span>
-              <span className={`text-slate-300 ${styles.label} ${winter?.styles.label ?? ""}`}>menu</span>
+              <span className={`text-slate-300 ${styles.label} ${winter?.styles.label ?? ""}`}>{open ? "Close" : "Menu"}</span>
             </button>
           </div>
         </div>
