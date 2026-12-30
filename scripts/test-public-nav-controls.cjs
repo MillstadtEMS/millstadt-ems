@@ -131,6 +131,11 @@ async function testLinks() {
     verify(links.length === destinations.length, "Expected direct navigation links");
     for (const [i, target] of destinations.entries()) await activate(links[i], target, "Direct link", false);
   }
+  for (const container of [".mems-nav-bar", "[data-menu-tabs]"]) {
+    const games = one(container + ' a[href="/games"]');
+    verify(games?.textContent.trim() === "Games" && one('img[src="/images/millstadt-ems/games-controller.webp"][alt=""]', games),
+      "Games uses the supplied controller and a visible link label");
+  }
   const login = one('footer a[href="/lounge"]');
   const explore = one('footer button[aria-controls="footer-details"]');
   const details = one("#footer-details");

@@ -12,6 +12,22 @@
   width: auto;
 }
 
+.gamesController {
+  display: block;
+  flex: none;
+  width: 58px;
+  height: auto;
+  object-fit: contain;
+  user-select: none;
+}
+.tabs .gamesController { width: 34px; }
+@media (max-width: 59rem) {
+  .bar .gamesController { width: 44px; }
+}
+@media (max-width: 360px) {
+  .bar .gamesController { width: 39px; }
+}
+
 /* Leave room for the logo and an active weather alert next to Games and Menu. */
 @media (max-width: 400px) {
   .bar :global(.mems-nav-content) { padding-inline: 8px; }

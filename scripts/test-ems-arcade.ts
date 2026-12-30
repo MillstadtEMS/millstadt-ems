@@ -124,6 +124,10 @@ test("the phone header and homepage offer the games menu independently of Lead I
   const header = readFileSync("components/nav/NavigationBar.tsx", "utf8");
   const bottom = readFileSync("components/nav/MobileBottomNav.tsx", "utf8");
   const menu = header.match(/<Link href="\/games"[\s\S]*?<\/Link>/)?.[0] ?? "";
+  for (const entry of [menu, bottom, home]) {
+    assert.match(entry, /<GamesController[ />]/);
+    assert.doesNotMatch(entry, /Gamepad2/);
+  }
   assert.match(menu, />Games<\/span>/);
   assert.doesNotMatch(menu.split(">")[0], /\bhidden\b/);
   assert.match(bottom, /href: "\/games", label: "Games"/);
