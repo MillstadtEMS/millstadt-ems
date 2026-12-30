@@ -28,7 +28,9 @@ export function controls({inGame,send,pause,back,menuRoot,activate,pitchSeat=()=
       if(['ArrowDown','ArrowUp'].includes(e.code)){
         e.preventDefault();step(e.code==='ArrowDown'?1:-1)
       }else if((e.code==='Enter'||e.code==='Space')&&!e.repeat&&e.target.tagName!=='BUTTON'){
-        e.preventDefault();focusables()[0]?.click()
+        e.preventDefault()
+        if(e.target.type==='range')step(1)
+        else focusables()[0]?.click()
       }
       return
     }

@@ -1,4 +1,4 @@
-// These are caption templates. The three voices use the separate crew.js index.
+// These are caption templates. The announcer uses the separate crew.js index.
 // Keep delivery directions
 // out of the text. Read setup calls conversationally, lift on the drive, and
 // project the result. A shot, pass, lob, or drive never predicts the outcome.

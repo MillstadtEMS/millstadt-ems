@@ -22,7 +22,7 @@ const segments = new Map(calls.map(([key, speaker, text, from, length, duration]
   [voice.slice(from, from + length), { text, key, speaker, duration }]))
 const beds = new Map(['stands', 'music'].map((key, index) => [
   readFileSync(new URL('../' + key + '.mp3', import.meta.url)).length,
-  { key, duration: index ? 69 : 195 },
+  { key, duration: index ? 69 : 294.05 },
 ]))
 const flush = () => new Promise(resolve => setImmediate(resolve))
 

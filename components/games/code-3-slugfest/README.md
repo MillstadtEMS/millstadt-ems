@@ -4,9 +4,9 @@ The public EMS Arcade entry opens `/games/code-3-slugfest/index.html`. This stat
 
 ## Sound
 
-Choose **Volume** on the title screen, pause menu or How to play screen. The four sliders adjust crowd, music, AI commentary and game effects independently. Use left and right on the D-pad to adjust a slider and up and down to move between controls. **Sound off** mutes every channel. Captions stay visible. Levels last until the page closes and belong to this device only.
+Choose **Volume** on the title screen, pause menu or How to play screen. The four sliders adjust crowd, music, the AI announcer and game effects independently. Select **Play sample** to hear a home run at the current levels. Use left and right on the D-pad to adjust a slider and up and down to move between controls. **Sound off** mutes every channel. Captions stay visible. Levels last until the page closes and belong to this device only.
 
-The game bundles crowd recordings, music and three original AI commentary voices for offline play. See [CREDITS.md](CREDITS.md) for the recording sources and licenses. Bat, pitch and glove effects use Web Audio. The caption decks in `calls.js` and `booth/calls.js` rotate separately from the commentary clips. Neither captions nor audio need a microphone, a speech service or a network connection.
+The game bundles crowd recordings, music and Power, the AI announcer, for offline play. See [CREDITS.md](CREDITS.md) for the recording sources and licenses. Bat, pitch and glove effects use Web Audio. The caption decks in `calls.js` and `booth/calls.js` rotate separately from the commentary clips. Neither captions nor audio need a microphone, a speech service or a network connection.
 
 ## Play
 

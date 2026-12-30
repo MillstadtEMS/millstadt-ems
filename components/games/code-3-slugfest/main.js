@@ -190,13 +190,15 @@ function finish(){
 }
 function levels(){
   returnToHelp=screen==='help'
-  const tracks={crowd:'Crowd',music:'Music',announcer:'AI commentary',effects:'Game effects'}
+  const tracks={crowd:'Crowd',music:'Music',announcer:'AI announcer',effects:'Game effects'}
   const sliders=Object.entries(tracks).map(([key,name])=>{
     const value=sound.levels[key]
     return '<label for="vol-'+key+'">'+name+'</label><input type="range" id="vol-'+key+'" data-volume="'+key+'" min="0" max="100" step="5" value="'+value+'"><output for="vol-'+key+'">'+value+'%</output>'
   }).join('')
-  show('levels','<h2>Sound mix</h2><div class="sliders">'+sliders+'</div><p class="credits"></p>'+row(audioBtn(),btn('closeLevels','Done','primary')))
+  show('levels','<h2>Sound mix</h2><div class="sliders">'+sliders+'</div>'+row(btn('sample','Play sample'),audioBtn(),btn('closeLevels','Done','primary'))+'<p class="credits"></p>')
   panel.querySelector('.credits').textContent=arenaCredit
+  panel.querySelector('[data-volume]').focus({preventScroll:true})
+  panel.querySelector('[data-do="sample"]').disabled=!audioOn
   panel.querySelectorAll('input[data-volume]').forEach(input=>{
     input.oninput=()=>{
       sound.volume(input.dataset.volume,Number(input.value))
@@ -205,6 +207,7 @@ function levels(){
   })
 }
 function closeLevels(){
+  sound.hush()
   if(returnToHelp)help()
   else if(game)pause()
   else menu()
@@ -245,8 +248,10 @@ function pitchSeat(){
   return room?(pitch===room.seat?0:-1):pitch
 }
 const input=controls({pitchSeat,inGame:()=>screen==='play',send,pause,back,activate,menuRoot:()=>overlay.hidden?title:panel})
-const commands={play,levels,closeLevels,derby,startDerby,againDerby:startDerby,hostDerby:()=>connect(true,derbyConfig(4)),setup,turn,help,exit,pause,menu,resume,lan:()=>network(),create:()=>connect(true),join:()=>connect(false),audio:()=>{
+const commands={play,levels,sample:sound.preview,closeLevels,derby,startDerby,againDerby:startDerby,hostDerby:()=>connect(true,derbyConfig(4)),setup,turn,help,exit,pause,menu,resume,lan:()=>network(),create:()=>connect(true),join:()=>connect(false),audio:()=>{
   audioOn=sound.toggle()
+  const sample=panel.querySelector('[data-do="sample"]')
+  if(sample)sample.disabled=!audioOn
   document.querySelectorAll('.audio').forEach(b=>{
     const label=b.querySelector('span')||b
     label.textContent=audioOn?'Sound on':'Sound off'

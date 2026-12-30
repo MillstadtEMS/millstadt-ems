@@ -1,3 +1,4 @@
+import {paintTower} from './tower.js';
 import {alignStick} from './grip.js';
 import {dressPlayer} from './apparel.js';
 import * as T from 'three';
@@ -226,6 +227,17 @@ function ice(){
     for(let z=-Z;z<Z;z+=.57)line(0,z,0,z+.22,white,.112);
     circle(0,0,4.24,b,.145);circle(0,0,3.91,'#86b4cc',.047);
     circle(0,0,3.76,'#3156780d',0,true);
+    // Decals sit below the skate grooves and reflections, like real
+    // under-ice graphics. The two orientations face opposite benches.
+    for(const side of [-1,1]){
+      a.save();a.translate(0,side*8.45);if(side<0)a.rotate(Math.PI);
+      a.globalAlpha=.50;
+      paintTower(a,-6.36,-2.14,4.28,true);
+      a.fillStyle='#274d70';a.textAlign='center';a.font='italic 900 1.78px Turbo,sans-serif';
+      a.fillText('MILLSTADT',4.15,.15,6.82);
+      a.font='800 .82px Barlow,sans-serif';a.fillText('★   D I S T R I C T   3 9   ★',4.15,1.19,6.73);
+      a.restore();
+    }
     let seed=563;const random=()=>((seed=seed*16807%2147483647)/2147483647);
     // Skate arcs, resurfacing strokes and broken-up overhead light reflections.
     for(let j=0;j<980;j++){
@@ -280,7 +292,7 @@ function rink(world){
   };
   const badge=decal(stage,draw(512,512,a=>centerMark(a)),0,.012,0,7.65,7.65);
   badge.rotation.x=-Math.PI/2;badge.material.opacity=.72;badge.renderOrder=-1;
-  const url=host?.crest&&crestURL(host);
+  const url=host&&crestURL(host);
   if(url){
     const image=new Image(),map=badge.material.map;
     image.onload=()=>{centerMark(map.image.getContext('2d'),image);map.needsUpdate=true};
@@ -430,7 +442,25 @@ function rink(world){
   tier(15,16.4,8.6,10.3,ribbon,8);
   tier(16.4,31,10.3,16,crowd,6);
   tier(31,64,16,23,crowd,10);
-  return {glass,badge};
+  // One draw call for the fans' placards. Lift and tilt each one on a
+  // different beat, with a traveling wave on goals and the final rush.
+  const poster=draw(192,112,(a,w,h)=>{
+    a.fillStyle='#fcf206';a.fillRect(0,0,w,h);
+    a.strokeStyle='#16191e';a.lineWidth=6;a.strokeRect(6,6,w-12,h-12);
+    a.fillStyle='#14191f';a.font='italic 900 88px Turbo,sans-serif';a.textAlign='center';
+    a.fillText('GO!',w/2,86,158);
+  });
+  const signs=new T.InstancedMesh(new T.PlaneGeometry(1.62,.94),
+    new T.MeshBasicMaterial({map:poster}),21);
+  signs.frustumCulled=false;signs.instanceMatrix.setUsage(T.DynamicDrawUsage);stands.add(signs);
+  const placards=Array.from({length:signs.count},(_,i)=>{
+    const row=(i*7)%5;
+    const section=Math.floor(i/7),seat=i%7;
+    if(section===0)return {x:-20+6.4*seat,z:-15.04-row*.86,y:2.47+row*.72,turn:0};
+    const side=section===1?-1:1,dist=(seat%3)*1.27+1.24;
+    return {x:(28+dist)*side,z:-7.5+seat*2.42,y:(1.61+dist*.83)*clamp((9-(-7.5+seat*2.42))/8,0,1),turn:-side*1.33};
+  });
+  return {glass,badge,signs,placards};
 }
 
 export const markers=['#ffdf14','#ff533c','#3cffbc','#7cdcff'];
@@ -470,7 +500,7 @@ export class Arena{
     this.rings=markers.map(c=>{const r=part(this.scene,new T.RingGeometry(1.08,1.33,30),new T.MeshBasicMaterial({color:c}),0,.065,0);r.rotation.x=-Math.PI/2;return r});
     this.sparks=new T.InstancedMesh(new T.TetrahedronGeometry(.97),new T.MeshBasicMaterial(),320);
     this.sparks.frustumCulled=false;this.scene.add(this.sparks);this.bits=[];this.obj=new T.Object3D();
-    this.center=0;this.aim=0;this.zoom=1;this.shake=0;
+    this.center=0;this.aim=0;this.zoom=1;this.shake=0;this.waveTime=0;
     this.bench=joint(this.scene);this.resize();
   }
   resize(){
@@ -497,7 +527,7 @@ export class Arena{
       cast(76,59,22,'#102845d0');cast(102,59,22,'#102845d0');
     }));
     this.skaters=Array.from({length:8},(_,i)=>athlete(this.bench,teams[i>>2],kits[i>>2],i,maps[i>>2],shades[i>>2]));
-    this.bits=[];this.center=0;this.aim=0;this.zoom=1;
+    this.bits=[];this.center=0;this.aim=0;this.zoom=1;this.cheer=0;this.shake=0;
   }
   burst(x,y,z,n,palette,power=1){
     for(let k=0;k<n && this.bits.length<320;k++){
@@ -507,11 +537,36 @@ export class Arena{
     }
   }
   effect(e){
+    if(e.type==='goal')this.cheer=3.6;
+    else if(['one','shot','glass','hit','save','steal','block'].includes(e.type))this.cheer=Math.max(this.cheer,1.08);
     if(e.type==='glass'){this.burst(e.x,2,e.z,85,['#66bfff','#eaffff','#88dff2'],1.7);this.shake=.29}
     if(e.type==='hit'){this.burst(e.x,1.6,e.z,24,[white,gold,'#f26c14'],1.15);this.shake=.16}
-    if(e.type==='goal')this.burst(e.x,1.4,e.z,135,[gold,'#ef3025',white],2.1);
+    if(e.type==='goal'){
+      this.burst(e.x,1.4,e.z,135,[gold,'#ef3025',white],2.1);
+      for(const side of [-1,1])this.burst(e.x,1.75,side*POST,48,[gold,'#ff7940',white],1.66);
+    }
+  }
+  crowd(v,dt){
+    if(!this.reducedMotion.matches)this.waveTime+=dt;
+    this.cheer=Math.max(0,this.cheer-dt);
+    const late=(v.period===4||v.period===3&&v.time<=10)&&Math.abs(v.score[0]-v.score[1])<=1;
+    const level=this.reducedMotion.matches?.2:Math.max(late?.7:0,Math.min(1,this.cheer));
+    const obj=this.obj,t=this.waveTime;
+    this.placards.forEach(({x,y,z,turn},i)=>{
+      const beat=t*3.25+i*5.82,up=Math.sin(t*1.2+i*7.83);
+      const energy=clamp(level+.9*up-.34,0,1);
+      // Park unused panels behind the seating, never below the glass.
+      const size=clamp(energy*4,0,1);
+      obj.scale.setScalar(size);
+      obj.position.set(x,y+.22+energy*(.53+.17*Math.sin(beat)),z);
+      obj.rotation.set(-.47,turn,.16*Math.sin(beat*.78),'YXZ');
+      obj.updateMatrix();this.signs.setMatrixAt(i,obj.matrix);
+    });
+    obj.scale.setScalar(1);
+    this.signs.instanceMatrix.needsUpdate=true;
   }
   render(v,dt){
+    this.crowd(v,dt);
     const b=v.puck,cam=this.cam,ratio=cam.aspect,events=v.duel,close=v.mode==='replay';
     if(events){
       for(let s=0;s<2;s++)if(events.mash[s]!==this.hits?.[s]&&events.mash[s]>0){
@@ -531,13 +586,19 @@ export class Arena{
     const vertical=endView()&&!events;
     const width=vertical?bottom-top+7:Math.max((multi?34:28)*portrait,right-left+9);
     const base=events?9.5:close?21.5:this.wide?47:multi?37:31;
-    const distance=events?Math.max(base,6/ratio):close?Math.max(base,10/ratio):
+    let distance=events?Math.max(base,6/ratio):close?Math.max(base,10/ratio):
       vertical?Math.max(this.wide?67:multi?50:43,(right-left+8)*1.49,(width+1)/(.617*ratio)):
       Math.max(base,(bottom-top+9)*1.22,(width+1.5)/(.645*ratio));
-    const maxX=events?0:close?24:Math.max(0,28-distance*(vertical?.23:ratio*.21));
+    // Keep both P1 and the puck in frame after a long outlet. Wide mode
+    // holds the whole rink instead of panning one net out of sight.
+    const full=this.wide&&!events&&!close;
+    if(full)distance=vertical?Math.max(86,31/(.59*ratio)):Math.max(48,61/(.61*ratio));
+    const maxX=events||full?0:close?24:Math.max(0,28-distance*(vertical?.23:ratio*.21));
     const aimX=multi?midpoint:b.x*.64+midpoint*.36;
-    const target=events?0:close?b.x:aimX+clamp(b.vx*.105,-2.8,2.8);
-    const aimZ=events?0:vertical?clamp((top+bottom)*.5+b.vz*.067,-11,11):close?b.z*.83:((top+bottom)*.5)*clamp(1.05-distance*.014,.17,.68);
+    const slack=vertical?Math.max(0,distance*.28-(right-left)*.5-4):
+      Math.max(0,(distance-Math.max(0,bottom)*.71-3)*.334*ratio-(right-left)*.5-2.4);
+    const target=events?0:close?b.x:clamp(aimX+clamp(b.vx*.105,-2.8,2.8),midpoint-slack,midpoint+slack);
+    const aimZ=events||full?0:vertical?clamp((top+bottom)*.5+b.vz*.067,-11,11):close?b.z*.83:((top+bottom)*.5)*clamp(1.05-distance*.014,.17,.68);
     const smooth=1-Math.exp(-dt*(events?9:7));
     const fast=(this.mode!==v.mode)&&(events||this.mode==='fight'||this.mode==='decision'||v.mode==='drop'||close);
     const rate=this.zoom===1||fast?1:smooth;
@@ -548,11 +609,11 @@ export class Arena{
     const tilt=events?.16:close?.5:vertical?.966:this.wide?.89:.747;
     const elevation=this.zoom*Math.sin(tilt),depth=this.zoom*Math.cos(tilt);
     this.shake=Math.max(0,this.shake-dt);
-    const noise=()=>this.shake*(Math.random()-.5)*2.8;
+    const noise=()=>this.reducedMotion.matches?0:this.shake*(Math.random()-.5)*2.8;
     cam.position.set(this.center+noise()-(vertical?depth:0),elevation+noise()+(events?1.6:0),this.aim+(vertical?0:depth));
     // Introduce the two centers during the existing opening whistle. End
     // the pullback before live play and keep wide and end-on cameras fixed.
-    const opening=v.mode==='drop'&&v.period===1&&v.time===180&&!vertical&&!this.wide&&!this.reducedMotion.matches;
+    const opening=v.mode==='drop'&&((v.period===1&&v.time===180)||(v.period===3&&v.time===39&&v.score[0]+v.score[1]===0))&&!vertical&&!this.wide&&!this.reducedMotion.matches;
     const u=opening?clamp((v.delay-.38)/.8,0,1):0;
     const intro=u*u*(3-2*u);
     if(intro){
@@ -631,6 +692,6 @@ export class Arena{
   }
   dispose(){
     this.scene.traverse(o=>{o.geometry?.dispose();o.material?.map?.dispose();o.material?.dispose()});
-    this.renderer.dispose();
+    this.signs.dispose();this.sparks.dispose();this.renderer.dispose();
   }
 }

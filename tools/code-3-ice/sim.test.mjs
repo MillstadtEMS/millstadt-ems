@@ -95,3 +95,12 @@ test('CPU support breaks a stationary four-player face-off',()=>{
   for(let i=0;i<180&&m.puck.owner<0;i++)m.step();
   assert.notEqual(m.puck.owner,-1);
 });
+test('a fresh host shot skips the replay, a held press or guest shot cannot',()=>{
+  const m=fixture([0,1]);
+  for(let i=0;i<70;i++)m.step();
+  m.goal(0);
+  for(let i=0;i<90;i++)m.step({0:{shoot:true}});
+  assert.equal(m.mode,'replay');
+  m.step({1:{shoot:true}});assert.equal(m.mode,'replay');
+  m.step({0:{shoot:true}});assert.equal(m.mode,'drop');
+});

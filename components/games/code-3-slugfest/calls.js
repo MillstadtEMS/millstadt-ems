@@ -29,6 +29,18 @@ export const lines = {
     'Time to swing away, {bat}!',
   ],
   derbyMiss: special.derbyMiss,
+  derbyTake: [
+    'That pitch went by untouched.',
+    'One goes by. The bat stays back.',
+    'Watched that one all the way in!',
+    'The catcher gets a clean look.',
+    'No swing on that one.',
+    'That ball goes right to the mitt.',
+    'A quiet bat on that pitch.',
+    'One pitch off the board.',
+    'The bat stayed on the shoulder.',
+    'That one slipped past the plate.',
+  ],
   derbyLast: special.derbyLast,
   moonshot: special.moonshot,
   derbyEnd: special.derbyEnd,
@@ -385,7 +397,7 @@ export function playCall(s, previous) {
     if(s.phase==='set'&&round(s).shots.length===balls-1)return 'derbyLast'
     if(s.phase==='flight'&&p.distance>90)return 'drive'
     if(s.phase!=='result')return ''
-    if(!p)return s.swing==null?'':'miss'
+    if(!p)return s.swing==null?'derbyTake':'miss'
     if(p.type!=='blast')return 'derbyMiss'
     if(s.hot[0]===3)return 'batFire'
     return distanceFeet(p.distance)>450?'moonshot':'homer'
@@ -429,7 +441,7 @@ const mapped = {
   walkoff: ['walkoff', 'score'], comeback: ['comeback', 'comeback'], score: ['run', 'score'],
   rbiDouble: ['rbiDouble', 'score'], single: ['single', 'hit'], double: ['double', 'hit'],
   turboDouble: ['turboDouble', 'hit'], turboTriple: ['turboTriple', 'hit'],
-  derbyLast: ['derbyLast', 'last'], derbyMiss: ['derbyMiss', 'miss'], moonshot: ['moonshot', 'score'],
+  derbyLast: ['derbyLast', 'last'], derbyTake: ['derbyTake', 'boo'], derbyMiss: ['derbyMiss', 'miss'], moonshot: ['moonshot', 'score'],
 }
 
 export function eventFor(s) {

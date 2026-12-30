@@ -1,13 +1,13 @@
 // Audio is embedded once at build time, including in offline cabinet copies.
 // Speech is a group of independently encoded MP3s. Decode only the lines we
-// need, so eight minutes of commentary never occupy eight minutes of RAM.
+// need, so only the current sport and recent calls need to be in memory.
 import crowdData from './stands.mp3';
 import musicData from './music.mp3';
 import voiceData from './crew.mp3';
 import { calls } from './crew.js';
 
 export const arenaCredit =
-  "Edited Freesound recordings · Football Crowd - Near miss Ooh 3 - Southampton Vs Hull at Saint Mary's Stadium.wav by Quistard (freesound.org/s/237682), CC BY 3.0 https://creativecommons.org/licenses/by/3.0/ · Foot Stomp A.wav by patchen (freesound.org/s/20183), CC BY 4.0 https://creativecommons.org/licenses/by/4.0/ · Other crowd recordings CC0.";
+  "Power · AI-generated voice. Edited Freesound recordings · Football Crowd - Near miss Ooh 3 - Southampton Vs Hull at Saint Mary's Stadium.wav by Quistard (freesound.org/s/237682), CC BY 3.0 https://creativecommons.org/licenses/by/3.0/ · Foot Stomp A.wav by patchen (freesound.org/s/20183), CC BY 4.0 https://creativecommons.org/licenses/by/4.0/ · Other crowd recordings CC0.";
 const audience = {
   arena: [0.13, 19.6],
   busch: [19.86, 24.4],
@@ -34,6 +34,25 @@ const audience = {
   roar5: [183.929, 6.0],
   roar6: [190.059, 3.55],
   stomp: [193.739, 0.8369],
+  rink: [194.706, 12.75],
+  terraces: [207.586, 9.7],
+  gridiron: [217.416, 11.0],
+  ballpark: [228.546, 12.05],
+  roar7: [240.726, 4.42],
+  roar8: [245.276, 4.85],
+  roar9: [250.256, 4.6],
+  defense: [254.986, 3.1],
+  rhythm: [258.216, 3.98],
+  ovation: [262.326, 8.1],
+  'boo-away': [270.556, 3.5],
+  'rink-oh': [274.186, 2.86],
+  'court-oh': [277.176, 1.94],
+  'crowd-gasp': [279.246, 2.51],
+  'goal-horn': [281.886, 3.28],
+  buzzer: [285.296, 1.9],
+  'whistle-two': [287.326, 1.073],
+  boards: [288.529, 2.08],
+  rally: [290.739, 3.21],
 };
 const tunes = {
   jam: [0.13, 16.0],
@@ -45,10 +64,34 @@ const tunes = {
   organ2: [63.94, 3.93],
 };
 const profiles = {
-  jam: { floor: 'arena', rush: 'pressure', roars: [3, 4, 5, 1], horn: 1.22, chance: 0.54 },
-  ice: { floor: 'stands', rush: 'pressure', roars: [6, 1, 4, 2], horn: 0.84, chance: 0.35 },
-  blitz: { floor: 'stands', rush: 'busch', roars: [0, 2, 1, 6], horn: 1, chance: 0.68 },
-  slugfest: { floor: 'stands', rush: 'busch', roars: [6, 2, 0, 3], horn: 1.12, chance: 0.15 },
+  jam: {
+    floor: 'arena',
+    rush: 'pressure',
+    roars: [3, 4, 5, 1],
+    horn: 1.22,
+    chants: ['defense', 'rhythm', 'chant-roar'],
+  },
+  ice: {
+    floor: 'rink',
+    rush: 'terraces',
+    roars: [7, 1, 4, 2],
+    horn: 0.84,
+    chants: ['chant-roar', 'rhythm', 'rally'],
+  },
+  blitz: {
+    floor: 'stands',
+    rush: 'gridiron',
+    roars: [8, 2, 1, 6],
+    horn: 1,
+    chants: ['defense', 'rally', 'rhythm'],
+  },
+  slugfest: {
+    floor: 'ballpark',
+    rush: 'busch',
+    roars: [9, 2, 0, 3],
+    horn: 1.12,
+    chants: ['rhythm', 'chant-roar', 'rally'],
+  },
 };
 const unit = (n) => Math.min(1, Math.max(0, Number(n) || 0));
 const random = (a, b) => a + (b - a) * Math.random();
@@ -96,13 +139,19 @@ export function createArena(sport) {
     lastMix = -1;
   let held = null,
     heat = 0,
-    base = 0.25,
+    base = 0.33,
     peak = 0.02,
     roarIndex = -1,
     organIndex = -1,
     organEnd = 0,
     activeMusic,
-    previousCue = '';
+    previousCue = '',
+    chantIndex = -1,
+    missIndex = 0,
+    whistleIndex = 0,
+    gaspIndex = -1,
+    lastImpact = -1,
+    lastCallTime = -1;
   function gain(to, value = 1) {
     const g = ctx.createGain();
     g.gain.value = value;
@@ -204,11 +253,11 @@ export function createArena(sport) {
     clip('stamping', 0.29, 0.65, 0.99, 4.7);
   }
   function chant() {
-    if (Math.random() < p.chance) {
-      const rate = random(0.96, 1.035);
-      clip('chant', 0.63, 0, rate);
-      clip('chant-roar', 0.48, 1.88 / rate, rate);
-    } else rhythm();
+    chantIndex = (chantIndex + 1 + Math.floor(Math.random() * (p.chants.length - 1))) % p.chants.length;
+    const k = p.chants[chantIndex];
+    clip(k, 0.49 + heat * 0.16);
+    if (k === 'rhythm') clip('claps', 0.29, 0.33);
+    else if (heat > 0.48) clip('stamping', 0.31, 0.48, 1, 3.8);
   }
   function startBeds() {
     if (!running || !ctx || ended || !stands || beds.length) return;
@@ -242,8 +291,8 @@ export function createArena(sport) {
       clock = unit(late),
       rush = unit(action);
     heat = unit(0.12 * tight + 0.46 * rush + 0.19 * clock + 0.32 * tight * clock);
-    base = 0.26 + 0.18 * heat;
-    peak = 0.045 + 0.6 * heat;
+    base = 0.33 + 0.21 * heat;
+    peak = 0.055 + 0.72 * heat;
     if (beds.length) {
       for (const [i, vol] of [base, peak].entries()) {
         const param = beds[i].g.gain;
@@ -252,15 +301,26 @@ export function createArena(sport) {
     }
     if (now >= nextChant && rush < 0.82) {
       chant();
-      nextChant = now + random(17, 32) - heat * 7;
+      nextChant = now + random(13, 25) - heat * 6;
     }
     if (now >= nextTune && now >= organEnd && rush < 0.62) {
       organ();
       nextTune = now + random(31, 62);
     }
   }
-  function playCrowd(key, { away, detail, tie }) {
+  function playCrowd(key, { away, detail, tie, play: situation }) {
     const now = ctx.currentTime;
+    // Limit a burst of collisions without ever gating a score or horn.
+    if (['hit', 'block', 'steal', 'save', 'miss'].includes(key)) {
+      if (now - lastImpact < 0.28 && key !== 'save') return;
+      lastImpact = now;
+    }
+    const whistle = () => clip(++whistleIndex % 2 ? 'whistle-two' : 'whistle', 0.38);
+    const boo = (level, delay = 0) => clip(Math.random() < 0.5 ? 'boos' : 'boo-away', level, delay);
+    const gasp = () => {
+      gaspIndex = (gaspIndex + 1 + Math.floor(random(0, 2))) % 3;
+      clip(['gasp', 'gasp-short', 'crowd-gasp'][gaspIndex], 0.73);
+    };
     const roar = (amount, delay = 0) => {
       roarIndex = (roarIndex + 1 + Math.floor(Math.random() * (p.roars.length - 1))) % p.roars.length;
       clip('roar' + p.roars[roarIndex], amount, delay, random(0.943, 1.045), Infinity, random(0, 0.21));
@@ -275,9 +335,15 @@ export function createArena(sport) {
         else if (detail !== 'pitch' && Math.random() < 0.24) clip('cheer', 0.26, 0, 1, 2.2);
         break;
       case 'miss':
-        clip('near-miss', 0.74, 0, random(0.93, 1.045), Infinity, 0.42);
-        clip('groan', 0.42, 0.19);
-        if (away === false && Math.random() < 0.27) clip('boos', 0.27, 0.76);
+        if (sport === 'slugfest' && (situation === 'looking' || situation === 'strike')) {
+          clip('groan', 0.41);
+          break;
+        }
+        if (++missIndex % 2 && (sport === 'ice' || sport === 'jam'))
+          clip(sport === 'ice' ? 'rink-oh' : 'court-oh', 0.8);
+        else clip('near-miss', 0.74, 0, random(0.93, 1.045), Infinity, 0.42);
+        clip('groan', 0.35, 0.19);
+        if (away === false && Math.random() < 0.27) boo(0.27, 0.76);
         break;
       case 'hit':
         if (sport === 'slugfest') {
@@ -285,15 +351,16 @@ export function createArena(sport) {
           clip('claps', 0.37, 0.22);
           break;
         }
-        clip(Math.random() < 0.5 ? 'gasp' : 'gasp-short', 0.75);
+        gasp();
+        if (sport === 'ice' && (detail === 'glass' || Math.random() < 0.38)) clip('boards', 0.52);
         if (detail === 'sack' || detail === 'glass') roar(0.62, 0.19);
-        else if (Math.random() < 0.42) clip('boos', 0.45, 0.42);
+        else if (Math.random() < 0.42) boo(0.45, 0.42);
         break;
       case 'save':
       case 'block':
       case 'steal':
-        clip('gasp-short', 0.59);
-        if (away) clip('boos', 0.45, 0.44);
+        gasp();
+        if (away) boo(0.45, 0.44);
         else roar(0.52, 0.19);
         break;
       case 'score':
@@ -301,22 +368,17 @@ export function createArena(sport) {
       case 'comeback':
         roar(0.82 + 0.24 * heat);
         clip(away ? 'stamping' : 'cheer', 0.53, 0.15);
-        if (away && Math.random() < 0.34) clip('boos', 0.29, 0.8);
-        if (
-          sport === 'ice' ||
-          sport === 'blitz' ||
-          key !== 'score' ||
-          detail === 'shatter' ||
-          detail === 'homer'
-        )
-          clip('air-horn', sport === 'ice' ? 0.43 : 0.32, 0.13, p.horn);
+        if (away && Math.random() < 0.34) boo(0.29, 0.8);
+        if (sport === 'ice') clip('goal-horn', 0.56);
+        else if (sport === 'blitz' || key !== 'score' || detail === 'shatter' || detail === 'homer')
+          clip('air-horn', 0.32, 0.13, p.horn);
         if (sport === 'slugfest' || key === 'fire') organ();
         break;
       case 'boo':
-        clip('boos', 0.67);
+        boo(0.67);
         break;
       case 'whistle':
-        clip('whistle', 0.35);
+        whistle();
         break;
       case 'chant':
         chant();
@@ -324,10 +386,15 @@ export function createArena(sport) {
       case 'last':
         rhythm();
         break;
+      case 'horn':
+        // On the court this is tied to the clock, even during a ball's flight.
+        clip('buzzer', 0.47, 0, p.horn);
+        break;
       case 'break':
       case 'buzzer':
       case 'overtime':
-        if (sport !== 'slugfest') clip(key === 'overtime' ? 'air-horn' : 'whistle', 0.36, 0, p.horn);
+        if (sport === 'ice') clip('buzzer', 0.47, 0, p.horn);
+        if (sport === 'blitz') whistle();
         if (key === 'overtime') roar(0.77);
         else clip('claps', 0.49);
         tune(sport, 0.76, 0.19, sport === 'slugfest' ? 5.5 : 9);
@@ -339,7 +406,10 @@ export function createArena(sport) {
           clip('air-horn', 0.39, 0.08, p.horn);
           roar(0.61, 3.2);
         }
-        clip('applause', 0.87, 0.18);
+        clip('ovation', 0.91, 0.08);
+        clip('applause', 0.61, 1.82);
+        if (sport === 'ice') clip('buzzer', 0.4, 0, p.horn);
+        else if (sport === 'blitz') whistle();
         clip('stamping', 0.49, 1.17);
         clip('claps', 0.51, 4.1);
         tune(sport, 0.86, 0.38, 10.3);
@@ -351,11 +421,13 @@ export function createArena(sport) {
         break;
     }
   }
-  function draw(id, ...keys) {
+  // Each game includes its own Power takes. Deal every variation once,
+  // including across rematches. Compare the actual words across cue aliases.
+  function pick(id) {
     let deck = decks.get(id);
     if (!deck?.length) {
-      deck = keys.flatMap((k) => banks.get(k) || []);
-      for (let i = deck.length - 1; i > 0; --i) {
+      deck = [...(banks.get(id) || [])];
+      for (let i = deck.length - 1; i > 0; i--) {
         const j = Math.floor(Math.random() * (i + 1));
         [deck[i], deck[j]] = [deck[j], deck[i]];
       }
@@ -364,51 +436,68 @@ export function createArena(sport) {
     if (deck[deck.length - 1]?.[2] === lastLine && deck.length > 1) deck.unshift(deck.pop());
     return deck.pop();
   }
-  const pick = (key) => draw(key, key);
-  function sequence(key, { teams, detail, winner, tie, hitter, solo }) {
-    // The derby rotates through individual entrants. Name the batter on deck,
-    // and acknowledge a solo round without declaring a win or a draw.
-    if (hitter) return [pick(key === 'intro' ? 'slugfestIntro' : 'break'), club(hitter)];
+  function sequence(key, { teams, detail, winner, tie, hitter, solo, play, looking }) {
+    if (hitter) return [pick(key === 'intro' ? 'derbyIntro' : 'derbyTurn'), club(hitter)];
     if (solo) return [pick('cheer')];
     if (key === 'win') {
       if (tie) return [pick('tie')];
       const name = club(winner);
-      return name ? [pick('win'), pick('champ'), name, pick('cheer')] : [pick('win'), pick('cheer')];
+      const parts = [pick('win'), name];
+      if (play === 'walkoff' && !banks.get('walkoff')?.some((r) => r[2] === lastLine))
+        parts.unshift(pick('walkoff'));
+      return parts;
     }
     if (key === 'matchup' || key === 'intro') {
       const [home, away] = (teams || []).map(club);
-      return home && away ? [pick(sport + 'Intro'), home, pick('vs'), away] : [pick(sport + 'Intro')];
+      const intro = pick(sport + 'Intro');
+      return home && away ? [intro, home, pick('vs'), away] : [intro];
     }
-    let first;
-    if (sport === 'slugfest' && key === 'last') first = pick('drive');
-    else if (key === 'overtime') first = pick(sport === 'slugfest' ? 'extras' : key);
-    else if (key === 'fire') first = sport === 'jam' ? draw('heat', 'jamFire', 'fire') : pick('fire');
-    else if (key === 'comeback') first = pick('comeback');
-    else if (key === 'score' && (!detail || detail === 'touchdown' || detail === 'basehit')) {
-      first = sport === 'jam' ? draw('two', 'jamScore', 'score') : pick(sport + 'Score');
-    } else if (detail === 'incomplete') first = draw('passMiss', 'incomplete', 'miss');
-    else if (detail && banks.has(detail)) {
-      first = pick(detail);
-      if (detail === 'rebound' && first?.[2] === lastLine) return [];
-    } else if (key === 'miss' && sport === 'jam') first = draw('rim', 'jamMiss', 'miss');
-    else if (key === 'break' && sport === 'jam') first = draw('period', 'jamBreak', 'break');
-    else first = pick(key);
-    if (!first) return [];
-    const score = ['comeback', 'score', 'fire'].includes(key);
-    const big = score || ['save', 'block', 'steal', 'hit'].includes(key);
-    if (!big || Math.random() > (score ? 0.77 : 0.27)) return [first];
-    // Exchanges have a common subject. The question and its reply must agree.
-    // A new important play can cancel the entire tail of the conversation.
-    if (first[1] === 0 && Math.random() < 0.35) return [first, pick('question2'), pick('answer')];
-    if (first[1] === 2 && Math.random() < 0.55) return [first, pick('ask'), pick('answerB')];
-    if (first[1] !== 1) return [first, pick(Math.random() < 0.55 ? 'analysis' : 'cheer')];
-    return Math.random() < 0.65 ? [first, pick('ask'), pick('answerB')] : [first];
+    if (key === 'last') return [pick(['twoOut', 'derbyLast'].includes(play) ? play : 'last')];
+    if (key === 'break' || key === 'buzzer') return [pick('break')];
+    if (key === 'overtime') return [pick(sport === 'slugfest' ? 'extras' : 'overtime')];
+    if (sport === 'ice') {
+      if (key === 'comeback') return [pick('equalizer')];
+      if (key === 'whistle') return [pick('drop')];
+    }
+    if (sport === 'slugfest') {
+      if (looking) return [pick('looking')];
+      const match = {
+        deep: 'drive',
+        tied: 'slugfestScore',
+        run: 'slugfestScore',
+        single: 'basehit',
+        hotBat: 'batFire',
+        hotArm: 'armFire',
+        slam: 'grandSlam',
+        fly: 'out',
+        robbed: 'robbery',
+      };
+      if (play && (match[play] || banks.has(play))) return [pick(match[play] || play)];
+      if (key === 'score' && detail === 'basehit') return [pick('slugfestScore')];
+    }
+    if (sport === 'blitz') {
+      if (play === 'fireCatch' || play === 'fireSack')
+        return [pick(play === 'fireCatch' ? 'receiverFire' : 'sackFire')];
+      if (key === 'whistle' && play !== 'out') return [];
+      if (play === 'conversion' || play === 'turnover') return [pick(play)];
+      if (detail === 'sack' || detail === 'incomplete') return [pick(detail)];
+    }
+    if (key === 'comeback' || key === 'fire') return [pick(key)];
+    if (play && banks.has(play)) return [pick(play)];
+    if (detail && banks.has(detail)) return [pick(detail)];
+    if (key === 'score') return [pick(sport + 'Score')];
+    if (sport === 'jam' && key === 'hit') return [pick('shove')];
+    return [pick(key)];
   }
   function read(clip) {
     const [, , , start, length] = clip;
     if (!cache.has(start)) {
       if (cache.size >= 28) cache.delete(cache.keys().next().value);
-      cache.set(start, decode(ctx, voiceData.slice(start, start + length)));
+      const task = decode(ctx, voiceData.slice(start, start + length));
+      cache.set(start, task);
+      task.catch(() => {
+        if (cache.get(start) === task) cache.delete(start);
+      });
     }
     return cache.get(start);
   }
@@ -431,7 +520,7 @@ export function createArena(sport) {
   async function speak(key, options) {
     if (!levels.announcer) return;
     const time = ctx.currentTime;
-    const rank =
+    let rank =
       ({
         win: 9,
         overtime: 8,
@@ -442,17 +531,27 @@ export function createArena(sport) {
         last: 4,
         matchup: 3,
         intro: 3,
+        whistle: options.play === 'out' ? 2 : sport === 'ice' ? 1 : 0,
+        boo: options.play === 'derbyTake' ? 2 : 0,
         hit: 2,
         block: 2,
         save: 2,
         steal: 2,
         miss: 2,
         drive: 1,
-      }[key] || 0) + (['firstDown', 'puck', 'one', 'completion'].includes(options.detail) ? 0.5 : 0);
+      }[key] || 0) +
+      (['firstDown', 'puck', 'one', 'completion', 'breakaway', 'deep'].includes(options.detail) ||
+      ['fourthDown', 'goalLine', 'gap', 'loaded'].includes(options.play)
+        ? 0.5
+        : 0);
+    if (sport === 'ice' && key === 'save') rank = 2.75;
+    if (sport === 'slugfest' && key !== 'drive' && key !== 'break' && key !== 'last' && rank === 2)
+      rank = 4.25;
+    if (sport === 'blitz' && key === 'fire' && options.play === 'fireCatch') rank = 2.5;
     if (
       !rank ||
       (time < until && (rank < priority || (rank === priority && rank < 7))) ||
-      (rank === 1 && time < nextSmall)
+      (rank === 1 && time < nextSmall && options.detail !== 'pitch')
     )
       return;
     const seq = sequence(key, options).filter(Boolean);
@@ -464,7 +563,7 @@ export function createArena(sport) {
     try {
       const buffers = await Promise.all(seq.map(read));
       if (n !== ticket || !running || !levels.announcer) return;
-      if (rank < 3 && ctx.currentTime - time > 0.48) {
+      if (rank < 5 && ctx.currentTime - time > 0.48) {
         silence();
         return;
       }
@@ -477,7 +576,7 @@ export function createArena(sport) {
         at = sound.end + (seq[i][0] === 'teams' ? 0.025 : 0.056);
       }
       lastLine = seq[0][2];
-      nextSmall = start + random(3.1, 5.2);
+      nextSmall = start + random(1.8, 3.3);
       until = at;
       duckForSpeech(start, until - 0.06);
     } catch (error) {
@@ -492,8 +591,15 @@ export function createArena(sport) {
       if (!held || !['win', 'fire', 'comeback', 'score'].includes(held[0]) || key === 'win')
         held = [...event, ctx.currentTime];
     } else playCrowd(...event);
-    if (key === 'matchup' || key === 'intro') previousCue = '';
-    if (previousCue !== key || !['break', 'last', 'win', 'matchup'].includes(key)) void speak(...event);
+    if (options.crowdOnly) return;
+    if (
+      previousCue === key &&
+      ctx.currentTime - lastCallTime < 0.18 &&
+      ['break', 'last', 'matchup'].includes(key)
+    )
+      return;
+    lastCallTime = ctx.currentTime;
+    void speak(...event);
     previousCue = key;
   }
   function volume(channel, value) {
@@ -515,7 +621,8 @@ export function createArena(sport) {
     output.threshold.value = -9;
     output.ratio.value = 5;
     output.knee.value = 8;
-    output.connect(master);
+    // Leave headroom for simultaneous puck, bat or contact effects.
+    output.connect(gain(master, 0.83));
     buses = Object.fromEntries(
       Object.entries(levels).map(([name, level]) => [name, gain(output, level)]),
     );
@@ -544,6 +651,10 @@ export function createArena(sport) {
     if (running) begin();
   }
   function begin() {
+    heat = 0;
+    base = 0.33;
+    peak = 0.055;
+    lastImpact = lastCallTime = -1;
     lastMix = -1;
     nextSmall = 0;
     nextChant = ctx.currentTime + random(6, 14);

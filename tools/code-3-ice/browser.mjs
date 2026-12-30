@@ -190,6 +190,19 @@ try{
     await p.waitForSelector('#mixer',{state:'hidden'});await phase(p,'menu');
   }
   await snap(p,'title');await tap(p,'help');await tap(p,'back');
+  await tap(p,'cup');await phase(p,'cup');
+  assert.equal(await p.locator('.ladder li').count(),3);
+  await tap(p,'swap-1');await tap(p,'swap-0');
+  assert.equal(await p.locator('.ladder .name strong').textContent(),'Millstadt EMS');
+  await tap(p,'level-1');await tap(p,'level-0');
+  await tap(p,'audio');
+  for(let i=0;i<4;i++)await p.keyboard.press('ArrowDown');
+  assert(await p.locator('[data-sample]').evaluate(e=>document.activeElement===e));
+  await p.keyboard.press('Enter');await p.locator('[data-mute]').click();
+  assert(await p.locator('[data-sample]').isDisabled());
+  await p.locator('[data-mute]').click();await p.locator('[data-sample]').click();
+  await p.locator('[data-done]').click();await tap(p,'back');
+  console.log('PASS Cup selection and sound sample with mouse, keyboard, mute and Done');
   await p.keyboard.press('Enter');await phase(p,'setup');
   await checkJerseys(p);await watchEvents(p);
   await p.locator('#team1').selectOption('32');await tap(p,'kit1-2');await tap(p,'seats-1');

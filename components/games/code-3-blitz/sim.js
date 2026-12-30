@@ -194,8 +194,8 @@ function spot(y) {
   return clamp(Math.round(y), 1, 99);
 }
 
-function drive(s, y) {
-  s.off = 1 - s.off;
+function drive(s, y, offense = 1 - s.off) {
+  s.off = offense;
   s.los = spot(y);
   s.down = 1;
   s.target = Math.min(100, s.los + 30);
@@ -206,9 +206,20 @@ function drive(s, y) {
 // Dead-ball yardage is applied exactly once, even at the end of a period.
 export function advance(s) {
   if (s.phase !== 'dead') return;
-  if (s.clock <= 0 && s.quarter === 4) {
-    s.phase = 'final';
-    return;
+  // The last regulation snap always stands. If it leaves a tie, start
+  // one untimed period with a fresh midfield drive. The host's seeded
+  // coin toss gives local and LAN players the same opening possession.
+  if (s.quarter >= 4 && s.clock <= 0) {
+    if (s.score[0] !== s.score[1]) {
+      s.phase = 'final';
+      return;
+    }
+    if (s.quarter === 4) {
+      s.quarter = 5;
+      drive(s, 50, Math.floor(random(s) * 2));
+      lineUp(s);
+      return;
+    }
   }
   const { kind, y } = s.end;
   if (kind === 'touchdown' || kind === 'safety') drive(s, 20);
@@ -222,7 +233,7 @@ export function advance(s) {
     s.down++;
     s.los = y;
   }
-  if (s.clock <= 0) {
+  if (s.quarter < 4 && s.clock <= 0) {
     s.clock = 120;
     s.quarter++;
     // First possession of each half alternates.

@@ -92,10 +92,10 @@ const eslintConfig = defineConfig([
     // Generated Three.js and QR bundle. The editable game modules stay under normal linting.
     verifyGameScript("public/games/code-3-rush/play.js", ["8751b73f2739c582c794a9c4971e232bcf6423163a704bc46afc5ac1761b04d5"]),
     // Offline Three.js bundles with recorded arena audio. Lint their source separately.
-    verifyGameScript("public/games/code-3-jam/play.js", ["1f7e30d9d907480f087019d9acedb13a1396991d2117b7563e5880821629bc79"]),
-    verifyGameScript("public/games/code-3-ice/game.js", ["8dab222c5bbd60017d3620a615bfe9e8536df10d5c7c5b7f273ef9ce1df85a92"]),
-    verifyGameScript("public/games/code-3-blitz/play.js", ["d6d7761fd376da5ea5dec1e0600307b25a6a6cc8d5321d73c287320523574955"]),
-    verifyGameScript("public/games/code-3-slugfest/play.js", ["6e3b84b241240369a6d63c666dd20f1aa8679d99f5cb58cee11ab6e240669de3"]),
+    verifyGameScript("public/games/code-3-jam/play.js", ["a8ee5c90e86c9cb8a13cc80aeb6f6e74cdfbda223db66e7c3644ae42aac36724"]),
+    verifyGameScript("public/games/code-3-ice/game.js", ["ae2d3e68a44dbba4f181c8876161fa506b1d92cdca0653bd4b9334a5273be4b5"]),
+    verifyGameScript("public/games/code-3-blitz/play.js", ["911065954bbc5bc430fab88f72773dde5b53b4643554f0482ff15f5eeab30d0b"]),
+    verifyGameScript("public/games/code-3-slugfest/play.js", ["1a47307d861b0a306ce3dda326b1c01cee01282b6d4e9b6ba3eeabaa100050d8"]),
     // Golf also generates local preview and cabinet copies beside the editable source.
     "components/games/metro-east-golf/preview/**",
     verifyGameScript("public/games/metro-east-golf/play.js", ["58c4f8bfcf1661cde91d3b8ff25c5a7fc2e429bc12e384512a49ba41dcb382d5"]),

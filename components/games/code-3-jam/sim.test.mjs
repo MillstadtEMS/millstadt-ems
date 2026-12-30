@@ -128,6 +128,11 @@ test('A three in flight at the horn counts. A jumper still in hand does not', ()
   assert.equal(s.ball.points, 3);
   assert.ok(s.ball.made);
   run(s, 60);
+  assert.equal(s.event.type, 'three');
+  assert.equal(s.event.play, 'buzzerBeater');
+  assert.equal(s.ball.mode, 'net');
+  assert.equal(s.clock, 0);
+  run(s, 62);
   assert.equal(s.phase, 'break');
   assert.deepEqual(s.score, [3, 0]);
   const late = newMatch(1);
@@ -229,5 +234,55 @@ test('Full seeded CPU game reaches a winner and snapshots resume identically', (
       s.players.reduce((sum, p) => sum + p.stats[stat], 0),
       total,
     );
+  }
+});
+
+test('A final shot gets one result before a winner or overtime on couch and LAN', () => {
+  for (const [made, opponent, phase] of [[true, 0, 'final'], [true, 3, 'break'], [false, 0, 'break']]) {
+    const s = newMatch(1);
+    s.clock = 0.36;
+    s.shotClock = 0.32;
+    s.quarter = 4;
+    s.score[1] = opponent;
+    drive(s, 0, 5.1, 0);
+    press(s, 0, { shoot: true });
+    run(s, 28);
+    s.ball.made = made;
+    const events = [];
+    const copy = JSON.parse(JSON.stringify(s));
+    for (let i = 0; i < 122; i++) {
+      const id = s.event.id;
+      step(s, waiting);
+      step(copy, waiting);
+      if (id !== s.event.id) events.push(s.event.type);
+    }
+    assert.equal(s.phase, phase);
+    assert.deepEqual(events, [made ? 'three' : 'miss', phase]);
+    assert.deepEqual(copy, s);
+  }
+});
+
+test('A chase-down needs a trailing runner and a poster dunk needs a jumping defender', () => {
+  for (const rushing of [false, true]) {
+    const s = newMatch(9);
+    drive(s, 0, 8, 0);
+    drive(s, 2, 7.35, 0);
+    s.players[2].vx = rushing ? 5 : 0;
+    step(s, [{ shoot: true }, {}, { shoot: true }, {}]);
+    run(s, 16);
+    assert.equal(s.event.type, 'block');
+    assert.equal(s.event.play, rushing ? 'chaseDown' : undefined);
+  }
+  for (const contest of [false, true]) {
+    const s = newMatch(9);
+    s.stats.dunks = 1; // Keep the opening backboard special separate.
+    drive(s, 0, 9.5, 0);
+    drive(s, 2, 11.85, 0);
+    press(s, 0, { shoot: true, turbo: true });
+    run(s, 40);
+    press(s, 2, { shoot: contest });
+    run(s, 3);
+    assert.equal(s.event.type, 'dunk');
+    assert.equal(s.event.play, contest ? 'posterDunk' : undefined);
   }
 });
