@@ -1,5 +1,6 @@
 "use client";
 
+import { Activity, Droplet, Heart, HeartPulse, Stethoscope, Thermometer, Wind } from "lucide-react";
 import { useState } from "react";
 import Link from "next/link";
 import SectionDivider from "@/components/SectionDivider";
@@ -57,12 +58,12 @@ function classifyGlucose(v: number): VitalResult {
 }
 
 // ── Status palette ────────────────────────────────────────────────────���
-const S: Record<Status, { ring: string; glow: string; bg: string; text: string; dot: string; track: string }> = {
-  idle:     { ring: "rgba(255,255,255,0.07)", glow: "none",                                bg: "transparent",             text: "#64748b", dot: "#334155", track: "rgba(255,255,255,0.04)" },
-  normal:   { ring: "rgba(16,185,129,0.45)",  glow: "0 0 50px rgba(16,185,129,0.18)",      bg: "rgba(16,185,129,0.1)",    text: "#34d399",  dot: "#10b981",  track: "rgba(16,185,129,0.25)" },
-  elevated: { ring: "rgba(245,158,11,0.45)",  glow: "0 0 50px rgba(245,158,11,0.18)",      bg: "rgba(245,158,11,0.1)",    text: "#fbbf24",  dot: "#f59e0b",  track: "rgba(245,158,11,0.25)" },
-  warning:  { ring: "rgba(249,115,22,0.45)",  glow: "0 0 50px rgba(249,115,22,0.18)",      bg: "rgba(249,115,22,0.1)",    text: "#fb923c",  dot: "#f97316",  track: "rgba(249,115,22,0.25)" },
-  danger:   { ring: "rgba(239,68,68,0.55)",   glow: "0 0 60px rgba(239,68,68,0.28)",       bg: "rgba(239,68,68,0.1)",     text: "#f87171",  dot: "#ef4444",  track: "rgba(239,68,68,0.3)"  },
+const S: Record<Status, { ring: string; bg: string; text: string; dot: string; track: string }> = {
+  idle:     { ring: "rgba(255,255,255,0.07)", bg: "transparent",             text: "#64748b", dot: "#334155", track: "rgba(255,255,255,0.04)" },
+  normal:   { ring: "rgba(16,185,129,0.45)",  bg: "rgba(16,185,129,0.1)",    text: "#34d399",  dot: "#10b981",  track: "rgba(16,185,129,0.25)" },
+  elevated: { ring: "rgba(245,158,11,0.45)",  bg: "rgba(245,158,11,0.1)",    text: "#fbbf24",  dot: "#f59e0b",  track: "rgba(245,158,11,0.25)" },
+  warning:  { ring: "rgba(249,115,22,0.45)",  bg: "rgba(249,115,22,0.1)",    text: "#fb923c",  dot: "#f97316",  track: "rgba(249,115,22,0.25)" },
+  danger:   { ring: "rgba(239,68,68,0.55)",   bg: "rgba(239,68,68,0.1)",     text: "#f87171",  dot: "#ef4444",  track: "rgba(239,68,68,0.3)"  },
 };
 
 // ── Range Bar ──────────────────────────────────────────────────────────
@@ -100,7 +101,6 @@ function RangeBar({ value, min, max, zones, status }: { value: number | null; mi
               height: "16px",
               borderRadius: "50%",
               background: s.dot,
-              boxShadow: `0 0 12px ${s.dot}, 0 0 4px ${s.dot}`,
               border: "2px solid rgba(255,255,255,0.25)",
               transition: "left 0.4s cubic-bezier(0.34,1.56,0.64,1), background 0.5s, box-shadow 0.5s",
               zIndex: 1,
@@ -109,8 +109,8 @@ function RangeBar({ value, min, max, zones, status }: { value: number | null; mi
         )}
       </div>
       <div className="flex justify-between mt-2">
-        <span className="text-slate-700 text-xs font-mono">{min}</span>
-        <span className="text-slate-700 text-xs font-mono">{max}</span>
+        <span className="text-slate-300 text-xs font-mono">{min}</span>
+        <span className="text-slate-300 text-xs font-mono">{max}</span>
       </div>
     </div>
   );
@@ -150,35 +150,33 @@ function ECGBand() {
 
 // ── VitalCard ──────────────────────────────────────────────────────────
 function VitalCard({ title, unit, icon, result, children }: {
-  title: string; unit: string; icon: string; result: VitalResult | null; children: React.ReactNode;
+  title: string; unit: string; icon: React.ReactNode; result: VitalResult | null; children: React.ReactNode;
 }) {
   const status = result?.status ?? "idle";
   const s = S[status];
-  const isDanger = status === "danger";
 
   return (
     <div
       style={{
-        background: "#071428",
+        background: "var(--color-navy-900)",
         border: `1px solid ${s.ring}`,
-        boxShadow: isDanger ? `${s.glow}, inset 0 0 0 0 transparent` : s.glow,
-        animation: isDanger ? "dangerPulse 2s ease-in-out infinite" : "none",
-        transition: "border-color 0.5s ease, box-shadow 0.5s ease",
+        borderLeft: `4px solid ${s.dot}`,
+        transition: "border-color 150ms ease",
       }}
-      className="rounded-2xl p-10 flex flex-col gap-8"
+      className="rounded-md p-5 sm:p-7 flex flex-col gap-6 min-w-0"
     >
       {/* Header */}
       <div className="flex items-start justify-between">
         <div>
           <div className="text-white font-black text-xl leading-tight">{title}</div>
-          <div className="text-slate-600 text-xs font-bold tracking-widest uppercase mt-2">{unit}</div>
+          <div className="text-slate-300 text-xs font-bold tracking-widest uppercase mt-2">{unit}</div>
         </div>
         <div className="flex items-center gap-3 shrink-0 mt-0.5">
-          <span className="text-3xl leading-none">{icon}</span>
+          <span className="text-[#ffc640] leading-none" aria-hidden>{icon}</span>
           {status !== "idle" && (
             <div
-              style={{ background: s.dot, boxShadow: `0 0 10px ${s.dot}` }}
-              className="w-3 h-3 rounded-full animate-pulse shrink-0"
+              style={{ background: s.dot }}
+              className="w-3 h-3 rounded-full shrink-0"
             />
           )}
         </div>
@@ -189,7 +187,7 @@ function VitalCard({ title, unit, icon, result, children }: {
 
       {/* Result */}
       {result && (
-        <div key={result.label} style={{ animation: "slideIn 0.25s ease forwards" }}>
+        <div role="status" key={result.label} style={{ animation: "slideIn 0.25s ease forwards" }}>
           <div
             style={{
               background: s.bg,
@@ -216,42 +214,27 @@ function VitalCard({ title, unit, icon, result, children }: {
 }
 
 // ── Input class ────────────────────────────────────────────────────────
-const inp = "w-full bg-[#040d1a] border border-white/10 rounded-xl px-5 py-4 text-white text-2xl font-mono text-center focus:outline-none focus:border-[#f0b429]/60 transition-colors placeholder:text-slate-800";
+const inp = "w-full bg-[var(--color-navy-950)] border border-white/10 rounded-xl px-5 py-4 text-white text-2xl font-mono text-center focus:outline-none focus:border-[#f0b429]/60 transition-colors placeholder:text-slate-800";
 
 // ── Consent Screen ─────────────────────────────────────────────────────
 function ConsentScreen({ onAgree }: { onAgree: () => void }) {
   return (
     <>
-      <style>{`
-        @keyframes goldPulse { 0%,100% { text-shadow: 0 0 20px rgba(240,180,41,0.5), 0 0 50px rgba(240,180,41,0.2); } 50% { text-shadow: 0 0 35px rgba(240,180,41,0.85), 0 0 80px rgba(240,180,41,0.4); } }
-        @keyframes redFlare  { 0%,100% { text-shadow: 0 0 10px rgba(239,68,68,0.4); } 50% { text-shadow: 0 0 22px rgba(239,68,68,0.9), 0 0 40px rgba(239,68,68,0.4); } }
-        @keyframes orbDrift  { 0%,100% { transform: translate(0,0) scale(1); } 50% { transform: translate(40px, 25px) scale(1.12); } }
-        @keyframes orbDrift2 { 0%,100% { transform: translate(0,0) scale(1); } 50% { transform: translate(-30px, -20px) scale(1.08); } }
-        @keyframes consentIn { from { opacity:0; transform:translateY(24px); } to { opacity:1; transform:translateY(0); } }
-      `}</style>
 
-      <div className="min-h-screen bg-[#040d1a] flex flex-col items-center justify-center px-6 py-24" style={{ position: "relative", overflow: "hidden" }}>
+      <div className="bg-[var(--color-navy-950)] flex flex-col items-center px-5 py-10" style={{ position: "relative", overflow: "hidden" }}>
 
-        {/* Background orbs */}
-        <div style={{ position: "fixed", inset: 0, pointerEvents: "none", zIndex: 0 }}>
-          <div style={{ position: "absolute", width: "700px", height: "700px", background: "radial-gradient(circle, rgba(240,180,41,0.05) 0%, transparent 70%)", top: "-150px", right: "-150px", animation: "orbDrift 9s ease-in-out infinite" }} />
-          <div style={{ position: "absolute", width: "600px", height: "600px", background: "radial-gradient(circle, rgba(239,68,68,0.04) 0%, transparent 70%)", bottom: "-100px", left: "-100px", animation: "orbDrift2 11s ease-in-out infinite" }} />
-        </div>
-
-        <div className="relative z-10 max-w-3xl w-full" style={{ animation: "consentIn 0.6s ease forwards" }}>
+        <div className="relative z-10 max-w-3xl w-full">
 
           {/* Title */}
           <div className="text-center mb-12">
-            <div style={{ fontSize: "3.5rem", lineHeight: 1, marginBottom: "1.5rem" }}>⚕</div>
+            <div className="mb-4 flex justify-center text-[#ffc640]"><Stethoscope size={38} aria-hidden /></div>
             <h1
-              className="text-white font-black text-5xl md:text-6xl mb-5 tracking-tight"
-              style={{ animation: "goldPulse 3.5s ease-in-out infinite" }}
+              className="text-white font-black text-3xl sm:text-5xl mb-4 tracking-tight"
             >
               LEGAL DISCLAIMER
             </h1>
             <p
               className="text-red-400 font-black text-base tracking-[0.15em] uppercase"
-              style={{ animation: "redFlare 2.5s ease-in-out infinite" }}
             >
               Not a substitute for medical advice — read before continuing
             </p>
@@ -259,8 +242,7 @@ function ConsentScreen({ onAgree }: { onAgree: () => void }) {
 
           {/* Disclaimer card */}
           <div
-            style={{ background: "#071428", border: "1px solid rgba(240,180,41,0.15)", boxShadow: "0 0 60px rgba(240,180,41,0.04), 0 24px 80px rgba(0,0,0,0.5)" }}
-            className="rounded-2xl p-10 mb-10"
+            className="rounded-md border-l-4 border-[#ffc640] p-5 sm:p-8 mb-6 bg-[var(--color-navy-900)]"
           >
             <p className="text-slate-300 leading-relaxed mb-6 text-base">
               This tool is provided strictly for <strong className="text-white">educational purposes only</strong> and does not constitute medical advice, diagnosis, or treatment. It is not intended for use during emergencies and should never be used to make or guide personal, medical, or professional decisions of any kind.
@@ -271,7 +253,7 @@ function ConsentScreen({ onAgree }: { onAgree: () => void }) {
             <p className="text-slate-300 leading-relaxed mb-6 text-base">
               Anyone experiencing symptoms such as chest pain, shortness of breath, back pain, numbness, weakness, vision changes, or difficulty speaking should <strong className="text-red-400">call 911 immediately</strong> and be evaluated by a licensed physician.
             </p>
-            <p className="text-slate-500 text-sm leading-relaxed border-t border-white/8 pt-6">
+            <p className="text-slate-300 text-sm leading-relaxed border-t border-white/8 pt-6">
               By clicking &ldquo;I AGREE,&rdquo; you confirm that you understand and accept these terms and release <strong className="text-slate-400">Millstadt Ambulance Service</strong> and all associated parties from any and all liability related to the use of this educational tool.
             </p>
           </div>
@@ -327,16 +309,10 @@ export default function VitalsCalculator() {
         @keyframes ecgScroll  { from { transform: translateX(0); }    to { transform: translateX(-50%); } }
         @keyframes slideIn    { from { opacity:0; transform:translateY(8px); }  to { opacity:1; transform:translateY(0); } }
         @keyframes fadeUp     { from { opacity:0; transform:translateY(5px); }  to { opacity:1; transform:translateY(0); } }
-        @keyframes dangerPulse{ 0%,100% { box-shadow: 0 0 30px rgba(239,68,68,0.2); } 50% { box-shadow: 0 0 70px rgba(239,68,68,0.5), inset 0 0 0 0 transparent; } }
-        @keyframes headerGlow { 0%,100% { text-shadow: 0 0 20px rgba(240,180,41,0.35); } 50% { text-shadow: 0 0 40px rgba(240,180,41,0.65), 0 0 80px rgba(240,180,41,0.2); } }
       `}</style>
 
       {/* Page Header */}
-      <section className="relative bg-[#040d1a] overflow-hidden" style={{ paddingTop: 32, paddingBottom: 0 }}>
-        <div className="absolute inset-0 bg-gradient-to-b from-[#071428] to-[#040d1a]" />
-        <div className="absolute top-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-[#f0b429]/30 to-transparent" />
-        {/* Ambient glow orb */}
-        <div style={{ position: "absolute", width: "600px", height: "600px", background: "radial-gradient(circle, rgba(240,180,41,0.04) 0%, transparent 65%)", top: "-200px", right: "-100px", pointerEvents: "none" }} />
+      <section className="relative bg-[var(--color-navy-950)] overflow-hidden" style={{ paddingTop: 32, paddingBottom: 0 }}>
         <div className="relative wrap">
           <div className="flex items-center gap-3 mb-6">
             <span className="h-px w-8 bg-[#f0b429]" />
@@ -344,7 +320,6 @@ export default function VitalsCalculator() {
           </div>
           <h1
             className="text-5xl md:text-6xl lg:text-7xl font-black text-white leading-tight mb-6"
-            style={{ animation: "headerGlow 5s ease-in-out infinite" }}
           >
             Vital Signs<br />Reference Tool
           </h1>
@@ -358,13 +333,13 @@ export default function VitalsCalculator() {
       <ECGBand />
 
       {/* Cards Grid */}
-      <section className="bg-[#040d1a]" style={{ paddingTop: 24, paddingBottom: 24 }}>
+      <section className="bg-[var(--color-navy-950)]" style={{ paddingTop: 24, paddingBottom: 24 }}>
         <div className="wrap">
-          <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-10">
+          <div className="grid md:grid-cols-2 gap-5">
 
             {/* Temperature */}
-            <VitalCard title="Temperature" unit="°F — Fahrenheit" icon="🌡️" result={tempResult}>
-              <input type="number" step="0.1" className={inp} placeholder="98.6" value={temp} onChange={e => setTemp(e.target.value)} />
+            <VitalCard title="Temperature" unit="°F — Fahrenheit" icon={<Thermometer size={26} />} result={tempResult}>
+              <input type="number" step="0.1" className={inp} placeholder="98.6" aria-label="Temperature in degrees Fahrenheit" value={temp} onChange={e => setTemp(e.target.value)} />
               <RangeBar value={temp !== "" ? +temp : null} min={90} max={107} status={tempResult?.status ?? "idle"} zones={[
                 { from: 90,    to: 95,    status: "danger"   },
                 { from: 95,    to: 97,    status: "elevated" },
@@ -375,20 +350,20 @@ export default function VitalsCalculator() {
             </VitalCard>
 
             {/* Blood Pressure */}
-            <VitalCard title="Blood Pressure" unit="mm Hg — Systolic / Diastolic" icon="💓" result={bpResult}>
+            <VitalCard title="Blood Pressure" unit="mm Hg — Systolic / Diastolic" icon={<HeartPulse size={26} />} result={bpResult}>
               <div className="flex items-center gap-3">
-                <input type="number" className={inp} placeholder="120" value={sys} onChange={e => setSys(e.target.value)} />
-                <span className="text-slate-600 font-black text-3xl shrink-0">/</span>
-                <input type="number" className={inp} placeholder="80" value={dia} onChange={e => setDia(e.target.value)} />
+                <input type="number" className={inp} placeholder="120" aria-label="Systolic blood pressure in mm Hg" value={sys} onChange={e => setSys(e.target.value)} />
+                <span className="text-slate-300 font-black text-3xl shrink-0">/</span>
+                <input type="number" className={inp} placeholder="80" aria-label="Diastolic blood pressure in mm Hg" value={dia} onChange={e => setDia(e.target.value)} />
               </div>
-              <div className="mt-4 flex justify-between text-slate-700 text-xs font-mono">
+              <div className="mt-4 flex justify-between text-slate-300 text-xs font-mono">
                 <span>Systolic</span><span>Diastolic</span>
               </div>
             </VitalCard>
 
             {/* Heart Rate */}
-            <VitalCard title="Heart Rate" unit="bpm — Beats per Minute" icon="❤️" result={hrResult}>
-              <input type="number" className={inp} placeholder="72" value={hr} onChange={e => setHr(e.target.value)} />
+            <VitalCard title="Heart Rate" unit="bpm — Beats per Minute" icon={<Heart size={26} />} result={hrResult}>
+              <input type="number" className={inp} placeholder="72" aria-label="Heart rate in beats per minute" value={hr} onChange={e => setHr(e.target.value)} />
               <RangeBar value={hr !== "" ? +hr : null} min={30} max={170} status={hrResult?.status ?? "idle"} zones={[
                 { from: 30,  to: 40,  status: "danger"  },
                 { from: 40,  to: 60,  status: "warning" },
@@ -399,8 +374,8 @@ export default function VitalsCalculator() {
             </VitalCard>
 
             {/* Respiratory Rate */}
-            <VitalCard title="Respiratory Rate" unit="Breaths per Minute" icon="🫁" result={rrResult}>
-              <input type="number" className={inp} placeholder="16" value={rr} onChange={e => setRr(e.target.value)} />
+            <VitalCard title="Respiratory Rate" unit="Breaths per Minute" icon={<Wind size={26} />} result={rrResult}>
+              <input type="number" className={inp} placeholder="16" aria-label="Respiratory rate in breaths per minute" value={rr} onChange={e => setRr(e.target.value)} />
               <RangeBar value={rr !== "" ? +rr : null} min={4} max={42} status={rrResult?.status ?? "idle"} zones={[
                 { from: 4,  to: 8,  status: "danger"  },
                 { from: 8,  to: 12, status: "warning" },
@@ -411,8 +386,8 @@ export default function VitalsCalculator() {
             </VitalCard>
 
             {/* SpO2 */}
-            <VitalCard title="Oxygen Saturation" unit="SpO₂ — Percentage" icon="💨" result={spo2Result}>
-              <input type="number" min="0" max="100" className={inp} placeholder="98" value={spo2} onChange={e => setSpo2(e.target.value)} />
+            <VitalCard title="Oxygen Saturation" unit="SpO₂ — Percentage" icon={<Activity size={26} />} result={spo2Result}>
+              <input type="number" min="0" max="100" className={inp} placeholder="98" aria-label="Oxygen saturation as a percentage" value={spo2} onChange={e => setSpo2(e.target.value)} />
               <RangeBar value={spo2 !== "" ? +spo2 : null} min={80} max={100} status={spo2Result?.status ?? "idle"} zones={[
                 { from: 80, to: 90,  status: "danger"  },
                 { from: 90, to: 95,  status: "warning" },
@@ -421,8 +396,8 @@ export default function VitalsCalculator() {
             </VitalCard>
 
             {/* Blood Glucose */}
-            <VitalCard title="Blood Glucose" unit="mg/dL — Fasting Reference" icon="🩸" result={glucResult}>
-              <input type="number" className={inp} placeholder="90" value={gluc} onChange={e => setGluc(e.target.value)} />
+            <VitalCard title="Blood Glucose" unit="mg/dL — Fasting Reference" icon={<Droplet size={26} />} result={glucResult}>
+              <input type="number" className={inp} placeholder="90" aria-label="Blood glucose in mg/dL" value={gluc} onChange={e => setGluc(e.target.value)} />
               <RangeBar value={gluc !== "" ? +gluc : null} min={40} max={300} status={glucResult?.status ?? "idle"} zones={[
                 { from: 40,  to: 70,  status: "danger"  },
                 { from: 70,  to: 100, status: "normal"  },
@@ -438,10 +413,10 @@ export default function VitalsCalculator() {
       <SectionDivider />
 
       {/* BP Reference Table */}
-      <section className="py-20 bg-[#040d1a]">
+      <section className="py-20 bg-[var(--color-navy-950)]">
         <div className="wrap">
           <div className="rounded-2xl bg-[#071428] border border-white/8 overflow-hidden">
-            <div className="px-10 py-8 border-b border-white/8">
+            <div className="px-5 py-6 border-b border-white/8">
               <div className="text-[#f0b429] text-xs font-black tracking-[0.25em] uppercase mb-2">AHA / ACC 2024</div>
               <h3 className="text-white font-black text-xl">Blood Pressure Classification Reference</h3>
             </div>
@@ -449,10 +424,10 @@ export default function VitalsCalculator() {
               <table className="w-full">
                 <thead>
                   <tr className="border-b border-white/8">
-                    <th className="px-10 py-6 text-left text-slate-500 text-xs font-black tracking-widest uppercase">Category</th>
-                    <th className="px-10 py-6 text-center text-slate-500 text-xs font-black tracking-widest uppercase">Systolic</th>
-                    <th className="px-10 py-6 text-center text-slate-500 text-xs font-black tracking-widest uppercase">Diastolic</th>
-                    <th className="px-10 py-6 text-center text-slate-500 text-xs font-black tracking-widest uppercase">Classification</th>
+                    <th className="px-10 py-6 text-left text-slate-300 text-xs font-black tracking-widest uppercase">Category</th>
+                    <th className="px-10 py-6 text-center text-slate-300 text-xs font-black tracking-widest uppercase">Systolic</th>
+                    <th className="px-10 py-6 text-center text-slate-300 text-xs font-black tracking-widest uppercase">Diastolic</th>
+                    <th className="px-10 py-6 text-center text-slate-300 text-xs font-black tracking-widest uppercase">Classification</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -485,7 +460,7 @@ export default function VitalsCalculator() {
               </table>
             </div>
             <div className="px-8 py-4 border-t border-white/5">
-              <p className="text-slate-600 text-xs">Source: American Heart Association &amp; American College of Cardiology, Hypertension Guidelines 2024.</p>
+              <p className="text-slate-300 text-xs">Source: American Heart Association &amp; American College of Cardiology, Hypertension Guidelines 2024.</p>
             </div>
           </div>
         </div>
@@ -494,14 +469,14 @@ export default function VitalsCalculator() {
       <SectionDivider />
 
       {/* Disclaimer footer */}
-      <section className="bg-[#040d1a]" style={{ paddingTop: 24, paddingBottom: 24 }}>
+      <section className="bg-[var(--color-navy-950)]" style={{ paddingTop: 24, paddingBottom: 24 }}>
         <div className="wrap max-w-3xl mx-auto">
-          <div className="rounded-2xl border border-white/8 p-14 text-center" style={{ background: "rgba(7,20,40,0.6)" }}>
+          <div className="rounded-md border border-white/20 p-5 sm:p-10 text-center" style={{ background: "rgba(7,20,40,0.6)" }}>
             <div className="text-[#f0b429] text-xs font-black tracking-[0.25em] uppercase mb-6">Educational Disclaimer</div>
             <p className="text-slate-400 text-base leading-loose">
               This tool is provided for educational purposes only and does not constitute medical advice, diagnosis, or treatment.
             </p>
-            <p className="text-slate-500 text-sm leading-loose mt-4">
+            <p className="text-slate-300 text-sm leading-loose mt-4">
               All content is based on AHA, ACC, and ADA published guidelines. Millstadt Ambulance Service assumes no liability
               for decisions made based on this tool.
             </p>
