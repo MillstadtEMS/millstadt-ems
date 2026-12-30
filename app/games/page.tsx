@@ -14,7 +14,7 @@ import { fullTitle, title } from "@/lib/games/medic-munch/copy";
 
 export const metadata = {
   title: "Games",
-  description: "Play District 39: Emergency Response, Rescue Roll, Station Bowl, First Responder Pinball, Medics vs Nurses, " + clearTitle + ", Millstadt Kart Rush, First Response Cup, Redline EMS, Escape the Ambulance, Code Yellow: Millstadt Medic, Siren Run, " + GAME_NAME + ", " + titles["stand-clear"] + ", " + titles["scene-safe"] + " and " + fullTitle + ", try the Lead II by Ten Eight cardiac monitor simulator or visit Kids Club for 68 family games.",
+  description: "Play District 39: Emergency Response, Rescue Roll, Station Bowl, First Responder Pinball, Medics vs Nurses, " + clearTitle + ", Millstadt Kart Rush, First Response Cup, Redline EMS, Escape the Ambulance, Code 3 Rush, Code Yellow: Millstadt Medic, Siren Run, " + GAME_NAME + ", " + titles["stand-clear"] + ", " + titles["scene-safe"] + " and " + fullTitle + ", try the Lead II by Ten Eight cardiac monitor simulator or visit Kids Club for 68 family games.",
 };
 
 export default function GamesPage() {
@@ -139,6 +139,18 @@ export default function GamesPage() {
           <small>Play together with touch, mouse, keyboard or controller. Take your time and ask Patch for a hint anytime.</small>
         </div>
       </Link>
+      <a href="/games/code-3-rush/index.html" data-snow-own-click="" aria-label="Play Code 3 Rush"
+        className={styles.scene}>
+        <Image src="/games/code-3-rush/cover.webp" width={1600} height={900}
+          alt="Millstadt Medic 3935 on the Code 3 Rush course at sunset"
+          sizes="(max-width: 719px) 100vw, 426px" className="h-full w-full object-contain" />
+        <div>
+          <h2>Code 3 Rush</h2>
+          <p>Take Medic 3935, Engine 3910 or a police Interceptor to Rocket Park. Dodge rolling tires and work zones, hit the air horn to clear traffic and collect repair kits along the way.</p>
+          <span><Play size={19} aria-hidden /> Play Code 3 Rush</span>
+          <small>Play solo or race a friend on the same Wi-Fi. Use touch, a keyboard or a controller.</small>
+        </div>
+      </a>
       <a href="/games/code-yellow.html" data-snow-own-click="" aria-label="Play Code Yellow: Millstadt Medic" className={styles.scene}>
         <Image src="/games/code-yellow-cover.png" width={300} height={270} unoptimized
           alt="A pixel art medic jumps past the Goose King outside the Millstadt ambulance bay."

@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Code 3 Rush · Millstadt EMS Arcade</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-mode="menu">
+<canvas id="world" aria-label="Three-dimensional emergency driving course"></canvas>
+<div id="loading">Loading the fleet…</div>
+<main id="menu" hidden>
+  <div id="console">
+    <div class="brand"><img id="crest" width="36" height="36" alt=""> Millstadt EMS <i></i> <span>Arcade</span></div>
+    <h1 aria-label="Code 3 Rush">CODE <b>3</b><br><em>RUSH</em></h1>
+    <p>Beat the clock. Dodge road hazards.<br>Bring your rig home in one piece.</p>
+    <div class="stack">
+      <button id="solo" class="primary"><span data-icon="play"></span>Solo run <span aria-hidden="true" class="arrows">›››</span></button>
+      <button id="wifi"><span data-icon="wifi"></span>Wi-Fi race <small>2P</small></button>
+    </div>
+    <button id="help" class="plain"><span data-icon="help"></span> How to play</button>
+  </div>
+  <div id="bay">
+    <div id="select">
+      <button id="prev" class="angle" aria-label="Previous rig"><span data-icon="left"></span></button>
+      <div aria-live="polite"><small id="dept"></small><strong id="unit"></strong></div>
+      <button id="next" class="angle" aria-label="Next rig"><span data-icon="right"></span></button>
+    </div>
+    <div id="choice">
+      <button data-id="ems">EMS</button><button data-id="fire">Fire</button><button data-id="police">Police</button>
+    </div>
+  </div>
+  <div id="prefs">
+    <button id="exit" class="dark"><span data-icon="left"></span>Arcade</button>
+    <button id="audio" class="dark" aria-label="Mute sound"><span data-icon="sound"></span></button>
+  </div>
+</main>
+<section id="race" hidden>
+  <div id="route"><div><span id="road"></span><span id="distance"></span></div><div class="line"><b id="progress"></b><i id="them" hidden></i></div></div>
+  <div id="stats"><small>Score</small><strong id="score">00000</strong><span id="combo"></span></div>
+  <div id="condition"><small>Rig <span id="percent">100%</span></small><div class="line"><b id="health"></b></div></div>
+  <button id="pause" aria-label="Pause"><span data-icon="pause"></span></button>
+  <div id="rival" hidden></div>
+  <div id="toast" role="status"></div>
+  <div id="countdown"></div>
+  <div id="clock"><strong id="speed"></strong> MPH <span id="timer"></span></div>
+  <div id="actions">
+    <div><button id="left" aria-label="Steer left"><span data-icon="left"></span></button><button id="right" aria-label="Steer right"><span data-icon="right"></span></button></div>
+    <div><button id="horn" aria-label="Air horn"><span data-icon="horn"></span><small>Horn</small></button><button id="brake">Brake</button><button id="gas">Gas</button></div>
+  </div>
+  <div id="tips">← → &nbsp; Steer &nbsp; · &nbsp; ↑ &nbsp; Gas &nbsp; · &nbsp; ↓ &nbsp; Brake &nbsp; · &nbsp; Space &nbsp; Horn</div>
+</section>
+<div id="shade" hidden><section id="sheet" role="dialog" aria-modal="true" aria-labelledby="heading">
+  <header><h2 id="heading"></h2><button id="back" class="angle" aria-label="Back"><span data-icon="close"></span></button></header>
+  <div id="detail"></div>
+</section></div>
+<script src="play.js"></script>
+</body>
+</html>
