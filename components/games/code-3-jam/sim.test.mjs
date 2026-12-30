@@ -1,0 +1,185 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { newMatch, step } from './sim.js';
+
+const waiting = [{}, {}, {}, {}];
+function run(s, ticks, controls = waiting) {
+  for (let frame = 0; frame < ticks; frame++) step(s, controls, 1 / 60);
+}
+function drive(s, index, x, z) {
+  Object.assign(s.players[index], { x, z, vx: 0, vz: 0 });
+}
+function press(s, i, keys) {
+  const inputs = [...waiting];
+  inputs[i] = keys;
+  step(s, inputs);
+}
+function slam(s, i = 0) {
+  assert.equal(s.ball.owner, i);
+  drive(s, i, (i < 2 ? 1 : -1) * 9.5, 0);
+  press(s, i, { shoot: true, turbo: true });
+  assert.equal(s.players[i].action, 'dunk');
+  run(s, 24);
+  assert.ok(s.players[i].y > 2 && s.ball.y > 4);
+  run(s, 22);
+  assert.equal(s.ball.mode, 'net');
+}
+test('Four players, 2-on-2, movement, turbo drain, recovery and court boundaries', () => {
+  const s = newMatch(9),
+    walk = newMatch(9);
+  assert.deepEqual(
+    s.players.map((p) => p.team),
+    [0, 0, 1, 1],
+  );
+  run(s, 40, [{ x: 1, turbo: true }, {}, {}, {}]);
+  run(walk, 40, [{ x: 1 }, {}, {}, {}]);
+  assert.ok(s.players[0].x > walk.players[0].x + 2);
+  assert.ok(s.players[0].turbo < 0.9);
+  run(s, 100);
+  assert.equal(s.players[0].turbo, 1);
+  run(s, 220, [{ x: 1, z: 1, turbo: true }, {}, {}, {}]);
+  assert.ok(s.players[0].x < 14 && s.players[0].z < 7.5);
+});
+test('A held pass is edge-triggered, and a human can call the ball back from a CPU', () => {
+  const s = newMatch(6);
+  run(s, 40, [{ pass: true }, {}, {}, {}]);
+  assert.equal(s.ball.owner, 1);
+  run(s, 1);
+  step(s, [{ pass: true }, null, {}, {}]);
+  assert.equal(s.ball.mode, 'pass');
+  run(s, 50);
+  assert.equal(s.ball.owner, 0);
+});
+test('A lob near the rim creates an alley-oop with automatic catch, jump and finish', () => {
+  const s = newMatch(5);
+  drive(s, 1, 10, 0.5);
+  press(s, 0, { oop: true });
+  assert.equal(s.ball.mode, 'lob');
+  run(s, 115);
+  assert.equal(s.stats.oops, 1);
+  assert.equal(s.players[1].stats.dunks, 1);
+  assert.deepEqual(s.score, [2, 0]);
+});
+test('A turbo slam shatters the glass. Three straight baskets by one player ignite until another scores', () => {
+  const s = newMatch(7);
+  for (let n = 1; n <= 3; n++) {
+    slam(s);
+    assert.equal(s.players[0].fire, n === 3);
+    assert.equal(s.streak, n);
+    if (n === 1) assert.equal(s.event.shatter, true);
+    run(s, 65);
+    if (n < 3) {
+      // Opponents fail to get a shot off.
+      s.shotClock = 1 / 60;
+      run(s, 1);
+      assert.equal(s.event.type, 'turnover');
+    }
+  }
+  assert.equal(s.stats.fires, 1);
+  slam(s, 2);
+  assert.equal(s.players[0].fire, false);
+  assert.equal(s.streak, 1);
+  assert.deepEqual(s.score, [6, 2]);
+});
+test('Two teammates alternating baskets cannot ignite each other', () => {
+  const s = newMatch(7);
+  slam(s);
+  run(s, 65);
+  s.shotClock = 1 / 60;
+  run(s, 1);
+  press(s, 0, { pass: true });
+  run(s, 50);
+  slam(s, 1);
+  assert.equal(s.streak, 1);
+});
+test('Defenders can time a block or shove the ball loose before the shot', () => {
+  const s = newMatch(9);
+  drive(s, 0, 8, 0);
+  drive(s, 2, 9.2, 0);
+  step(s, [{ shoot: true }, {}, { shoot: true }, {}]);
+  run(s, 17);
+  assert.equal(s.stats.blocks, 1);
+  assert.equal(s.ball.mode, 'loose');
+  assert.equal(s.event.type, 'block');
+  const t = newMatch(9);
+  run(t, 35);
+  drive(t, 2, -4.8, 1.6);
+  press(t, 2, { pass: true });
+  assert.equal(t.stats.shoves, 0, 'short inbound protection');
+  assert.equal(t.ball.owner, 0);
+  run(t, 60);
+  press(t, 2, { pass: true });
+  assert.equal(t.stats.shoves, 1);
+  assert.equal(t.players[0].action, 'stun');
+  assert.equal(t.ball.mode, 'loose');
+  run(t, 20);
+  assert.equal(t.ball.owner, 2);
+});
+test('A three in flight at the horn counts. A jumper still in hand does not', () => {
+  const s = newMatch(1);
+  drive(s, 0, 5.1, 0);
+  s.clock = 0.36;
+  s.shotClock = 0.32;
+  press(s, 0, { shoot: true });
+  run(s, 28);
+  assert.equal(s.clock, 0);
+  assert.equal(s.ball.mode, 'shot');
+  assert.equal(s.ball.points, 3);
+  assert.ok(s.ball.made);
+  run(s, 60);
+  assert.equal(s.phase, 'break');
+  assert.deepEqual(s.score, [3, 0]);
+  const late = newMatch(1);
+  late.clock = 0.1;
+  press(late, 0, { shoot: true });
+  run(late, 80);
+  assert.equal(late.phase, 'break');
+  assert.deepEqual(late.score, [0, 0]);
+});
+test('Quarters last exactly 120 seconds of play. A fourth-quarter tie adds overtime', () => {
+  const s = newMatch(1234);
+  for (let quarter = 1; quarter <= 4; quarter++) {
+    assert.equal(s.clock, 120);
+    assert.equal(s.quarter, quarter);
+    run(s, 7199);
+    assert.equal(s.phase, 'play');
+    run(s, 1);
+    assert.equal(s.phase, 'break');
+    while (s.phase === 'break') step(s, waiting);
+  }
+  assert.equal(s.quarter, 5);
+  assert.equal(s.clock, 60);
+  slam(s);
+  run(s, 3700);
+  assert.equal(s.phase, 'final');
+  const frozen = structuredClone(s);
+  run(s, 60);
+  assert.deepEqual(s, frozen);
+});
+test('Full seeded CPU game reaches a winner and snapshots resume identically', () => {
+  const s = newMatch(12345),
+    quarters = new Set();
+  run(s, 504, []);
+  const copy = JSON.parse(JSON.stringify(s));
+  run(copy, 1024, []);
+  run(s, 1024, []);
+  assert.deepEqual(copy, s);
+  for (let frame = 0; frame < 60000 && s.phase !== 'final'; frame++) {
+    step(s, []);
+    quarters.add(s.quarter);
+    for (const p of [...s.players, s.ball]) {
+      assert.ok(Number.isFinite(p.x + p.z + p.y) && p.y >= 0);
+    }
+  }
+  assert.ok(quarters.has(1) && quarters.has(2) && quarters.has(3) && quarters.has(4));
+  assert.equal(s.phase, 'final');
+  assert.notEqual(s.score[0], s.score[1]);
+  assert.equal(s.score[0] + s.score[1], s.stats.points);
+  for (const [stat, total] of Object.entries(s.stats)) {
+    assert.ok(total > 0, stat);
+    assert.equal(
+      s.players.reduce((sum, p) => sum + p.stats[stat], 0),
+      total,
+    );
+  }
+});

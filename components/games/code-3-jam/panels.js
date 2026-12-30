@@ -1,0 +1,215 @@
+import { teams } from './teams.js';
+import { kit, logoPath } from './kits.js';
+import { markers } from './arena.js';
+import { courts } from './art.js';
+const controls = ['CPU', 'WASD', 'Arrows', 'Pad 1', 'Pad 2', 'Pad 3', 'Pad 4'];
+const names = ['Home', 'Away', 'Alternate'];
+export const label = (i) => 'P' + (i + 1);
+export function buttons(...entries) {
+  return (
+    '<div class="actions">' +
+    entries
+      .filter(Boolean)
+      .map(
+        ([id, name, style = '']) => '<button id="' + id + '" class="' + style + '">' + name + '</button>',
+      )
+      .join('') +
+    '</div>'
+  );
+}
+function choices(id, title, options, selected, disabled = false) {
+  return (
+    '<label>' +
+    title +
+    '<select id="' +
+    id +
+    '" ' +
+    (disabled ? 'disabled' : '') +
+    '>' +
+    options
+      .map(
+        (name, i) =>
+          '<option value="' + i + '" ' + (selected === i ? 'selected' : '') + '>' + name + '</option>',
+      )
+      .join('') +
+    '</select></label>'
+  );
+}
+function jersey(team, u) {
+  const k = kit(team, u),
+    logo = logoPath(team);
+  const patch = logo
+    ? '<image href="' + logo + '" x="14" y="21" width="72" height="72"/>'
+    : '<text x="50" y="65" fill="' +
+      k.ink +
+      '" text-anchor="middle" font-family="Block" font-size="23">' +
+      team.abbr +
+      '</text>';
+  return (
+    '<svg aria-hidden="true" class="shirt" viewBox="0 0 100 109"><path d="M31 3Q50 31 69 3L84 8Q81 36 96 40L89 105H11L4 40Q19 36 16 8Z" fill="' +
+    k.body +
+    '" stroke="' +
+    k.trim +
+    '" stroke-width="5"/><path d="M32 6Q50 39 68 6M12 41L18 96H82L88 41" fill="none" stroke="' +
+    k.accent +
+    '" stroke-width="3"/>' +
+    patch +
+    '</svg>'
+  );
+}
+export function selections(cfg, assign, unlocked, room, seat) {
+  const host = !room || room.host === seat;
+  const side = (t) => {
+    const team = teams[cfg.teams[t]],
+      u = cfg.kits[t];
+    const slot = (i) => {
+      const n = t * 2 + i;
+      if (room)
+        return (
+          '<span style="color:' +
+          markers[n] +
+          '">' +
+          label(n) +
+          ' · ' +
+          (seat === n ? 'You' : room.seats[n] ? 'Joined' : 'CPU') +
+          '</span>'
+        );
+      return choices(
+        'slot' + n,
+        '<span style="color:' + markers[n] + '">' + label(n) + '</span>',
+        controls,
+        assign[n],
+      );
+    };
+    return (
+      '<div class="side" style="--mark:' +
+      markers[2 * t] +
+      '">' +
+      choices(
+        'team' + t,
+        t ? 'Away · ←' : 'Home · →',
+        teams.map((t) => t.name),
+        cfg.teams[t],
+        !host,
+      ) +
+      '<div>' +
+      jersey(team, u) +
+      '<div>' +
+      choices('kit' + t, 'Uniform', names, u, !host) +
+      '</div></div><div class="lineup">' +
+      slot(0) +
+      slot(1) +
+      '</div></div>'
+    );
+  };
+  const alert = cfg.teams[0] === cfg.teams[1] && cfg.kits[0] === cfg.kits[1];
+  return (
+    '<h2>' +
+    (room ? 'LAN lobby' : 'Set up game') +
+    '</h2><div class="sides">' +
+    side(0) +
+    side(1) +
+    '</div>' +
+    '<div class="settings">' +
+    choices(
+      'surface',
+      'Court',
+      courts.map((name, i) =>
+        unlocked[i] || cfg.court === i ? name : 'Locked · ' + (i === 1 ? 'Make a dunk' : 'Catch fire'),
+      ),
+      cfg.court,
+      !host,
+    ) +
+    '<button id="heads" aria-pressed="' +
+    cfg.big +
+    '" ' +
+    (host ? '' : 'disabled') +
+    '>Big heads <b>' +
+    (cfg.big ? 'ON' : 'OFF') +
+    '</b></button></div>' +
+    '<p class="notice" id="notice">' +
+    (alert
+      ? 'Pick a different uniform or opponent.'
+      : room
+        ? host
+          ? 'You’re hosting. Open seats go to the CPU.'
+          : 'Waiting for the host to start.'
+        : 'CPU fills empty slots. Tap Controls for button layouts.') +
+    '</p>' +
+    buttons(
+      ['cancel', room ? 'Leave LAN' : 'Back'],
+      ['guide', 'Controls'],
+      host && ['start', 'Tip off »', 'primary'],
+    )
+  );
+}
+export function instructions() {
+  return (
+    '<h2>Controls</h2><table><thead><tr><th>Action</th><th>WASD</th><th>Arrows</th><th>Pad / stick</th></tr></thead><tbody>' +
+    [
+      'Move|W A S D|← ↑ ↓ →|Stick / D-pad',
+      'Shoot / block|Space|K|A / 1',
+      'Pass / shove|E|L|X / 3',
+      'Alley-oop|Q|I|Y / 4',
+      'Turbo|Left Shift|J|B / 2 or RT',
+      'Pause|P or Esc|P or Esc|Start',
+    ]
+      .map((row) => '<tr><td>' + row.split('|').join('</td><td>') + '</td></tr>')
+      .join('') +
+    '</tbody></table><h3>Above the rim</h3><p class="hint">Hold turbo and shoot inside the lane to dunk. Tap pass to call for the ball. Tap alley-oop with the receiver near the hoop for an automatic finish. Time a block as the shooter goes up. Shove within arm’s reach to knock the ball loose.</p>' +
+    '<h3>Four 2-minute quarters · 15-second shot clock</h3><p class="hint">Score three straight baskets with the same player for unlimited turbo and a longer dunk range. Any other scorer ends the streak. Dunk to unlock Night Watch. Catch fire to unlock Heat Wave. Progress saves on this device.</p>' +
+    '<p class="hint">Touch controls move the first local player. For a USB stick, choose its pad number or the matching keyboard layout. Use up and down to move through setup, left and right to change a selection, and A to confirm.</p>' +
+    buttons(['cancel', 'Back', 'primary'])
+  );
+}
+export function joinSheet(local, error) {
+  return (
+    '<h2>LAN play</h2>' +
+    (local
+      ? '<p>Enter the host’s six-digit code. The first player in sets up the match.</p><label>Join code<input id="code" inputmode="numeric" maxlength="6" placeholder="000000" autocomplete="off"></label><div class="settings">' +
+        choices('seat', 'Position', ['First open', 'P1 · Home', 'P2 · Home', 'P3 · Away', 'P4 · Away'], 0) +
+        choices('device', 'Input', controls.slice(1), 0) +
+        '</div>'
+      : '<p>Use the local host on a trusted Wi-Fi network. The public website and District 39 cabinet play offline.</p><h3>On the host computer</h3><p class="hint">In the website source, open <code>components/games/code-3-jam</code>. Run <code>npm ci</code> once, then <code>npm run lan</code>.</p><h3>On each device</h3><p class="hint">Open the local address printed by the host, choose LAN play and enter its six-digit code. HTTP uses a local socket. HTTPS requires a trusted certificate and a secure socket.</p>') +
+    '<p id="notice" class="notice">' +
+    error +
+    '</p>' +
+    buttons(['cancel', 'Back'], local && ['connect', 'Join game »', 'primary'])
+  );
+}
+export function summary(s, settings, room, seat, earned) {
+  const winner = teams[settings.teams[+(s.score[1] > s.score[0])]];
+  return (
+    '<h2>Final · ' +
+    s.score.join(' – ') +
+    '</h2><h3>' +
+    winner.name +
+    ' wins</h3><table><thead><tr><th>Player</th><th>Points</th><th>Dunks</th><th>Threes</th><th>Blocks</th></tr></thead><tbody>' +
+    s.players
+      .map(
+        (p, i) =>
+          '<tr><td style="color:' +
+          markers[i] +
+          '">' +
+          label(i) +
+          ' · ' +
+          teams[settings.teams[p.team]].abbr +
+          '</td><td>' +
+          p.stats.points +
+          '</td><td>' +
+          p.stats.dunks +
+          '</td><td>' +
+          p.stats.threes +
+          '</td><td>' +
+          p.stats.blocks +
+          '</td></tr>',
+      )
+      .join('') +
+    '</tbody></table>' +
+    (earned.length ? '<p>Unlocked ' + earned.join(' & ') + '</p>' : '') +
+    buttons(
+      ['cancel', room ? 'Leave LAN' : 'Main menu'],
+      (!room || seat === room.host) && ['again', room ? 'Lobby' : 'Rematch »', 'primary'],
+    )
+  );
+}

@@ -1,0 +1,60 @@
+# Code 3 Jam
+
+The EMS Arcade entry opens [Code 3 Jam](/games/code-3-jam/index.html). The checked-in page runs directly in a WebGL 2 browser. Quick play starts Millstadt EMS versus Millstadt Fire. Set up game offers agency, uniform, player, court and big-head choices.
+
+## Play
+
+Four two-minute quarters use a 15-second shot clock. A live shot can beat the horn. Ties go to one-minute overtime periods until one team wins. The home team attacks right. The triangle under the score marks possession.
+
+| Action | Keyboard 1 | Keyboard 2 | Gamepad or USB stick |
+| --- | --- | --- | --- |
+| Move | WASD | Arrows | Left stick or D-pad |
+| Shoot or block | Space | K | A or button 1 |
+| Pass, call for the ball or shove | E | L | X or button 3 |
+| Alley-oop | Q | I | Y or button 4 |
+| Turbo | Left Shift | J | B, RB, RT or button 2 |
+| Pause | P or Escape | P or Escape | Start |
+
+Assign the four slots independently. P1 and P2 play together against P3 and P4. For a head-to-head game on one keyboard, assign Arrows to P3. Quick play accepts the first connected pad as well as WASD. Press a button to make a controller visible to the browser. A digital arcade stick can report axes or D-pad buttons. A keyboard encoder should send a keyboard layout from the table. Touch controls operate the first human slot. Empty slots use the CPU.
+
+Use turbo and shoot within 4.8 metres for a dunk. Pass the ball up high when the receiver is near the rim to finish an alley-oop. The first slam breaks the backboard. Three consecutive baskets by the same player ignite unlimited turbo, longer dunks and more accurate shooting until someone else scores. The meter above each player shows remaining turbo. Make a dunk to open Night Watch or catch fire to open Heat Wave. In LAN play only your own slot earns unlocks on your device.
+
+## Local network
+
+Use Node 22 or newer. From the website checkout run the following commands.
+
+```sh
+cd components/games/code-3-jam
+npm ci
+npm run lan
+```
+
+1. Use a trusted private network. The host prints its address and a fresh six-digit code. Open the same private IPv4 address on every device, including the host. The loopback address works only on the host computer.
+2. Choose **LAN play**, enter the code and choose an open position and input. Each device takes one slot. The first player sets the teams and starts the match. Other slots remain available for late arrivals.
+3. A pause applies to everyone. A disconnected player is replaced by the CPU. If the host player leaves, the next occupied slot takes over. Stop the server with Control-C. Restarting issues a new code. Set `JAM_PORT` to change the default port of 3932.
+
+The server holds a single room in memory, runs the simulation at 60 Hz and sends snapshots at 30 Hz. It only serves a fixed list of game files and checks the socket origin against its own local address. It requires loopback or RFC 1918 IPv4. Guest Wi-Fi isolation and host firewall rules can prevent connections. Keep the port off the public internet. The join code controls entry, and plain HTTP traffic is unencrypted.
+
+### HTTPS
+
+An HTTPS page generally cannot open a plain `ws://` socket on a LAN. This is [mixed content](https://developer.mozilla.org/en-US/docs/Web/API/WebSockets_API/Writing_WebSocket_client_applications#security_considerations). The public page and offline cabinet contain no socket client. Their LAN button explains how to open the local host instead. The host serves both the game and its same-origin socket. It defaults to HTTP with WS. Browsers may restrict controllers or insecure sockets on a network address.
+
+For HTTPS with WSS, supply a matching locally trusted certificate and key outside the repository. The certificate must cover the exact LAN IP address and every device must trust its issuer. Never put a private key in the public folder.
+
+```sh
+JAM_TLS_CERT=/path/to/lan-cert.pem JAM_TLS_KEY=/path/to/lan-key.pem npm run lan
+```
+
+## Roster and artwork
+
+Edit [teams.js](teams.js) to change the roster. Each agency entry has a stable ID, display name, abbreviation, three colors, verification URL and notes about the uniform palette. Colors approximate real uniforms, apparatus and insignia for gameplay. They are not certified brand values. O’Fallon-Shiloh EMS and Dupo Fire & EMS each have one entry. The fire coverage for Shiloh and Fairview Heights spans multiple providers. Agency sources never load during play.
+
+Place approved, unmodified transparent PNGs under `public/assets/logos/<id>.png` and rebuild. The current Millstadt EMS file is an exact copy of the site's original logo. Missing logos use plain text. The home team's artwork goes at center court. The program constructs home, away and alternate uniforms from the same data. For the offline cabinet, separately review and embed any additional images in the District 39 adapter.
+
+The title illustration was generated for this project. Three.js builds the players, ball, effects, hoops and court from original geometry and textures. The website's existing Redline fonts use their included licenses. The Three.js license ships in the bundle. Web Audio creates court sounds. The announcer uses a local English speech voice when available, with on-screen captions on every device.
+
+## Maintenance
+
+Run `npm run build`, then `npm test` from this folder. The browser script is bundled without the server, references or development libraries. Review its SHA-256 and update the corresponding entry in the website's ESLint config. Lint the editable source, including the host and tests. The game only stores audio preference and court unlocks under `mems.jam.v1`. It uses no accounts, score service, cookies, external analytics, CAD feed or portal data.
+
+Build District 39 with `DISTRICT39_SITE` pointing to this website checkout. Follow the cabinet review instructions in the District 39 native README before accepting new assets. The offline build uses local fonts and approved logos, a separate public storage namespace, gamepad forwarding, pause/dispose events and return to the arcade. Find a cabinet via **Arcade machines** in the District 39 pause menu.

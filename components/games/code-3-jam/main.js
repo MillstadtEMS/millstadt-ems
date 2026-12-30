@@ -1,0 +1,520 @@
+import { teams } from './teams.js';
+import { gameKit } from './kits.js';
+import { newMatch, step } from './sim.js';
+import { stage, markers } from './arena.js';
+import { courts } from './art.js';
+import { pads, poll, listen, sample, sampled, clearInputs } from './input.js';
+import { buttons, selections, instructions, joinSheet, summary, label } from './panels.js';
+import { sound } from './sound.js';
+
+const el = (id) => document.getElementById(id);
+const sheet = el('sheet'),
+  menu = el('menu'),
+  game = el('game'),
+  canvas = el('court');
+const fresh = () => ({ teams: [0, 1], kits: [0, 0], big: false, court: 0 });
+let config = fresh(),
+  assign = [1, 0, 0, 0],
+  quick = false,
+  mode = 'menu',
+  unlocked = [true, false, false],
+  audio = true;
+let match,
+  arena,
+  revision = 0,
+  elapsed = 0,
+  earned = [],
+  messageUntil = 0,
+  eventID = -1,
+  frame,
+  previous = 0;
+let socket,
+  room,
+  seat = -1,
+  device = 1,
+  transmit = 0,
+  disposed = false,
+  active = window.district39ArcadeActive?.() !== false;
+const isHost = () => room && room.host === seat;
+const playing = () => mode === 'play';
+const heldAtStart = new Set();
+const labels = markers.map((color, i) => {
+  const tag = document.createElement('span');
+  tag.style.setProperty('--mark', color);
+  tag.append(label(i), document.createElement('i'));
+  el('labels').append(tag);
+  return tag;
+});
+try {
+  const data = JSON.parse(localStorage.getItem('mems.jam.v1') || '{}');
+  unlocked = [true, data.dunk === true, data.fire === true];
+  audio = data.audio !== false;
+} catch {
+  /* Storage is optional in offline WebViews. */
+}
+function save() {
+  try {
+    localStorage.setItem('mems.jam.v1', JSON.stringify({ dunk: unlocked[1], fire: unlocked[2], audio }));
+  } catch {
+    /* Session progress still works. */
+  }
+}
+function audioLabel() {
+  el('audio').setAttribute('aria-pressed', String(audio));
+  el('audio').querySelector('span').textContent = audio ? 'Sound on' : 'Sound off';
+}
+function toggle() {
+  audio = !audio;
+  save();
+  audioLabel();
+  sound.enable(audio && playing());
+  if (el('mute')) el('mute').textContent = audio ? 'Sound on' : 'Sound off';
+}
+audioLabel();
+function panel(next, html, focus, compact = false) {
+  const keepScroll = mode === 'setup' && next === mode ? sheet.scrollTop : 0;
+  mode = next;
+  sheet.hidden = false;
+  sheet.innerHTML = '<div class="panel' + (compact ? ' compact' : '') + '">' + html + '</div>';
+  menu.inert = true;
+  game.inert = true;
+  sheet.scrollTop = keepScroll;
+  if (focus) el(focus)?.focus({ preventScroll: true });
+}
+function hideSheet() {
+  sheet.hidden = true;
+  sheet.replaceChildren();
+  menu.inert = false;
+  game.inert = false;
+}
+function stop() {
+  revision++;
+  sound.pause();
+  clearInputs();
+  arena?.dispose();
+  arena = null;
+  match = null;
+  canvas.hidden = game.hidden = true;
+}
+function disconnect() {
+  const old = socket;
+  socket = null;
+  room = null;
+  seat = -1;
+  old?.close();
+}
+function home() {
+  stop();
+  disconnect();
+  hideSheet();
+  mode = 'menu';
+  menu.hidden = false;
+  quick = false;
+}
+function help(returnTo = home) {
+  panel('help', instructions(), 'cancel');
+  el('cancel').onclick = returnTo;
+}
+function setup(focus) {
+  menu.hidden = true;
+  const host = !room || isHost();
+  panel('setup', selections(config, assign, unlocked, room, seat), focus);
+  el('cancel').onclick = home;
+  el('guide').onclick = () => help(() => setup('guide'));
+  if (!host) return;
+  const choose = (id, change) => {
+    el(id).onchange = (e) => {
+      change(+e.target.value);
+      setup(id);
+    };
+  };
+  for (const t of [0, 1]) {
+    choose('team' + t, (n) => (config.teams[t] = n));
+    choose('kit' + t, (n) => (config.kits[t] = n));
+  }
+  if (!room)
+    assign.forEach((_, i) =>
+      choose('slot' + i, (n) => {
+        const other = assign.indexOf(n);
+        if (n && other !== -1) assign[other] = assign[i];
+        assign[i] = n;
+      }),
+    );
+  for (const opt of el('surface').options) opt.disabled = !unlocked[+opt.value];
+  choose('surface', (n) => (config.court = n));
+  el('heads').onclick = () => {
+    config.big = !config.big;
+    setup('heads');
+  };
+  el('start').onclick = () => {
+    const fail = (msg) => (el('notice').textContent = msg);
+    if (config.teams[0] === config.teams[1] && config.kits[0] === config.kits[1])
+      return fail('Use two different uniforms or teams.');
+    const hardware = pads();
+    if (!room && !assign.some(Boolean)) return fail('Assign at least one player a keyboard or controller.');
+    if (!room && assign.some((d) => d > 2 && !hardware[d - 3]))
+      return fail('Press a button on each selected pad, or choose another input.');
+    if (room) {
+      sound.enable(audio);
+      send({ type: 'start', settings: config });
+    } else launch();
+  };
+}
+function lan(error = '') {
+  const local = typeof window.jamLink === 'function';
+  panel('lan', joinSheet(local, ''), local ? 'code' : 'cancel', true);
+  el('notice').textContent = error;
+  el('cancel').onclick = home;
+  if (!local) return;
+  el('code').onkeydown = (e) => {
+    if (e.key === 'Enter') el('connect').click();
+  };
+  el('connect').onclick = () => {
+    const code = el('code').value.trim(),
+      position = +el('seat').value - 1;
+    device = +el('device').value + 1;
+    if (!/^\d{6}$/.test(code)) {
+      el('notice').textContent = 'Use the six digits shown by your host.';
+      return;
+    }
+    if (device > 2 && !pads()[device - 3]) {
+      el('notice').textContent = 'Press a button on the chosen pad first.';
+      return;
+    }
+    el('notice').textContent = 'Joining…';
+    el('connect').disabled = true;
+    sound.enable(audio);
+    let link;
+    try {
+      link = socket = window.jamLink();
+    } catch {
+      return lan('Could not connect to the local host.');
+    }
+    link.onopen = () => send({ type: 'join', code, seat: position < 0 ? undefined : position });
+    link.onclose = () => {
+      if (socket === link) {
+        home();
+        lan('Disconnected. Check the host and rejoin.');
+      }
+    };
+    link.onmessage = (e) => {
+      if (socket !== link) return;
+      const p = JSON.parse(e.data);
+      if (p.type === 'welcome') seat = p.seat;
+      if (p.type === 'error') {
+        if (!room) {
+          disconnect();
+          lan(p.message);
+        } else if (el('notice')) el('notice').textContent = p.message;
+        return;
+      }
+      if (p.type === 'room') {
+        const last = room;
+        room = p;
+        if (room.phase === 'lobby') {
+          if (last?.phase === 'play') stop();
+          if (!last || last.phase === 'play' || !isHost()) config = room.settings;
+          if (!unlocked[config.court] && isHost()) config.court = 0;
+          if (mode !== 'help') setup(isHost() ? 'start' : 'cancel');
+        } else if (last?.phase !== 'play') {
+          config = room.settings;
+          launch();
+        } else if (match?.phase === 'final') finished();
+        else if (arena && room.paused !== last.paused) showPaused(room.paused);
+      }
+      if (p.type === 'state') {
+        match = p.state;
+        if (arena && room?.paused && playing()) showPaused(true);
+      }
+    };
+  };
+}
+function send(msg) {
+  if (socket?.readyState === 1) socket.send(JSON.stringify(msg));
+}
+function showPaused(pause) {
+  clearInputs();
+  if (pause) {
+    sound.pause();
+    panel(
+      'paused',
+      '<h2>Time out</h2><p>' +
+        teams[config.teams[0]].name +
+        ' ' +
+        match.score[0] +
+        ' – ' +
+        match.score[1] +
+        ' ' +
+        teams[config.teams[1]].name +
+        '</p>' +
+        '<p class="hint">' +
+        (room ? 'Play is paused on every device. ' : '') +
+        'The triangle marks the attacking team. The bar above each player shows turbo.</p>' +
+        buttons(
+          ['mute', audio ? 'Sound on' : 'Sound off'],
+          ['guide', 'Controls'],
+          ['resume', 'Resume »', 'primary'],
+        ) +
+        buttons(['cancel', room ? 'Leave LAN' : 'Main menu'], isHost() && ['lobby', 'End match'], [
+          'exit',
+          'Exit game',
+        ]),
+      'resume',
+      true,
+    );
+    el('mute').onclick = toggle;
+    el('guide').onclick = () => help(() => showPaused(true));
+    el('resume').onclick = () => pauseGame(false);
+    el('cancel').onclick = home;
+    el('exit').onclick = () => {
+      home();
+      window.leaveJam();
+    };
+    if (el('lobby')) el('lobby').onclick = () => send({ type: 'lobby' });
+  } else {
+    // Releasing A after Tip Off should never turn into a half-court shot.
+    heldAtStart.clear();
+    pads().forEach((pad, i) => {
+      if (pad?.buttons.some((b) => b.pressed)) heldAtStart.add(i);
+    });
+    hideSheet();
+    mode = 'play';
+    sound.enable(audio && active);
+    previous = performance.now();
+  }
+}
+function pauseGame(value = true) {
+  if (!match || match.phase === 'final') return;
+  if (room) send({ type: 'pause', paused: value });
+  else showPaused(value);
+}
+function finished() {
+  panel('final', summary(match, config, room, seat, earned), !room || isHost() ? 'again' : 'cancel', true);
+  el('cancel').onclick = home;
+  if (el('again'))
+    el('again').onclick = () => {
+      if (room) send({ type: 'lobby' });
+      else launch();
+    };
+}
+async function launch() {
+  stop();
+  sound.enable(audio);
+  const nr = revision;
+  menu.hidden = true;
+  panel('loading', '<h2>Taking the court…</h2>', null, true);
+  eventID = -1;
+  elapsed = 0;
+  transmit = 0;
+  earned = [];
+  el('call').textContent = '';
+  if (!room) match = newMatch();
+  try {
+    const selected = config.teams.map((i) => teams[i]);
+    const kits = await Promise.all(selected.map((team, i) => gameKit(team, config.kits[i])));
+    await document.fonts?.load?.('36px Fast');
+    if (nr !== revision) return;
+    for (const [i, id] of ['home', 'away'].entries()) {
+      el(id).textContent = selected[i].abbr;
+      el(id).style.setProperty('--stripe', kits[i].trim);
+      el(id).style.background = kits[i].body;
+      el(id).style.color = kits[i].ink;
+    }
+    arena = stage(canvas, kits, config.big, config.court);
+    canvas.hidden = game.hidden = false;
+    showPaused(!!match && (!!room?.paused || (!room && !active)));
+  } catch (error) {
+    console.error(error);
+    home();
+    panel(
+      'error',
+      '<h2>Court unavailable</h2><p>Code 3 Jam needs WebGL 2. Close other games or try a browser with hardware acceleration.</p>' +
+        buttons(['cancel', 'Back', 'primary']),
+      'cancel',
+      true,
+    );
+    el('cancel').onclick = home;
+  }
+}
+function updateText(node, value) {
+  if (node.textContent !== String(value)) node.textContent = value;
+}
+function hud(s, humans) {
+  const sec = Math.ceil(s.clock);
+  updateText(el('clock'), Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0'));
+  updateText(el('quarter'), s.quarter <= 4 ? 'Q' + s.quarter : 'OT' + (s.quarter - 4));
+  updateText(el('shot'), String(Math.ceil(s.shotClock)).padStart(2, '0'));
+  for (const [i, id] of ['left', 'right'].entries()) {
+    updateText(el(id), s.score[i]);
+    el(i ? 'away' : 'home').classList.toggle('attack', s.offense === i);
+  }
+  for (const [i, tag] of labels.entries()) {
+    const text = humans[i] ? (room && i === seat ? 'YOU' : label(i)) : 'CPU';
+    if (tag.firstChild.nodeValue !== text) tag.firstChild.nodeValue = text;
+  }
+  const defending = Math.floor((room ? seat : assign.findIndex(Boolean)) / 2) !== s.offense;
+  updateText(document.querySelector('[data-action=shoot]'), defending ? 'Block' : 'Shoot');
+  updateText(document.querySelector('[data-action=pass]'), defending ? 'Shove' : 'Pass');
+  if (eventID !== s.event.id) {
+    eventID = s.event.id;
+    messageUntil = s.time + (s.phase === 'break' ? 2.5 : 1.53);
+    el('call').classList.toggle(
+      'flash',
+      ['dunk', 'fire', 'shatter', 'oop', 'block', 'three'].includes(s.event.type),
+    );
+    el('call').textContent = s.event.text;
+  }
+  for (const [i, p] of s.players.entries()) {
+    if (!humans[i] || (room && seat !== i)) continue;
+    for (const [j, key] of [
+      [1, 'dunks'],
+      [2, 'fires'],
+    ]) {
+      if (unlocked[j] || !p.stats[key]) continue;
+      unlocked[j] = true;
+      save();
+      earned.push(courts[j]);
+      messageUntil = s.time + 2.2;
+      el('call').textContent = 'Court unlocked · ' + courts[j];
+    }
+  }
+  if (s.time > messageUntil) updateText(el('call'), '');
+}
+function draw(now) {
+  if (disposed) return;
+  frame = requestAnimationFrame(draw);
+  const dt = Math.min(0.16, Math.max(0, (now - previous) / 1000));
+  previous = now;
+  if (!active) return;
+  const hardware = pads();
+  poll(hardware, playing(), navigate, back);
+  if (!playing() || !arena || !match) return;
+  for (const i of heldAtStart) {
+    const pad = hardware[i];
+    if (!pad?.buttons.some((b) => b.pressed)) heldAtStart.delete(i);
+    else hardware[i] = { buttons: [], axes: [0, 0] };
+  }
+  let humans;
+  if (room) {
+    transmit += dt;
+    if (transmit >= 1 / 60) {
+      const input = sample(device, hardware, true) || sample(1, hardware, true);
+      send({ type: 'input', ...input });
+      sampled();
+      transmit %= 1 / 60;
+    }
+    humans = room.seats;
+  } else {
+    const first = assign.findIndex(Boolean);
+    const players = assign.map((d, i) => sample(d, hardware, i === first));
+    if (quick) {
+      const pad = hardware.find(Boolean);
+      if (pad) {
+        const other = sample(hardware.indexOf(pad) + 3, hardware);
+        for (const key of ['x', 'z', 'turbo', 'shoot', 'pass', 'oop']) players[0][key] ||= other[key];
+      }
+    }
+    humans = players.map(Boolean);
+    elapsed += dt;
+    while (elapsed >= 1 / 60) {
+      step(match, players, 1 / 60);
+      elapsed -= 1 / 60;
+      sampled();
+    }
+  }
+  arena.draw(match, dt, labels, humans);
+  sound.tick(match);
+  hud(match, humans);
+  if (match.phase === 'final') finished();
+}
+function back() {
+  if (playing()) pauseGame();
+  else if (mode === 'paused') pauseGame(false);
+  else if (mode === 'menu') window.leaveJam();
+  else if (el('cancel')) el('cancel').click();
+}
+function navigate(direction) {
+  if (playing()) return;
+  const controls = Array.from(
+    (sheet.hidden ? menu : sheet).querySelectorAll('button:enabled,select:enabled,input:enabled'),
+  );
+  const current = document.activeElement,
+    idx = controls.indexOf(current);
+  if (idx < 0) {
+    if (mode === 'menu') {
+      el('quick').focus();
+      if (direction === 'ok') el('quick').click();
+    } else controls[0]?.focus();
+    return;
+  }
+  if (direction === 'ok') {
+    if (current.tagName === 'BUTTON') current.click();
+    else navigate('Down');
+    return;
+  }
+  const delta = ['Down', 'Right'].includes(direction) ? 1 : -1;
+  if (current.tagName === 'SELECT' && ['Left', 'Right'].includes(direction)) {
+    const options = Array.from(current.options).filter((o) => !o.disabled);
+    if (options.length) {
+      const i = options.findIndex((o) => o.selected);
+      current.value = options[(i + options.length + delta) % options.length].value;
+      current.dispatchEvent(new Event('change'));
+    }
+    return;
+  }
+  controls[(idx + controls.length + delta) % controls.length]?.focus();
+}
+el('pause').onclick = () => pauseGame();
+el('quick').onclick = () => {
+  config = fresh();
+  assign = [1, 0, 0, 0];
+  quick = true;
+  launch();
+};
+el('custom').onclick = () => {
+  if (!unlocked[config.court]) config.court = 0;
+  setup('team0');
+};
+el('help').onclick = () => help();
+el('audio').onclick = toggle;
+el('leave').onclick = () => window.leaveJam();
+el('network').onclick = () => lan();
+listen(playing, back, navigate);
+window.district39Back = () => {
+  back();
+  return true;
+};
+function activity(on) {
+  active = on;
+  if (!on) {
+    clearInputs();
+    sound.pause();
+    if (playing() && !room) pauseGame();
+    if (room) send({ type: 'input', x: 0, z: 0 });
+  } else if (playing()) sound.enable(audio);
+}
+window.addEventListener('district39lifecycle', (e) => activity(e.detail.active));
+document.addEventListener('visibilitychange', () =>
+  activity(!document.hidden && window.district39ArcadeActive?.() !== false),
+);
+window.addEventListener('blur', () => {
+  clearInputs();
+  if (playing() && !room) pauseGame();
+});
+function dispose() {
+  if (disposed) return;
+  disposed = true;
+  cancelAnimationFrame(frame);
+  stop();
+  disconnect();
+  sound.dispose();
+}
+window.addEventListener('district39arcadeexit', dispose, { once: true });
+window.addEventListener('pagehide', (e) => {
+  if (!e.persisted) dispose();
+  else {
+    disconnect();
+    home();
+  }
+});
+frame = requestAnimationFrame(draw);
