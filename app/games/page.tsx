@@ -14,7 +14,7 @@ import { fullTitle, title } from "@/lib/games/medic-munch/copy";
 
 export const metadata = {
   title: "Games",
-  description: "Play District 39: Emergency Response, Rescue Roll, Station Bowl, First Responder Pinball, Medics vs Nurses, " + clearTitle + ", Millstadt Kart Rush, First Response Cup, Redline EMS, Escape the Ambulance, Code 3 Rush, Code Yellow: Millstadt Medic, Siren Run, " + GAME_NAME + ", " + titles["stand-clear"] + ", " + titles["scene-safe"] + " and " + fullTitle + ", try the Lead II by Ten Eight cardiac monitor simulator or visit Kids Club for 68 family games.",
+  description: "Play District 39: Emergency Response, Rig Vault, Rescue Roll, Station Bowl, First Responder Pinball, Medics vs Nurses, " + clearTitle + ", Millstadt Kart Rush, First Response Cup, Redline EMS, Escape the Ambulance, Code 3 Rush, Code Yellow: Millstadt Medic, Siren Run, " + GAME_NAME + ", " + titles["stand-clear"] + ", " + titles["scene-safe"] + " and " + fullTitle + ", try the Lead II by Ten Eight cardiac monitor simulator or visit Kids Club for 68 family games.",
 };
 
 export default function GamesPage() {
@@ -37,6 +37,17 @@ export default function GamesPage() {
           <small>Drive with touch, a keyboard or a controller. The game map is for practice only.</small>
         </div>
       </Link>
+      <a href="/games/rig-vault/index.html" data-snow-own-click="" aria-label="Play Rig Vault" className={styles.scene}>
+        <Image src="/games/rig-vault/assets/cover.webp" width={1440} height={900}
+          alt="Millstadt Medic 3935 and two Rig Vault collector boxes in the station bay"
+          sizes="(max-width: 719px) 100vw, 426px" unoptimized className="h-full w-full object-contain" />
+        <div>
+          <h2>Rig Vault</h2>
+          <p>Collect 44 real ambulances from around the world. Open a free box, trade duplicates for game credits and hunt for all four Legendary Millstadt rigs.</p>
+          <span><Play size={19} aria-hidden /> Play Rig Vault</span>
+          <small>Your garage saves on this device. No purchases or cash value.</small>
+        </div>
+      </a>
       <a href="/games/first-responder-pinball/index.html" data-snow-own-click="" aria-label="Play First Responder Pinball" className={styles.scene}>
         <Image src="/games/first-responder-pinball/cover.webp" width={1440} height={900}
           alt="Millstadt emergency vehicles on the District 39 pinball tables"
