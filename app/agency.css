@@ -128,6 +128,13 @@
       & h2 { font-weight: 740; letter-spacing: -.03em; }
       & p { margin-top: 6px; font-size: 1rem; line-height: 1.5; color: var(--color-secondary-ink); }
     }
+    @media (min-width: 48rem) {
+      & .mems-action-grid:has(.mems-badge) > .mems-action-card {
+        grid-template-columns: 12rem minmax(0,1fr) minmax(7rem,auto);
+        & .mems-action-card__top { justify-content: flex-start; }
+        & .mems-card-link { justify-content: flex-end; }
+      }
+    }
     @media (max-width: 59rem) {
       & .mems-nav-actions > :is(a,button) { flex-direction: column; gap: 3px; }
       & .mems-nav-actions > :is(a,button) > span:not([data-mems-brand]) { font-size: .75rem; }
