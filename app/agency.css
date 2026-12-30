@@ -51,13 +51,13 @@
     & .mems-quick-nav { margin-inline: 26px 12px; }
     & .mems-nav-actions { gap: clamp(.75rem, 1.4vw, 1.5rem); }
     & .mems-nav-actions > :is(a,button) {
-      flex-direction: row;
       justify-content: center;
       color: var(--color-paper);
       margin: 0;
-      gap: 8px;
+      gap: 2px;
       min-height: 46px;
     }
+    & .mems-nav-actions > button { flex-direction: row; gap: 8px; }
     & .mems-nav-actions > :is(a,button) > svg { width: 21px; height: 21px; }
     & .mems-nav-actions > :is(a,button) > span:not([data-mems-brand]) {
       font-size: .94rem;
@@ -68,6 +68,7 @@
       letter-spacing: -.012em;
     }
     & .mems-nav-actions > a:is(:hover,[aria-current="page"]) { color: var(--color-ems-gold); }
+    & .mems-nav-actions > a > span { line-height: 1; }
     & .mems-nav-actions > .ambo-menu-btn {
       color: var(--color-ems-gold);
       background: transparent;
