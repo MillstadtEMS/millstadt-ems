@@ -14,7 +14,7 @@ import { fullTitle, title } from "@/lib/games/medic-munch/copy";
 
 export const metadata = {
   title: "Games",
-  description: "Play District 39: Emergency Response, Rig Vault, Germ Invaders: Ambulance Defense, Rescue Roll, Station Bowl, First Responder Pinball, Medics vs Nurses, " + clearTitle + ", Millstadt Kart Rush, First Response Cup, Redline EMS, Escape the Ambulance, Code 3 Rush, Code Yellow: Millstadt Medic, Siren Run, " + GAME_NAME + ", " + titles["stand-clear"] + ", " + titles["scene-safe"] + " and " + fullTitle + ", try the Lead II by Ten Eight cardiac monitor simulator or visit Kids Club for 68 family games.",
+  description: "Play District 39: Emergency Response, Rig Vault, Find the Rig, Germ Invaders: Ambulance Defense, Rescue Roll, Station Bowl, First Responder Pinball, Medics vs Nurses, " + clearTitle + ", Millstadt Kart Rush, First Response Cup, Redline EMS, Escape the Ambulance, Code 3 Rush, Code Yellow: Millstadt Medic, Siren Run, " + GAME_NAME + ", " + titles["stand-clear"] + ", " + titles["scene-safe"] + " and " + fullTitle + ", try the Lead II by Ten Eight cardiac monitor simulator or visit Kids Club for 68 family games.",
 };
 
 export default function GamesPage() {
@@ -46,6 +46,17 @@ export default function GamesPage() {
           <p>Collect ambulances, fire trucks, police cars and BearCats from around the world. Open a free box, trade duplicates for game credits and hunt for all four Legendary Millstadt rigs.</p>
           <span><Play size={19} aria-hidden /> Play Rig Vault</span>
           <small>Your garage saves on this device. No purchases or cash value.</small>
+        </div>
+      </a>
+      <a href="/games/find-the-rig/index.html" data-snow-own-click="" aria-label="Play Find the Rig" className={styles.scene}>
+        <Image src="/games/find-the-rig/assets/cover.webp" width={1200} height={675}
+          alt="An ambulance hidden in a busy Millstadt scene"
+          sizes="(max-width: 719px) 100vw, 426px" unoptimized className="h-full w-full object-contain" />
+        <div>
+          <h2>Find the Rig</h2>
+          <p>Can you spot the right ambulance among the look-alikes? Zoom in to check the stripes and unit numbers across 100 crowded scenes.</p>
+          <span><Play size={19} aria-hidden /> Play Find the Rig</span>
+          <small>Use a mouse or touch. Play with or without a timer. Stars save on this device.</small>
         </div>
       </a>
       <a href="/games/germ-invaders/index.html" data-snow-own-click="" aria-label="Play Germ Invaders: Ambulance Defense" className={styles.scene}>
