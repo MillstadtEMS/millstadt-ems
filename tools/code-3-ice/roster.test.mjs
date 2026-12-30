@@ -4,6 +4,8 @@ import {createHash} from 'node:crypto';
 import {readFileSync} from 'node:fs';
 import {runInNewContext} from 'node:vm';
 import {kit} from './art.js';
+import {voice} from './booth/bank.js';
+import {calls} from './booth/calls.js';
 import {pack} from '../code-3-ice-lan/pack.mjs';
 
 const game=new URL('../../public/games/code-3-ice/',import.meta.url);
@@ -39,5 +41,31 @@ test('original crest, no portal routes and current offline package',()=>{
   for(const name of ['index.html','game.js','lan.js']){
     assert.doesNotMatch(file(name).toString(),/document\.cookie|localStorage|sessionStorage|indexedDB|\/(?:lounge|board|api|truckcheck)\//);
   }
+  assert.doesNotMatch(file('game.js').toString(),/speechSynthesis|SpeechSynthesisUtterance/);
   assert(file('lan-host.zip').equals(Buffer.from(pack(new URL('../../public/',import.meta.url)))));
+});
+
+test('all hockey calls, sentence fragments and the agencies on the ice have recorded takes',()=>{
+  const window={};
+  runInNewContext(file('teams.js').toString(),{window});
+  assert(voice.audio.length>0);
+  function recording(key){
+    const cut=voice.clips[key];
+    assert(Array.isArray(cut)&&cut.length===2&&cut.every(Number.isFinite)&&cut[0]>=0&&cut[1]>0,key);
+  }
+  for(const team of window.CODE3_TEAMS)recording(voice.names[team.name]);
+  for(const [event,lines] of Object.entries(calls.ice)){
+    assert(lines.length>=10,event);
+    for(const [index,text] of lines.entries()){
+      const id='ice/'+event+'/'+index;
+      const parts=voice.clips[id];
+      assert(parts?.length,id);
+      if(typeof parts[0]==='number')recording(id);
+      else{
+        const names=parts.filter(key=>/^\{(team|home|away)\}$/.test(key));
+        assert.deepEqual(names,text.match(/\{(team|home|away)\}/g)||[],id);
+        for(const key of parts)if(!names.includes(key))recording(key);
+      }
+    }
+  }
 });

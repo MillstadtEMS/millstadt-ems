@@ -20,11 +20,15 @@ const mark=millstadt&&crestURL(millstadt);
 const insignia=mark?'<img class="insignia" src="'+mark+'" alt="Millstadt EMS">':'Millstadt EMS';
 const poster='<div class="poster" aria-hidden="true">'+(mark?'<img src="'+mark+'" alt="">':'')+'</div>';
 const brand='<div class="brand">'+insignia+'<div>District 39<span>Arcade</span></div></div>';
-const toggle=()=>button('audio',svg(sound.enabled?'sound':'mute')+'Sound '+(sound.enabled?'on':'off'));
+const mix=$('#mix');
+sound.booth.mount($('#levels'));
+$('#doneMix').onclick=()=>mix.close();
+const toggle=()=>'<span class="mixButtons"><button class="small" data-do="audio" aria-label="Sound '+(sound.enabled?'on':'off')+'">'+
+  svg(sound.enabled?'sound':'mute')+'<span>Sound '+(sound.enabled?'on':'off')+'</span></button>'+button('mix','Mix')+'</span>';
 const panel=(title,body,back='back')=>'<div class="panel"><div class="backdrop">'+poster+'</div><div class="top">'+button(back,svg('left')+' Back')+insignia+toggle()+'</div><h2>'+title+'</h2>'+body+'</div>';
 const controls=new Controls(()=>screen==='play',pause,menuKey);
 const labels=['Home','Away','Alt'];
-let screen='menu',lineup=[0,1],uniform=[0,1],count=1,arena,match,lastId=0,disposed=false;
+let screen='menu',lineup=[0,1],uniform=[0,1],count=1,arena,match,disposed=false;
 let previous='menu',elapsed=0,room,link,remote={},incoming,round=0,seenRound=-1,waiting=false,lanError='';
 let voiceEnd=0,connected=0,active=true,camera=0;
 const views=['Action','Wide'];
@@ -39,6 +43,7 @@ const guest=()=>room?.slot>0;
 const names=()=>lineup.map(i=>teams[i]);
 const display=(el,html)=>{if(el._source!==html){el.innerHTML=html;el._source=html}};
 function screenTo(value,html=''){
+  if(mix.open)mix.close();
   screen=document.body.dataset.screen=value;
   controls.reset();main.hidden=value==='play';hud.hidden=!['play','pause','hold'].includes(value);
   main.innerHTML=html;main.scrollTop=0;
@@ -48,7 +53,7 @@ function screenTo(value,html=''){
   if(value==='play')elapsed=0;
 }
 function home(){
-  leave();match=null;incoming=null;
+  sound.stop();leave();match=null;incoming=null;
   screenTo('menu','<div class="home">'+poster+'<div class="top">'+brand+'<div class="pickerTop">'+(window.iceRoom?'':button('exit',svg('left')+' Arcade'))+' '+toggle()+'</div></div>'+
     '<h1 aria-label="Code 3 Ice" class="wordmark"><b>Code <em>3</em></b><strong>Ice</strong></h1>'+
     '<div class="actions">'+button('setup','Quick match '+svg('arrow'),'primary')+
@@ -119,16 +124,19 @@ function connect(code){
     }
     else if(e.type==='state'&&guest()){
       const s=e.state;
-      if(!s.view){if(screen!=='lan')lan();return}
+      if(!s.view){if(screen!=='lan'){sound.stop();lan()}return}
       if(s.round!==seenRound){
         lineup=s.lineup;uniform=s.uniform;seenRound=s.round;
         if(!launch(true))return;
+        // A guest can join mid-period. Do not replay the previous five plays.
+        sound.lastId=s.view.cues.at(-1)?.id??0;
       }
       incoming=s.view;
-      if(s.paused&&screen==='play'){screenTo('hold',panel('Host <em>paused</em>',button('quit','Leave match')))}
-      if(!s.paused&&screen==='hold')screenTo('play');
+      if(screen==='guestPause'||document.hidden)sound.lastId=incoming.cues.at(-1)?.id??sound.lastId;
+      if(s.paused&&screen==='play'){sound.pause();screenTo('hold',panel('Host <em>paused</em>',button('quit','Leave match')))}
+      if(!s.paused&&screen==='hold'){sound.resume();screenTo('play')}
     }
-  },reason=>{leave();match=null;incoming=null;lanError=reason;lan()});
+  },reason=>{sound.stop();leave();match=null;incoming=null;lanError=reason;lan()});
 }
 function launch(fromNetwork=false){
   if(!room&&count>readPads().length+2){if(!$('#warning'))setup();
@@ -144,23 +152,27 @@ function launch(fromNetwork=false){
   if(!fromNetwork){
     round++;match=new Match(room?.slots||Array.from({length:count},(_,i)=>i));
   }
-  lastId=0;voiceEnd=0;incoming=null;$('#announcer').textContent='';screenTo('play');
+  incoming=null;screenTo('play');
+  $('#announcer').textContent=sound.start(names());
+  voiceEnd=performance.now()+4300;
   return true;
 }
 function pause(){
   if(screen==='play'){
-    sound.stop();
+    sound.pause();
     if(guest()){link?.send({type:'input',input:{x:0,z:0}});screenTo('guestPause',panel('Still <em>live</em>','<p>The host controls the clock.</p><div class="row">'+button('resume','Return','primary')+button('quit','Leave match','option')+'</div>'));return}
     screenTo('pause',panel('Time <em>out</em>','<div class="actions">'+button('resume','Resume','primary')+button('camera','Camera · '+views[camera],'option')+button('help','Controls','option')+button('quit','End match','option')+'</div>'));
-  }else if(['pause','guestPause'].includes(screen)){sound.unlock();screenTo('play')}
+  }else if(['pause','guestPause'].includes(screen)){sound.resume();screenTo('play')}
 }
-function end(v){
+function end(v,line){
   const t=names();
   const rows=['shots','saves','hits','passes'].map(stat=>'<tr><td>'+v.totals[0][stat]+'</td><td>'+stat.toUpperCase()+'</td><td>'+v.totals[1][stat]+'</td></tr>').join('');
-  screenTo('final',panel(t[v.winner].name+' <em>wins</em>','<table class="stats"><tr><th>'+t[0].abbr+'</th><th>Final'+(v.period===4?' · OT':'')+'</th><th>'+t[1].abbr+'</th></tr><tr><td>'+v.score[0]+'</td><td>GOALS</td><td>'+v.score[1]+'</td></tr>'+rows+'</table><div class="row">'+
+  screenTo('final',panel(t[v.winner].name+' <em>wins</em>','<p id="victoryCall" aria-live="polite"></p><table class="stats"><tr><th>'+t[0].abbr+'</th><th>Final'+(v.period===4?' · OT':'')+'</th><th>'+t[1].abbr+'</th></tr><tr><td>'+v.score[0]+'</td><td>GOALS</td><td>'+v.score[1]+'</td></tr>'+rows+'</table><div class="row">'+
     (guest()?'':button('start','Rematch','primary'))+button('quit','Main menu','option')+'</div>'));
+  $('#victoryCall').textContent=line;
 }
 function back(){
+  if(mix.open){mix.close();return}
   if(screen==='help'){if(previous==='pause'){screenTo('play');pause()}else home()}
   else if(screen==='play'||screen==='pause'||screen==='guestPause')pause();
   else if(screen==='menu'){if(cabinet)window.code3Exit?.()}
@@ -171,7 +183,9 @@ function act(id){
   sound.unlock();
   const [cmd,param]=id.split('-'),n=+param;
   switch(cmd){
-    case 'audio':sound.enabled=!sound.enabled;if(sound.enabled)sound.unlock();else sound.stop();$('[data-do="audio"]').outerHTML=toggle();break;
+    case 'audio':
+      sound.toggle();$('.mixButtons').outerHTML=toggle();$('[data-do="audio"]').focus();break;
+    case 'mix':mix.showModal();break;
     case 'exit':
       if(cabinet)window.code3Exit?.();
       // Standalone HTML has no Next router.
@@ -200,7 +214,7 @@ $('#pause').onclick=pause;window.district39Back=back;
 // Each setup row has one active option. Rebuilds keep focus on that row.
 function setupNav(key){
   const current=document.activeElement;
-  const rows=['prev-0','kit0-'+uniform[0],'prev-1','kit1-'+uniform[1],'seats-'+(count-1),'start','back','audio']
+  const rows=['prev-0','kit0-'+uniform[0],'prev-1','kit1-'+uniform[1],'seats-'+(count-1),'start','back','audio','mix']
     .filter(id=>{const el=main.querySelector('[data-do="'+id+'"]');return el&&el.offsetWidth});
   const currentID=current?.dataset?.do?.replace('next-','prev-');
   let pos=rows.indexOf(currentID);
@@ -221,7 +235,19 @@ function setupNav(key){
   main.querySelector('[data-do="'+focus+'"]')?.focus({preventScroll:false});
   return true;
 }
+function mixNav(key){
+  if(key==='Escape'||key==='Enter'){mix.close();return}
+  const inputs=[...mix.querySelectorAll('input,button')],active=document.activeElement;
+  const pos=inputs.indexOf(active);
+  if(active.type==='range'&&(key==='ArrowLeft'||key==='ArrowRight')){
+    active.value=Number(active.value)+(key==='ArrowRight'?5:-5);
+    active.dispatchEvent(new Event('input',{bubbles:true}));return;
+  }
+  const direction=key==='ArrowUp'||key==='ArrowLeft'?-1:1;
+  inputs[(pos+inputs.length+direction)%inputs.length].focus();
+}
 function navigate(key){
+  if(mix.open)return mixNav(key);
   const buttons=[...main.querySelectorAll('button,a')].filter(el=>el.offsetWidth>0);
   let active=document.activeElement,idx=buttons.indexOf(active);
   if(key==='Escape'){back();return}
@@ -239,6 +265,9 @@ window.addEventListener('keydown',e=>{
   if(screen==='play'&&e.code==='KeyV'&&!e.repeat&&!e.metaKey&&!e.ctrlKey)switchCamera();
 });
 function menuKey(e){
+  if(mix.open&&['ArrowUp','ArrowDown','Escape','Enter'].includes(e.key)){
+    e.preventDefault();mixNav(e.key);return;
+  }
   if(e.target.tagName==='SELECT'||e.target.tagName==='INPUT'&&e.key!=='Enter'&&e.key!=='Escape')return;
   if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Escape','Enter'].includes(e.key)){
     e.preventDefault();if(!e.repeat)navigate(e.key);
@@ -252,10 +281,8 @@ function scoreboard(v,now){
   display($('#score'),name(0)+'<b>'+v.score[0]+'</b><label><i>'+(v.period===4?'OT':'P'+v.period)+'</i>'+stamp(v.time)+'</label><b>'+v.score[1]+'</b>'+name(1));
   display($('#power'),Object.entries(v.slots).map(([k,i])=>'<div style="color:'+markers[k]+'">P'+(+k+1)+' <i><b style="background:currentColor;width:'+Math.round(100*v.players[i].energy)+'%"></b></i></div>').join(''));
   $('#roomTag').textContent=now<cameraNotice?views[camera]+' camera':room?room.code+' · P'+(room.slot+1):'';
-  for(const e of v.cues)if(e.id>lastId){
-    lastId=e.id;arena.effect(e);const line=sound.cue(e,v.fire===e.side);
-    if(line){$('#announcer').textContent=line;voiceEnd=now+1900}
-  }
+  const line=sound.update(v,e=>arena.effect(e));
+  if(line){$('#announcer').textContent=line;voiceEnd=now+1900}
   if(now>voiceEnd)$('#announcer').textContent='';
   let title='',subtitle='';
   if(v.mode==='drop'){
@@ -273,6 +300,7 @@ function scoreboard(v,now){
   $('#event').className=v.mode;
   display($('#event'),(title?'<h3>'+title+'</h3>':'')+(subtitle?'<p>'+subtitle+'</p>':'')+(v.mode==='fight'?'<div class="meter"><i style="width:'+clamp(50+(v.duel.mash[0]-v.duel.mash[1])*3,2,98)+'%"></i></div>':''));
   $('[data-key=shoot]').textContent=v.duel?'Mash':v.players[v.puck.owner]?.side===(room?.slot||0)%2||v.puck.pass>=0?'Shoot':'Check';
+  return line;
 }
 let repeatAt=0;
 function menuPads(pads,now){
@@ -287,16 +315,17 @@ function menuPads(pads,now){
   }
   document.body.classList.toggle('padActive',!!pads.length&&controls.seats[0]!=null);
   if(pauseDown&&!lastButtons.pause){
-    if(['play','pause','guestPause'].includes(screen))pause();
+    if(mix.open)mix.close();
+    else if(['play','pause','guestPause'].includes(screen))pause();
     else if(screen==='setup')act('start');
     else navigate('Enter');
   }else if(screen==='play'){
     if(view&&!lastButtons.view)switchCamera();
   }else{
-    if(screen==='setup'&&pads.length!==connected)setup();
+    if(screen==='setup'&&!mix.open&&pads.length!==connected)setup();
     for(const [key,pressed] of Object.entries(nav)){
       if(!pressed)continue;
-      const repeat=key.startsWith('Arrow')&&screen==='setup'&&now>repeatAt;
+      const repeat=key.startsWith('Arrow')&&(mix.open||screen==='setup')&&now>repeatAt;
       if(!lastButtons[key]||repeat){
         navigate(key);repeatAt=now+(lastButtons[key]?155:390);
         break;
@@ -332,8 +361,8 @@ function loop(now){
     }
     const v=guest()?incoming:match.view();
     if(v){
-      arena.render(v,dt);scoreboard(v,now);
-      if(v.mode==='final')end(v);
+      arena.render(v,dt);const line=scoreboard(v,now);
+      if(v.mode==='final')end(v,line);
     }
   }
   if(room&&!guest()&&now-sent>=48){
@@ -342,17 +371,21 @@ function loop(now){
   }
 }
 function sleep(){
-  controls.reset();sound.stop();if(screen==='play'&&!guest())pause();
+  controls.reset();
+  if(screen==='play'&&!guest())pause();
+  else sound.pause();
 }
+function wake(){if(active&&!document.hidden&&screen==='play')sound.resume()}
 window.addEventListener('blur',sleep);
+window.addEventListener('focus',wake);
 let lastEnd=endView();
 window.addEventListener('resize',()=>{
   arena?.resize();
   if(screen==='setup'&&lastEnd!==endView())setup();
   lastEnd=endView();
 });
-window.addEventListener('district39lifecycle',e=>{active=e.detail.active;if(!active)sleep()});
-document.addEventListener('visibilitychange',()=>{if(document.hidden)sleep()});
-window.addEventListener('district39arcadeexit',()=>{disposed=true;leave();sound.stop();arena?.dispose()});
-window.addEventListener('pagehide',()=>{sleep();if(room)home()});
+window.addEventListener('district39lifecycle',e=>{active=e.detail.active;if(!active)sleep();else wake()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)sleep();else wake()});
+window.addEventListener('district39arcadeexit',()=>{disposed=true;leave();sound.dispose();arena?.dispose()});
+window.addEventListener('pagehide',e=>{sleep();if(room)home();if(!e.persisted)sound.dispose()});
 home();requestAnimationFrame(loop);

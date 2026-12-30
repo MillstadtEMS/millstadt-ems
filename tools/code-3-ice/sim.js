@@ -4,6 +4,7 @@ export const ids = side => [side*4,side*4+1,side*4+2];
 export const clamp=(v,l,h)=>Math.max(l,Math.min(v,h));
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
 const sign=side=>side?-1:1;
+const BLUE_LINE=8.6; // Matching the painted lines in art.js.
 const point=(a,b)=>{
   const d=dist(a,b)||1;
   return {x:(b.x-a.x)/d,z:(b.z-a.z)/d};
@@ -78,6 +79,9 @@ export class Match {
   take(p){
     const b=this.puck,one=b.pass===p.i;
     if(one)this.totals[p.side].passes++;
+    const last=this.players[b.last];
+    if(p.k!==3&&last&&last.k!==3&&last.side!==p.side&&b.shot<0)
+      this.cue('steal',p.side,p.x,p.z);
     b.owner=p.i;b.shot=-1;b.pass=-1;p.held=0;b.safe=.15;
     if(p.k!==3)this.switchTo(p.side,p.i);
     const quick=p.buffer>0;
@@ -215,7 +219,10 @@ export class Match {
       if(effort){p.dx=x/effort;p.dz=z/effort}
       p.stride+=Math.hypot(p.vx,p.vz)*STEP*1.45;
     }
+    // A carrier crossing into the attacking zone, once per entry.
+    const beforeLine=sign(p.side)*p.x<BLUE_LINE;
     p.x+=p.vx*STEP;p.z+=p.vz*STEP;
+    if(beforeLine&&sign(p.side)*p.x>=BLUE_LINE&&b.owner===p.i)this.cue('drive',p.side,p.x,p.z);
     const slam=boards(p,.72,.38);
     if(slam>8 && p.down){
       const key=Math.abs(p.z)>Z-1.5?['z',Math.sign(p.z),Math.floor((p.x+X)/3)]:['x',Math.sign(p.x),Math.floor((p.z+Z)/3)];
@@ -239,7 +246,7 @@ export class Match {
     const front=b.x*d>=-23.6;
     if(!front || dist(p,b)>(b.power&&b.shot>=0?1.08:1.46) || b.owner>=0 || (b.safe>0&&b.last===p.i))return;
     if(b.shot===1-p.side){
-      p.save=.33;this.totals[p.side].saves++;this.cue('save',p.side,p.x,p.z);
+      p.save=.33;this.totals[p.side].saves++;this.cue(b.power?'powerSave':'save',p.side,p.x,p.z);
       if(this.rng()<.45){this.release(p,d,(this.rng()-.5)*2.8,16);return}
     }
     this.take(p);
@@ -272,6 +279,8 @@ export class Match {
     if(Math.abs(b.z)<POST && Math.abs(oldX)<LINE && Math.abs(b.x)>=LINE){
       this.goal(+(b.x<0));return;
     }
+    if(b.shot>=0&&Math.abs(oldX)<LINE&&sign(b.shot)*b.x>=LINE)
+      this.cue('miss',b.shot,b.x,b.z);
     if(Math.abs(b.x)>LINE && Math.abs(b.x)<LINE+1.8 && Math.abs(b.z)<POST+.15){
       b.x=Math.sign(b.x)*(LINE+1.81);b.vx=Math.sign(b.x)*Math.abs(b.vx);
     }

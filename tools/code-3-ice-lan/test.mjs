@@ -153,6 +153,7 @@ test('Four seats, scoped messages, stable slots, vacancy recovery and host loss'
   await broadcast(snapshot(match));
   while (match.mode === 'drop') match.step();
   match.step({ 3: input });
+  for (const key of ['drive', 'steal', 'miss', 'powerSave']) match.cue(key, 1);
   await broadcast(snapshot(match));
   match.fight(match.players[0], match.players[4]);
   await broadcast(snapshot(match));

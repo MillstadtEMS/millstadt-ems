@@ -189,9 +189,9 @@ th{color:var(--ice);font:var(--font);text-transform:uppercase;font-size:1.18em;l
  .picker button{min-height:30px;font-size:14px;padding:.25em .65em}
  .seats .picker button{width:32px;font-size:15px}
  .primary,.option{font-size:20px;min-height:37px}
- .panel .top{width:max-content}
+ .panel .top{width:100%;pointer-events:none}
+ .panel .top button{pointer-events:auto}
  .panel .insignia{display:none}
- .panel .top .small+.small{display:none}
  .prose{max-width:640px}
  .prose table td,.prose table th{padding:.14em}
  #pause{height:34px;width:34px}
@@ -229,4 +229,22 @@ th{color:var(--ice);font:var(--font);text-transform:uppercase;font-size:1.18em;l
  #event p{font-size:13px}
  .padHelp{font-size:12px}
  .sweater{height:24vh}
+}
+.mixButtons{display:flex;gap:6px}
+#mix{width:min(92vw,450px);background:#111;color:var(--paper);padding:clamp(10px,3vh,25px);border:1px solid var(--rule);border-top:4px solid var(--sun);text-align:center}
+#mix::backdrop{background:#030406cf}
+#mix h2{font:var(--fast);font-size:clamp(22px,5vh,40px);text-transform:uppercase}
+#doneMix{color:var(--ink);background:var(--sun);min-width:120px}
+#victoryCall{margin-bottom:1em;text-align:center}
+#announcer{max-width:58%;text-align:right;line-height:1.25}
+@media(max-width:560px),(max-height:550px){
+ .mixButtons [data-do=audio] span{display:none}
+ .mixButtons .small{min-width:42px;padding-inline:8px}
+}
+@media(max-aspect-ratio:1/1){
+ #announcer{white-space:normal;max-width:93%;width:max-content;text-align:center;bottom:max(14vh,128px)}
+ .padActive #announcer{bottom:6vh}
+}
+@media(max-width:880px) and (min-aspect-ratio:1/1){
+ #announcer{max-width:calc(100% - 310px)}
 }

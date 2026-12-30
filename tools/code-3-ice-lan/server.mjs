@@ -48,7 +48,7 @@ const puck = record({
   safe:number, last:integer(-1,7), power:optional(bool)
 });
 const cue = record({
-  type: s => ['one','shot','pass','fight','hit','deke','glass','save','goal','buzzer','drop'].includes(s),
+  type: s => ['one','shot','pass','fight','hit','deke','glass','save','goal','buzzer','drop','drive','steal','miss','powerSave'].includes(s),
   side, x:number, z:number, id:count
 });
 const duel = record({ pair:pair(skater), mash:pair(integer(0,24)), result:side });
