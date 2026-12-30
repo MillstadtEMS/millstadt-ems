@@ -235,6 +235,7 @@ export default function ApplicationForm() {
   const [employers, setEmployers] = useState<Employer[]>([defaultEmployer(), defaultEmployer(), defaultEmployer()]);
   const [references, setReferences] = useState<Reference[]>([defaultReference(), defaultReference(), defaultReference()]);
   const [colleges, setColleges] = useState<College[]>([defaultCollege()]);
+  const submitting = useRef(false);
   const [status, setStatus] = useState<"idle" | "sending" | "sent" | "error">("idle");
   const [errorMsg, setErrorMsg] = useState("");
   const [signature, setSignature] = useState<string | null>(null);
@@ -258,6 +259,7 @@ export default function ApplicationForm() {
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    if (submitting.current) return;
     setFallbackFields(null);
     setErrorMsg("");
 
@@ -317,9 +319,11 @@ export default function ApplicationForm() {
       return;
     }
     fd.set("signature_data_url", signature);
-    fd.set("applicant_signed_at", new Date().toLocaleString("en-US", { timeZone: "America/Chicago" }) + " CDT");
+    fd.set("applicant_signed_at", new Date().toLocaleString("en-US", { timeZone: "America/Chicago", timeZoneName: "short" }));
     const fallbackSnapshot = printableFieldsFromFormData(fd);
 
+    // A second submit event can fire before React disables the button.
+    submitting.current = true;
     try {
       await submitPublicForm({
         endpoint: "/api/apply",
@@ -332,6 +336,7 @@ export default function ApplicationForm() {
       setFallbackFields(null);
       setStatus("sent");
     } catch (error) {
+      submitting.current = false;
       setErrorMsg(error instanceof PublicFormSubmissionError && error.status === 413
         ? `__TOO_LARGE__:${(totalBytes / 1024 / 1024).toFixed(1)}`
         : error instanceof Error ? error.message : "The application could not be submitted. Your answers are still here. Please try again.");

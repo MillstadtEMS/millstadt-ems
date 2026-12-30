@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import Link from "next/link";
 import PublicFormSecurityCheck from "@/components/PublicFormSecurityCheck";
 import SubmissionFailureFallback, {
@@ -24,6 +24,7 @@ export default function ContactFormWrapper({
   backHref = "/forms",
   children,
 }: Props) {
+  const submitting = useRef(false);
   const [status, setStatus] = useState<"idle" | "sending" | "done" | "error">("idle");
   const [securityCheckToken, setSecurityCheckToken] = useState("");
   const [securityCheckResetKey, setSecurityCheckResetKey] = useState(0);
@@ -32,6 +33,7 @@ export default function ContactFormWrapper({
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    if (submitting.current) return;
     const form = e.currentTarget;
     const invalidControls = Array.from(form.elements)
       .filter((element): element is HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement =>
@@ -73,6 +75,8 @@ export default function ContactFormWrapper({
       fields[key] = vals.length === 1 ? String(vals[0]) : vals.map(String);
     }
 
+    // A second submit event can fire before React disables the button.
+    submitting.current = true;
     try {
       await submitPublicForm({
         endpoint: "/api/contact",
@@ -82,6 +86,7 @@ export default function ContactFormWrapper({
       });
       setStatus("done");
     } catch (error) {
+      submitting.current = false;
       setErrorMessage(error instanceof Error ? error.message : "The form could not be submitted.");
       setFallbackFields(fields);
       setSecurityCheckResetKey((value) => value + 1);
