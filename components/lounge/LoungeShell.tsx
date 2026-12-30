@@ -303,7 +303,9 @@ export default function LoungeShell({
   useEffect(() => { setDrawerOpen(false); }, [pathname]);
 
   const items = NAV.filter(
-    (item) => (!item.adminOnly || me.isAdmin) && (!item.supervisorOnly || me.canViewAnalytics),
+    (item) => (!item.adminOnly || me.isAdmin) && (!item.supervisorOnly || me.canViewAnalytics) &&
+      // proxy.ts deliberately returns 404 for this development-only screen in production.
+      (item.href !== "/admin/dev-tools" || process.env.NODE_ENV !== "production"),
   );
 
   const activeHref = activeLoungeLink(pathname, items);
