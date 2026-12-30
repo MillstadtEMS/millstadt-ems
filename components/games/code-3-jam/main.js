@@ -106,30 +106,52 @@ const labels = markers.map((color, i) => {
   el('labels').append(tag);
   return tag;
 });
+// Reuse one set of sliders in the title menu and timeout panel. Preferences
+// are local to each listener, including on LAN clients.
+const mix = document.createElement('div');
+sound.mount(mix);
+const sliders = [...mix.querySelectorAll('input[type=range]')];
 try {
   const data = JSON.parse(localStorage.getItem('mems.jam.v1') || '{}');
   unlocked = [true, data.dunk === true, data.fire === true];
   audio = data.audio !== false;
+  sliders.forEach((slider, i) => {
+    const value = data.levels?.[i] ?? (i === 0 && data.voice === false ? 0 : undefined);
+    if (Number.isFinite(value)) {
+      slider.value = String(value);
+      slider.dispatchEvent(new Event('input'));
+    }
+  });
 } catch {
   /* Storage is optional in offline WebViews. */
 }
 function save() {
   try {
-    localStorage.setItem('mems.jam.v1', JSON.stringify({ dunk: unlocked[1], fire: unlocked[2], audio }));
+    const levels = sliders.map((slider) => Number(slider.value));
+    localStorage.setItem('mems.jam.v1', JSON.stringify({ dunk: unlocked[1], fire: unlocked[2], audio, levels }));
   } catch {
     /* Session progress still works. */
   }
 }
+mix.addEventListener('input', save);
 function audioLabel() {
-  el('audio').setAttribute('aria-pressed', String(audio));
-  el('audio').querySelector('span').textContent = audio ? 'Sound on' : 'Sound off';
+  el('audio').setAttribute('aria-label', audio ? 'Sound settings' : 'Sound settings, sound off');
+  el('audio').dataset.muted = String(!audio);
+  el('audio').querySelector('span').textContent = audio ? 'Sound' : 'Sound off';
+  if (el('mute')) {
+    el('mute').setAttribute('aria-pressed', String(audio));
+    el('mute').textContent = audio ? 'Sound on' : 'Sound off';
+  }
 }
 function toggle() {
   audio = !audio;
   save();
   audioLabel();
-  sound.enable(audio && playing());
-  if (el('mute')) el('mute').textContent = audio ? 'Sound on' : 'Sound off';
+  if (el('listen')) {
+    sound.stop();
+    el('listen').disabled = !audio;
+    el('listen').textContent = 'Listen';
+  }
 }
 audioLabel();
 // A missing or corrupt PNG should show the initials even in a lobby redraw.
@@ -164,7 +186,7 @@ function hideSheet() {
 function stop() {
   closePreview();
   revision++;
-  sound.pause();
+  sound.stop();
   clearInputs();
   arena?.dispose();
   arena = null;
@@ -189,6 +211,34 @@ function home() {
 function help(returnTo = home) {
   panel('help', instructions(), 'cancel');
   el('cancel').onclick = returnTo;
+}
+function soundSettings() {
+  panel(
+    'sound',
+    '<h2>Sound</h2><div id="mix"></div>' +
+      buttons(['mute', 'Sound'], ['listen', 'Listen'], ['cancel', 'Back', 'primary']),
+    'mute',
+    true,
+  );
+  el('mix').append(mix);
+  audioLabel();
+  el('mute').onclick = toggle;
+  const listen = el('listen');
+  listen.disabled = !audio;
+  listen.onclick = () => {
+    if (listen.textContent === 'Listen') {
+      sound.enable(audio);
+      sound.start(...config.teams.map((i) => teams[i].name));
+      listen.textContent = 'Stop';
+    } else {
+      sound.stop();
+      listen.textContent = 'Listen';
+    }
+  };
+  el('cancel').onclick = () => {
+    home();
+    el('audio').focus();
+  };
 }
 function sendSettings() {
   if (isHost()) send({ type: 'settings', settings: config });
@@ -370,7 +420,7 @@ function showPaused(pause) {
         '</p>' +
         '<p class="hint">' +
         (room ? 'Play is paused on every device. ' : '') +
-        'The triangle marks the attacking team. The bar above each player shows turbo.</p>' +
+        'The triangle marks the attacking team. The bar above each player shows turbo.</p><div id="mix"></div>' +
         buttons(
           ['mute', audio ? 'Sound on' : 'Sound off'],
           ['guide', 'Controls'],
@@ -383,6 +433,8 @@ function showPaused(pause) {
       'resume',
       true,
     );
+    el('mix').append(mix);
+    audioLabel();
     el('mute').onclick = toggle;
     el('guide').onclick = () => help(() => showPaused(true));
     el('resume').onclick = () => pauseGame(false);
@@ -451,6 +503,7 @@ async function launch() {
       el(id).style.color = kits[i].ink;
     }
     arena = stage(canvas, kits, config.big, config.court, config.looks);
+    sound.start(selected[0].name, selected[1].name);
     canvas.hidden = game.hidden = false;
     showPaused(!!match && (!!room?.paused || (!room && !active)));
   } catch (error) {
@@ -469,7 +522,7 @@ async function launch() {
 function updateText(node, value) {
   if (node.textContent !== String(value)) node.textContent = value;
 }
-function hud(s, humans) {
+function hud(s, humans, caption) {
   const sec = Math.ceil(s.clock);
   updateText(el('clock'), Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0'));
   updateText(el('quarter'), s.quarter <= 4 ? 'Q' + s.quarter : 'OT' + (s.quarter - 4));
@@ -485,14 +538,14 @@ function hud(s, humans) {
   const defending = Math.floor((room ? seat : assign.findIndex(Boolean)) / 2) !== s.offense;
   updateText(document.querySelector('[data-action=shoot]'), defending ? 'Block' : 'Shoot');
   updateText(document.querySelector('[data-action=pass]'), defending ? 'Shove' : 'Pass');
-  if (eventID !== s.event.id) {
+  if (eventID !== s.event.id || caption) {
     eventID = s.event.id;
     messageUntil = s.time + (s.phase === 'break' ? 2.5 : 1.53);
     el('call').classList.toggle(
       'flash',
       ['dunk', 'fire', 'shatter', 'oop', 'block', 'three'].includes(s.event.type),
     );
-    el('call').textContent = s.event.text;
+    el('call').textContent = caption || s.event.text;
   }
   for (const [i, p] of s.players.entries()) {
     if (!humans[i] || (room && seat !== i)) continue;
@@ -556,8 +609,7 @@ function draw(now) {
     }
   }
   arena.draw(match, dt, labels, humans);
-  sound.tick(match);
-  hud(match, humans);
+  hud(match, humans, sound.tick(match));
   if (match.phase === 'final') finished();
 }
 function back() {
@@ -601,6 +653,11 @@ function navigate(direction) {
     return;
   }
   const delta = ['Down', 'Right'].includes(direction) ? 1 : -1;
+  if (current.type === 'range' && ['Left', 'Right'].includes(direction)) {
+    current.value = String(Number(current.value) + 5 * delta);
+    current.dispatchEvent(new Event('input', { bubbles: true }));
+    return;
+  }
   if (current.tagName === 'SELECT' && ['Left', 'Right'].includes(direction)) {
     const options = Array.from(current.options).filter((o) => !o.disabled);
     if (options.length) {
@@ -627,7 +684,7 @@ el('custom').onclick = () => {
   setup('team0');
 };
 el('help').onclick = () => help();
-el('audio').onclick = toggle;
+el('audio').onclick = soundSettings;
 el('leave').onclick = () => window.leaveJam();
 el('network').onclick = () => lan();
 listen(playing, back, navigate);
@@ -640,6 +697,7 @@ function activity(on) {
   if (!on) {
     clearInputs();
     sound.pause();
+    if (el('listen')) el('listen').textContent = 'Listen';
     if (playing() && !room) pauseGame();
     if (room) send({ type: 'input', x: 0, z: 0 });
   } else if (playing()) sound.enable(audio);

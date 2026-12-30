@@ -41,6 +41,7 @@ const {
 });
 new Script(file.text);
 assert(!/\b(?:fetch|XMLHttpRequest|WebSocket|sendBeacon)\s*\(|document\.cookie|\/api\//i.test(file.text));
+assert(!/speechSynthesis|SpeechSynthesisUtterance/i.test(file.text));
 writeFileSync(root + 'games/code-3-jam/play.js', file.text);
 console.log(
   'Code 3 Jam',

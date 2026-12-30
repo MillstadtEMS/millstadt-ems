@@ -58,7 +58,13 @@ Keep the original website logo at `public/assets/logos/millstadt-ems.png`. Other
 
 The 3D uniform preview and live players use the same models. Click or drag either player in setup for a closer look at the front, sides and back. The logo, numbers, panels and stitching share a texture on the jersey. A lightweight animation deforms the fabric with each stride, turn, reach, jump and landing. Each shorts leg bends with the player’s thigh and stays anchored at the waist. These basketball uniforms are original game designs.
 
-The title illustration was generated for this project. Three.js builds the players, ball, effects, hoops and court from original geometry and textures. The website's existing Redline fonts use their included licenses. The Three.js license ships in the bundle. Web Audio creates court sounds. The announcer uses a local English speech voice when available, with on-screen captions on every device.
+The title illustration was generated for this project. Three.js builds the players, ball, effects, hoops and court from original geometry and textures. The website's existing Redline fonts use their included licenses. The Three.js license ships in the bundle.
+
+## Sound
+
+Choose **Sound** on the title screen and press **Listen** to hear the current teams and arena mix. Set the announcer, crowd and music levels here or during a timeout. On a controller, use up and down to move between sliders and left and right to adjust each one. Sound settings stay on each device, including when playing over LAN.
+
+The game bundles a prerecorded, AI-generated announcer, crowd recordings and music for offline play. Web Audio handles playback, lowers the arena mix during calls and generates short court effects such as the bounce, rim and backboard. Play-by-play captions stay available with sound off. No microphone, speech service or API key is needed at runtime. See the [audio credits](booth/CREDITS.md) for sources and licenses.
 
 ## Maintenance
 

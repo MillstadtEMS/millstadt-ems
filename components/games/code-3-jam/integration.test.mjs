@@ -9,6 +9,8 @@ import { kit, gameKit } from './kits.js';
 import { sample, poll } from './input.js';
 import { step, newMatch } from './sim.js';
 import { courts, hardwood } from './art.js';
+import { audio, clips, voice } from './booth/bank.js';
+import { calls } from './booth/calls.js';
 
 test('33 distinct verified entries, 3 uniforms each and no fabricated marks', () => {
   assert.equal(teams.length, 33);
@@ -68,10 +70,46 @@ test('web entry has no portal clients, remote imports, scores, trackers or socke
   );
   for (const { source } of teams) assert.ok(!code.includes(source));
   assert.ok(code.includes('mems.jam.v1') && code.includes('/assets/logos/'));
+  assert.doesNotMatch(code, /speechSynthesis|SpeechSynthesisUtterance|\.getVoices\s*\(/i);
+  assert.match(code, /AI-generated/);
+  assert.match(code, /Volume controls/);
+  assert.match(code, /decodeAudioData/);
   assert.doesNotMatch(
     read('index.html') + read('style.css'),
     /(?:src=|href=|url\()["']?(?:https?:|\/\/)|@import|<form|<iframe/i,
   );
+});
+
+test('Every Jam script, roster entry and arena sound has a local recording in the shipped game', () => {
+  const code = readFileSync(new URL('../../../public/games/code-3-jam/play.js', import.meta.url), 'utf8');
+  for (const mp3 of [audio, voice.audio]) {
+    assert.ok(mp3.length > 1000 && Buffer.from(mp3, 'base64').toString('base64') === mp3);
+    assert.ok(code.includes(mp3), 'Rebuild Jam after replacing recordings');
+  }
+  function range(bank, key) {
+    const cut = bank[key];
+    assert.ok(Array.isArray(cut) && cut.length === 2 && cut.every(Number.isFinite), key);
+    assert.ok(cut[0] >= 0 && cut[1] > 0, key);
+    return cut;
+  }
+  const sounds = 'bed pressure cheer roar ovation applause chant rhythm claps stomps boo boo-close ' +
+    'gasp gasp-rise groan ohh ohh-rise horn whistle whistle-two buzzer court music organ';
+  for (const sound of sounds.split(' ')) range(clips, sound);
+  for (const { name } of teams) range(voice.clips, voice.names[name]);
+  for (const [key, lines] of Object.entries(calls.jam)) {
+    const cuts = new Set();
+    lines.forEach((line, index) => {
+      const id = 'jam/' + key + '/' + index;
+      const entry = voice.clips[id];
+      assert.ok(entry?.length > 0, id);
+      const parts = typeof entry[0] === 'number' ? [id] : entry;
+      const slots = parts.filter((part) => part.startsWith('{'));
+      assert.deepEqual(slots, line.match(/\{\w+\}/g) || [], id);
+      const audio = parts.map((part) => slots.includes(part) ? part : range(voice.clips, part));
+      cuts.add(JSON.stringify(audio));
+    });
+    assert.equal(cuts.size, lines.length, key);
+  }
 });
 
 test('All 99 kits carry the matching local insignia through the menu, 3D shirt and floor', async (t) => {

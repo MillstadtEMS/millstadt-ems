@@ -117,7 +117,7 @@ header button svg,
 nav div svg {
   color: var(--ice);
 }
-#audio[aria-pressed='false'] svg {
+#audio[data-muted='true'] svg {
   color: var(--orange);
 }
 #splash {

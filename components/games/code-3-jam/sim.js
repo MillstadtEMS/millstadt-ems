@@ -109,14 +109,18 @@ export function newMatch(seed = Math.floor(Math.random() * 4294967296)) {
 }
 
 function finishPeriod(s) {
+  // A legal shot can land after the clock reaches zero. Preserve its result
+  // for the announcer even when the period event occupies the same LAN tick.
+  const basket = s.ball.mode === 'net' && s.event;
   if (s.quarter >= 4 && s.score[0] !== s.score[1]) {
     s.phase = 'final';
     announce(s, 'final', s.score[0] > s.score[1] ? 0 : 2, 'Clock out! That’s the game!');
-    return;
+  } else {
+    s.phase = 'break';
+    s.breakTime = 2.5;
+    announce(s, 'break', 0, s.quarter >= 4 ? 'We need overtime!' : 'That’s the horn!');
   }
-  s.phase = 'break';
-  s.breakTime = 2.5;
-  announce(s, 'break', 0, s.quarter >= 4 ? 'We need overtime!' : 'That’s the horn!');
+  if (basket) s.event.basket = basket;
 }
 function score(s, i, points, dunk = false, oop = false) {
   const p = s.players[i];
@@ -144,6 +148,12 @@ function score(s, i, points, dunk = false, oop = false) {
             ? ['three', 'From the next county!']
             : ['basket', 'Right through the chute!'];
   announce(s, type, i, line, shatter);
+  const deficit = s.score[1 - p.team] - s.score[p.team];
+  if (type === 'dunk' && s.players.some((q) => q.team !== p.team && q.action !== 'stun' && dist(p, q) < 1.6)) {
+    s.event.highlight = 'posterDunk';
+  } else if (!dunk && !ignite && deficit + points >= 4 && deficit <= 2) {
+    s.event.highlight = 'comeback';
+  }
   s.ball = { mode: 'net', owner: -1, ...goal(p), y: HEIGHT, t: 0, shooter: i };
 }
 function loose(s, x, y, z, vx, vz, vy, lock) {
@@ -166,7 +176,10 @@ function shove(s, i) {
   q.safe = 1.5;
   count(s, i, 'shoves');
   announce(s, 'shove', i, 'Move over, express lane!');
-  if (s.ball.owner === qIndex) loose(s, q.x, 1, q.z, -2 * dx, -2 * dz, 2, 0.16);
+  if (s.ball.owner === qIndex) {
+    loose(s, q.x, 1, q.z, -2 * dx, -2 * dz, 2, 0.16);
+    s.ball.stripped = true;
+  }
 }
 function pass(s, i, wantLob) {
   const p = s.players[i],
@@ -235,6 +248,7 @@ function checkBlock(s, i, atRim = false) {
     }
     count(s, j, 'blocks');
     announce(s, 'block', j, 'Airspace closed!');
+    if (atRim && dir(p) * (q.x - p.x) < 0) s.event.highlight = 'chaseDown';
     return true;
   }
   return false;
@@ -326,8 +340,10 @@ function bounce(s, dt) {
     }
   }
   if (j >= 0) {
+    const steal = b.stripped && s.offense !== s.players[j].team;
     hold(s, j);
     announce(s, 'rebound', j, 'Back in business!');
+    if (steal) s.event.highlight = 'steal';
   }
 }
 function steer(p, x, z, turbo = false) {
