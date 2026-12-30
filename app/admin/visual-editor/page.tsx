@@ -40,8 +40,8 @@ const PAGES: EditablePage[] = [
           { key: "homepage.hero.title.line1",        label: "Title — Line 1",        type: "text",     fallback: "Millstadt" },
           { key: "homepage.hero.title.line2",        label: "Title — Line 2 (Gold)", type: "text",     fallback: "Ambulance" },
           { key: "homepage.hero.title.line3",        label: "Title — Line 3",        type: "text",     fallback: "Service" },
-          { key: "homepage.hero.subtitle",           label: "Subtitle",              type: "text",     fallback: "Advanced Life Support When it Matters Most." },
-          { key: "homepage.hero.subtitle2",          label: "Subtitle Line 2",       type: "text",     fallback: "24 hours a day, every day." },
+          { key: "homepage.hero.subtitle",           label: "Subtitle",              type: "text",     fallback: "Advanced life support for Millstadt and our neighbors." },
+          { key: "homepage.hero.subtitle2",          label: "Subtitle Line 2",       type: "text",     fallback: "Here 24 hours a day, every day." },
           { key: "homepage.hero.primaryBtn.text",    label: "Primary Button Text",   type: "text",     fallback: "Pay Your Bill" },
           { key: "homepage.hero.primaryBtn.href",    label: "Primary Button URL",    type: "url",      fallback: "https://emsecurepay.emsbilling.com/" },
           { key: "homepage.hero.secondaryBtn.text",  label: "Secondary Button Text", type: "text",     fallback: "Donate" },
@@ -58,7 +58,7 @@ const PAGES: EditablePage[] = [
           { key: "homepage.stats.2.num",   label: "Stat 3 — Number",  type: "text", fallback: "24 / 7" },
           { key: "homepage.stats.2.label", label: "Stat 3 — Label",   type: "text", fallback: "Emergency Response" },
           { key: "homepage.stats.3.num",   label: "Stat 4 — Number",  type: "text", fallback: "Millstadt" },
-          { key: "homepage.stats.3.label", label: "Stat 4 — Label",   type: "text", fallback: "Service Area" },
+          { key: "homepage.stats.3.label", label: "Stat 4 — Label",   type: "text", fallback: "District" },
         ],
       },
     ],
@@ -289,7 +289,33 @@ const SEASON_PREVIEWS = [
   ["independence-day", "Independence Day"],
 ] as const;
 
-// ── Component ─────────────────────────────────────────────────────────────
+const editorPath = "/api/admin/visual-editor";
+
+async function readContent() {
+  const response = await fetch(editorPath + "/content", { cache: "no-store" });
+  if (response.status === 401 || response.status === 403) return null;
+  if (!response.ok) throw new Error("Editor unavailable");
+  const rows: unknown = await response.json();
+  if (!Array.isArray(rows) || !rows.every(row => typeof row?.key === "string" &&
+      typeof row.liveValue === "string" && (row.draftValue === null || typeof row.draftValue === "string"))) {
+    throw new Error("Invalid editor response");
+  }
+  return rows as ContentRow[];
+}
+
+async function writeEditor(method: "POST" | "PUT" | "DELETE", body?: unknown, content = false) {
+  const response = await fetch(editorPath + (content ? "/content" : ""), {
+    method,
+    ...(body === undefined ? {} : {
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    }),
+  });
+  const data = await response.json().catch(() => null);
+  if (!response.ok || data?.ok !== true) {
+    throw new Error(typeof data?.error === "string" ? data.error : "Editor request failed. Please retry.");
+  }
+}
 
 export default function VisualEditorPage() {
   const [authed, setAuthed]         = useState(false);
@@ -301,35 +327,42 @@ export default function VisualEditorPage() {
   const [content, setContent]       = useState<ContentRow[]>([]);
   const [edits, setEdits]           = useState<Record<string, string>>({});
   const [selectedPage, setSelectedPage] = useState<EditablePage>(PAGES[0]);
-  const [saving, setSaving]         = useState(false);
-  const [publishing, setPublishing] = useState(false);
-  const [saveMsg, setSaveMsg]       = useState("");
+  const [operation, setOperation] = useState<"save" | "publish" | "lock" | null>(null);
+  const [saveMsg, setSaveMsg] = useState("");
+  const [saveError, setSaveError] = useState("");
   const [seasonPreview, setSeasonPreview] = useState("normal");
-  const iframeRef = useRef<HTMLIFrameElement>(null);
+  const [embeddedPage, setEmbeddedPage] = useState("");
+  const [refresh, setRefresh] = useState(0);
+  const [previewStatus, setPreviewStatus] = useState("");
+  const pending = useRef(false);
 
-  // Check session on mount
   useEffect(() => {
-    fetch("/api/admin/visual-editor/content")
-      .then(r => { if (r.ok) { setAuthed(true); return r.json(); } })
-      .then(data => { if (data) setContent(data); })
-      .finally(() => setChecking(false));
+    let active = true;
+    readContent().then(rows => {
+      if (active && rows) { setContent(rows); setAuthed(true); }
+    }).catch(() => { if (active) setPwError("Could not load the editor. Please try again."); })
+      .finally(() => { if (active) setChecking(false); });
+    return () => { active = false; };
   }, []);
 
   async function unlock() {
-    setUnlocking(true); setPwError("");
-    const r = await fetch("/api/admin/visual-editor", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ password }),
-    });
-    if (r.ok) {
+    if (!password || pending.current) return;
+    pending.current = true;
+    setUnlocking(true);
+    setPwError("");
+    try {
+      await writeEditor("POST", { password });
+      const rows = await readContent();
+      if (!rows) throw new Error("Editor session expired. Sign in again.");
+      setPassword("");
+      setContent(rows);
       setAuthed(true);
-      const content = await fetch("/api/admin/visual-editor/content").then(r => r.json());
-      setContent(content);
-    } else {
-      setPwError("Incorrect password.");
+    } catch (error) {
+      setPwError(error instanceof Error ? error.message : "Could not unlock editor.");
+    } finally {
+      pending.current = false;
+      setUnlocking(false);
     }
-    setUnlocking(false);
   }
 
   function getLive(key: string, fallback: string) {
@@ -347,42 +380,68 @@ export default function VisualEditorPage() {
   const anyEdits = Object.keys(edits).length > 0;
   const anyDrafts = content.some(c => c.draftValue !== null) || anyEdits;
 
-  function previewUrl(cacheBust = false) {
-    const params = new URLSearchParams({ preview: "ve", "season-preview": seasonPreview });
-    if (cacheBust) params.set("t", Date.now().toString());
-    return `${selectedPage.path}?${params.toString()}`;
+  const params = new URLSearchParams({ preview: "ve", "season-preview": seasonPreview });
+  if (refresh) params.set("t", String(refresh));
+  const previewUrl = `${selectedPage.path}?${params}`;
+
+  // Respect each page's frame policy. When framing is blocked, provide a
+  // full-page preview and a local summary of edits without loading an iframe.
+  useEffect(() => {
+    if (!authed) return;
+    const controller = new AbortController();
+    fetch(previewUrl, { method: "HEAD", cache: "no-store", signal: controller.signal })
+      .then(response => {
+        if (controller.signal.aborted) return;
+        const denied = /deny/i.test(response.headers.get("x-frame-options") ?? "") ||
+          /frame-ancestors\s+'none'/i.test(response.headers.get("content-security-policy") ?? "");
+        setPreviewStatus(response.ok ? "Open the full-page preview in a new tab." : "Preview unavailable. Refresh to retry.");
+        setEmbeddedPage(response.ok && !denied ? previewUrl : "");
+      }).catch(() => { if (!controller.signal.aborted) { setEmbeddedPage(""); setPreviewStatus("Preview unavailable. Refresh to retry."); } });
+    return () => controller.abort();
+  }, [authed, previewUrl]);
+
+  async function run(action: NonNullable<typeof operation>) {
+    if (pending.current) return;
+    if (action === "lock" && anyEdits && !window.confirm("Discard unsaved changes and lock the editor?")) return;
+    pending.current = true;
+    setOperation(action);
+    setSaveMsg("");
+    setSaveError("");
+    let committed = false;
+    try {
+      if (action === "lock") {
+        await writeEditor("DELETE");
+        setAuthed(false);
+        setPassword("");
+        setEdits({});
+        setContent([]);
+        setEmbeddedPage("");
+        return;
+      }
+      if (anyEdits) {
+        const drafts = Object.entries(edits).map(([key, value]) => ({ key, value }));
+        await writeEditor("POST", { drafts }, true);
+      }
+      if (action === "publish") await writeEditor("PUT", {}, true);
+      committed = true;
+      const rows = await readContent();
+      if (!rows) throw new Error("Session expired.");
+      setContent(rows);
+      setEdits({});
+      setSaveMsg(action === "publish" ? "Published — site updated" : "Draft saved");
+      setRefresh(Date.now());
+    } catch (error) {
+      setSaveError(committed
+        ? "Changes saved, but the editor could not refresh. Reload before making more changes."
+        : action === "lock" ? "Lock not confirmed. Please try again or sign out."
+        : error instanceof Error ? error.message : "Could not save changes. Please retry.");
+    } finally {
+      pending.current = false;
+      setOperation(null);
+    }
   }
 
-  async function saveDrafts() {
-    if (!anyEdits) return;
-    setSaving(true);
-    const drafts = Object.entries(edits).map(([key, value]) => ({ key, value }));
-    await fetch("/api/admin/visual-editor/content", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ drafts }),
-    });
-    const updated = await fetch("/api/admin/visual-editor/content").then(r => r.json());
-    setContent(updated);
-    setEdits({});
-    setSaving(false);
-    setSaveMsg("Draft saved"); setTimeout(() => setSaveMsg(""), 3000);
-  }
-
-  async function publish() {
-    setPublishing(true);
-    if (anyEdits) await saveDrafts();
-    await fetch("/api/admin/visual-editor/content", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({}) });
-    const updated = await fetch("/api/admin/visual-editor/content").then(r => r.json());
-    setContent(updated);
-    setEdits({});
-    setPublishing(false);
-    setSaveMsg("Published — site updated"); setTimeout(() => setSaveMsg(""), 5000);
-    // Refresh preview iframe
-    if (iframeRef.current) iframeRef.current.src = previewUrl(true);
-  }
-
-  const inp  = "w-full bg-[#040d1a] border border-white/15 rounded-xl px-4 py-3 text-white text-sm focus:outline-none focus:border-[#f0b429]/50 placeholder:text-slate-600 transition-colors";
+  const inp  = "w-full bg-[#000000] border border-white/15 rounded-xl px-4 py-3 text-white text-sm focus:outline-none focus:border-[#f5bf46]/50 placeholder:text-slate-600 transition-colors";
   const lbl  = "block text-slate-300 text-sm font-semibold mb-2";
 
   // ── Password gate ─────────────────────────────────────────────────────────
@@ -392,10 +451,10 @@ export default function VisualEditorPage() {
     return (
       <div className="flex items-center justify-center min-h-[60vh]">
         <div className="w-full max-w-sm">
-          <div className="bg-[#071428] border border-[#f0b429]/20 rounded-2xl p-8">
+          <div className="bg-[#101010] border border-[#f5bf46]/20 rounded-2xl p-8">
             <div className="flex items-center gap-3 mb-6">
-              <div className="w-10 h-10 rounded-xl bg-[#f0b429]/10 border border-[#f0b429]/20 flex items-center justify-center">
-                <svg viewBox="0 0 24 24" className="w-5 h-5 fill-current text-[#f0b429]"><path d="M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm-6 9c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zm3.1-9H8.9V6c0-1.71 1.39-3.1 3.1-3.1 1.71 0 3.1 1.39 3.1 3.1v2z"/></svg>
+              <div className="w-10 h-10 rounded-xl bg-[#f5bf46]/10 border border-[#f5bf46]/20 flex items-center justify-center">
+                <svg viewBox="0 0 24 24" className="w-5 h-5 fill-current text-[#f5bf46]"><path d="M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm-6 9c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zm3.1-9H8.9V6c0-1.71 1.39-3.1 3.1-3.1 1.71 0 3.1 1.39 3.1 3.1v2z"/></svg>
               </div>
               <div>
                 <div className="text-white font-black text-lg">Visual Editor</div>
@@ -403,9 +462,9 @@ export default function VisualEditorPage() {
               </div>
             </div>
             <div className="mb-5">
-              <label className={lbl}>Editor Password</label>
+              <label htmlFor="editor-password" className={lbl}>Editor Password</label>
               <input
-                type="password"
+                type="password" id="editor-password" maxLength={256} disabled={unlocking} autoComplete="current-password"
                 value={password}
                 onChange={e => setPassword(e.target.value)}
                 onKeyDown={e => e.key === "Enter" && unlock()}
@@ -413,9 +472,9 @@ export default function VisualEditorPage() {
                 placeholder="Enter editor password"
                 autoFocus
               />
-              {pwError && <p className="text-red-400 text-xs mt-2">{pwError}</p>}
+              {pwError && <p role="alert" className="text-red-400 text-xs mt-2">{pwError}</p>}
             </div>
-            <button onClick={unlock} disabled={unlocking || !password} className="w-full bg-[#f0b429] hover:bg-[#f5c842] disabled:opacity-40 text-[#020810] font-black py-3 rounded-xl transition-colors">
+            <button onClick={unlock} disabled={unlocking || !password} className="w-full bg-[#f5bf46] hover:bg-[#f5c842] disabled:opacity-40 text-[#000000] font-black py-3 rounded-xl transition-colors">
               {unlocking ? "Verifying…" : "Unlock Editor"}
             </button>
             <p className="text-slate-600 text-xs mt-4 text-center">This is separate from your main admin login.</p>
@@ -427,19 +486,19 @@ export default function VisualEditorPage() {
 
   // ── Main editor UI ────────────────────────────────────────────────────────
   return (
-    <div className="flex gap-0 -m-6 md:-m-8 h-[calc(100vh-3.5rem)]">
+    <div className="flex flex-col xl:flex-row xl:-m-8 xl:h-[calc(100vh-3.5rem)]">
       {/* Left: page navigator */}
-      <aside className="w-52 shrink-0 bg-[#020f24] border-r border-white/8 flex flex-col overflow-y-auto">
+      <aside className="w-full xl:w-52 shrink-0 bg-[#101010] border-r border-white/8 flex flex-col overflow-y-auto">
         <div className="px-4 pt-5 pb-3 border-b border-white/8">
-          <div className="text-[#f0b429] text-[10px] font-black tracking-[0.2em] uppercase mb-0.5">Visual Editor</div>
+          <div className="text-[#f5bf46] text-[10px] font-black tracking-[0.2em] uppercase mb-0.5">Visual Editor</div>
           <div className="text-white font-black text-sm">Page Navigator</div>
         </div>
-        <nav className="flex-1 px-2 py-3 space-y-0.5">
+        <nav className="flex xl:block flex-1 px-2 py-3 space-y-0.5 overflow-x-auto">
           {PAGES.map(p => (
             <button
               key={p.id}
-              onClick={() => setSelectedPage(p)}
-              className={`w-full text-left flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-sm transition-all ${selectedPage.id === p.id ? "bg-[#f0b429]/15 text-[#f0b429] font-bold" : "text-slate-400 hover:text-slate-200 hover:bg-white/5"}`}
+              onClick={() => setSelectedPage(p)} aria-current={selectedPage.id === p.id ? "page" : undefined}
+              className={`shrink-0 xl:w-full text-left flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-sm transition-all ${selectedPage.id === p.id ? "bg-[#f5bf46]/15 text-[#f5bf46] font-bold" : "text-slate-400 hover:text-slate-200 hover:bg-white/5"}`}
             >
               <svg viewBox="0 0 24 24" className="w-4 h-4 fill-current shrink-0"><path d="M14 2H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V8l-6-6zm4 18H6V4h7v5h5v11z"/></svg>
               {p.label}
@@ -448,7 +507,7 @@ export default function VisualEditorPage() {
         </nav>
         {/* Lock */}
         <div className="px-2 py-3 border-t border-white/8">
-          <button onClick={async () => { await fetch("/api/admin/visual-editor", { method: "DELETE" }); setAuthed(false); }} className="w-full text-left flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs text-slate-600 hover:text-slate-400 transition-colors">
+          <button onClick={() => run("lock")} disabled={!!operation} className="w-full text-left flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs text-slate-300 hover:text-white transition-colors">
             <svg viewBox="0 0 24 24" className="w-4 h-4 fill-current"><path d="M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm-6 9c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zm3.1-9H8.9V6c0-1.71 1.39-3.1 3.1-3.1 1.71 0 3.1 1.39 3.1 3.1v2z"/></svg>
             Lock Editor
           </button>
@@ -456,56 +515,68 @@ export default function VisualEditorPage() {
       </aside>
 
       {/* Center: live preview iframe */}
-      <div className="flex-1 flex flex-col bg-[#010c1e] overflow-hidden">
-        <div className="h-10 border-b border-white/8 flex items-center px-4 gap-3 shrink-0">
+      <div className="min-w-0 xl:flex-1 flex flex-col bg-[#000000] overflow-hidden">
+        <div className="min-h-12 border-b border-white/8 flex flex-wrap items-center px-4 py-2 gap-3 shrink-0">
           <span className="text-slate-500 text-xs font-mono">{selectedPage.path}</span>
-          <span className="text-[#f0b429]/60 text-xs">— Draft preview</span>
+          <a href={previewUrl} target="_blank" rel="noopener noreferrer" className="text-[#f5bf46] text-sm underline">
+            Open draft preview in new tab
+          </a>
           <label className="ml-auto flex items-center gap-2 text-xs text-slate-500">
             Season
             <select
               value={seasonPreview}
               onChange={(event) => setSeasonPreview(event.target.value)}
-              className="h-8 border border-white/10 bg-[#020f24] px-2 text-xs text-slate-200 focus:outline-none focus:border-[#f0b429]"
+              className="h-8 border border-white/10 bg-[#101010] px-2 text-xs text-slate-200 focus:outline-none focus:border-[#f5bf46]"
             >
               {SEASON_PREVIEWS.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
             </select>
           </label>
-          <button onClick={() => { if (iframeRef.current) iframeRef.current.src = previewUrl(true); }} className="text-slate-600 hover:text-slate-300 transition-colors" title="Refresh preview">
+          <button onClick={() => { setPreviewStatus("Checking preview…"); setRefresh(Date.now()); }} className="grid h-11 w-11 place-items-center text-slate-300 hover:text-white transition-colors" title="Refresh preview">
             <svg viewBox="0 0 24 24" className="w-4 h-4 fill-current"><path d="M17.65 6.35C16.2 4.9 14.21 4 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08c-.82 2.33-3.04 4-5.65 4-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z"/></svg>
           </button>
         </div>
-        <iframe
-          ref={iframeRef}
-          src={previewUrl()}
-          className="flex-1 w-full border-none"
-          title="Page preview"
-        />
+        {embeddedPage === previewUrl ? (
+          <iframe src={previewUrl} className="min-h-80 flex-1 w-full border-none" title="Page preview" />
+        ) : (
+          <div className="p-4 text-sm text-slate-300 overflow-y-auto">
+            <p role="status" key={refresh}>{previewStatus}</p>
+            {anyEdits && <p className="mt-2 text-yellow-300">Save changes to include them in the preview.</p>}
+            <dl className="hidden xl:block mt-4">
+              {selectedPage.sections.flatMap(section => section.fields).filter(field => hasDraft(field.key)).map(field =>
+                <div key={field.key} className="mb-4">
+                  <dt className="font-semibold text-white">{field.label}</dt>
+                  <dd className="whitespace-pre-wrap break-words">{getLive(field.key, field.fallback)}</dd>
+                </div>)}
+            </dl>
+          </div>
+        )}
       </div>
 
       {/* Right: edit panel */}
-      <aside className="w-80 shrink-0 bg-[#020f24] border-l border-white/8 flex flex-col overflow-y-auto">
+      <aside className="w-full xl:w-80 shrink-0 bg-[#101010] border-l border-white/8 flex flex-col overflow-y-auto">
         {/* Header + actions */}
         <div className="px-5 pt-5 pb-4 border-b border-white/8 shrink-0">
           <div className="text-white font-black text-base mb-1">{selectedPage.label}</div>
           <div className="text-slate-500 text-xs mb-4">Editing structured content only — no code is exposed.</div>
           <div className="flex gap-2">
             <button
-              onClick={saveDrafts}
-              disabled={!anyEdits || saving}
-              className="flex-1 bg-[#071428] border border-white/10 hover:border-white/20 disabled:opacity-40 text-slate-300 font-bold py-2.5 rounded-xl text-xs transition-colors"
+              onClick={() => run("save")}
+              disabled={!anyEdits || !!operation}
+              className="flex-1 bg-[#101010] border border-white/10 hover:border-white/20 disabled:opacity-40 text-slate-300 font-bold py-2.5 rounded-xl text-xs transition-colors"
             >
-              {saving ? "Saving…" : "Save Draft"}
+              {operation === "save" ? "Saving…" : "Save Draft"}
             </button>
             <button
-              onClick={publish}
-              disabled={!anyDrafts || publishing}
-              className="flex-1 bg-[#f0b429] hover:bg-[#f5c842] disabled:opacity-40 text-[#020810] font-black py-2.5 rounded-xl text-xs transition-colors"
+              onClick={() => run("publish")}
+              disabled={!anyDrafts || !!operation}
+              className="flex-1 bg-[#f5bf46] hover:bg-[#f5c842] disabled:opacity-40 text-[#000000] font-black py-2.5 rounded-xl text-xs transition-colors"
             >
-              {publishing ? "Publishing…" : "Publish"}
+              {operation === "publish" ? "Publishing…" : "Publish"}
             </button>
           </div>
-          {saveMsg && <p className="text-emerald-400 text-xs mt-2 text-center font-semibold">{saveMsg}</p>}
-          {anyDrafts && !saveMsg && <p className="text-[#f0b429] text-xs mt-2 text-center">Unpublished changes</p>}
+          {saveError && <p role="alert" className="text-red-300 text-sm mt-2">{saveError}</p>}
+          {saveMsg && <p role="status" className="text-emerald-400 text-xs mt-2 text-center font-semibold">{saveMsg}</p>}
+          {anyDrafts && !saveMsg && <p className="text-[#f5bf46] text-xs mt-2 text-center">Unpublished changes</p>}
         </div>
 
         {/* Fields */}
@@ -513,8 +584,8 @@ export default function VisualEditorPage() {
           {selectedPage.sections.map(section => (
             <div key={section.title}>
               <div className="flex items-center gap-2 mb-4">
-                <span className="h-px w-5 bg-[#f0b429]" />
-                <span className="text-[#f0b429] text-[10px] font-black tracking-widest uppercase">{section.title}</span>
+                <span className="h-px w-5 bg-[#f5bf46]" />
+                <span className="text-[#f5bf46] text-[10px] font-black tracking-widest uppercase">{section.title}</span>
               </div>
               <div className="space-y-4">
                 {section.fields.map(field => {
@@ -523,27 +594,29 @@ export default function VisualEditorPage() {
                   return (
                     <div key={field.key}>
                       <div className="flex items-center gap-2 mb-1.5">
-                        <label className="text-slate-300 text-xs font-semibold">{field.label}</label>
-                        {draft && <span className="text-[#f0b429] text-[9px] font-black uppercase tracking-widest bg-[#f0b429]/10 px-1.5 py-0.5 rounded">Draft</span>}
+                        <label htmlFor={field.key} className="text-slate-300 text-xs font-semibold">{field.label}</label>
+                        {draft && <span className="text-[#f5bf46] text-[9px] font-black uppercase tracking-widest bg-[#f5bf46]/10 px-1.5 py-0.5 rounded">Draft</span>}
                       </div>
                       {field.hint && <p className="text-slate-600 text-xs mb-1.5">{field.hint}</p>}
                       {field.type === "textarea" ? (
                         <textarea
+                          id={field.key} disabled={!!operation} maxLength={50000}
                           value={val}
-                          onChange={e => setEdits(prev => ({ ...prev, [field.key]: e.target.value }))}
+                          onChange={e => { setSaveMsg(""); setEdits(prev => ({ ...prev, [field.key]: e.target.value })); }}
                           rows={3}
-                          className="w-full bg-[#040d1a] border border-white/15 rounded-xl px-3 py-2.5 text-white text-xs focus:outline-none focus:border-[#f0b429]/50 placeholder:text-slate-600 resize-none transition-colors"
+                          className="w-full bg-[#000000] border border-white/15 rounded-xl px-3 py-2.5 text-white text-xs focus:outline-none focus:border-[#f5bf46]/50 placeholder:text-slate-600 resize-none transition-colors"
                         />
                       ) : (
                         <input
                           type={field.type}
+                          id={field.key} disabled={!!operation} maxLength={50000}
                           value={val}
-                          onChange={e => setEdits(prev => ({ ...prev, [field.key]: e.target.value }))}
-                          className="w-full bg-[#040d1a] border border-white/15 rounded-xl px-3 py-2.5 text-white text-xs focus:outline-none focus:border-[#f0b429]/50 placeholder:text-slate-600 transition-colors"
+                          onChange={e => { setSaveMsg(""); setEdits(prev => ({ ...prev, [field.key]: e.target.value })); }}
+                          className="w-full bg-[#000000] border border-white/15 rounded-xl px-3 py-2.5 text-white text-xs focus:outline-none focus:border-[#f5bf46]/50 placeholder:text-slate-600 transition-colors"
                         />
                       )}
-                      {(field.key in edits) && edits[field.key] !== field.fallback && (
-                        <button onClick={() => {
+                      {(field.key in edits) && (
+                        <button disabled={!!operation} onClick={() => {
                           const next = { ...edits };
                           delete next[field.key];
                           setEdits(next);

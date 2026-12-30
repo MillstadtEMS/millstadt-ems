@@ -1,9 +1,12 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { isInventoryQrToken } from "@/lib/inventory/mutation-security";
 import { useRouter } from "next/navigation";
 
 function safeNext(raw: string | null): string {
+  const scanPrefix = "/inventory/scan/";
+  if (raw?.startsWith(scanPrefix) && isInventoryQrToken(raw.slice(scanPrefix.length))) return raw;
   if (!raw || !raw.startsWith("/") || raw.startsWith("//")) return "/lounge";
   if (!raw.startsWith("/lounge") && raw !== "/admin" && !raw.startsWith("/admin/")) {
     return "/lounge";
@@ -13,6 +16,7 @@ function safeNext(raw: string | null): string {
 
 export default function ChangePassword() {
   const router = useRouter();
+  const submitting = useRef(false);
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [confirm, setConfirm] = useState("");
@@ -41,6 +45,7 @@ export default function ChangePassword() {
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
+    if (loading || submitting.current) return;
     setError("");
     if (newPassword !== confirm) {
       setError("New passwords don't match");
@@ -58,6 +63,7 @@ export default function ChangePassword() {
       setError("New password must be at least 12 characters");
       return;
     }
+    submitting.current = true;
     setLoading(true);
     try {
       const res = await fetch("/api/lounge/change-password", {
@@ -78,7 +84,7 @@ export default function ChangePassword() {
     } catch {
       setError("Connection error");
       setLoading(false);
-    }
+    } finally { submitting.current = false; }
   }
 
   if (!me) {
@@ -89,8 +95,8 @@ export default function ChangePassword() {
           display: "flex",
           alignItems: "center",
           justifyContent: "center",
-          background: "#040d1a",
-          color: "#94a3b8",
+          background: "#000000",
+          color: "#ababab",
         }}
       >
         Loading…
@@ -107,7 +113,7 @@ export default function ChangePassword() {
         justifyContent: "center",
         padding: "1rem",
         background:
-          "radial-gradient(1200px 600px at 50% -10%, rgba(240,180,41,0.07), transparent 60%), #040d1a",
+          "#000000",
       }}
     >
       <div style={{ width: "100%", maxWidth: 440 }}>
@@ -117,9 +123,9 @@ export default function ChangePassword() {
               display: "inline-block",
               padding: "6px 14px",
               borderRadius: 999,
-              background: "rgba(240,180,41,0.12)",
-              border: "1px solid rgba(240,180,41,0.3)",
-              color: "#f0b429",
+              background: "rgba(245,191,70,0.12)",
+              border: "1px solid rgba(245,191,70,0.3)",
+              color: "#f5bf46",
               fontSize: "0.7rem",
               fontWeight: 900,
               letterSpacing: "0.18em",
@@ -142,7 +148,7 @@ export default function ChangePassword() {
               ? `Welcome, ${me.firstName}.`
               : "Choose a new password"}
           </h1>
-          <p style={{ color: "#94a3b8", fontSize: "0.9rem", marginTop: 8, lineHeight: 1.55 }}>
+          <p style={{ color: "#ababab", fontSize: "0.9rem", marginTop: 8, lineHeight: 1.55 }}>
             {me.mustChangePassword
               ? "Choose a permanent password with at least 12 characters. It will not expire on a schedule."
               : "Choose a permanent password with at least 12 characters. It will not expire on a schedule."}
@@ -150,8 +156,8 @@ export default function ChangePassword() {
         </div>
 
         <form onSubmit={handleSubmit} style={{ display: "grid", gap: 12 }}>
-          <FieldLabel>Current password</FieldLabel>
-          <input
+          <FieldLabel htmlFor="currentPassword">Current password</FieldLabel>
+          <input id="currentPassword"
             type="password"
             value={currentPassword}
             onChange={(e) => setCurrentPassword(e.target.value)}
@@ -162,8 +168,8 @@ export default function ChangePassword() {
             style={inputStyle}
           />
 
-          <FieldLabel>New password</FieldLabel>
-          <input
+          <FieldLabel htmlFor="newPassword">New password</FieldLabel>
+          <input id="newPassword"
             type="password"
             value={newPassword}
             onChange={(e) => setNewPassword(e.target.value)}
@@ -174,8 +180,8 @@ export default function ChangePassword() {
             style={inputStyle}
           />
 
-          <FieldLabel>Confirm new password</FieldLabel>
-          <input
+          <FieldLabel htmlFor="confirm">Confirm new password</FieldLabel>
+          <input id="confirm"
             type="password"
             value={confirm}
             onChange={(e) => setConfirm(e.target.value)}
@@ -187,11 +193,11 @@ export default function ChangePassword() {
           />
 
           {error && (
-            <div
+            <div role="alert"
               style={{
                 background: "rgba(239,68,68,0.10)",
                 border: "1px solid rgba(239,68,68,0.25)",
-                borderRadius: 12,
+                borderRadius: 6,
                 padding: "10px 14px",
                 color: "#fca5a5",
                 fontSize: "0.875rem",
@@ -225,11 +231,11 @@ export default function ChangePassword() {
   );
 }
 
-function FieldLabel({ children }: { children: React.ReactNode }) {
+function FieldLabel({ children, htmlFor }: { children: React.ReactNode; htmlFor: string }) {
   return (
-    <label
+    <label htmlFor={htmlFor}
       style={{
-        color: "#94a3b8",
+        color: "#ababab",
         fontSize: "0.72rem",
         fontWeight: 800,
         letterSpacing: "0.14em",
@@ -245,23 +251,22 @@ function FieldLabel({ children }: { children: React.ReactNode }) {
 const inputStyle: React.CSSProperties = {
   width: "100%",
   padding: "13px 16px",
-  background: "#071428",
-  border: "1px solid rgba(255,255,255,0.10)",
-  borderRadius: 12,
+  background: "#101010",
+  border: "1px solid #343434",
+  borderRadius: 6,
   color: "white",
   fontSize: "1rem",
-  outline: "none",
   fontFamily: "inherit",
 };
 
 const buttonStyle: React.CSSProperties = {
   width: "100%",
   padding: "14px 16px",
-  background: "#f0b429",
-  color: "#040d1a",
+  background: "#f5bf46",
+  color: "#000000",
   fontWeight: 900,
   fontSize: "0.95rem",
-  borderRadius: 12,
+  borderRadius: 6,
   border: 0,
   fontFamily: "inherit",
 };

@@ -1,11 +1,10 @@
+import "@/app/crew.css";
 import type { Metadata, Viewport } from "next";
 
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  maximumScale: 1,
-  userScalable: false,
-  themeColor: "#020617",
+  themeColor: "#000000",
 };
 
 export const metadata: Metadata = {
@@ -26,5 +25,5 @@ export const metadata: Metadata = {
 };
 
 export default function InventoryLayout({ children }: { children: React.ReactNode }) {
-  return <>{children}</>;
+  return <div className="crew-tools">{children}</div>;
 }

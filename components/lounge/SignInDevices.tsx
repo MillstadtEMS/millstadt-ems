@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { startRegistration as browserStartRegistration } from "@simplewebauthn/browser";
 import { markPasskeyEnrolledOnThisDevice } from "./PasskeyPrompt";
 
@@ -30,24 +30,34 @@ function fmtDate(iso: string | null): string {
 
 export default function SignInDevices() {
   const [creds, setCreds] = useState<Credential[] | null>(null);
+  const pending = useRef(false);
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState<null | { kind: "ok" | "err"; msg: string }>(null);
+  const [deviceLabel, setDeviceLabel] = useState("This device");
+  const [loadFailed, setLoadFailed] = useState(false);
   const [webauthnSupported, setSupported] = useState(true);
 
   const load = useCallback(async () => {
-    const r = await fetch("/api/lounge/webauthn/credentials", { cache: "no-store" });
-    if (!r.ok) { setCreds([]); return; }
-    const d = await r.json();
-    setCreds(Array.isArray(d.credentials) ? d.credentials : []);
+    setLoadFailed(false);
+    try {
+      const r = await fetch("/api/lounge/webauthn/credentials", { cache: "no-store" });
+      if (!r.ok) throw new Error();
+      const d = await r.json();
+      if (!Array.isArray(d.credentials)) throw new Error();
+      setCreds(d.credentials);
+    } catch { setLoadFailed(true); }
   }, []);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
+    setDeviceLabel(thisDeviceLabel());
     setSupported(!!window.PublicKeyCredential);
     load();
   }, [load]);
 
   async function add() {
+    if (pending.current) return;
+    pending.current = true;
     setBusy(true);
     setStatus(null);
     try {
@@ -76,22 +86,25 @@ export default function SignInDevices() {
       await load();
     } catch (e) {
       const msg = e instanceof Error ? e.message : "Cancelled.";
-      // Browser cancellation isn't an error worth surfacing.
-      if (!/NotAllowed|cancel/i.test(msg)) setStatus({ kind: "err", msg });
+      setStatus({ kind: "err", msg: /NotAllowed|cancel/i.test(msg) ? "Passkey setup canceled." : msg });
     } finally {
+      pending.current = false;
       setBusy(false);
     }
   }
 
   async function remove(id: string, label: string) {
-    if (!confirm(`Remove ${label}? You'll need to sign in with your password + 2FA on that device next time.`)) return;
-    const r = await fetch(`/api/lounge/webauthn/credentials?id=${encodeURIComponent(id)}`, { method: "DELETE" });
-    if (!r.ok) {
-      setStatus({ kind: "err", msg: "Could not remove that device. Try again." });
-      return;
-    }
-    setStatus({ kind: "ok", msg: "Device removed." });
-    await load();
+    if (pending.current || !confirm(`Remove ${label}? You'll need to sign in with your password + 2FA on that device next time.`)) return;
+    pending.current = true;
+    setBusy(true);
+    try {
+      const r = await fetch(`/api/lounge/webauthn/credentials?id=${encodeURIComponent(id)}`, { method: "DELETE" });
+      if (!r.ok) throw new Error();
+      setStatus({ kind: "ok", msg: "Device removed." });
+      await load();
+    } catch {
+      setStatus({ kind: "err", msg: "Could not confirm removal. Refresh your devices before trying again." });
+    } finally { pending.current = false; setBusy(false); }
   }
 
   return (
@@ -114,7 +127,9 @@ export default function SignInDevices() {
       )}
 
       <div style={{ display: "flex", flexDirection: "column", gap: 8, marginBottom: 14 }}>
-        {creds === null ? (
+        {loadFailed ? (
+          <div role="alert">Could not load sign-in devices. <button type="button" style={removeBtn} onClick={load}>Try again</button></div>
+        ) : creds === null ? (
           <div style={emptyMuted}>Loading…</div>
         ) : creds.length === 0 ? (
           <div style={emptyMuted}>No biometric sign-in set up yet on any device.</div>
@@ -125,13 +140,14 @@ export default function SignInDevices() {
                 <div style={{ color: "white", fontWeight: 800, fontSize: 14 }}>
                   {c.deviceLabel ?? "Unnamed device"}
                 </div>
-                <div style={{ color: "#94a3b8", fontSize: 12, marginTop: 2 }}>
+                <div style={{ color: "#ababab", fontSize: 12, marginTop: 2 }}>
                   Added {fmtDate(c.createdAt)}
                   {c.lastUsedAt ? ` · last used ${fmtDate(c.lastUsedAt)}` : " · never used"}
                 </div>
               </div>
               <button
                 type="button"
+                disabled={busy}
                 onClick={() => remove(c.id, c.deviceLabel ?? "this device")}
                 style={removeBtn}
               >
@@ -148,7 +164,7 @@ export default function SignInDevices() {
         disabled={busy || !webauthnSupported}
         style={{ ...addBtn, opacity: busy || !webauthnSupported ? 0.5 : 1, cursor: busy || !webauthnSupported ? "not-allowed" : "pointer" }}
       >
-        {busy ? "Enrolling…" : `Add this device (${thisDeviceLabel()})`}
+        {busy ? "Updating…" : `Add this device (${deviceLabel})`}
       </button>
 
       {status && (
@@ -171,12 +187,12 @@ export default function SignInDevices() {
 // ── Styles ────────────────────────────────────────────────────────────────
 const card: React.CSSProperties = {
   padding: 20,
-  background: "rgba(7,20,40,0.55)",
-  border: "1px solid rgba(255,255,255,0.08)",
-  borderRadius: 16,
+  background: "#101010",
+  border: "1px solid #343434",
+  borderRadius: 6,
 };
 const kicker: React.CSSProperties = {
-  color: "#f0b429",
+  color: "#f5bf46",
   fontSize: 10,
   fontWeight: 900,
   letterSpacing: "0.24em",
@@ -191,7 +207,7 @@ const heading: React.CSSProperties = {
   margin: "4px 0 6px",
 };
 const lede: React.CSSProperties = {
-  color: "#cbd5e1",
+  color: "#d6d6d6",
   fontSize: 13.5,
   lineHeight: 1.55,
   margin: 0,
@@ -202,18 +218,18 @@ const row: React.CSSProperties = {
   gap: 12,
   padding: "10px 12px",
   background: "rgba(255,255,255,0.03)",
-  border: "1px solid rgba(255,255,255,0.06)",
-  borderRadius: 12,
+  border: "1px solid #343434",
+  borderRadius: 6,
 };
 const addBtn: React.CSSProperties = {
   display: "inline-flex",
   alignItems: "center",
   justifyContent: "center",
   padding: "10px 16px",
-  background: "#f0b429",
-  color: "#040d1a",
+  background: "#f5bf46",
+  color: "#000000",
   border: 0,
-  borderRadius: 11,
+  borderRadius: 6,
   fontWeight: 900,
   fontSize: 13,
   letterSpacing: "0.10em",
@@ -225,7 +241,7 @@ const removeBtn: React.CSSProperties = {
   background: "transparent",
   color: "#fca5a5",
   border: "1px solid rgba(239,68,68,0.30)",
-  borderRadius: 10,
+  borderRadius: 6,
   fontWeight: 800,
   fontSize: 11,
   letterSpacing: "0.10em",
@@ -234,7 +250,7 @@ const removeBtn: React.CSSProperties = {
   fontFamily: "inherit",
 };
 const emptyMuted: React.CSSProperties = {
-  color: "#94a3b8",
+  color: "#ababab",
   fontSize: 13,
   padding: "8px 0",
 };
@@ -245,5 +261,5 @@ const notice: React.CSSProperties = {
   border: "1px solid rgba(239,68,68,0.30)",
   color: "#fecaca",
   fontSize: 12.5,
-  borderRadius: 10,
+  borderRadius: 6,
 };

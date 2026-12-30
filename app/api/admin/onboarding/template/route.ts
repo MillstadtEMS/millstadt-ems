@@ -8,7 +8,7 @@
  */
 import { NextRequest, NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/admin/auth";
-import { createItem, createSection, listTemplate } from "@/lib/lounge/onboarding/db";
+import { createItem, createSection, listTemplate, moveTemplateEntry } from "@/lib/lounge/onboarding/db";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -50,4 +50,25 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ item });
   }
   return NextResponse.json({ error: "kind must be 'section' or 'item'" }, { status: 400 });
+}
+
+// One authenticated request for both sides of a move.
+export async function PATCH(req: NextRequest) {
+  const denied = await requireAdmin(); if (denied) return denied;
+  const body = await req.json().catch(() => null);
+  if (!body || !["item", "section"].includes(body.kind)
+    || (body.kind === "item" && (typeof body.sectionId !== "string" || !body.sectionId))
+    || !["up", "down"].includes(body.direction)
+    || typeof body.id !== "string" || !body.id
+    || !Array.isArray(body.order) || body.order.length < 2
+    || body.order.some((id: unknown) => typeof id !== "string" || !id)
+    || new Set(body.order).size !== body.order.length) {
+    return NextResponse.json({ error: "Invalid template move." }, { status: 400 });
+  }
+  const moved = await moveTemplateEntry({
+    sectionId: body.kind === "item" ? body.sectionId : null,
+    id: body.id, direction: body.direction, order: body.order,
+  });
+  if (!moved) return NextResponse.json({ error: "The order has changed. Reload before moving this entry." }, { status: 409 });
+  return NextResponse.json({ ok: true });
 }

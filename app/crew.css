@@ -1,0 +1,47 @@
+/* Shared Tailwind palette for crew tools, the lounge and the admin console.
+   Scope to the route so print documents and other portals keep their palettes. */
+@media screen {
+  :is(.crew-tools, .lounge-root) {
+    --color-slate-950: #000;
+    --color-slate-900: #101010;
+    --color-slate-800: #1b1b1b;
+    --color-slate-700: #343434;
+    --color-slate-600: #747474;
+    --color-slate-500: #9c9c9c;
+    --color-slate-400: #b9b9b9;
+    --color-slate-300: #d6d6d6;
+    --color-slate-200: #eee;
+    --color-slate-100: #fff;
+    --color-yellow-400: #f5bf46;
+    --color-yellow-500: #f5bf46;
+    --radius-lg: 6px;
+    --radius-xl: 6px;
+    --radius-2xl: 6px;
+    --radius-3xl: 6px;
+    --font-weight-black: 750;
+    --font-weight-extrabold: 700;
+    min-height: 100dvh;
+    font-family: var(--font-inter), system-ui, sans-serif;
+    background: #000;
+    color: #fff;
+  }
+
+  .crew-tools {
+    --mas-surface: #000;
+    --mas-ink: #fff;
+    --mas-brand-gold: #f5bf46;
+  }
+  .crew-tools :is(button, input:not([type="checkbox"],[type="radio"]), textarea, select) {
+    min-height: 44px;
+  }
+  .crew-tools button { min-width: 44px; }
+  .crew-tools :is(button, a, input, select, textarea, summary):focus-visible {
+    outline: 3px solid #f5bf46;
+    outline-offset: 2px;
+  }
+  .crew-tools .text-slate-600, .crew-tools .placeholder-slate-600::placeholder { color: #ababab; }
+  /* The submission preview also generates formal printed documents. */
+  .lounge-root[data-admin] :is(.print-area, .no-print)[class~="bg-[#071428]"] {
+    background-color: #101010;
+  }
+}

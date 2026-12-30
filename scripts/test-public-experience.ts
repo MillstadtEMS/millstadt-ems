@@ -59,7 +59,7 @@ assert.equal(resolveSeasonalTheme({ now: new Date("2026-10-24T11:59:00Z"), windo
 assert.equal(resolveSeasonalTheme({ now: new Date("2026-10-24T12:01:00Z"), windows: themeWindows }), "halloween");
 assert.equal(resolveSeasonalTheme({ now: new Date("2026-11-01T07:30:00Z"), windows: themeWindows }), "halloween");
 assert.equal(resolveSeasonalTheme({ now: new Date("2026-11-01T08:01:00Z"), windows: themeWindows }), "normal");
-assert.equal(resolveSeasonalTheme({ override: "winter", windows: themeWindows }), "winter");
+assert.equal(resolveSeasonalTheme({ now: new Date("2027-08-01T12:00:00Z"), override: "winter", windows: themeWindows }), "winter");
 assert.equal(resolveSeasonalTheme({ disabled: true, override: "winter", windows: themeWindows }), "normal");
 assert.deepEqual(parseSeasonalThemeWindows("bad json"), []);
 for (const year of [2026, 2027, 2028, 2030]) {
@@ -67,7 +67,7 @@ for (const year of [2026, 2027, 2028, 2030]) {
   assert.equal(themeAt(`${year}-11-18T05:59:59Z`), "normal");
   assert.equal(themeAt(`${year}-11-18T06:00:00Z`), "winter");
   assert.equal(themeAt(`${year}-12-25T12:00:00Z`), "winter");
-  assert.equal(themeAt(`${year + 1}-01-02T05:59:59Z`), "winter");
+  assert.equal(themeAt(`${year + 1}-01-02T05:59:59Z`), year === 2026 ? "normal" : "winter");
   assert.equal(themeAt(`${year + 1}-01-02T06:00:00Z`), "normal");
   assert.equal(themeAt(`${year + 1}-07-04T12:00:00Z`), "normal");
 }

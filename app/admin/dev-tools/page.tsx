@@ -14,7 +14,7 @@
  */
 
 import Link from "next/link";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 
 interface TestUser {
@@ -35,82 +35,83 @@ export default function DevToolsPage() {
   const [busy, setBusy] = useState<string | null>(null);
   const [status, setStatus] = useState<{ kind: "ok" | "err"; text: string } | null>(null);
 
-  useEffect(() => {
-    fetch("/api/lounge/me").then(async (r) => {
-      if (!r.ok) { router.push("/lounge/login"); return; }
-      const d = await r.json();
-      if (!d.employee?.isAdmin) { router.push("/lounge"); return; }
-      setMe(d.employee);
-    });
-  }, [router]);
+  const pending = useRef(false);
+  const [loadError, setLoadError] = useState(false);
 
   const load = useCallback(async () => {
     setLoading(true);
-    const r = await fetch("/api/admin/dev/test-user", { cache: "no-store" });
-    if (r.ok) {
-      const d = await r.json();
-      setTu(d.employee ?? null);
-    } else {
-      setTu(null);
+    setLoadError(false);
+    try {
+      const session = await fetch("/api/lounge/me", { cache: "no-store" });
+      if (session.status === 401) { router.push("/lounge/login"); return; }
+      if (!session.ok) throw new Error();
+      const { employee } = await session.json();
+      if (!employee?.isAdmin) { router.push("/lounge"); return; }
+      setMe(employee);
+      const response = await fetch("/api/admin/dev/test-user", { cache: "no-store" });
+      if (response.status === 404) { setTu(null); return; }
+      if (!response.ok) throw new Error();
+      const data = await response.json();
+      if (data.employee?.username?.toLowerCase() !== "testuser") throw new Error();
+      setTu(data.employee);
+    } catch {
+      setLoadError(true);
+    } finally {
+      setLoading(false);
     }
-    setLoading(false);
-  }, []);
+  }, [router]);
 
-  useEffect(() => { if (me) load(); }, [me, load]);
+  useEffect(() => { void load(); }, [load]);
 
-  async function reset() {
-    if (!tu) return;
-    if (!window.confirm("Wipe ALL test-user write-ups, forms, acks, notifications, onboarding, and profile-change requests?")) return;
-    setBusy("reset"); setStatus(null);
-    const r = await fetch("/api/admin/dev/test-user/reset", { method: "POST" });
-    setBusy(null);
-    const d = await r.json().catch(() => ({}));
-    if (!r.ok) { setStatus({ kind: "err", text: d?.error ?? "Reset failed." }); return; }
-    const summary = Object.entries(d.counts as Record<string, number>)
-      .filter(([, n]) => (n as number) > 0)
-      .map(([k, n]) => `${k}: ${n}`)
-      .join(", ") || "nothing to delete";
-    setStatus({ kind: "ok", text: `Test user wiped clean. (${summary})` });
-  }
-
-  async function ackTestNotice() {
-    if (!tu) return;
-    setBusy("ack"); setStatus(null);
+  async function run(action: "ack" | "notification" | "reset") {
+    if (pending.current || !tu) return;
+    if (action === "reset" && !window.confirm("Wipe ALL test-user write-ups, forms, acks, notifications, onboarding, and profile-change requests?")) return;
+    pending.current = true;
+    setBusy(action);
+    setStatus(null);
     try {
-      const r = await fetch("/api/admin/dev/test-user/ack", {
+      const body = action === "ack" ? {
+        title: "Dev test notice",
+        body: "This is a dev-tools test acknowledgment. Visible only to the @testuser dummy account.",
+        requiresAcknowledgment: true,
+      } : action === "notification" ? {
+        title: "Dev-tools test notification",
+        body: "If you can see this in the @testuser bell, notifications work end-to-end.",
+      } : null;
+      const response = await fetch(`/api/admin/dev/test-user/${action}`, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          title: "Dev test notice",
-          body: "This is a dev-tools test acknowledgment. Visible only to the @testuser dummy account.",
-          requiresAcknowledgment: true,
-        }),
+        ...(body && { headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }),
       });
-      const d = await r.json().catch(() => ({}));
-      if (!r.ok) { setStatus({ kind: "err", text: d?.error ?? `Ack push failed (HTTP ${r.status}).` }); return; }
-      setStatus({ kind: "ok", text: "Acknowledgment pushed to Test User only." });
-    } finally { setBusy(null); }
+      const data = await response.json();
+      if (!response.ok || !data?.ok) {
+        setStatus({ kind: "err", text: data?.error ?? "Could not confirm this action." });
+      } else if (action === "reset") {
+        const counts = Object.entries(data.counts as Record<string, number>);
+        const failed = counts.filter(([, count]) => count < 0).map(([table]) => table);
+        if (failed.length) {
+          setStatus({ kind: "err", text: `Reset incomplete. Could not clear ${failed.join(", ")}.` });
+          return;
+        }
+        const summary = counts.filter(([, n]) => n > 0).map(([k, n]) => `${k}: ${n}`).join(", ") || "nothing to delete";
+        setStatus({ kind: "ok", text: `Test user wiped clean. (${summary})` });
+      } else {
+        setStatus({ kind: "ok", text: action === "ack" ?
+          "Acknowledgment pushed to Test User only." : "Bell notification queued for Test User." });
+      }
+    } catch {
+      setStatus({ kind: "err", text: "Action not confirmed. Check your connection and try again." });
+    } finally {
+      setBusy(null);
+      pending.current = false;
+    }
   }
 
-  async function sendTestNotification() {
-    if (!tu) return;
-    setBusy("notif"); setStatus(null);
-    try {
-      const r = await fetch("/api/admin/dev/test-user/notification", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          title: "Dev-tools test notification",
-          body: "If you can see this in the @testuser bell, notifications work end-to-end.",
-        }),
-      });
-      const d = await r.json().catch(() => ({}));
-      if (!r.ok) { setStatus({ kind: "err", text: d?.error ?? `Notification push failed (HTTP ${r.status}).` }); return; }
-      setStatus({ kind: "ok", text: "Bell notification queued for Test User." });
-    } finally { setBusy(null); }
-  }
-
-  if (!me) return <p style={{ color: "#94a3b8", padding: 22 }}>Loading…</p>;
+  if (loadError) return (
+    <div role="alert" style={card}>
+      Unable to load the test account. <button type="button" style={ghostBtn} onClick={load}>Try again</button>
+    </div>
+  );
+  if (!me) return <p style={{ color: "#ababab", padding: 22 }}>Loading…</p>;
 
   return (
     <div>
@@ -121,7 +122,7 @@ export default function DevToolsPage() {
         <h1 style={{ margin: "4px 0 0", fontSize: "1.85rem", fontWeight: 900, letterSpacing: "-0.015em" }}>
           Test against the dummy account
         </h1>
-        <p style={{ color: "#94a3b8", fontSize: "0.92rem", marginTop: 4, lineHeight: 1.55 }}>
+        <p style={{ color: "#ababab", fontSize: "0.92rem", marginTop: 4, lineHeight: 1.55 }}>
           Push forms, write-ups, acknowledgments, and notifications to the synthetic <strong>@testuser</strong> account
           so you can verify the employee-facing experience without spamming real crew. Sign in to test accounts through
           the same password and authenticator flow used by every employee.
@@ -129,13 +130,12 @@ export default function DevToolsPage() {
       </header>
 
       {loading ? (
-        <p style={{ color: "#94a3b8" }}>Loading test user…</p>
+        <p style={{ color: "#ababab" }}>Loading test user…</p>
       ) : !tu ? (
         <div style={emptyCard}>
           <h2 style={{ color: "white", fontSize: 18, fontWeight: 900, margin: 0 }}>No test user found</h2>
-          <p style={{ color: "#94a3b8", marginTop: 6, fontSize: 13 }}>
-            Run <code style={code}>npx tsx scripts/ensure-test-user.ts</code> locally with the production
-            <code style={code}>DATABASE_URL</code> to create the dummy account.
+          <p style={{ color: "#ababab", marginTop: 6, fontSize: 13 }}>
+            Create the dummy account in an isolated development database with <code style={code}>npx tsx scripts/ensure-test-user.ts</code>.
           </p>
         </div>
       ) : (
@@ -145,10 +145,10 @@ export default function DevToolsPage() {
               <div>
                 <div style={{ color: "#34d399", fontSize: 10, fontWeight: 900, letterSpacing: "0.18em", textTransform: "uppercase" }}>Dummy account</div>
                 <div style={{ color: "white", fontSize: 18, fontWeight: 900, marginTop: 4 }}>{tu.firstName} {tu.lastName}</div>
-                <div style={{ color: "#94a3b8", fontSize: 13, marginTop: 4 }}>
+                <div style={{ color: "#ababab", fontSize: 13, marginTop: 4 }}>
                   @{tu.username}{tu.certification ? ` · ${tu.certification}` : ""}{tu.position ? ` · ${tu.position}` : ""}
                 </div>
-                {tu.email && <div style={{ color: "#94a3b8", fontSize: 12, marginTop: 2 }}>{tu.email}</div>}
+                {tu.email && <div style={{ color: "#ababab", fontSize: 12, marginTop: 2 }}>{tu.email}</div>}
               </div>
               <Link
                 href={`/admin/employees/${tu.id}`}
@@ -160,7 +160,7 @@ export default function DevToolsPage() {
           </section>
 
           {status && (
-            <div style={{ padding: 12, borderRadius: 10, fontSize: 13, marginBottom: 12, background: status.kind === "ok" ? "rgba(16,185,129,0.12)" : "rgba(248,113,113,0.12)", color: status.kind === "ok" ? "#34d399" : "#fca5a5" }}>
+            <div role={status.kind === "err" ? "alert" : "status"} style={{ padding: 12, borderRadius: 6, fontSize: 13, marginBottom: 12, background: status.kind === "ok" ? "rgba(16,185,129,0.12)" : "rgba(248,113,113,0.12)", color: status.kind === "ok" ? "#34d399" : "#fca5a5" }}>
               {status.text}
             </div>
           )}
@@ -183,7 +183,7 @@ export default function DevToolsPage() {
               </Link>
               <button
                 type="button"
-                onClick={ackTestNotice}
+                onClick={() => run("ack")}
                 disabled={busy !== null}
                 style={primaryBtn}
               >
@@ -191,11 +191,11 @@ export default function DevToolsPage() {
               </button>
               <button
                 type="button"
-                onClick={sendTestNotification}
+                onClick={() => run("notification")}
                 disabled={busy !== null}
                 style={primaryBtn}
               >
-                {busy === "notif" ? "Sending…" : "Drop a bell notification"}
+                {busy === "notification" ? "Sending…" : "Drop a bell notification"}
               </button>
             </div>
           </section>
@@ -208,7 +208,7 @@ export default function DevToolsPage() {
             </p>
             <button
               type="button"
-              onClick={reset}
+              onClick={() => run("reset")}
               disabled={busy !== null}
               style={dangerBtn}
             >
@@ -223,28 +223,28 @@ export default function DevToolsPage() {
 }
 
 const card: React.CSSProperties = {
-  background: "#071428", border: "1px solid rgba(255,255,255,0.06)", borderRadius: 14, padding: "16px 18px", marginBottom: 12,
+  background: "#101010", border: "1px solid #343434", borderRadius: 6, padding: "16px 18px", marginBottom: 12,
 };
 const emptyCard: React.CSSProperties = {
-  background: "#071428", border: "1px solid rgba(255,255,255,0.06)", borderRadius: 14, padding: "32px 24px", textAlign: "center" as const,
+  background: "#101010", border: "1px solid #343434", borderRadius: 6, padding: "32px 24px", textAlign: "center" as const,
 };
 const cardTitle: React.CSSProperties = {
-  color: "#f0b429", fontSize: 11, fontWeight: 900, letterSpacing: "0.22em", textTransform: "uppercase", margin: "0 0 4px",
+  color: "#f5bf46", fontSize: 11, fontWeight: 900, letterSpacing: "0.22em", textTransform: "uppercase", margin: "0 0 4px",
 };
 const cardHelp: React.CSSProperties = {
-  color: "#cbd5e1", fontSize: 13, lineHeight: 1.55, margin: "0 0 4px",
+  color: "#d6d6d6", fontSize: 13, lineHeight: 1.55, margin: "0 0 4px",
 };
 const primaryBtn: React.CSSProperties = {
   display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 6,
-  background: "#f0b429", color: "#040d1a", border: 0, padding: "10px 16px",
-  borderRadius: 10, fontWeight: 900, fontSize: 12, letterSpacing: "0.12em",
+  background: "#f5bf46", color: "#000000", border: 0, padding: "10px 16px",
+  borderRadius: 6, fontWeight: 900, fontSize: 12, letterSpacing: "0.12em",
   textTransform: "uppercase", cursor: "pointer", fontFamily: "inherit", textDecoration: "none",
 };
 const dangerBtn: React.CSSProperties = {
-  background: "rgba(248,113,113,0.16)", color: "#fca5a5", border: "1px solid rgba(248,113,113,0.35)", padding: "10px 16px", borderRadius: 10, fontWeight: 900, fontSize: 12, letterSpacing: "0.12em", textTransform: "uppercase", cursor: "pointer", fontFamily: "inherit",
+  background: "rgba(248,113,113,0.16)", color: "#fca5a5", border: "1px solid rgba(248,113,113,0.35)", padding: "10px 16px", borderRadius: 6, fontWeight: 900, fontSize: 12, letterSpacing: "0.12em", textTransform: "uppercase", cursor: "pointer", fontFamily: "inherit",
 };
 const ghostBtn: React.CSSProperties = {
-  background: "rgba(255,255,255,0.05)", color: "#cbd5e1", border: "1px solid rgba(255,255,255,0.10)", padding: "8px 12px", borderRadius: 10, fontWeight: 800, fontSize: 11, letterSpacing: "0.12em", textTransform: "uppercase", textDecoration: "none",
+  background: "rgba(255,255,255,0.05)", color: "#d6d6d6", border: "1px solid #343434", padding: "8px 12px", borderRadius: 6, fontWeight: 800, fontSize: 11, letterSpacing: "0.12em", textTransform: "uppercase", textDecoration: "none",
 };
 const code: React.CSSProperties = {
   fontFamily: "ui-monospace, SFMono-Regular, Menlo, Monaco, monospace",

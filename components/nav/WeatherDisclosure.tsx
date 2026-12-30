@@ -1,5 +1,5 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
-import { X } from "lucide-react";
+import { TriangleAlert, X } from "lucide-react";
 import { levelColor, parseAlertSections, type ProcessedAlert } from "./useNavWeather";
 import styles from "./Navigation.module.css";
 
@@ -94,7 +94,7 @@ export default function WeatherDisclosure({ alerts, ribbon, menuOpen, children }
         >
           <div className={styles.detailsHeading}
             style={{ background: `linear-gradient(90deg, ${levelColor(alerts[0].level)}24 0%, transparent 78%)` }}>
-            <span aria-hidden>⚠</span>
+            <TriangleAlert aria-hidden size={20} className="shrink-0" />
             <span>{alerts.length} Active Alert{alerts.length === 1 ? "" : "s"}</span>
             <button type="button" aria-label="Close" onClick={() => {
               trigger.current?.focus({ preventScroll: true });

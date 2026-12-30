@@ -2,6 +2,7 @@
 
 import { Suspense, useEffect, useState, useMemo } from "react";
 import Link from "next/link";
+import { LoadError } from "@/components/admin/AdminData";
 import { useSearchParams, useRouter } from "next/navigation";
 import { buildApplicationFlags } from "@/lib/application-flags";
 import type { ApplicantStatus } from "@/lib/applicant-workflow";
@@ -58,23 +59,36 @@ function nameOf(fields: Record<string, string | string[]>) {
 function ApplicantsContent() {
   const params = useSearchParams();
   const router = useRouter();
-  const activeStatus = (params.get("status") ?? "Applied") as ApplicantStatus;
+  const activeStatus = STATUSES.find(item => item.key === params.get("status"))?.key ?? "Applied";
 
   const [submissions, setSubmissions] = useState<Submission[]>([]);
   const [workflowMap, setWorkflowMap] = useState<Record<string, WorkflowSummary>>({});
   const [loading, setLoading] = useState(true);
 
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   useEffect(() => {
-    setLoading(true);
+    const controller = new AbortController();
+    const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(20000)]);
+    async function read(path: string) {
+      const response = await fetch(path, { cache: "no-store", signal });
+      if (!response.ok) throw Error("Hiring data unavailable");
+      return response.json();
+    }
     Promise.all([
-      fetch(`/api/admin/submissions?type=${encodeURIComponent("Employment Application")}`).then(r => r.json()),
-      fetch("/api/admin/applicants").then(r => r.json()),
+      read(`/api/admin/submissions?type=${encodeURIComponent("Employment Application")}`),
+      read("/api/admin/applicants"),
     ]).then(([subs, wf]) => {
-      setSubmissions(Array.isArray(subs) ? subs : []);
-      setWorkflowMap(wf?.byId ?? {});
+      if (controller.signal.aborted) return;
+      if (!Array.isArray(subs) || !wf?.byId || typeof wf.byId !== "object" || Array.isArray(wf.byId)) {
+        throw Error("Invalid hiring data");
+      }
+      setSubmissions(subs);
+      setWorkflowMap(wf.byId);
       setLoading(false);
-    }).catch(() => setLoading(false));
-  }, []);
+    }).catch(() => { if (!controller.signal.aborted) setFailed(true); });
+    return () => controller.abort();
+  }, [attempt]);
 
   // Live counts by status (treat missing workflow as "Applied")
   const counts = useMemo(() => {
@@ -101,6 +115,8 @@ function ApplicantsContent() {
     router.push(`/admin/applicants?status=${encodeURIComponent(s)}`);
   }
 
+  if (failed) return <LoadError subject="applicants" retry={() => { setFailed(false); setAttempt(n => n + 1); }} />;
+  if (loading) return <p role="status">Loading…</p>;
   const activeMeta = STATUSES.find(s => s.key === activeStatus)!;
   const activeTone = TONE_STYLES[activeMeta.tone];
 
@@ -109,8 +125,8 @@ function ApplicantsContent() {
       {/* Header */}
       <div className="mb-8">
         <div className="flex items-center gap-3 mb-2">
-          <span className="h-px w-8 bg-[#f0b429]" />
-          <span className="text-[#f0b429] text-xs font-black tracking-[0.25em] uppercase">Hiring Pipeline</span>
+          <span className="h-px w-8 bg-[#f5bf46]" />
+          <span className="text-[#f5bf46] text-xs font-black tracking-[0.25em] uppercase">Hiring Pipeline</span>
         </div>
         <h1 className="text-3xl font-black text-white">Applicants</h1>
         <p className="text-slate-400 text-sm mt-1">
@@ -129,6 +145,7 @@ function ApplicantsContent() {
             <button
               key={s.key}
               type="button"
+              aria-pressed={isActive}
               onClick={() => setStatus(s.key)}
               className={`text-left rounded-xl border-2 px-4 py-4 transition-all duration-150 cursor-pointer ${
                 isActive
@@ -154,10 +171,8 @@ function ApplicantsContent() {
       </div>
 
       {/* Applicant list */}
-      {loading ? (
-        <div className="text-slate-500 text-sm py-12 text-center">Loading…</div>
-      ) : filtered.length === 0 ? (
-        <div className="rounded-2xl border-2 border-white/10 bg-[#071428] px-12 py-16 text-center">
+      {filtered.length === 0 ? (
+        <div className="rounded-2xl border-2 border-white/10 bg-[#101010] px-12 py-16 text-center">
           <div className="text-5xl mb-3 opacity-30">∅</div>
           <p className="text-slate-400 font-bold text-base">No applicants in this status.</p>
           <p className="text-slate-600 text-sm mt-1">{activeMeta.description}.</p>
@@ -177,7 +192,7 @@ function ApplicantsContent() {
                 className={`group block rounded-xl border-2 px-5 py-5 transition-colors ${
                   flagCount > 0
                     ? "bg-red-950/15 border-red-500/30 hover:border-red-500/60"
-                    : "bg-[#071428] border-white/10 hover:border-[#f0b429]/40"
+                    : "bg-[#101010] border-white/10 hover:border-[#f5bf46]/40"
                 }`}>
                 <div className="flex items-start gap-4">
                   {/* Avatar circle */}
@@ -188,7 +203,7 @@ function ApplicantsContent() {
                   <div className="flex-1 min-w-0">
                     <div className="flex flex-wrap items-center gap-2 mb-1">
                       <span className="text-white font-black text-base">{nameOf(sub.fields)}</span>
-                      {!sub.readAt && <span className="w-2 h-2 rounded-full bg-[#f0b429]" title="Unread" />}
+                      {!sub.readAt && <span className="w-2 h-2 rounded-full bg-[#f5bf46]" title="Unread" />}
                       {flagCount > 0 && (
                         <span className="inline-flex items-center gap-1 rounded-md bg-red-500/20 border border-red-500/40 px-2 py-0.5 text-[10px] font-black uppercase tracking-wider text-red-300">
                           <svg viewBox="0 0 24 24" className="w-3 h-3 fill-current"><path d="M1 21h22L12 2 1 21zm12-3h-2v-2h2v2zm0-4h-2v-4h2v4z"/></svg>
@@ -205,7 +220,7 @@ function ApplicantsContent() {
                     </div>
                   </div>
                   {/* Action arrow */}
-                  <div className="shrink-0 text-slate-500 group-hover:text-[#f0b429] transition-colors">
+                  <div className="shrink-0 text-slate-500 group-hover:text-[#f5bf46] transition-colors">
                     <svg viewBox="0 0 24 24" className="w-5 h-5 fill-current"><path d="M8.59 16.59L13.17 12 8.59 7.41 10 6l6 6-6 6-1.41-1.41z"/></svg>
                   </div>
                 </div>

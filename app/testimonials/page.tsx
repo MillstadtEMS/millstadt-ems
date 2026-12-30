@@ -23,7 +23,7 @@ function QuoteIcon() {
 }
 
 export default async function TestimonialsPage() {
-  const testimonials = await getApproved().catch(() => []);
+  const testimonials = await getApproved().catch(() => null);
 
   return (
     <>
@@ -46,22 +46,24 @@ export default async function TestimonialsPage() {
 
           {/* Defined container */}
           <div className="flex items-center justify-center">
-            {testimonials.length === 0 ? (
+            {testimonials === null ? (
+              <p role="status" className="py-6 text-slate-200">Community reviews are temporarily unavailable.</p>
+            ) : testimonials.length === 0 ? (
               <EmptyState />
             ) : (
-              <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4 lg:gap-6 w-full">
+              <div className="w-full max-w-4xl divide-y divide-white/20">
                 {testimonials.map((t) => (
                   <div
                     key={t.id}
-                    className={`${interior.panel} bg-[#071428] flex flex-col gap-4`}
+                    className="flex flex-col gap-4 py-7"
                   >
                     <QuoteIcon />
                     <blockquote className="text-slate-200 text-lg leading-relaxed flex-1">
                       &ldquo;{t.message}&rdquo;
                     </blockquote>
                     <div className="flex items-center gap-3 pt-2 border-t border-white/5">
-                      <div className="w-8 h-8 rounded-full bg-[#1a3a6e]/60 border border-[#2563eb]/20 flex items-center justify-center shrink-0">
-                        <svg viewBox="0 0 24 24" className="w-4 h-4 fill-current text-[#2563eb]">
+                      <div className="w-8 h-8 rounded-full border border-white/25 flex items-center justify-center shrink-0">
+                        <svg viewBox="0 0 24 24" className="w-4 h-4 fill-current text-[#ffc640]">
                           <path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z" />
                         </svg>
                       </div>
@@ -71,7 +73,7 @@ export default async function TestimonialsPage() {
                         </div>
                         <div className="text-slate-300 text-sm">
                           {new Date(t.submittedAt).toLocaleDateString("en-US", {
-                            month: "long",
+                            timeZone: "America/Chicago", month: "long",
                             year: "numeric",
                           })}
                         </div>
@@ -105,7 +107,7 @@ export default async function TestimonialsPage() {
         </div>
       </section>
 
-      <div className="h-4 bg-gradient-to-b from-[#071428] to-[#040d1a]" />
+      <div className="h-4 bg-[var(--color-navy-950)]" />
     </>
   );
 }

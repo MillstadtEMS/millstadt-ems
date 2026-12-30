@@ -126,7 +126,7 @@ export default function IncidentsClient() {
     if (res.ok) setReports((s) => s.filter((r) => r.id !== id));
   }
 
-  if (!me) return <p style={{ color: "#94a3b8" }}>Loading…</p>;
+  if (!me) return <p style={{ color: "#ababab" }}>Loading…</p>;
 
   return (
     <div>
@@ -144,7 +144,7 @@ export default function IncidentsClient() {
       {composing && <Composer me={me} onCancel={() => setComposing(false)} onCreate={create} />}
 
       {loading ? (
-        <p style={{ color: "#64748b", marginTop: 24 }}>Loading…</p>
+        <p style={{ color: "#9c9c9c", marginTop: 24 }}>Loading…</p>
       ) : loadFailed ? (
         <p role="alert">Couldn’t load reports. <button type="button" style={ghostBtn} onClick={load}>Try again</button></p>
       ) : reports.length === 0 ? (
@@ -153,13 +153,13 @@ export default function IncidentsClient() {
             marginTop: 28,
             padding: "44px 22px",
             textAlign: "center",
-            background: "#071428",
+            background: "#101010",
             border: "1px dashed rgba(255,255,255,0.10)",
-            borderRadius: 16,
+            borderRadius: 6,
           }}
         >
           <h2 style={{ margin: 0, fontSize: "1rem" }}>No reports.</h2>
-          <p style={{ color: "#94a3b8", fontSize: "0.88rem", margin: "6px 0 0" }}>
+          <p style={{ color: "#ababab", fontSize: "0.88rem", margin: "6px 0 0" }}>
             File a report and it lands here for you (and leadership) to track.
           </p>
         </div>
@@ -309,9 +309,9 @@ function Composer({
     <section
       style={{
         marginTop: 16,
-        background: "#071428",
-        border: "1px solid rgba(255,255,255,0.06)",
-        borderRadius: 16,
+        background: "#101010",
+        border: "1px solid #343434",
+        borderRadius: 6,
         padding: 16,
         display: "grid",
         gap: 10,
@@ -360,7 +360,7 @@ function Composer({
         <div style={eyebrowStyle}>Employees involved ({involved.length})</div>
         <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginTop: 6 }}>
           {involved.map((e) => (
-            <span key={e.id} style={{ display: "inline-flex", alignItems: "center", gap: 6, background: "rgba(240,180,41,0.10)", border: "1px solid rgba(240,180,41,0.30)", color: "white", padding: "6px 10px", borderRadius: 999, fontSize: 12, fontWeight: 700 }}>
+            <span key={e.id} style={{ display: "inline-flex", alignItems: "center", gap: 6, background: "rgba(245,191,70,0.10)", border: "1px solid rgba(245,191,70,0.30)", color: "white", padding: "6px 10px", borderRadius: 999, fontSize: 12, fontWeight: 700 }}>
               {e.name}
               {e.id !== me.id && (
                 <button type="button" onClick={() => removeInvolved(e.id)} style={{ background: "transparent", border: 0, color: "#fca5a5", cursor: "pointer", fontSize: 20, minWidth: 32, minHeight: 32, lineHeight: 1, padding: 0 }} aria-label={`Remove ${e.name}`}>×</button>
@@ -372,7 +372,7 @@ function Composer({
           </button>
         </div>
         {showPicker && (
-          <div style={{ marginTop: 8, background: "#040d1a", border: "1px solid rgba(255,255,255,0.10)", borderRadius: 10, padding: 8 }}>
+          <div style={{ marginTop: 8, background: "#000000", border: "1px solid #343434", borderRadius: 6, padding: 8 }}>
             <input
               value={rosterSearch}
               onChange={(e) => setRosterSearch(e.target.value)}
@@ -387,10 +387,10 @@ function Composer({
                   key={r.id}
                   type="button"
                   onClick={() => addInvolved(r)}
-                  style={{ display: "flex", justifyContent: "space-between", padding: "8px 10px", background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.06)", borderRadius: 8, color: "white", fontSize: 13, fontWeight: 700, textAlign: "left", cursor: "pointer", fontFamily: "inherit" }}
+                  style={{ display: "flex", justifyContent: "space-between", padding: "8px 10px", background: "rgba(255,255,255,0.03)", border: "1px solid #343434", borderRadius: 8, color: "white", fontSize: 13, fontWeight: 700, textAlign: "left", cursor: "pointer", fontFamily: "inherit" }}
                 >
                   <span>{r.firstName} {r.lastName}</span>
-                  {r.certification && <span style={{ color: "#94a3b8", fontSize: 11 }}>{r.certification}</span>}
+                  {r.certification && <span style={{ color: "#ababab", fontSize: 11 }}>{r.certification}</span>}
                 </button>
               ))}
             </div>
@@ -406,11 +406,11 @@ function Composer({
             position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: inherit;
           }
           .incident-photo-control:focus-within {
-            outline: 3px solid var(--mas-brand-gold, #f0b429); outline-offset: 3px;
+            outline: 3px solid var(--mas-brand-gold, #f5bf46); outline-offset: 3px;
           }
         `}</style>
         <div style={eyebrowStyle}>Photos ({photos.length})</div>
-        <p style={{ color: "#94a3b8", fontSize: 12, marginTop: 6, marginBottom: 8 }}>
+        <p style={{ color: "#ababab", fontSize: 12, marginTop: 6, marginBottom: 8 }}>
           Take a photo with your phone camera or upload from your library. Each photo appears full-size on its own page in the PDF.
         </p>
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
@@ -422,7 +422,7 @@ function Composer({
             Upload
             <input type="file" accept="image/*" multiple disabled={uploading || saving} onChange={(e) => onFiles(e.currentTarget)} />
           </label>
-          {uploading && <span role="status" style={{ color: "#f0b429", fontSize: 12, alignSelf: "center" }}>Uploading…</span>}
+          {uploading && <span role="status" style={{ color: "#f5bf46", fontSize: 12, alignSelf: "center" }}>Uploading…</span>}
         </div>
         {photoFailed && (
           <div role="alert">
@@ -433,7 +433,7 @@ function Composer({
         {photos.length > 0 && (
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(120px, 1fr))", gap: 8, marginTop: 12 }}>
             {photos.map((p, index) => (
-              <div key={p.url} style={{ position: "relative", borderRadius: 10, overflow: "hidden", background: "#040d1a", border: "1px solid rgba(255,255,255,0.08)" }}>
+              <div key={p.url} style={{ position: "relative", borderRadius: 6, overflow: "hidden", background: "#000000", border: "1px solid #343434" }}>
                 <img src={p.url} alt="" style={{ width: "100%", height: 110, objectFit: "cover", display: "block" }} />
                 <button type="button" aria-label={`Remove photo ${index + 1}`} onClick={() => removePhoto(p.url)} style={{ position: "absolute", top: 7, right: 7, width: 44, height: 44, background: "rgba(0,0,0,0.74)", border: 0, color: "white", padding: 0, borderRadius: 8, fontSize: 22, fontWeight: 800, cursor: "pointer" }}>×</button>
               </div>
@@ -475,17 +475,17 @@ function ReportCard({
     pending:      { bg: "rgba(245,158,11,0.18)", color: "#fcd34d", label: "Pending" },
     under_review: { bg: "rgba(56,189,248,0.18)", color: "#7dd3fc", label: "Under Review" },
     resolved:     { bg: "rgba(34,197,94,0.18)",  color: "#86efac", label: "Resolved" },
-    dismissed:    { bg: "rgba(148,163,184,0.18)", color: "#cbd5e1", label: "Dismissed" },
+    dismissed:    { bg: "rgba(170,170,170,0.18)", color: "#d6d6d6", label: "Dismissed" },
   };
   const sty = colors[report.reviewStatus];
 
   return (
     <article
       style={{
-        background: "#071428",
-        border: "1px solid rgba(255,255,255,0.06)",
+        background: "#101010",
+        border: "1px solid #343434",
         borderLeft: `4px solid ${sty.color}`,
-        borderRadius: 14,
+        borderRadius: 6,
         padding: "14px 18px",
       }}
     >
@@ -496,7 +496,7 @@ function ReportCard({
               ? truncate(String(report.payload.summary), 80)
               : `${report.city ?? "—"} · ${report.unitInvolved ?? "—"}`}
           </div>
-          <div style={{ color: "#94a3b8", fontSize: "0.78rem", marginTop: 2 }}>
+          <div style={{ color: "#ababab", fontSize: "0.78rem", marginTop: 2 }}>
             {report.createdBy.firstName} {report.createdBy.lastName} · {report.incidentDate ?? timeAgo(report.createdAt)}
             {report.incidentTime && ` · ${report.incidentTime}`}
           </div>
@@ -524,7 +524,7 @@ function ReportCard({
       </div>
 
       {expanded && (
-        <div style={{ marginTop: 12, paddingTop: 12, borderTop: "1px solid rgba(255,255,255,0.06)", display: "grid", gap: 10 }}>
+        <div style={{ marginTop: 12, paddingTop: 12, borderTop: "1px solid #343434", display: "grid", gap: 10 }}>
           {report.payload.summary && <DetailBlock label="Summary" value={String(report.payload.summary)} />}
           {report.payload.patientInvolved && <DetailBlock label="Patient involved" value={String(report.payload.patientInvolved)} />}
           {report.payload.witnesses && <DetailBlock label="Witnesses" value={String(report.payload.witnesses)} />}
@@ -540,7 +540,7 @@ function ReportCard({
                     <div style={{ color: "#7dd3fc", fontSize: "0.7rem", fontWeight: 800, letterSpacing: "0.12em", textTransform: "uppercase" }}>
                       {n.authorName} · {timeAgo(n.at)}
                     </div>
-                    <div style={{ color: "#e2e8f0", fontSize: "0.9rem", marginTop: 4, whiteSpace: "pre-wrap" }}>{n.body}</div>
+                    <div style={{ color: "#eeeeee", fontSize: "0.9rem", marginTop: 4, whiteSpace: "pre-wrap" }}>{n.body}</div>
                   </div>
                 ))}
               </div>
@@ -559,7 +559,7 @@ function ReportCard({
                     style={{
                       ...ghostBtn,
                       background: report.reviewStatus === s ? colors[s].bg : "rgba(255,255,255,0.05)",
-                      color: report.reviewStatus === s ? colors[s].color : "#94a3b8",
+                      color: report.reviewStatus === s ? colors[s].color : "#ababab",
                     }}
                   >
                     {colors[s].label}
@@ -601,7 +601,7 @@ function DetailBlock({ label, value }: { label: string; value: string }) {
   return (
     <div>
       <div style={fieldLabelStyle}>{label}</div>
-      <div style={{ color: "#e2e8f0", fontSize: "0.92rem", marginTop: 3, whiteSpace: "pre-wrap" }}>{value}</div>
+      <div style={{ color: "#eeeeee", fontSize: "0.92rem", marginTop: 3, whiteSpace: "pre-wrap" }}>{value}</div>
     </div>
   );
 }
@@ -634,14 +634,14 @@ function timeAgo(iso: string): string {
 }
 
 const eyebrowStyle: React.CSSProperties = {
-  color: "#f0b429",
+  color: "#f5bf46",
   fontSize: "0.7rem",
   fontWeight: 900,
   letterSpacing: "0.22em",
   textTransform: "uppercase",
 };
 const fieldLabelStyle: React.CSSProperties = {
-  color: "#94a3b8",
+  color: "#ababab",
   fontSize: "0.7rem",
   fontWeight: 800,
   letterSpacing: "0.14em",
@@ -650,9 +650,9 @@ const fieldLabelStyle: React.CSSProperties = {
 const inputStyle: React.CSSProperties = {
   width: "100%",
   padding: "11px 13px",
-  background: "#040d1a",
-  border: "1px solid rgba(255,255,255,0.10)",
-  borderRadius: 10,
+  background: "#000000",
+  border: "1px solid #343434",
+  borderRadius: 6,
   color: "white",
   fontSize: "0.93rem",
   minWidth: 0,
@@ -661,13 +661,13 @@ const inputStyle: React.CSSProperties = {
 const goldBtn: React.CSSProperties = {
   minHeight: 44,
   padding: "10px 16px",
-  background: "#f0b429",
-  color: "#040d1a",
+  background: "#f5bf46",
+  color: "#000000",
   fontWeight: 900,
   fontSize: "0.74rem",
   letterSpacing: "0.14em",
   textTransform: "uppercase",
-  borderRadius: 10,
+  borderRadius: 6,
   border: 0,
   cursor: "pointer",
   fontFamily: "inherit",
@@ -676,9 +676,9 @@ const ghostBtn: React.CSSProperties = {
   minHeight: 44,
   padding: "9px 14px",
   background: "rgba(255,255,255,0.05)",
-  border: "1px solid rgba(255,255,255,0.10)",
+  border: "1px solid #343434",
   color: "white",
-  borderRadius: 10,
+  borderRadius: 6,
   fontSize: "0.72rem",
   fontWeight: 700,
   letterSpacing: "0.12em",

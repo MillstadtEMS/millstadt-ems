@@ -1,5 +1,8 @@
 "use client";
 
+import { Archive } from "lucide-react";
+
+
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -59,16 +62,16 @@ export default function FilingCabinetPage() {
   const adminEmps = filtered.filter((e) => e.isActive && e.isAdmin);
   const inactive = filtered.filter((e) => !e.isActive);
 
-  if (!me) return <p style={{ color: "#94a3b8", padding: 22 }}>Loading…</p>;
+  if (!me) return <p style={{ color: "#ababab", padding: 22 }}>Loading…</p>;
 
   return (
     <div>
       <header style={{ marginBottom: 18 }}>
-        <div style={{ display: "flex", alignItems: "center", gap: 10, color: "#f0b429", fontSize: 11, fontWeight: 900, letterSpacing: "0.22em", textTransform: "uppercase" }}>
-          <span>🗄️</span> Filing Cabinet
+        <div style={{ display: "flex", alignItems: "center", gap: 10, color: "#f5bf46", fontSize: 11, fontWeight: 900, letterSpacing: "0.22em", textTransform: "uppercase" }}>
+          <Archive size={18} aria-hidden /> Filing Cabinet
         </div>
         <h1 style={{ margin: "4px 0 0", fontSize: "1.85rem", fontWeight: 900, letterSpacing: "-0.015em" }}>Employee files</h1>
-        <p style={{ color: "#94a3b8", fontSize: "0.92rem", marginTop: 4 }}>
+        <p style={{ color: "#ababab", fontSize: "0.92rem", marginTop: 4 }}>
           Every employee&apos;s About Me, certifications, attachments, and write-ups in one place.
         </p>
       </header>
@@ -78,26 +81,26 @@ export default function FilingCabinetPage() {
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           placeholder="Search by name, username, or certification…"
-          style={{ width: "100%", padding: "12px 14px", background: "#071428", border: "1px solid rgba(255,255,255,0.10)", color: "white", borderRadius: 12, fontSize: 14, outline: "none", fontFamily: "inherit" }}
+          style={{ width: "100%", padding: "12px 14px", background: "#101010", border: "1px solid #343434", color: "white", borderRadius: 6, fontSize: 14, outline: "none", fontFamily: "inherit" }}
         />
       </div>
 
-      <Drawer label={`Active employees (${active.length})`} accent="#f0b429" open={openDrawer === "active"} onToggle={() => setOpenDrawer(openDrawer === "active" ? "inactive" : "active")}>
-        {loading ? <p style={{ color: "#94a3b8" }}>Loading…</p> : <EmpGrid emps={active} meId={me?.id} onChange={load} />}
+      <Drawer label={`Active employees (${active.length})`} accent="#f5bf46" open={openDrawer === "active"} onToggle={() => setOpenDrawer(openDrawer === "active" ? "inactive" : "active")}>
+        {loading ? <p style={{ color: "#ababab" }}>Loading…</p> : <EmpGrid emps={active} meId={me?.id} onChange={load} />}
       </Drawer>
 
       <Drawer label={`Admins (${adminEmps.length})`} accent="#a78bfa" open={openDrawer === "admin"} onToggle={() => setOpenDrawer(openDrawer === "admin" ? "active" : "admin")}>
         <EmpGrid emps={adminEmps} meId={me?.id} onChange={load} />
       </Drawer>
 
-      <Drawer label={`Inactive (${inactive.length})`} accent="#64748b" open={openDrawer === "inactive"} onToggle={() => setOpenDrawer(openDrawer === "inactive" ? "active" : "inactive")}>
+      <Drawer label={`Inactive (${inactive.length})`} accent="#9c9c9c" open={openDrawer === "inactive"} onToggle={() => setOpenDrawer(openDrawer === "inactive" ? "active" : "inactive")}>
         <EmpGrid emps={inactive} meId={me?.id} onChange={load} />
       </Drawer>
 
       <div style={{ marginTop: 22 }}>
         <Link
           href="/admin/employees/new"
-          style={{ display: "inline-flex", alignItems: "center", gap: 8, background: "#f0b429", color: "#040d1a", padding: "10px 18px", borderRadius: 12, fontWeight: 900, fontSize: 13, letterSpacing: "0.10em", textTransform: "uppercase", textDecoration: "none" }}
+          style={{ display: "inline-flex", alignItems: "center", gap: 8, background: "#f5bf46", color: "#000000", padding: "10px 18px", borderRadius: 6, fontWeight: 900, fontSize: 13, letterSpacing: "0.10em", textTransform: "uppercase", textDecoration: "none" }}
         >
           + Add Employee
         </Link>
@@ -108,7 +111,7 @@ export default function FilingCabinetPage() {
 
 function Drawer({ label, accent, open, onToggle, children }: { label: string; accent: string; open: boolean; onToggle: () => void; children: React.ReactNode }) {
   return (
-    <section style={{ background: "#071428", border: "1px solid rgba(255,255,255,0.06)", borderRadius: 14, marginBottom: 10, overflow: "hidden" }}>
+    <section style={{ background: "#101010", border: "1px solid #343434", borderRadius: 6, marginBottom: 10, overflow: "hidden" }}>
       <button
         type="button"
         onClick={onToggle}
@@ -118,7 +121,7 @@ function Drawer({ label, accent, open, onToggle, children }: { label: string; ac
           <span style={{ width: 8, height: 8, borderRadius: 2, background: accent }} />
           <span style={{ fontSize: 14, fontWeight: 900, letterSpacing: "0.08em", textTransform: "uppercase" }}>{label}</span>
         </span>
-        <span style={{ color: "#94a3b8", fontSize: 14 }}>{open ? "▼" : "▶"}</span>
+        <span style={{ color: "#ababab", fontSize: 14 }}>{open ? "▼" : "▶"}</span>
       </button>
       {open && (
         <div style={{ padding: "0 18px 18px" }}>
@@ -130,7 +133,7 @@ function Drawer({ label, accent, open, onToggle, children }: { label: string; ac
 }
 
 function EmpGrid({ emps, meId, onChange }: { emps: Emp[]; meId?: string; onChange: () => void }) {
-  if (emps.length === 0) return <p style={{ color: "#94a3b8", margin: 0 }}>No one here.</p>;
+  if (emps.length === 0) return <p style={{ color: "#ababab", margin: 0 }}>No one here.</p>;
   async function toggleAdmin(e: Emp) {
     const next = !e.isAdmin;
     const confirm1 = window.confirm(
@@ -154,7 +157,7 @@ function EmpGrid({ emps, meId, onChange }: { emps: Emp[]; meId?: string; onChang
         return (
           <div
             key={e.id}
-            style={{ background: "#040d1a", border: "1px solid rgba(255,255,255,0.08)", borderRadius: 12, padding: "12px 14px", color: "white", display: "flex", flexDirection: "column", gap: 8 }}
+            style={{ background: "#000000", border: "1px solid #343434", borderRadius: 6, padding: "12px 14px", color: "white", display: "flex", flexDirection: "column", gap: 8 }}
           >
             <Link
               href={`/admin/filing-cabinet/${e.id}`}
@@ -166,7 +169,7 @@ function EmpGrid({ emps, meId, onChange }: { emps: Emp[]; meId?: string; onChang
                   <span title="Profile completed" style={{ color: "#86efac", fontSize: 11 }}>●</span>
                 )}
               </div>
-              <div style={{ color: "#94a3b8", fontSize: 12, marginTop: 2 }}>
+              <div style={{ color: "#ababab", fontSize: 12, marginTop: 2 }}>
                 @{e.username}{e.certification ? ` · ${e.certification}` : ""}
               </div>
             </Link>
@@ -192,7 +195,7 @@ function EmpGrid({ emps, meId, onChange }: { emps: Emp[]; meId?: string; onChang
                 alignSelf: "flex-start",
               }}
             >
-              {e.isAdmin ? "★ Admin · click to remove" : "+ Promote to admin"}
+              {e.isAdmin ? "Admin · click to remove" : "+ Promote to admin"}
             </button>
           </div>
         );

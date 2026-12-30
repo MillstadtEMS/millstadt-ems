@@ -1,6 +1,9 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { LockKeyhole, UserRound } from "lucide-react";
+
+
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import SignaturePad from "@/components/lounge/SignaturePad";
 
@@ -109,41 +112,76 @@ export default function WriteUpEditor({
   const [w, setW] = useState<WriteUpDto>(initial);
   const [audit, setAudit] = useState<AuditEntry[]>(initialAudit);
   const [status, setStatus] = useState<null | { kind: "ok" | "err"; text: string }>(null);
-  const [busy, setBusy] = useState(false);
+  type Action = "save" | "signature" | "finalize" | "discard" | "rescind";
+  const [action, setAction] = useState<Action | null>(null);
+  const actionRef = useRef<Action | null>(null);
+  const [addingWitness, setAddingWitness] = useState(false);
+  const busy = action !== null;
   // Both finalized and rescinded are locked — rescinded keeps the
   // record visible to admins for the audit trail but never reopens
   // for edits.
   const locked = w.status !== "draft";
 
-  const set = useCallback(<K extends keyof WriteUpDto>(k: K, v: WriteUpDto[K]) => {
-    setW((s) => ({ ...s, [k]: v }));
-  }, []);
-
-  // Debounced auto-save for textual fields so a half-finished draft
-  // doesn't vanish if the manager closes the tab.
-  //
-  // We store the actual pending VALUES (not just the keys) in a ref so
-  // the flush sees the latest user input instead of a stale `w` snapshot
-  // captured when scheduleAutosave was called. Without this fix, picking
-  // a value from a <select> could "snap back" to its prior state because
-  // the patch sent to the server was built from the prior render's `w`.
   const autosaveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const dirtyRef = useRef<Partial<WriteUpDto>>({});
+  const writing = useRef<Promise<boolean> | null>(null);
+
+  function cancelTimer() {
+    if (autosaveTimer.current !== null) clearTimeout(autosaveTimer.current);
+    autosaveTimer.current = null;
+  }
+
+  // React may not have rendered disabled controls before the next click.
+  function begin(next: Action) {
+    if (actionRef.current) return false;
+    actionRef.current = next;
+    setAction(next);
+    setStatus(null);
+    cancelTimer();
+    return true;
+  }
+
+  function finish() {
+    actionRef.current = null;
+    setAction(null);
+  }
 
   function scheduleAutosave<K extends keyof WriteUpDto>(k: K, v: WriteUpDto[K]) {
-    if (locked) return;
-    set(k, v);
-    (dirtyRef.current as Record<string, unknown>)[k as string] = v;
-    if (autosaveTimer.current) clearTimeout(autosaveTimer.current);
+    if (locked || actionRef.current) return;
+    setW(s => ({ ...s, [k]: v }));
+    setStatus(null);
+    dirtyRef.current[k] = v;
+    cancelTimer();
     autosaveTimer.current = setTimeout(() => { void flushAutosave(); }, 800);
   }
 
-  async function flushAutosave() {
-    if (locked) return;
-    const dirty = { ...dirtyRef.current };
-    if (Object.keys(dirty).length === 0) return;
+  // A manual save joins an active autosave. Only edits made since that request
+  // started need a subsequent PATCH. Never resend a whole draft or its signatures.
+  async function flushAutosave(signature: Partial<WriteUpDto> = {}): Promise<boolean> {
+    if (locked) return false;
+    cancelTimer();
+    while (writing.current) {
+      if (!await writing.current) return false;
+    }
+    if (actionRef.current === "discard") return false;
+    const dirty = dirtyRef.current;
+    const patch = { ...dirty, ...signature };
+    if (Object.keys(patch).length === 0) return true;
     dirtyRef.current = {};
-    await persist(dirty);
+    const request = persist(patch);
+    writing.current = request;
+    try {
+      const ok = await request;
+      if (!ok) {
+        // Keep newer edits on top of failed ones. A failed signature stays in
+        // the pad for explicit confirmation, never in an automatic retry.
+        dirtyRef.current = { ...dirty, ...dirtyRef.current };
+        cancelTimer();
+      }
+      return ok;
+    } finally {
+      writing.current = null;
+    }
   }
 
   async function persist(patch: Partial<WriteUpDto>): Promise<boolean> {
@@ -152,26 +190,34 @@ export default function WriteUpEditor({
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(patch),
+        signal: AbortSignal.timeout(30_000),
       });
-      const d = await r.json().catch(() => ({}));
-      if (!r.ok) {
-        setStatus({ kind: "err", text: d?.error ?? "Save failed." });
+      const d = await r.json().catch(() => null);
+      if (!r.ok || d?.writeup?.id !== w.id || d.writeup.employeeId !== w.employeeId || d.writeup.status !== "draft") {
+        setStatus({ kind: "err", text: d?.error || "Save failed. Your changes are still here." });
         return false;
       }
-      // Merge any field the user has touched since this save started over
-      // the server's response. Without this, a slow round-trip would
-      // clobber whatever the user just typed.
-      if (d.writeup) setW({ ...d.writeup, ...dirtyRef.current });
+      // Apply only the confirmed fields. Do not reset unrelated signature pads
+      // or overwrite edits typed while this request was in flight.
+      for (const [key, value] of Object.entries(patch)) {
+        const saved = d.writeup[key];
+        if (value === saved) continue;
+        if (key === "incidentDate" && typeof value === "string" && Date.parse(saved) === Date.parse(value)) continue;
+        if (value && typeof value === "object" && Object.entries(value).every(([k, v]) => saved?.[k] === v)) continue;
+        throw new Error("Unconfirmed draft changes");
+      }
+      const newer = dirtyRef.current;
+      setW(current => ({ ...current, ...patch, ...newer }));
       return true;
     } catch {
-      setStatus({ kind: "err", text: "Save failed." });
+      setStatus({ kind: "err", text: "Save failed. Your changes are still here." });
       return false;
     }
   }
 
   async function reloadAudit() {
     try {
-      const r = await fetch(`/api/admin/writeups/${w.id}`, { cache: "no-store" });
+      const r = await fetch(`/api/admin/writeups/${w.id}`, { cache: "no-store", signal: AbortSignal.timeout(15_000) });
       if (!r.ok) return;
       const d = await r.json();
       if (Array.isArray(d.audit)) setAudit(d.audit);
@@ -179,16 +225,30 @@ export default function WriteUpEditor({
   }
 
   async function saveDraft() {
-    setBusy(true);
-    setStatus(null);
-    await flushAutosave();
-    const ok = await persist(w);
-    setBusy(false);
-    setStatus(ok ? { kind: "ok", text: "Draft saved." } : status);
-    await reloadAudit();
+    if (locked || !begin("save")) return;
+    try {
+      const changed = writing.current || Object.keys(dirtyRef.current).length > 0;
+      if (!await flushAutosave()) return;
+      setStatus({ kind: "ok", text: changed ? "Draft saved." : "No unsaved changes." });
+      if (changed) await reloadAudit();
+    } finally { finish(); }
+  }
+
+  async function saveSignature(patch: Partial<WriteUpDto>) {
+    if (locked || !begin("signature")) return;
+    try {
+      if (!await flushAutosave(patch)) return;
+      if ("witnessSignature" in patch) setAddingWitness(false);
+      setStatus({ kind: "ok", text: "Signature details saved." });
+      await reloadAudit();
+    } finally { finish(); }
   }
 
   function openPreview() {
+    if (writing.current || Object.keys(dirtyRef.current).length) {
+      setStatus({ kind: "err", text: "Save the draft before previewing the PDF." });
+      return;
+    }
     window.open(`/api/admin/writeups/${w.id}/pdf`, "_blank", "noopener,noreferrer");
   }
   function downloadPdf() {
@@ -196,36 +256,52 @@ export default function WriteUpEditor({
   }
 
   async function finalize() {
+    if (actionRef.current || locked || computeMissing(w).length) return;
     if (!confirm("Finalize this write-up? It will be locked from editing and a PDF will be generated.")) return;
-    setBusy(true);
-    setStatus(null);
-    await flushAutosave();
+    if (!begin("finalize")) return;
     try {
-      const r = await fetch(`/api/admin/writeups/${w.id}/finalize`, { method: "POST" });
+      if (!await flushAutosave()) return;
+      const r = await fetch(`/api/admin/writeups/${w.id}/finalize`, { method: "POST", signal: AbortSignal.timeout(90_000) });
       const d = await r.json().catch(() => ({}));
-      if (!r.ok) {
-        if (Array.isArray(d.missing) && d.missing.length > 0) {
+      if (!r.ok || d?.writeup?.id !== w.id || d.writeup.employeeId !== w.employeeId || d.writeup.status !== "finalized") {
+        if (Array.isArray(d?.missing) && d.missing.length > 0) {
           setStatus({ kind: "err", text: `Missing required fields: ${d.missing.join(", ")}` });
         } else {
           setStatus({ kind: "err", text: d?.error ?? "Could not finalize." });
         }
         return;
       }
-      if (d.writeup) setW(d.writeup);
+      setW(d.writeup);
       setStatus({ kind: "ok", text: "Write-up finalized." });
       await reloadAudit();
-    } finally {
-      setBusy(false);
-    }
+    } catch {
+      setStatus({ kind: "err", text: "Could not confirm finalization. Check the record before trying again." });
+    } finally { finish(); }
   }
 
   async function discardDraft() {
+    if (actionRef.current || locked) return;
     if (!confirm("Discard this draft write-up? This cannot be undone.")) return;
-    const r = await fetch(`/api/admin/writeups/${w.id}`, { method: "DELETE" });
-    if (r.ok) router.push(`/admin/employees/${w.employeeId}#writeups`);
+    if (!begin("discard")) return;
+    try {
+      if (writing.current) await writing.current;
+      const r = await fetch(`/api/admin/writeups/${w.id}`, { method: "DELETE", signal: AbortSignal.timeout(30_000) });
+      const d = await r.json().catch(() => null);
+      if (!r.ok || d?.ok !== true) {
+        setStatus({ kind: "err", text: d?.error || "Could not discard draft." });
+        finish();
+        return;
+      }
+      dirtyRef.current = {};
+      router.push(`/admin/employees/${w.employeeId}#writeups`);
+    } catch {
+      setStatus({ kind: "err", text: "Could not confirm discard. Check the record before trying again." });
+      finish();
+    }
   }
 
   async function rescindWriteUp() {
+    if (actionRef.current || w.status !== "finalized") return;
     const reason = window.prompt(
       "Reason for rescinding this write-up?\n\n" +
       "Heads up: email cannot be truly unsent once delivered. Instead we will:\n" +
@@ -235,16 +311,18 @@ export default function WriteUpEditor({
       "Type a reason to continue (or Cancel to abort):"
     );
     if (!reason || !reason.trim()) return;
-    setBusy(true); setStatus(null);
+    if (!begin("rescind")) return;
     try {
       const r = await fetch(`/api/admin/writeups/${w.id}/rescind`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ reason: reason.trim() }),
+        signal: AbortSignal.timeout(90_000),
       });
       const d = await r.json().catch(() => ({}));
-      if (!r.ok) {
+      if (!r.ok || d?.ok !== true) {
         setStatus({ kind: "err", text: d?.error ?? "Could not rescind." });
+        finish();
         return;
       }
       const parts: string[] = ["Rescinded."];
@@ -255,21 +333,31 @@ export default function WriteUpEditor({
       // Bounce back to the employee record after a short pause so the
       // admin can see the confirmation.
       setTimeout(() => router.push(`/admin/employees/${w.employeeId}#writeups`), 1200);
-    } finally { setBusy(false); }
+    } catch {
+      setStatus({ kind: "err", text: "Could not confirm rescission. Check the record before trying again." });
+      finish();
+    }
   }
 
-  // Force a flush whenever the page is about to navigate / close.
   useEffect(() => {
-    const onBeforeUnload = () => { void flushAutosave(); };
+    const onBeforeUnload = (event: BeforeUnloadEvent) => {
+      if (!writing.current && Object.keys(dirtyRef.current).length === 0) return;
+      event.preventDefault();
+      event.returnValue = true;
+      if (!actionRef.current) void flushAutosave();
+    };
     window.addEventListener("beforeunload", onBeforeUnload);
-    return () => window.removeEventListener("beforeunload", onBeforeUnload);
+    return () => {
+      window.removeEventListener("beforeunload", onBeforeUnload);
+      if (autosaveTimer.current !== null && !actionRef.current) void flushAutosave();
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const missing = useMemo(() => computeMissing(w), [w]);
 
   return (
-    <div style={{ display: "grid", gap: 16 }}>
+    <fieldset disabled={busy} aria-busy={busy} style={{ display: "grid", gap: 16, minWidth: 0, border: 0, padding: 0, margin: 0 }}>
       {locked && <LockedBanner finalizedAt={w.finalizedAt} pdfUrl={w.pdfUrl} pdfFilename={w.pdfFilename} />}
 
       {/* Step 1 — Employee & Incident Information */}
@@ -363,7 +451,7 @@ export default function WriteUpEditor({
                 checked={w.responseStatus === opt.value}
                 disabled={locked}
                 onChange={() => scheduleAutosave("responseStatus", opt.value)}
-                style={{ accentColor: "#f0b429" }}
+                style={{ accentColor: "#f5bf46" }}
               />
               <span>{opt.label}</span>
             </label>
@@ -383,16 +471,9 @@ export default function WriteUpEditor({
           existing={w.managerSignature}
           defaultRole="Supervisor"
           defaultName={w.supervisorName ?? ""}
-          disabled={locked}
-          onSign={async (sig) => {
-            const ok = await persist({ managerSignature: sig });
-            if (ok) setW((s) => ({ ...s, managerSignature: sig }));
-            await reloadAudit();
-          }}
-          onClear={async () => {
-            const ok = await persist({ managerSignature: null });
-            if (ok) setW((s) => ({ ...s, managerSignature: null }));
-          }}
+          disabled={locked || busy}
+          onSign={sig => saveSignature({ managerSignature: sig })}
+          onClear={() => saveSignature({ managerSignature: null })}
         />
 
         <p style={helpText}>{SIGNATURE_ACK}</p>
@@ -402,16 +483,9 @@ export default function WriteUpEditor({
             existing={w.employeeSignature}
             defaultRole={w.employeePosition ?? "Employee"}
             defaultName={w.employeeFullName}
-            disabled={locked}
-            onSign={async (sig) => {
-              const ok = await persist({ employeeSignature: sig, employeeRefusedToSign: false });
-              if (ok) setW((s) => ({ ...s, employeeSignature: sig, employeeRefusedToSign: false }));
-              await reloadAudit();
-            }}
-            onClear={async () => {
-              const ok = await persist({ employeeSignature: null });
-              if (ok) setW((s) => ({ ...s, employeeSignature: null }));
-            }}
+            disabled={locked || busy}
+            onSign={sig => saveSignature({ employeeSignature: sig, employeeRefusedToSign: false })}
+            onClear={() => saveSignature({ employeeSignature: null })}
           />
         )}
         <label style={refusalRow}>
@@ -424,47 +498,38 @@ export default function WriteUpEditor({
               const patch: Partial<WriteUpDto> = checked
                 ? { employeeRefusedToSign: true, employeeSignature: null }
                 : { employeeRefusedToSign: false };
-              const ok = await persist(patch);
-              if (ok) setW((s) => ({ ...s, ...patch }));
-              await reloadAudit();
+              await saveSignature(patch);
             }}
-            style={{ accentColor: "#f0b429", width: 18, height: 18 }}
+            style={{ accentColor: "#f5bf46", width: 18, height: 18 }}
           />
           <span>Employee refused to sign</span>
         </label>
 
-        <div style={{ borderTop: "1px solid rgba(255,255,255,0.06)", paddingTop: 12, marginTop: 8 }}>
+        <div style={{ borderTop: "1px solid #343434", paddingTop: 12, marginTop: 8 }}>
           <div style={subheading}>Witness signature (optional)</div>
-          {w.witnessSignature ? (
+          {w.witnessSignature || (addingWitness && !locked) ? (
             <SignatureCapture
               title="Witness signature"
               existing={w.witnessSignature}
               defaultRole="Witness"
-              defaultName={w.witnessSignature.printedName}
-              disabled={locked}
-              onSign={async (sig) => {
-                const ok = await persist({ witnessSignature: sig });
-                if (ok) setW((s) => ({ ...s, witnessSignature: sig }));
-                await reloadAudit();
-              }}
-              onClear={async () => {
-                const ok = await persist({ witnessSignature: null });
-                if (ok) setW((s) => ({ ...s, witnessSignature: null }));
-              }}
+              defaultName={w.witnessSignature?.printedName ?? ""}
+              disabled={locked || busy}
+              onSign={sig => saveSignature({ witnessSignature: sig })}
+              onClear={() => saveSignature({ witnessSignature: null })}
             />
           ) : !locked ? (
             <button
               type="button"
               style={ghostBtn}
-              onClick={() => setW((s) => ({
-                ...s,
-                witnessSignature: { printedName: "", signatureDataUrl: "", role: "Witness", signedAt: "" },
-              }))}
+              onClick={() => setAddingWitness(true)}
             >
               + Add witness signature
             </button>
           ) : (
             <p style={helpText}>No witness signature recorded.</p>
+          )}
+          {addingWitness && !locked && !w.witnessSignature && (
+            <button type="button" style={ghostBtn} onClick={() => setAddingWitness(false)}>Cancel witness signature</button>
           )}
         </div>
       </Step>
@@ -472,7 +537,7 @@ export default function WriteUpEditor({
       {/* Step 7 — Save & finalize */}
       <Step number={7} title="Save & finalize">
         <div style={{ display: "grid", gap: 10, marginBottom: 10 }}>
-          <div style={{ fontSize: 11, fontWeight: 900, color: "#f0b429", letterSpacing: "0.20em", textTransform: "uppercase" }}>
+          <div style={{ fontSize: 11, fontWeight: 900, color: "#f5bf46", letterSpacing: "0.20em", textTransform: "uppercase" }}>
             Who can see this when finalized?
           </div>
           <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
@@ -483,10 +548,10 @@ export default function WriteUpEditor({
               style={!w.saveToFile ? visibilityCardActive("#fda4af") : visibilityCardIdle}
             >
               <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 6 }}>
-                <span style={{ fontSize: 18 }}>🔒</span>
-                <strong style={{ color: !w.saveToFile ? "#fda4af" : "#cbd5e1", fontSize: 14, letterSpacing: "0.02em" }}>Admin only</strong>
+                <LockKeyhole size={18} aria-hidden />
+                <strong style={{ color: !w.saveToFile ? "#fda4af" : "#d6d6d6", fontSize: 14, letterSpacing: "0.02em" }}>Admin only</strong>
               </div>
-              <p style={{ color: "#94a3b8", fontSize: 12, margin: 0, lineHeight: 1.45 }}>
+              <p style={{ color: "#ababab", fontSize: 12, margin: 0, lineHeight: 1.45 }}>
                 The PDF stays internal. The employee will <strong>not</strong> see this write-up on their personnel file.
               </p>
             </button>
@@ -497,10 +562,10 @@ export default function WriteUpEditor({
               style={w.saveToFile ? visibilityCardActive("#86efac") : visibilityCardIdle}
             >
               <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 6 }}>
-                <span style={{ fontSize: 18 }}>👤</span>
-                <strong style={{ color: w.saveToFile ? "#86efac" : "#cbd5e1", fontSize: 14, letterSpacing: "0.02em" }}>Visible to employee</strong>
+                <UserRound size={18} aria-hidden />
+                <strong style={{ color: w.saveToFile ? "#86efac" : "#d6d6d6", fontSize: 14, letterSpacing: "0.02em" }}>Visible to employee</strong>
               </div>
-              <p style={{ color: "#94a3b8", fontSize: 12, margin: 0, lineHeight: 1.45 }}>
+              <p style={{ color: "#ababab", fontSize: 12, margin: 0, lineHeight: 1.45 }}>
                 Saves the PDF to the employee&apos;s personnel file. They will see it on <em>My File</em> in the lounge.
               </p>
             </button>
@@ -519,7 +584,7 @@ export default function WriteUpEditor({
         <div style={{ display: "flex", gap: 10, flexWrap: "wrap", marginTop: 4 }}>
           {!locked && (
             <button type="button" onClick={saveDraft} disabled={busy} style={ghostBtn}>
-              {busy ? "Saving…" : "Save draft"}
+              {action === "save" ? "Saving…" : "Save draft"}
             </button>
           )}
           <button type="button" onClick={openPreview} style={ghostBtn}>Preview PDF</button>
@@ -528,11 +593,11 @@ export default function WriteUpEditor({
           )}
           {!locked && (
             <button type="button" onClick={finalize} disabled={busy || missing.length > 0} style={primaryBtn}>
-              {busy ? "Finalizing…" : "Finalize write-up"}
+              {action === "finalize" ? "Finalizing…" : "Finalize write-up"}
             </button>
           )}
           {!locked && (
-            <button type="button" onClick={discardDraft} style={destructiveBtn}>Discard draft</button>
+            <button type="button" onClick={discardDraft} disabled={busy} style={destructiveBtn}>{action === "discard" ? "Discarding…" : "Discard draft"}</button>
           )}
           {locked && w.status === "finalized" && (
             <button type="button" onClick={rescindWriteUp} disabled={busy} style={destructiveBtn}>
@@ -542,7 +607,7 @@ export default function WriteUpEditor({
         </div>
 
         {status && (
-          <div style={{ color: status.kind === "ok" ? "#86efac" : "#fca5a5", fontSize: 13, fontWeight: 700, marginTop: 6 }}>
+          <div role={status.kind === "err" ? "alert" : "status"} style={{ color: status.kind === "ok" ? "#86efac" : "#fca5a5", fontSize: 13, fontWeight: 700, marginTop: 6 }}>
             {status.text}
           </div>
         )}
@@ -557,15 +622,15 @@ export default function WriteUpEditor({
             {audit.map((a) => (
               <li key={a.id} style={auditRow}>
                 <strong style={{ color: "white" }}>{auditLabel(a.action)}</strong>
-                <span style={{ color: "#94a3b8" }}>{a.actorName ?? "—"}</span>
-                <span style={{ color: "#64748b", fontSize: 12 }}>{new Date(a.createdAt).toLocaleString()}</span>
-                {a.details && <span style={{ color: "#cbd5e1", fontSize: 12, gridColumn: "1 / -1" }}>{a.details}</span>}
+                <span style={{ color: "#ababab" }}>{a.actorName ?? "—"}</span>
+                <span style={{ color: "#9c9c9c", fontSize: 12 }}>{new Date(a.createdAt).toLocaleString()}</span>
+                {a.details && <span style={{ color: "#d6d6d6", fontSize: 12, gridColumn: "1 / -1" }}>{a.details}</span>}
               </li>
             ))}
           </ul>
         )}
       </Step>
-    </div>
+    </fieldset>
   );
 }
 
@@ -673,6 +738,8 @@ function SignatureCapture({
       setPrintedName(existing.printedName);
       setRole(existing.role);
       setData(existing.signatureDataUrl);
+    } else {
+      setData(null);
     }
   }, [existing]);
 
@@ -721,9 +788,9 @@ function LockedBanner({ finalizedAt, pdfUrl, pdfFilename }: { finalizedAt: strin
   return (
     <div style={{
       padding: "12px 16px",
-      background: "linear-gradient(180deg, rgba(34,197,94,0.10), rgba(34,197,94,0.04))",
+      background: "rgba(34,197,94,0.08)",
       border: "1px solid rgba(34,197,94,0.30)",
-      borderRadius: 12,
+      borderRadius: 6,
       display: "flex",
       gap: 14,
       alignItems: "center",
@@ -733,7 +800,7 @@ function LockedBanner({ finalizedAt, pdfUrl, pdfFilename }: { finalizedAt: strin
         <div style={{ color: "#86efac", fontWeight: 900, fontSize: 13, letterSpacing: "0.10em", textTransform: "uppercase" }}>
           Finalized · locked
         </div>
-        <div style={{ color: "#cbd5e1", fontSize: 13, marginTop: 4 }}>
+        <div style={{ color: "#d6d6d6", fontSize: 13, marginTop: 4 }}>
           Finalized {finalizedAt ? new Date(finalizedAt).toLocaleString() : "—"}. This write-up is read-only.
         </div>
       </div>
@@ -749,9 +816,9 @@ function LockedBanner({ finalizedAt, pdfUrl, pdfFilename }: { finalizedAt: strin
 // ── Styles ─────────────────────────────────────────────────────────────
 const card: React.CSSProperties = {
   padding: 20,
-  background: "rgba(7,20,40,0.55)",
-  border: "1px solid rgba(255,255,255,0.08)",
-  borderRadius: 16,
+  background: "#101010",
+  border: "1px solid #343434",
+  borderRadius: 6,
 };
 const stepBadge: React.CSSProperties = {
   display: "inline-flex",
@@ -760,11 +827,11 @@ const stepBadge: React.CSSProperties = {
   borderRadius: 8,
   alignItems: "center",
   justifyContent: "center",
-  background: "rgba(240,180,41,0.16)",
-  color: "#f0b429",
+  background: "rgba(245,191,70,0.16)",
+  color: "#f5bf46",
   fontWeight: 900,
   fontSize: 13,
-  border: "1px solid rgba(240,180,41,0.30)",
+  border: "1px solid rgba(245,191,70,0.30)",
   fontFamily: "var(--font-mas-mono), ui-monospace, monospace",
 };
 const heading: React.CSSProperties = {
@@ -775,7 +842,7 @@ const heading: React.CSSProperties = {
   margin: 0,
 };
 const subheading: React.CSSProperties = {
-  color: "#cbd5e1",
+  color: "#d6d6d6",
   fontSize: 12,
   fontWeight: 700,
   letterSpacing: "0.16em",
@@ -788,14 +855,14 @@ const labelBox: React.CSSProperties = {
   gap: 4,
 };
 const fieldLabel: React.CSSProperties = {
-  color: "#94a3b8",
+  color: "#ababab",
   fontSize: 11,
   fontWeight: 700,
   letterSpacing: "0.10em",
   textTransform: "uppercase",
 };
 const helpText: React.CSSProperties = {
-  color: "#94a3b8",
+  color: "#ababab",
   fontSize: 12,
   margin: "0 0 6px",
   lineHeight: 1.5,
@@ -804,8 +871,8 @@ const input: React.CSSProperties = {
   width: "100%",
   padding: "10px 12px",
   background: "rgba(255,255,255,0.04)",
-  border: "1px solid rgba(255,255,255,0.10)",
-  borderRadius: 10,
+  border: "1px solid #343434",
+  borderRadius: 6,
   color: "white",
   fontSize: 14,
   fontFamily: "inherit",
@@ -816,9 +883,9 @@ const radioRow: React.CSSProperties = {
   alignItems: "center",
   padding: "8px 12px",
   background: "rgba(255,255,255,0.03)",
-  border: "1px solid rgba(255,255,255,0.06)",
-  borderRadius: 10,
-  color: "#cbd5e1",
+  border: "1px solid #343434",
+  borderRadius: 6,
+  color: "#d6d6d6",
   fontSize: 13.5,
   cursor: "pointer",
 };
@@ -828,21 +895,21 @@ const refusalRow: React.CSSProperties = {
   gap: 10,
   padding: "10px 12px",
   background: "rgba(255,255,255,0.03)",
-  border: "1px solid rgba(255,255,255,0.06)",
-  borderRadius: 10,
-  color: "#cbd5e1",
+  border: "1px solid #343434",
+  borderRadius: 6,
+  color: "#d6d6d6",
   fontSize: 13.5,
   cursor: "pointer",
 };
 const visibilityCardIdle: React.CSSProperties = {
   textAlign: "left",
   background: "rgba(255,255,255,0.025)",
-  border: "1px solid rgba(255,255,255,0.10)",
-  borderRadius: 12,
+  border: "1px solid #343434",
+  borderRadius: 6,
   padding: "14px 16px",
   cursor: "pointer",
   fontFamily: "inherit",
-  color: "#cbd5e1",
+  color: "#d6d6d6",
   transition: "border-color 0.15s, background 0.15s",
 };
 function visibilityCardActive(accent: string): React.CSSProperties {
@@ -856,15 +923,15 @@ function visibilityCardActive(accent: string): React.CSSProperties {
 const sigBlock: React.CSSProperties = {
   padding: 14,
   background: "rgba(255,255,255,0.02)",
-  border: "1px solid rgba(255,255,255,0.06)",
-  borderRadius: 12,
+  border: "1px solid #343434",
+  borderRadius: 6,
 };
 const primaryBtn: React.CSSProperties = {
   padding: "10px 16px",
-  background: "#f0b429",
-  color: "#040d1a",
+  background: "#f5bf46",
+  color: "#000000",
   border: 0,
-  borderRadius: 11,
+  borderRadius: 6,
   fontWeight: 900,
   fontSize: 13,
   letterSpacing: "0.10em",
@@ -877,9 +944,9 @@ const primaryBtn: React.CSSProperties = {
 const ghostBtn: React.CSSProperties = {
   padding: "10px 14px",
   background: "transparent",
-  color: "#cbd5e1",
-  border: "1px solid rgba(255,255,255,0.12)",
-  borderRadius: 11,
+  color: "#d6d6d6",
+  border: "1px solid #343434",
+  borderRadius: 6,
   fontWeight: 800,
   fontSize: 13,
   cursor: "pointer",
@@ -890,7 +957,7 @@ const destructiveBtn: React.CSSProperties = {
   background: "transparent",
   color: "#fca5a5",
   border: "1px solid rgba(239,68,68,0.30)",
-  borderRadius: 11,
+  borderRadius: 6,
   fontWeight: 800,
   fontSize: 13,
   cursor: "pointer",
@@ -900,7 +967,7 @@ const missingBox: React.CSSProperties = {
   padding: "10px 12px",
   background: "rgba(239,68,68,0.06)",
   border: "1px solid rgba(239,68,68,0.20)",
-  borderRadius: 10,
+  borderRadius: 6,
   color: "#fecaca",
   fontSize: 13,
 };
@@ -911,7 +978,7 @@ const auditRow: React.CSSProperties = {
   padding: "8px 12px",
   background: "rgba(255,255,255,0.025)",
   border: "1px solid rgba(255,255,255,0.05)",
-  borderRadius: 10,
+  borderRadius: 6,
   fontSize: 13,
-  color: "#cbd5e1",
+  color: "#d6d6d6",
 };

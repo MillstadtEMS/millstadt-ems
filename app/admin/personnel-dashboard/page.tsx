@@ -75,10 +75,10 @@ export default function PersonnelDashboardPage() {
     [roster],
   );
 
-  if (authed === null) return <div style={{ padding: 24, color: "#94a3b8" }}>Loading…</div>;
+  if (authed === null) return <div style={{ padding: 24, color: "#ababab" }}>Loading…</div>;
 
   return (
-    <div style={{ minHeight: "100vh", background: "radial-gradient(900px 500px at 50% -10%, rgba(220,38,38,0.06), transparent 60%), #040d1a", color: "white", padding: "26px 22px 80px" }}>
+    <div style={{ minHeight: "100vh", background: "#000000", color: "white", padding: "26px 22px 80px" }}>
       <div style={{ maxWidth: 1200, margin: "0 auto" }}>
         <header style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", marginBottom: 22, flexWrap: "wrap", gap: 12 }}>
           <div>
@@ -88,15 +88,15 @@ export default function PersonnelDashboardPage() {
             <h1 style={{ margin: "4px 0 0", fontSize: "1.9rem", fontWeight: 900, letterSpacing: "-0.015em" }}>
               Personnel Records Dashboard
             </h1>
-            <p style={{ color: "#94a3b8", fontSize: "0.92rem", marginTop: 4 }}>
+            <p style={{ color: "#ababab", fontSize: "0.92rem", marginTop: 4 }}>
               Open follow-ups, acknowledgments due, active and review-due accommodations, unresolved discipline.
             </p>
           </div>
-          <Link href="/lounge" style={{ color: "#94a3b8", fontSize: 13, textDecoration: "none" }}>← Back to Lounge</Link>
+          <Link href="/lounge" style={{ color: "#ababab", fontSize: 13, textDecoration: "none" }}>← Back to Lounge</Link>
         </header>
 
         {loading || !data ? (
-          <p style={{ color: "#94a3b8" }}>Loading…</p>
+          <p style={{ color: "#ababab" }}>Loading…</p>
         ) : (
           <>
             <Counters data={data} />
@@ -150,7 +150,7 @@ function Counters({ data }: { data: Rollups }) {
   return (
     <section style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: 12, marginBottom: 22 }}>
       {cells.map((c) => (
-        <div key={c.label} style={{ background: "#071428", border: "1px solid rgba(255,255,255,0.06)", borderRadius: 14, padding: "16px 18px" }}>
+        <div key={c.label} style={{ background: "#101010", border: "1px solid #343434", borderRadius: 6, padding: "16px 18px" }}>
           <div style={{ color: c.color, fontSize: 11, fontWeight: 900, letterSpacing: "0.18em", textTransform: "uppercase" }}>
             {c.label}
           </div>
@@ -170,8 +170,8 @@ function Group({ title, accent, empty, children }: { title: string; accent: stri
       <h2 style={{ color: accent, margin: "0 0 10px", fontSize: 13, fontWeight: 900, letterSpacing: "0.18em", textTransform: "uppercase" }}>
         {title}
       </h2>
-      <div style={{ background: "#071428", border: "1px solid rgba(255,255,255,0.06)", borderRadius: 14, padding: "12px 14px" }}>
-        {list.length === 0 ? <p style={{ color: "#94a3b8", margin: 0 }}>{empty}</p> : list}
+      <div style={{ background: "#101010", border: "1px solid #343434", borderRadius: 6, padding: "12px 14px" }}>
+        {list.length === 0 ? <p style={{ color: "#ababab", margin: 0 }}>{empty}</p> : list}
       </div>
     </section>
   );
@@ -193,9 +193,9 @@ function Row({ r, empName, right }: { r: PRecord; empName: (id: string) => strin
     >
       <div style={{ minWidth: 0 }}>
         <div style={{ fontWeight: 800, fontSize: 14, color: "white" }}>{empName(r.employeeId)}</div>
-        <div style={{ color: "#94a3b8", fontSize: 12 }}>{r.title} · {r.recordType}</div>
+        <div style={{ color: "#ababab", fontSize: 12 }}>{r.title} · {r.recordType}</div>
       </div>
-      <div style={{ color: "#cbd5e1", fontSize: 12, alignSelf: "center", whiteSpace: "nowrap" }}>
+      <div style={{ color: "#d6d6d6", fontSize: 12, alignSelf: "center", whiteSpace: "nowrap" }}>
         {right}
       </div>
     </Link>

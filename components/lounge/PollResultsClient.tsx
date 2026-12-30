@@ -55,17 +55,17 @@ export default function PollResultsClient({
   return (
     <div>
       <header style={{ marginBottom: 22 }}>
-        <div style={{ color: "#f0b429", fontSize: "0.7rem", fontWeight: 900, letterSpacing: "0.22em", textTransform: "uppercase" }}>
+        <div style={{ color: "#f5bf46", fontSize: "0.7rem", fontWeight: 900, letterSpacing: "0.22em", textTransform: "uppercase" }}>
           Admin · Poll
         </div>
         <h1 style={{ margin: "4px 0 4px", fontSize: "1.6rem", fontWeight: 900, color: "white" }}>
           {poll.title}
         </h1>
-        <div style={{ color: "#94a3b8", fontSize: 13 }}>
+        <div style={{ color: "#ababab", fontSize: 13 }}>
           {poll.responseCount} of {poll.totalEligible} responded · {poll.open ? "Open" : `Closed ${poll.closedAt ? new Date(poll.closedAt).toLocaleString() : ""}`}
         </div>
         {poll.description && (
-          <p style={{ color: "#cbd5e1", fontSize: 14, lineHeight: 1.55, marginTop: 10 }}>{poll.description}</p>
+          <p style={{ color: "#d6d6d6", fontSize: 14, lineHeight: 1.55, marginTop: 10 }}>{poll.description}</p>
         )}
       </header>
 
@@ -80,10 +80,10 @@ export default function PollResultsClient({
                 <div key={o.id}>
                   <div style={{ display: "flex", justifyContent: "space-between", color: "white", fontSize: 14, fontWeight: 700 }}>
                     <span>{o.label}</span>
-                    <span style={{ color: "#f0b429", fontWeight: 900 }}>{n}</span>
+                    <span style={{ color: "#f5bf46", fontWeight: 900 }}>{n}</span>
                   </div>
                   <div style={{ marginTop: 6, height: 8, background: "rgba(255,255,255,0.06)", borderRadius: 999, overflow: "hidden" }}>
-                    <div style={{ width: `${pct}%`, height: "100%", background: "linear-gradient(90deg, #f0b429, #fbbf24)", borderRadius: 999 }} />
+                    <div style={{ width: `${pct}%`, height: "100%", background: "#f5bf46", borderRadius: 999 }} />
                   </div>
                 </div>
               );
@@ -95,26 +95,26 @@ export default function PollResultsClient({
       <section style={{ ...card, marginTop: 14 }}>
         <div style={sectionLabel}>Responses ({responses.length})</div>
         {responses.length === 0 ? (
-          <p style={{ color: "#64748b", fontSize: 13, margin: "10px 0 0" }}>Nobody&apos;s responded yet.</p>
+          <p style={{ color: "#9c9c9c", fontSize: 13, margin: "10px 0 0" }}>Nobody&apos;s responded yet.</p>
         ) : (
           <ul style={{ listStyle: "none", margin: "10px 0 0", padding: 0, display: "grid", gap: 8 }}>
             {responses.map((r) => (
-              <li key={r.user.id} style={{ padding: "10px 12px", background: "#040d1a", border: "1px solid rgba(255,255,255,0.06)", borderRadius: 10 }}>
+              <li key={r.user.id} style={{ padding: "10px 12px", background: "#000000", border: "1px solid #343434", borderRadius: 6 }}>
                 <div style={{ display: "flex", justifyContent: "space-between", gap: 10, alignItems: "baseline", flexWrap: "wrap" }}>
                   <span style={{ color: "white", fontWeight: 800, fontSize: 14 }}>
                     {r.user.firstName} {r.user.lastName}
                   </span>
-                  <span style={{ color: "#94a3b8", fontSize: 11 }}>
+                  <span style={{ color: "#ababab", fontSize: 11 }}>
                     {new Date(r.submittedAt).toLocaleString()}
                   </span>
                 </div>
                 {r.choiceIds.length > 0 && poll.kind !== "free_text" && (
-                  <div style={{ color: "#cbd5e1", fontSize: 13, marginTop: 4 }}>
+                  <div style={{ color: "#d6d6d6", fontSize: 13, marginTop: 4 }}>
                     {r.choiceIds.map((cid) => poll.options.find((o) => o.id === cid)?.label).filter(Boolean).join(", ")}
                   </div>
                 )}
                 {r.comment && (
-                  <div style={{ color: "#e2e8f0", fontSize: 13, marginTop: 4, fontStyle: "italic", whiteSpace: "pre-wrap" }}>
+                  <div style={{ color: "#eeeeee", fontSize: 13, marginTop: 4, fontStyle: "italic", whiteSpace: "pre-wrap" }}>
                     “{r.comment}”
                   </div>
                 )}
@@ -136,9 +136,9 @@ export default function PollResultsClient({
   );
 }
 
-const card: React.CSSProperties = { background: "#071428", border: "1px solid rgba(255,255,255,0.06)", borderRadius: 16, padding: "16px 18px" };
-const sectionLabel: React.CSSProperties = { color: "#f0b429", fontSize: 11, fontWeight: 900, letterSpacing: "0.18em", textTransform: "uppercase" };
-const cancelBtn: React.CSSProperties = { padding: "10px 18px", background: "transparent", border: "1px solid rgba(255,255,255,0.14)", color: "#cbd5e1", borderRadius: 12, fontFamily: "inherit", fontWeight: 800, fontSize: 13, cursor: "pointer" };
-const goldBtn: React.CSSProperties = { padding: "10px 18px", background: "#f0b429", color: "#040d1a", border: 0, borderRadius: 12, fontFamily: "inherit", fontWeight: 900, fontSize: 13, cursor: "pointer" };
-const warnBtn: React.CSSProperties = { padding: "10px 18px", background: "rgba(252,165,165,0.10)", color: "#fca5a5", border: "1px solid rgba(252,165,165,0.30)", borderRadius: 12, fontFamily: "inherit", fontWeight: 800, fontSize: 13, cursor: "pointer" };
-const dangerBtn: React.CSSProperties = { padding: "10px 18px", background: "transparent", color: "#fca5a5", border: "1px solid rgba(252,165,165,0.30)", borderRadius: 12, fontFamily: "inherit", fontWeight: 800, fontSize: 13, cursor: "pointer" };
+const card: React.CSSProperties = { background: "#101010", border: "1px solid #343434", borderRadius: 6, padding: "16px 18px" };
+const sectionLabel: React.CSSProperties = { color: "#f5bf46", fontSize: 11, fontWeight: 900, letterSpacing: "0.18em", textTransform: "uppercase" };
+const cancelBtn: React.CSSProperties = { padding: "10px 18px", background: "transparent", border: "1px solid rgba(255,255,255,0.14)", color: "#d6d6d6", borderRadius: 6, fontFamily: "inherit", fontWeight: 800, fontSize: 13, cursor: "pointer" };
+const goldBtn: React.CSSProperties = { padding: "10px 18px", background: "#f5bf46", color: "#000000", border: 0, borderRadius: 6, fontFamily: "inherit", fontWeight: 900, fontSize: 13, cursor: "pointer" };
+const warnBtn: React.CSSProperties = { padding: "10px 18px", background: "rgba(252,165,165,0.10)", color: "#fca5a5", border: "1px solid rgba(252,165,165,0.30)", borderRadius: 6, fontFamily: "inherit", fontWeight: 800, fontSize: 13, cursor: "pointer" };
+const dangerBtn: React.CSSProperties = { padding: "10px 18px", background: "transparent", color: "#fca5a5", border: "1px solid rgba(252,165,165,0.30)", borderRadius: 6, fontFamily: "inherit", fontWeight: 800, fontSize: 13, cursor: "pointer" };

@@ -17,6 +17,18 @@ export default async function ReferendumWorkbookPage() {
   if (!access || !access.canViewWorkbook) redirect("/board");
 
   const workbook = await getCurrentBoardWorkbookView();
+  if (!workbook) {
+    return (
+      <>
+        <BoardPageHeader eyebrow="Budget workbook" title="Referendum Budget" />
+        <section className="board-card" role="status">
+          <h2 className="board-h2">Workbook temporarily unavailable</h2>
+          <p className="board-sub">The current worksheet could not be loaded. Try again or contact the board administrator.</p>
+          <a className="board-btn-primary" href="/board/referendum">Try again</a>
+        </section>
+      </>
+    );
+  }
   const allSheetNames = workbook.sheets.map((sheet) => sheet.name);
   const visibilitySettings = await getBoardWorkbookVisibilitySettings(allSheetNames);
   const canUpload = canManageBoardWorkbook(access.user);
@@ -35,7 +47,7 @@ export default async function ReferendumWorkbookPage() {
       <ReadonlyWorkbook
         workbook={visibleWorkbook}
         canUpload={canUpload}
-        allSheetNames={allSheetNames}
+        allSheetNames={canUpload ? allSheetNames : visibleWorkbook.sheets.map((sheet) => sheet.name)}
         visibilitySettings={canUpload ? visibilitySettings : null}
       />
     </>

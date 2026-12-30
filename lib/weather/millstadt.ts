@@ -14,7 +14,8 @@ export const MILLSTADT_ALERT_ZONE = "ILC163";
 export const MILLSTADT_OBSERVATION_STATION = "KCPS";
 
 async function fetchJson(url: string, init?: RequestInit): Promise<unknown> {
-  const response = await fetch(url, init);
+  // One stalled provider must not keep allSettled and the retry UI pending indefinitely.
+  const response = await fetch(url, { signal: AbortSignal.timeout(12_000), ...init });
   if (!response.ok) throw new Error(`Weather request failed with ${response.status}`);
   return response.json();
 }
@@ -119,7 +120,9 @@ export interface WeatherData {
 export async function fetchMillstadtWeather(): Promise<WeatherData> {
   const { latitude, longitude } = MILLSTADT_POINT;
   // Step 1: grid info
-  const ptRes = await fetch(`https://api.weather.gov/points/${latitude},${longitude}`, { headers: NWS_HEADERS });
+  const ptRes = await fetch(`https://api.weather.gov/points/${latitude},${longitude}`, {
+    headers: NWS_HEADERS, signal: AbortSignal.timeout(12_000),
+  });
   if (!ptRes.ok) throw new Error("points failed");
   const pt = await ptRes.json();
 

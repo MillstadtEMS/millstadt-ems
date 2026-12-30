@@ -276,15 +276,87 @@ export async function listTemplate(): Promise<{ sections: SectionRow[]; items: I
   const secs = (await db`
     SELECT id, title, display_order, active
     FROM lounge_onboarding_sections
-    ORDER BY display_order ASC, title ASC
+    ORDER BY display_order ASC, title ASC, id ASC
   `) as unknown as SectionDbRow[];
   const its = (await db`
     SELECT id, section_id, label, required, has_upload, has_expiration, has_notes, has_verification,
            share_save_to_file, share_email_employee, share_email_admin, display_order, active
     FROM lounge_onboarding_items
-    ORDER BY section_id, display_order ASC
+    ORDER BY section_id, display_order ASC, id ASC
   `) as unknown as ItemDbRow[];
   return { sections: secs.map(toSection), items: its.map(toItem) };
+}
+
+/**
+ * A progress row assigns an item to the record even if administrators hide
+ * it later. Older incomplete checklists also retain active requirements
+ * that existed when they were opened, so missing progress cannot clear them.
+ * Use the same set for the editor, finalization checks and official PDF.
+ */
+export async function listRecordTemplate(recordId: string): Promise<{ sections: SectionRow[]; items: ItemRow[] }> {
+  await ensureSchemaAndSeed();
+  const db = sql();
+  const rows = (await db`
+    SELECT i.*, s.title AS section_title, s.display_order AS section_order
+    FROM lounge_onboarding_items i
+    JOIN lounge_onboarding_sections s ON s.id = i.section_id
+    JOIN lounge_onboarding_records r ON r.id = ${recordId}
+    LEFT JOIN lounge_onboarding_progress p ON p.record_id = r.id AND p.item_id = i.id
+    WHERE p.id IS NOT NULL OR (
+      i.active AND s.active AND i.required AND i.created_at <= r.created_at
+    )
+    ORDER BY s.display_order, s.title, s.id, i.display_order, i.id
+  `) as unknown as (ItemDbRow & { section_title: string; section_order: number })[];
+  const sections = new Map<string, SectionRow>();
+  for (const row of rows) {
+    sections.set(row.section_id, {
+      id: row.section_id, title: row.section_title, displayOrder: row.section_order, active: true,
+    });
+  }
+  return { sections: [...sections.values()], items: rows.map(row => toItem({ ...row, active: true })) };
+}
+
+/**
+ * Lock the edited list, compare it with the order the admin saw and move a
+ * single row. A stale, missing or cross-section list updates nothing. Assign
+ * distinct positions even when earlier moves left tied display_order values.
+ */
+export async function moveTemplateEntry(input: {
+  sectionId: string | null; order: string[]; id: string; direction: "up" | "down";
+}): Promise<boolean> {
+  const { sectionId, order, id, direction } = input;
+  const from = order.indexOf(id);
+  const to = from + (direction === "up" ? -1 : 1);
+  if (from < 0 || to < 0 || to >= order.length) return false;
+  const next = [...order];
+  [next[from], next[to]] = [next[to], next[from]];
+  await ensureSchemaAndSeed();
+  const db = sql();
+  const previous = JSON.stringify(order);
+  const updated = JSON.stringify(next);
+  const rows = sectionId === null ? await db`
+    WITH locked AS (
+      SELECT id, display_order, title FROM lounge_onboarding_sections ORDER BY id FOR UPDATE
+    )
+    UPDATE lounge_onboarding_sections AS target
+    SET display_order = pos.n - 1, updated_at = NOW()
+    FROM jsonb_array_elements_text(${updated}::jsonb) WITH ORDINALITY AS pos(id, n)
+    WHERE target.id = pos.id
+      AND (SELECT jsonb_agg(id ORDER BY display_order, title, id) FROM locked) = ${previous}::jsonb
+    RETURNING target.id
+  ` : await db`
+    WITH locked AS (
+      SELECT id, display_order FROM lounge_onboarding_items
+      WHERE section_id = ${sectionId} ORDER BY id FOR UPDATE
+    )
+    UPDATE lounge_onboarding_items AS target
+    SET display_order = pos.n - 1, updated_at = NOW()
+    FROM jsonb_array_elements_text(${updated}::jsonb) WITH ORDINALITY AS pos(id, n)
+    WHERE target.id = pos.id AND target.section_id = ${sectionId}
+      AND (SELECT jsonb_agg(id ORDER BY display_order, id) FROM locked) = ${previous}::jsonb
+    RETURNING target.id
+  `;
+  return rows.length === order.length;
 }
 
 export interface SectionInput {
@@ -313,10 +385,23 @@ export async function updateSection(id: string, input: Partial<SectionInput>): P
   if (input.active !== undefined)       await db`UPDATE lounge_onboarding_sections SET active = ${input.active}, updated_at = NOW() WHERE id = ${id}`;
 }
 
-export async function deleteSection(id: string): Promise<void> {
+export async function deleteSection(id: string): Promise<boolean> {
   await ensureSchemaAndSeed();
   const db = sql();
-  await db`DELETE FROM lounge_onboarding_sections WHERE id = ${id}`;
+  // Lock section and children first so a concurrent progress insert cannot
+  // race the existing ON DELETE CASCADE constraints.
+  const [, , rows] = await db.transaction([
+    db`SELECT id FROM lounge_onboarding_sections WHERE id = ${id} FOR UPDATE`,
+    db`SELECT id FROM lounge_onboarding_items WHERE section_id = ${id} ORDER BY id FOR UPDATE`,
+    db`DELETE FROM lounge_onboarding_sections AS section WHERE section.id = ${id}
+      AND NOT EXISTS (
+        SELECT 1 FROM lounge_onboarding_items i
+        JOIN lounge_onboarding_progress p ON p.item_id = i.id
+        WHERE i.section_id = section.id
+      )
+    RETURNING section.id`,
+  ]);
+  return rows.length === 1;
 }
 
 export interface ItemInput {
@@ -377,10 +462,16 @@ export async function updateItem(id: string, input: Partial<ItemInput>): Promise
   if (input.sectionId !== undefined)          await db`UPDATE lounge_onboarding_items SET section_id = ${input.sectionId}, updated_at = NOW() WHERE id = ${id}`;
 }
 
-export async function deleteItem(id: string): Promise<void> {
+export async function deleteItem(id: string): Promise<boolean> {
   await ensureSchemaAndSeed();
   const db = sql();
-  await db`DELETE FROM lounge_onboarding_items WHERE id = ${id}`;
+  const [, rows] = await db.transaction([
+    db`SELECT id FROM lounge_onboarding_items WHERE id = ${id} FOR UPDATE`,
+    db`DELETE FROM lounge_onboarding_items AS item WHERE item.id = ${id}
+      AND NOT EXISTS (SELECT 1 FROM lounge_onboarding_progress WHERE item_id = item.id)
+    RETURNING item.id`,
+  ]);
+  return rows.length === 1;
 }
 
 // ── Records ────────────────────────────────────────────────────────────
@@ -504,25 +595,28 @@ export async function createRecord(input: CreateRecordInput): Promise<Onboarding
   await ensureSchemaAndSeed();
   const db = sql();
   const id = randomUUID();
-  await db`
-    INSERT INTO lounge_onboarding_records (
-      id, employee_id, position, start_date, employment_type, credential_level,
-      assigned_unit, preceptor_id, witness_id, status, created_by_id
-    ) VALUES (
-      ${id}, ${input.employeeId}, ${input.position ?? null}, ${input.startDate ?? null},
-      ${input.employmentType ?? null}, ${input.credentialLevel ?? null},
-      ${input.assignedUnit ?? null}, ${input.preceptorId ?? null}, ${input.witnessId ?? null},
-      'in_progress', ${input.createdById}
-    )
-  `;
-  // Pre-create progress rows so the UI can render the full checklist
-  // immediately and updates target a known row.
-  await db`
-    INSERT INTO lounge_onboarding_progress (id, record_id, item_id, status)
-    SELECT gen_random_uuid()::text, ${id}, i.id, 'pending'
-    FROM lounge_onboarding_items i
-    WHERE i.active = TRUE
-  `;
+  await db.transaction([
+    db`
+      INSERT INTO lounge_onboarding_records (
+        id, employee_id, position, start_date, employment_type, credential_level,
+        assigned_unit, preceptor_id, witness_id, status, created_by_id
+      ) VALUES (
+        ${id}, ${input.employeeId}, ${input.position ?? null}, ${input.startDate ?? null},
+        ${input.employmentType ?? null}, ${input.credentialLevel ?? null},
+        ${input.assignedUnit ?? null}, ${input.preceptorId ?? null}, ${input.witnessId ?? null},
+        'in_progress', ${input.createdById}
+      )
+    `,
+    // Pre-create progress rows so the UI can render the full checklist
+    // immediately and updates target a known row.
+    db`
+      INSERT INTO lounge_onboarding_progress (id, record_id, item_id, status)
+      SELECT gen_random_uuid()::text, ${id}, i.id, 'pending'
+      FROM lounge_onboarding_items i
+      JOIN lounge_onboarding_sections s ON s.id = i.section_id
+      WHERE i.active AND s.active
+    `,
+  ]);
   return (await getRecord(id))!;
 }
 

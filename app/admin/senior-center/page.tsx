@@ -3,10 +3,7 @@
 import { useState, useRef } from "react";
 import { upload as blobUpload } from "@vercel/blob/client";
 
-const MONTHS = [
-  "january","february","march","april","may","june",
-  "july","august","september","october","november","december",
-];
+import { archiveYears, chicagoMonth, MONTHS } from "@/app/commercial-club/documentMonth";
 
 const DOC_TYPES = [
   { type: "menu",        label: "Monthly Menu",   color: "amber" },
@@ -17,13 +14,15 @@ const DOC_TYPES = [
 type Status = { type: string; state: "idle" | "uploading" | "done" | "error"; msg?: string };
 
 export default function SeniorCenterAdmin() {
-  const now = new Date();
-  const [month,    setMonth]    = useState(MONTHS[now.getMonth()]);
-  const [year,     setYear]     = useState(String(now.getFullYear()));
+  const [today] = useState(chicagoMonth);
+  const [month,    setMonth]    = useState(today.month);
+  const [year,     setYear]     = useState(today.year);
   const [statuses, setStatuses] = useState<Record<string, Status>>({});
   const [files,    setFiles]    = useState<Record<string, File | null>>({});
   const [dragging, setDragging] = useState<string | null>(null);
   const inputRefs = useRef<Record<string, HTMLInputElement | null>>({});
+
+  const busy = Object.values(statuses).some(s => s.state === "uploading");
 
   function setStatus(type: string, s: Status) {
     setStatuses(prev => ({ ...prev, [type]: s }));
@@ -89,12 +88,13 @@ export default function SeniorCenterAdmin() {
         <div className="flex-1">
           <label className="text-slate-500 text-xs uppercase tracking-widest font-bold block mb-2">Month</label>
           <select
+            aria-label="Month" disabled={busy}
             value={month}
-            onChange={e => setMonth(e.target.value)}
-            className="w-full bg-white/5 border border-white/10 rounded-lg px-4 py-3 text-white capitalize focus:outline-none focus:border-[#f0b429]/50"
+            onChange={e => { setMonth(e.target.value); setStatuses({}); }}
+            className="w-full bg-white/5 border border-white/10 rounded-lg px-4 py-3 text-white capitalize focus:outline-none focus:border-[#f5bf46]/50"
           >
             {MONTHS.map(m => (
-              <option key={m} value={m} className="bg-[#020810] capitalize">
+              <option key={m} value={m} className="bg-[#000000] capitalize">
                 {m.charAt(0).toUpperCase() + m.slice(1)}
               </option>
             ))}
@@ -103,12 +103,13 @@ export default function SeniorCenterAdmin() {
         <div className="w-32">
           <label className="text-slate-500 text-xs uppercase tracking-widest font-bold block mb-2">Year</label>
           <select
+            aria-label="Year" disabled={busy}
             value={year}
-            onChange={e => setYear(e.target.value)}
-            className="w-full bg-white/5 border border-white/10 rounded-lg px-4 py-3 text-white focus:outline-none focus:border-[#f0b429]/50"
+            onChange={e => { setYear(e.target.value); setStatuses({}); }}
+            className="w-full bg-white/5 border border-white/10 rounded-lg px-4 py-3 text-white focus:outline-none focus:border-[#f5bf46]/50"
           >
-            {["2025","2026","2027","2028"].map(y => (
-              <option key={y} value={y} className="bg-[#020810]">{y}</option>
+            {archiveYears(2025, today.year).map(y => (
+              <option key={y} value={y} className="bg-[#000000]">{y}</option>
             ))}
           </select>
         </div>

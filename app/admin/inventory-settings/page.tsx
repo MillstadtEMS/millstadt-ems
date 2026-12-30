@@ -209,21 +209,21 @@ export default function InventorySettingsPage() {
       {/* Header */}
       <div className="mb-8">
         <div className="flex items-center gap-3 mb-3">
-          <span className="h-px w-8 bg-[#f0b429]" />
-          <span className="text-[#f0b429] text-xs font-black tracking-[0.25em] uppercase">Inventory</span>
+          <span className="h-px w-8 bg-[#f5bf46]" />
+          <span className="text-[#f5bf46] text-xs font-black tracking-[0.25em] uppercase">Inventory</span>
         </div>
         <h1 className="text-2xl font-black text-white">Settings</h1>
         <p className="text-slate-400 text-sm mt-1">Manage inventory password, QR codes, and data</p>
       </div>
 
       {/* Tabs */}
-      <div className="flex gap-1 mb-6 bg-[#071428] rounded-xl p-1 w-fit flex-wrap">
+      <div className="flex gap-1 mb-6 bg-[#101010] rounded-xl p-1 w-fit flex-wrap">
         {(["password", "qr", "seed", "seed-state"] as const).map(t => (
           <button
             key={t}
             onClick={() => setTab(t)}
             className={`px-4 py-2 rounded-lg text-sm font-semibold transition-all ${
-              tab === t ? "bg-[#f0b429]/15 text-[#f0b429]" : "text-slate-400 hover:text-white"
+              tab === t ? "bg-[#f5bf46]/15 text-[#f5bf46]" : "text-slate-400 hover:text-white"
             }`}
           >
             {t === "password" ? "Password" : t === "qr" ? "QR Codes" : t === "seed" ? "Seed Data" : "State Inventory"}
@@ -234,7 +234,7 @@ export default function InventorySettingsPage() {
       {/* Password tab */}
       {tab === "password" && (
         <div className="max-w-md">
-          <div className="bg-[#071428] border border-white/10 rounded-2xl p-6">
+          <div className="bg-[#101010] border border-white/10 rounded-2xl p-6">
             <h3 className="text-white font-bold mb-1">Change Inventory Password</h3>
             <p className="text-slate-500 text-xs mb-4">This will invalidate all active inventory sessions.</p>
 
@@ -244,14 +244,14 @@ export default function InventorySettingsPage() {
                 value={newPassword}
                 onChange={e => setNewPassword(e.target.value)}
                 placeholder="New password"
-                className="w-full px-4 py-3 bg-[#040d1a] border border-white/10 rounded-xl text-white placeholder-slate-500 focus:outline-none focus:border-[#f0b429]/40"
+                className="w-full px-4 py-3 bg-[#000000] border border-white/10 rounded-xl text-white placeholder-slate-500 focus:outline-none focus:border-[#f5bf46]/40"
               />
               <input
                 type="password"
                 value={confirmPassword}
                 onChange={e => setConfirmPassword(e.target.value)}
                 placeholder="Confirm new password"
-                className="w-full px-4 py-3 bg-[#040d1a] border border-white/10 rounded-xl text-white placeholder-slate-500 focus:outline-none focus:border-[#f0b429]/40"
+                className="w-full px-4 py-3 bg-[#000000] border border-white/10 rounded-xl text-white placeholder-slate-500 focus:outline-none focus:border-[#f5bf46]/40"
               />
             </div>
 
@@ -264,7 +264,7 @@ export default function InventorySettingsPage() {
             <button
               onClick={changePassword}
               disabled={pwLoading || !newPassword || !confirmPassword}
-              className="w-full py-3 bg-[#f0b429] hover:bg-[#d4a127] text-[#040d1a] font-bold rounded-xl disabled:opacity-50"
+              className="w-full py-3 bg-[#f5bf46] hover:bg-[#d4a127] text-[#000000] font-bold rounded-xl disabled:opacity-50"
             >
               {pwLoading ? "Updating..." : "Update Password"}
             </button>
@@ -276,13 +276,13 @@ export default function InventorySettingsPage() {
       {tab === "qr" && (
         <div className="space-y-6">
           {/* Single QR */}
-          <div className="bg-[#071428] border border-white/10 rounded-2xl p-6">
+          <div className="bg-[#101010] border border-white/10 rounded-2xl p-6">
             <h3 className="text-white font-bold mb-3">Generate Single QR Code</h3>
             <div className="flex gap-3 mb-4">
               <select
                 value={selectedItem}
                 onChange={e => setSelectedItem(e.target.value)}
-                className="flex-1 px-3 py-2.5 bg-[#040d1a] border border-white/10 rounded-xl text-white text-sm focus:outline-none focus:border-[#f0b429]/40"
+                className="flex-1 px-3 py-2.5 bg-[#000000] border border-white/10 rounded-xl text-white text-sm focus:outline-none focus:border-[#f5bf46]/40"
               >
                 <option value="">Select item...</option>
                 {items.map(i => (
@@ -292,14 +292,14 @@ export default function InventorySettingsPage() {
               <button
                 onClick={generateQr}
                 disabled={!selectedItem || qrLoading}
-                className="px-5 py-2.5 bg-[#f0b429] hover:bg-[#d4a127] text-[#040d1a] font-bold text-sm rounded-xl disabled:opacity-50"
+                className="px-5 py-2.5 bg-[#f5bf46] hover:bg-[#d4a127] text-[#000000] font-bold text-sm rounded-xl disabled:opacity-50"
               >
                 Generate
               </button>
             </div>
 
             {qrResult && (
-              <div className="flex items-center gap-4 bg-[#040d1a] rounded-xl p-4">
+              <div className="flex items-center gap-4 bg-[#000000] rounded-xl p-4">
                 <img src={qrResult.qrDataUrl} alt="QR Code" className="w-32 h-32 rounded-lg" />
                 <div>
                   <div className="text-white text-sm font-medium mb-1">QR Code Generated</div>
@@ -307,7 +307,7 @@ export default function InventorySettingsPage() {
                   <a
                     href={qrResult.qrDataUrl}
                     download="qr-code.png"
-                    className="text-[#f0b429] text-xs font-semibold hover:underline"
+                    className="text-[#f5bf46] text-xs font-semibold hover:underline"
                   >
                     Download PNG
                   </a>
@@ -317,13 +317,13 @@ export default function InventorySettingsPage() {
           </div>
 
           {/* Bulk QR */}
-          <div className="bg-[#071428] border border-white/10 rounded-2xl p-6">
+          <div className="bg-[#101010] border border-white/10 rounded-2xl p-6">
             <h3 className="text-white font-bold mb-3">Bulk Generate (by Category)</h3>
             <div className="flex gap-3 mb-4">
               <select
                 value={selectedCat}
                 onChange={e => setSelectedCat(e.target.value)}
-                className="flex-1 px-3 py-2.5 bg-[#040d1a] border border-white/10 rounded-xl text-white text-sm focus:outline-none focus:border-[#f0b429]/40"
+                className="flex-1 px-3 py-2.5 bg-[#000000] border border-white/10 rounded-xl text-white text-sm focus:outline-none focus:border-[#f5bf46]/40"
               >
                 <option value="">Select category...</option>
                 {categories.map(c => (
@@ -333,7 +333,7 @@ export default function InventorySettingsPage() {
               <button
                 onClick={generateBulkQr}
                 disabled={!selectedCat || qrLoading}
-                className="px-5 py-2.5 bg-[#f0b429] hover:bg-[#d4a127] text-[#040d1a] font-bold text-sm rounded-xl disabled:opacity-50"
+                className="px-5 py-2.5 bg-[#f5bf46] hover:bg-[#d4a127] text-[#000000] font-bold text-sm rounded-xl disabled:opacity-50"
               >
                 {qrLoading ? "Generating..." : "Generate All"}
               </button>
@@ -342,7 +342,7 @@ export default function InventorySettingsPage() {
             {bulkResults.length > 0 && (
               <div className="space-y-2 max-h-96 overflow-y-auto">
                 {bulkResults.map((r, i) => (
-                  <div key={i} className="flex items-center gap-3 bg-[#040d1a] rounded-xl px-4 py-2">
+                  <div key={i} className="flex items-center gap-3 bg-[#000000] rounded-xl px-4 py-2">
                     <img src={r.qrDataUrl} alt="QR" className="w-12 h-12 rounded" />
                     <div className="flex-1 min-w-0">
                       <div className="text-white text-xs font-medium truncate">{r.itemName}</div>
@@ -355,7 +355,7 @@ export default function InventorySettingsPage() {
           </div>
 
           {/* Print QR Sheet */}
-          <div className="bg-[#071428] border border-white/10 rounded-2xl p-6">
+          <div className="bg-[#101010] border border-white/10 rounded-2xl p-6">
             <h3 className="text-white font-bold mb-3">Print QR Code Sheet (PDF)</h3>
             <p className="text-slate-500 text-xs mb-3">
               Generate a printable PDF with QR codes for all items in a category. Creates QR tokens for any items that don&apos;t have them yet.
@@ -364,7 +364,7 @@ export default function InventorySettingsPage() {
               <select
                 value={pdfCat}
                 onChange={e => setPdfCat(e.target.value)}
-                className="flex-1 px-3 py-2.5 bg-[#040d1a] border border-white/10 rounded-xl text-white text-sm focus:outline-none focus:border-[#f0b429]/40"
+                className="flex-1 px-3 py-2.5 bg-[#000000] border border-white/10 rounded-xl text-white text-sm focus:outline-none focus:border-[#f5bf46]/40"
               >
                 <option value="">All Categories</option>
                 {categories.map(c => (
@@ -374,7 +374,7 @@ export default function InventorySettingsPage() {
               <button
                 onClick={downloadQrPdf}
                 disabled={pdfLoading}
-                className="px-5 py-2.5 bg-[#f0b429] hover:bg-[#d4a127] text-[#040d1a] font-bold text-sm rounded-xl disabled:opacity-50 flex items-center gap-2"
+                className="px-5 py-2.5 bg-[#f5bf46] hover:bg-[#d4a127] text-[#000000] font-bold text-sm rounded-xl disabled:opacity-50 flex items-center gap-2"
               >
                 <svg viewBox="0 0 24 24" className="w-4 h-4 fill-current"><path d="M19 8H5c-1.66 0-3 1.34-3 3v6h4v4h12v-4h4v-6c0-1.66-1.34-3-3-3zm-3 11H8v-5h8v5zm3-7c-.55 0-1-.45-1-1s.45-1 1-1 1 .45 1 1-.45 1-1 1zm-1-9H6v4h12V3z"/></svg>
                 {pdfLoading ? "Generating..." : "Download PDF"}
@@ -383,11 +383,11 @@ export default function InventorySettingsPage() {
           </div>
 
           {/* Active tokens */}
-          <div className="bg-[#071428] border border-white/10 rounded-2xl p-6">
+          <div className="bg-[#101010] border border-white/10 rounded-2xl p-6">
             <h3 className="text-white font-bold mb-3">Active QR Tokens ({qrTokens.filter(t => t.active).length})</h3>
             <div className="space-y-2 max-h-96 overflow-y-auto">
               {qrTokens.filter(t => t.active).map(t => (
-                <div key={t.id} className="flex items-center justify-between bg-[#040d1a] rounded-xl px-4 py-3">
+                <div key={t.id} className="flex items-center justify-between bg-[#000000] rounded-xl px-4 py-3">
                   <div>
                     <div className="text-white text-sm font-medium">{t.itemName}</div>
                     <div className="text-slate-600 text-xs">{new Date(t.createdAt).toLocaleDateString()}</div>
@@ -411,7 +411,7 @@ export default function InventorySettingsPage() {
       {/* Seed tab */}
       {tab === "seed" && (
         <div className="max-w-md">
-          <div className="bg-[#071428] border border-white/10 rounded-2xl p-6">
+          <div className="bg-[#101010] border border-white/10 rounded-2xl p-6">
             <h3 className="text-white font-bold mb-1">Seed from Excel</h3>
             <p className="text-slate-500 text-xs mb-4">
               Import inventory from &ldquo;2026 Millstadt EMS Order _ Inv Form.xlsx&rdquo;.
@@ -442,7 +442,7 @@ export default function InventorySettingsPage() {
       {/* State Inventory Seed tab */}
       {tab === "seed-state" && (
         <div className="max-w-md">
-          <div className="bg-[#071428] border border-white/10 rounded-2xl p-6">
+          <div className="bg-[#101010] border border-white/10 rounded-2xl p-6">
             <h3 className="text-white font-bold mb-1">Seed State / System Inventory</h3>
             <p className="text-slate-500 text-xs mb-4">
               Import the SWIL & Illinois state-required equipment checklist (160+ items across 13 categories).

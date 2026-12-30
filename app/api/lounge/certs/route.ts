@@ -15,7 +15,7 @@ import { put, del } from "@vercel/blob";
 import { currentEmployee } from "@/lib/lounge/auth";
 import {
   addEmployeeCert,
-  certStatusForEmployee,
+  credentialOverviewForEmployee,
   deleteEmployeeCert,
   getCertType,
   listEmployeeCerts,
@@ -28,11 +28,9 @@ export const runtime = "nodejs";
 export async function GET() {
   const me = await currentEmployee();
   if (!me) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  const [status, certs] = await Promise.all([
-    certStatusForEmployee(me.id),
-    listEmployeeCerts(me.id),
-  ]);
-  return NextResponse.json({ status, certs });
+  return NextResponse.json(await credentialOverviewForEmployee(me.id), {
+    headers: { "Cache-Control": "private, no-store" },
+  });
 }
 
 export async function POST(req: NextRequest) {
@@ -58,6 +56,16 @@ export async function POST(req: NextRequest) {
       { status: 400 },
     );
   }
+  for (const date of [issuedOn, expiresOn]) {
+    if (!date) continue;
+    const parsed = new Date(date + "T00:00:00Z");
+    if (!Number.isFinite(parsed.getTime()) || parsed.toISOString().slice(0, 10) !== date) {
+      return NextResponse.json({ error: "Enter a valid date." }, { status: 400 });
+    }
+  }
+  if (issuedOn && expiresOn && issuedOn > expiresOn) {
+    return NextResponse.json({ error: "The expiration date cannot precede the issue date." }, { status: 400 });
+  }
   const inspected = await inspectUploadedFile(file, CREDENTIAL_DOCUMENT_TYPES);
   if (!inspected.ok) return NextResponse.json({ error: inspected.error }, { status: 400 });
 
@@ -66,17 +74,6 @@ export async function POST(req: NextRequest) {
   const existing = (await listEmployeeCerts(me.id)).filter(
     (c) => c.certTypeId === certTypeId,
   );
-  for (const old of existing) {
-    const url = await deleteEmployeeCert(old.id);
-    if (url) {
-      try {
-        await del(url);
-      } catch {
-        // best-effort
-      }
-    }
-  }
-
   const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
   const path = `lounge/certs/${me.id}/${certType.slug}/${Date.now()}_${safeName}`;
   const blob = await put(path, file, {
@@ -95,5 +92,17 @@ export async function POST(req: NextRequest) {
     expiresOn,
     uploadedBy: me.id,
   });
+  // Keep the current file usable if validation, storage or the new row fails.
+  for (const old of existing) {
+    const url = await deleteEmployeeCert(old.id);
+    if (url) {
+      try {
+        await del(url);
+      } catch {
+        // best-effort
+      }
+    }
+  }
+
   return NextResponse.json({ cert: saved });
 }

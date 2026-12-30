@@ -19,7 +19,7 @@ test("Chicago midnight changes the visible season on the very next tick, indepen
   for (const year of [2026, 2027, 2028, 2029]) {
     for (const [date, before, after] of [
       [`${year}-11-18`, "normal", "winter"],
-      [`${year + 1}-01-02`, "winter", "normal"],
+      [year === 2026 ? "2026-12-29" : `${year + 1}-01-02`, "winter", "normal"],
     ] as const) {
       const boundary = new Date(date + "T06:00:00Z");
       const previous = new Date(boundary.getTime() - 1);
@@ -31,6 +31,22 @@ test("Chicago midnight changes the visible season on the very next tick, indepen
       assert.equal(appearanceAt(automatic, empty, previous), before);
       assert.equal(appearanceAt(automatic, empty, boundary), after);
       assert.equal(appearanceAt(automatic, empty, new Date(+boundary + 91_003)), after);
+    }
+  }
+});
+
+test("one early Chicago close also covers overrides, custom windows, preview and both share cards", () => {
+  const window = { id: "winter", enabled: true, startsAt: "2026-12-01T00:00", endsAt: "2027-01-01T23:59" } as const;
+  for (const instant of ["2026-12-29T06:00:00Z", "2026-12-31T12:00:00Z", "2027-01-01T18:00:00Z", "2027-01-02T05:59:59.999Z"]) {
+    const now = new Date(instant);
+    for (const config of [automatic, { ...automatic, override: "winter" as const }, { ...automatic, windows: [window] }]) {
+      for (const query of [empty, new URLSearchParams("preview=ve&season-preview=winter")]) {
+        assert.equal(appearanceAt(config, query, now), "normal", instant);
+      }
+    }
+    assert.equal(appearanceAt({ ...automatic, override: "halloween" }, empty, now), "halloween");
+    for (const page of ["site", "financial"] as const) {
+      assert.doesNotMatch(JSON.stringify(withWinterShareCard({}, page, now)), /images\/winter/);
     }
   }
 });
@@ -52,8 +68,8 @@ test("editor preview is scoped to its query and does not overwrite the underlyin
 });
 
 test("server cards and open tabs switch to the same images without a full navigation", () => {
-  const before = new Date("2027-01-02T05:59:59Z");
-  const after = new Date("2027-01-02T06:00:00Z");
+  const before = new Date("2026-12-29T05:59:59Z");
+  const after = new Date("2026-12-29T06:00:00Z");
   for (const page of ["site", "financial"] as const) {
     const festive = shareImage(page, "winter", before);
     const ordinary = shareImage(page, "normal", after);

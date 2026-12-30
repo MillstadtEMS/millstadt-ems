@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { isInventoryQrToken } from "@/lib/inventory/mutation-security";
 import { useRouter } from "next/navigation";
 
 /**
@@ -9,8 +10,10 @@ import { useRouter } from "next/navigation";
  * host via the login screen).
  */
 function safeNext(raw: string | null): string {
+  const scanPrefix = "/inventory/scan/";
+  if (raw?.startsWith(scanPrefix) && isInventoryQrToken(raw.slice(scanPrefix.length))) return raw;
   if (!raw) return "/lounge";
-  if (raw === "/api/lounge/sso/truckcheck") return raw;
+  if (raw === "/api/lounge/sso/truckcheck" || raw === "/api/lounge/sso/inventory") return raw;
   if (!raw.startsWith("/") || raw.startsWith("//")) return "/lounge";
   if (!raw.startsWith("/lounge") && raw !== "/admin" && !raw.startsWith("/admin/")) return "/lounge";
   return raw;
@@ -106,7 +109,7 @@ export default function LoungeLogin() {
         // Trust cookie matched on the server — skip 2FA entirely.
         try { sessionStorage.setItem("lounge:welcome", "1"); } catch {}
         setHandingOff(true);
-        if (next === "/api/lounge/sso/truckcheck") window.location.replace(next);
+        if (next === "/api/lounge/sso/truckcheck" || next === "/api/lounge/sso/inventory") window.location.replace(next);
         else router.push(next);
         return;
       }
@@ -130,6 +133,8 @@ export default function LoungeLogin() {
   }
 
   async function resendSms() {
+    if (loading || resending || submitting.current) return;
+    submitting.current = true;
     setResending(true);
     setError("");
     try {
@@ -138,10 +143,12 @@ export default function LoungeLogin() {
       if (!r.ok) { setError(d.error || "Could not send code."); return; }
       setPhoneTail(d.phoneTail ?? phoneTail);
       setDevCode(d.devCode ?? null);
-    } finally { setResending(false); }
+    } catch { setError("Couldn’t request another code. Check your connection."); } finally { submitting.current = false; setResending(false); }
   }
 
   async function useTotpInstead() {
+    if (loading || resending || submitting.current) return;
+    submitting.current = true;
     setLoading(true);
     setError("");
     try {
@@ -157,12 +164,17 @@ export default function LoungeLogin() {
       }
       setStep("verify_2fa");
       setCode("");
+    } catch {
+      setError("Couldn’t switch to the authenticator. Check your connection.");
     } finally {
+      submitting.current = false;
       setLoading(false);
     }
   }
 
   async function submitCode(endpoint: string) {
+    if (submitting.current || loading || resending || handingOff || code.length !== 6) return;
+    submitting.current = true;
     setError("");
     setLoading(true);
     try {
@@ -179,12 +191,12 @@ export default function LoungeLogin() {
       }
       try { sessionStorage.setItem("lounge:welcome", "1"); } catch {}
       setHandingOff(true);
-      if (next === "/api/lounge/sso/truckcheck") window.location.replace(next);
+      if (next === "/api/lounge/sso/truckcheck" || next === "/api/lounge/sso/inventory") window.location.replace(next);
       else router.push(next);
     } catch {
       setError("Connection error");
       setLoading(false);
-    }
+    } finally { submitting.current = false; }
   }
 
   return (
@@ -195,8 +207,7 @@ export default function LoungeLogin() {
         alignItems: "center",
         justifyContent: "center",
         padding: "1rem",
-        background:
-          "radial-gradient(1200px 600px at 50% -10%, rgba(240,180,41,0.07), transparent 60%), #040d1a",
+        background: "var(--mas-surface-well)",
       }}
     >
       {handingOff && (
@@ -211,45 +222,19 @@ export default function LoungeLogin() {
           }}
         />
       )}
-      <div style={{ width: "min(100%, 400px)", maxWidth: "calc(100vw - 32px)", overflow: "hidden" }}>
-        {/* Logo + branding */}
-        <div style={{ textAlign: "center", marginBottom: 28 }}>
-          <div
-            style={{
-              display: "inline-flex",
-              alignItems: "center",
-              justifyContent: "center",
-              width: "clamp(172px, 54vw, 240px)",
-              height: "clamp(172px, 54vw, 240px)",
-              marginBottom: 4,
-              filter: "drop-shadow(0 18px 40px rgba(0,0,0,0.6)) drop-shadow(0 0 50px rgba(60,120,255,0.40))",
-            }}
-          >
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src="/images/millstadt-ems/crest.png"
-              alt="Millstadt EMS"
-              style={{ width: "100%", height: "100%", objectFit: "contain" }}
-            />
+      <div style={{ width: "min(100%, 460px)", padding: "clamp(18px,5vw,36px)", background: "var(--mas-surface-1)", borderTop: "4px solid var(--mas-brand-gold)", overflowWrap: "anywhere" }}>
+        <header style={{ display: "flex", alignItems: "center", gap: 14, marginBottom: 24 }}>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/images/millstadt-ems/crest.png" alt="" width={64} height={64} style={{ flexShrink: 0 }} />
+          <div>
+            <p style={{ color: "#f5bf46", fontSize: 12, fontWeight: 700, letterSpacing: ".08em", textTransform: "uppercase" }}>Millstadt EMS</p>
+            <h1 style={{ color: "#ffffff", fontWeight: 750, fontSize: "clamp(1.3rem,5vw,1.65rem)", lineHeight: 1.15, margin: "4px 0 0", letterSpacing: "-.035em" }}>Employee Lounge</h1>
           </div>
-          <h1
-            style={{
-              color: "white",
-              fontWeight: 900,
-              fontSize: "1.65rem",
-              margin: 0,
-              letterSpacing: "-0.01em",
-            }}
-          >
-            Employee Lounge
-          </h1>
-          <p style={{ color: "#f0b429", fontSize: "0.78rem", marginTop: 6, fontWeight: 900, letterSpacing: "0.22em", textTransform: "uppercase" }}>
-            Virtual Breakroom
-          </p>
-        </div>
+        </header>
 
         {step === "password" && (
           <form method="post" autoComplete="on" onSubmit={handleSubmit} style={{ display: "grid", gap: 14 }}>
+            <label htmlFor="lounge-username" style={{ marginBottom: -8, fontSize: 14, fontWeight: 600 }}>Username or email</label>
             <input
               type="text"
               id="lounge-username"
@@ -258,20 +243,19 @@ export default function LoungeLogin() {
               required
               defaultValue={username}
               onChange={(e) => setUsername(e.target.value)}
-              placeholder="Username or email"
               autoFocus
               autoComplete="username"
               autoCapitalize="none"
               spellCheck={false}
               style={inputStyle}
             />
+            <label htmlFor="lounge-password" style={{ marginBottom: -8, fontSize: 14, fontWeight: 600 }}>Password</label>
             <input
               type="password"
               id="lounge-password"
               name="password"
               aria-label="Password"
               required
-              placeholder="Password"
               autoComplete="current-password"
               style={inputStyle}
             />
@@ -291,6 +275,13 @@ export default function LoungeLogin() {
             </button>
 
             <BiometricSignIn
+              begin={() => {
+                if (submitting.current) return false;
+                submitting.current = true;
+                return true;
+              }}
+              end={() => { submitting.current = false; }}
+              disabled={loading || handingOff}
               router={router}
               setError={setError}
               username={username}
@@ -304,13 +295,14 @@ export default function LoungeLogin() {
             onSubmit={(e) => { e.preventDefault(); submitCode("/api/lounge/sms-login-code/verify"); }}
             style={{ display: "grid", gap: 14 }}
           >
-            <p style={{ color: "#cbd5e1", fontSize: 14, lineHeight: 1.55, margin: 0 }}>
+            <p style={{ color: "#c7c7c7", fontSize: 14, lineHeight: 1.55, margin: 0 }}>
               We just texted a 6-digit code to{" "}
-              <strong style={{ color: "#f0b429" }}>(•••) •••-•{phoneTail ?? "••••"}</strong>.
+              <strong style={{ color: "#f5bf46" }}>(•••) •••-•{phoneTail ?? "••••"}</strong>.
               Enter it below to finish signing in.
             </p>
             <input
               type="text"
+              aria-label="Six-digit verification code"
               inputMode="numeric"
               autoComplete="one-time-code"
               maxLength={6}
@@ -322,25 +314,25 @@ export default function LoungeLogin() {
               style={{ ...inputStyle, fontVariantNumeric: "tabular-nums", letterSpacing: "0.42em", textAlign: "center", fontSize: 24, padding: "16px 16px" }}
             />
             {devCode && (
-              <div style={{ padding: 10, background: "rgba(240,180,41,0.10)", border: "1px solid rgba(240,180,41,0.30)", borderRadius: 10, textAlign: "center", color: "#cbd5e1", fontSize: 12 }}>
+              <div style={{ padding: 10, background: "rgba(245,191,70,0.10)", border: "1px solid rgba(245,191,70,0.30)", borderRadius: 6, textAlign: "center", color: "#c7c7c7", fontSize: 12 }}>
                 SMS sender isn&apos;t configured yet — code:{" "}
-                <span style={{ color: "#f0b429", fontWeight: 900, letterSpacing: "0.32em", fontSize: 18, marginLeft: 4 }}>{devCode}</span>
+                <span style={{ color: "#f5bf46", fontWeight: 700, letterSpacing: "0.32em", fontSize: 18, marginLeft: 4 }}>{devCode}</span>
               </div>
             )}
             {error && <ErrorBanner>{error}</ErrorBanner>}
             <TrustDeviceCheckbox trustDevice={trustDevice} setTrustDevice={setTrustDevice} />
-            <button type="submit" disabled={loading || code.length !== 6} style={{ ...buttonStyle, opacity: loading || code.length !== 6 ? 0.5 : 1, cursor: loading || code.length !== 6 ? "not-allowed" : "pointer" }}>
+            <button type="submit" disabled={loading || resending || code.length !== 6} style={{ ...buttonStyle, opacity: loading || code.length !== 6 ? 0.5 : 1, cursor: loading || code.length !== 6 ? "not-allowed" : "pointer" }}>
               {loading ? "Verifying…" : "Verify & sign in"}
             </button>
-            <button type="button" onClick={resendSms} disabled={resending} style={ghostBtn}>
+            <button type="button" onClick={resendSms} disabled={loading || resending} style={ghostBtn}>
               {resending ? "Sending…" : "Resend code"}
             </button>
             {canUseTotp && (
-              <button type="button" onClick={useTotpInstead} disabled={loading} style={{ ...ghostBtn, color: "#94a3b8" }}>
+              <button type="button" onClick={useTotpInstead} disabled={loading} style={{ ...ghostBtn, color: "#c7c7c7" }}>
                 Use authenticator app instead
               </button>
             )}
-            <button type="button" onClick={() => { setStep("password"); setCode(""); setError(""); }} style={{ ...ghostBtn, color: "#64748b" }}>← Back</button>
+            <button type="button" disabled={loading || resending} onClick={() => { setStep("password"); setCode(""); setError(""); }} style={{ ...ghostBtn, color: "#ababab" }}>← Back</button>
           </form>
         )}
 
@@ -349,11 +341,12 @@ export default function LoungeLogin() {
             onSubmit={(e) => { e.preventDefault(); submitCode("/api/lounge/verify-2fa"); }}
             style={{ display: "grid", gap: 14 }}
           >
-            <p style={{ color: "#cbd5e1", fontSize: 14, lineHeight: 1.55, margin: 0 }}>
-              Open <strong style={{ color: "#f0b429" }}>Microsoft Authenticator</strong> and enter the 6-digit code for <strong style={{ color: "#f0b429" }}>Millstadt EMS Employee Lounge</strong>.
+            <p style={{ color: "#c7c7c7", fontSize: 14, lineHeight: 1.55, margin: 0 }}>
+              Open <strong style={{ color: "#f5bf46" }}>Microsoft Authenticator</strong> and enter the 6-digit code for <strong style={{ color: "#f5bf46" }}>Millstadt EMS Employee Lounge</strong>.
             </p>
             <input
               type="text"
+              aria-label="Six-digit verification code"
               inputMode="numeric"
               autoComplete="one-time-code"
               maxLength={6}
@@ -366,10 +359,10 @@ export default function LoungeLogin() {
             />
             {error && <ErrorBanner>{error}</ErrorBanner>}
             <TrustDeviceCheckbox trustDevice={trustDevice} setTrustDevice={setTrustDevice} />
-            <button type="submit" disabled={loading || code.length !== 6} style={{ ...buttonStyle, opacity: loading || code.length !== 6 ? 0.5 : 1, cursor: loading || code.length !== 6 ? "not-allowed" : "pointer" }}>
+            <button type="submit" disabled={loading || resending || code.length !== 6} style={{ ...buttonStyle, opacity: loading || code.length !== 6 ? 0.5 : 1, cursor: loading || code.length !== 6 ? "not-allowed" : "pointer" }}>
               {loading ? "Verifying…" : "Verify & sign in"}
             </button>
-            <button type="button" onClick={() => { setStep("password"); setCode(""); setError(""); }} style={ghostBtn}>← Back</button>
+            <button type="button" disabled={loading || resending} onClick={() => { setStep("password"); setCode(""); setError(""); }} style={ghostBtn}>← Back</button>
           </form>
         )}
 
@@ -382,21 +375,22 @@ export default function LoungeLogin() {
             {qr ? (
               <div style={{ display: "flex", justifyContent: "center" }}>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={qr} alt="Microsoft Authenticator setup QR code" style={{ width: 230, height: 230, background: "white", borderRadius: 16, padding: 10, boxShadow: "0 18px 42px rgba(0,0,0,0.34)" }} />
+                <img src={qr} alt="Microsoft Authenticator setup QR code" style={{ width: 230, height: 230, background: "white", borderRadius: 6, padding: 10, boxShadow: "0 18px 42px rgba(0,0,0,0.34)" }} />
               </div>
             ) : setupError ? (
               <ErrorBanner>{setupError}</ErrorBanner>
             ) : (
-              <div style={{ color: "#94a3b8", textAlign: "center", padding: 22 }}>Generating QR…</div>
+              <div style={{ color: "#c7c7c7", textAlign: "center", padding: 22 }}>Generating QR…</div>
             )}
             {secret && (
-              <div style={{ color: "#94a3b8", fontSize: 11, textAlign: "center" }}>
+              <div style={{ color: "#c7c7c7", fontSize: 12, textAlign: "center" }}>
                 Can&apos;t scan? In Microsoft Authenticator, choose manual entry and use this secret:<br />
-                <code style={{ color: "#f0b429", fontSize: 13, letterSpacing: "0.08em", display: "inline-block", marginTop: 4 }}>{secret}</code>
+                <code style={{ color: "#f5bf46", fontSize: 13, letterSpacing: "0.08em", display: "inline-block", marginTop: 4 }}>{secret}</code>
               </div>
             )}
             <input
               type="text"
+              aria-label="Six-digit verification code"
               inputMode="numeric"
               autoComplete="one-time-code"
               maxLength={6}
@@ -408,17 +402,17 @@ export default function LoungeLogin() {
             />
             {error && <ErrorBanner>{error}</ErrorBanner>}
             <TrustDeviceCheckbox trustDevice={trustDevice} setTrustDevice={setTrustDevice} />
-            <button type="submit" disabled={loading || code.length !== 6} style={{ ...buttonStyle, opacity: loading || code.length !== 6 ? 0.5 : 1, cursor: loading || code.length !== 6 ? "not-allowed" : "pointer" }}>
+            <button type="submit" disabled={loading || resending || code.length !== 6} style={{ ...buttonStyle, opacity: loading || code.length !== 6 ? 0.5 : 1, cursor: loading || code.length !== 6 ? "not-allowed" : "pointer" }}>
               {loading ? "Activating…" : "Activate 2FA & sign in"}
             </button>
-            <button type="button" onClick={() => { setStep("password"); setCode(""); setError(""); }} style={ghostBtn}>← Back</button>
+            <button type="button" disabled={loading || resending} onClick={() => { setStep("password"); setCode(""); setError(""); }} style={ghostBtn}>← Back</button>
           </form>
         )}
 
         <p
           style={{
-            color: "#475569",
-            fontSize: "0.75rem",
+            color: "#c7c7c7",
+            fontSize: "0.875rem",
             textAlign: "center",
             marginTop: 22,
             lineHeight: 1.6,
@@ -445,21 +439,19 @@ function AuthenticatorSetupGuide() {
         display: "grid",
         gap: 12,
         padding: 14,
-        borderRadius: 16,
-        background:
-          "linear-gradient(180deg, rgba(56,189,248,0.10), rgba(7,20,40,0.72))",
-        border: "1px solid rgba(56,189,248,0.25)",
-        boxShadow: "inset 0 1px 0 rgba(255,255,255,0.05)",
+        borderRadius: 6,
+        background: "var(--mas-surface-well)",
+        border: "1px solid #343434",
       }}
     >
       <div>
-        <div style={{ color: "#f0b429", fontSize: 10, fontWeight: 950, letterSpacing: "0.20em", textTransform: "uppercase" }}>
+        <div style={{ color: "#f5bf46", fontSize: 10, fontWeight: 700, letterSpacing: "0.09em", textTransform: "uppercase" }}>
           First-time authenticator setup
         </div>
-        <h2 style={{ margin: "5px 0 0", color: "white", fontSize: 18, lineHeight: 1.1, fontWeight: 950 }}>
+        <h2 style={{ margin: "5px 0 0", color: "white", fontSize: 18, lineHeight: 1.1, fontWeight: 700 }}>
           Connect Microsoft Authenticator
         </h2>
-        <p style={{ color: "#cbd5e1", fontSize: 13, lineHeight: 1.5, margin: "8px 0 0" }}>
+        <p style={{ color: "#c7c7c7", fontSize: 13, lineHeight: 1.5, margin: "8px 0 0" }}>
           The Lounge uses Microsoft Authenticator for rotating 6-digit codes.
           Set it up once, then use the code from the app whenever the Lounge asks.
         </p>
@@ -476,15 +468,15 @@ function AuthenticatorSetupGuide() {
                 alignItems: "center",
                 justifyContent: "center",
                 borderRadius: 999,
-                background: "#f0b429",
-                color: "#040d1a",
+                background: "#f5bf46",
+                color: "#000000",
                 fontSize: 12,
-                fontWeight: 950,
+                fontWeight: 700,
               }}
             >
               {index + 1}
             </span>
-            <span style={{ color: "#dbeafe", fontSize: 13, lineHeight: 1.45 }}>{step}</span>
+            <span style={{ color: "#eeeeee", fontSize: 13, lineHeight: 1.45 }}>{step}</span>
           </div>
         ))}
       </div>
@@ -533,10 +525,10 @@ function TrustDeviceCheckbox({
         alignItems: "center",
         gap: 10,
         padding: "10px 12px",
-        background: "rgba(56,189,248,0.06)",
-        border: "1px solid rgba(56,189,248,0.20)",
-        borderRadius: 11,
-        color: "#cbd5e1",
+        background: "#101010",
+        border: "1px solid #343434",
+        borderRadius: 6,
+        color: "#c7c7c7",
         fontSize: 13,
         cursor: "pointer",
         userSelect: "none",
@@ -546,11 +538,11 @@ function TrustDeviceCheckbox({
         type="checkbox"
         checked={trustDevice}
         onChange={(e) => setTrustDevice(e.target.checked)}
-        style={{ width: 18, height: 18, accentColor: "#f0b429" }}
+        style={{ width: 18, height: 18, accentColor: "#f5bf46" }}
       />
       <span>
         Skip verification codes on this browser for 30 days.
-        <span style={{ color: "#94a3b8", display: "block", fontSize: 11.5, marginTop: 2 }}>
+        <span style={{ color: "#c7c7c7", display: "block", fontSize: 11.5, marginTop: 2 }}>
         You’ll still need your password after your session expires. Only use this on a private device.
         </span>
       </span>
@@ -560,11 +552,11 @@ function TrustDeviceCheckbox({
 
 function ErrorBanner({ children }: { children: React.ReactNode }) {
   return (
-    <div
+    <div role="alert"
       style={{
         background: "rgba(239,68,68,0.10)",
         border: "1px solid rgba(239,68,68,0.25)",
-        borderRadius: 12,
+        borderRadius: 6,
         padding: "10px 14px",
         color: "#fca5a5",
         fontSize: "0.875rem",
@@ -579,7 +571,7 @@ function ErrorBanner({ children }: { children: React.ReactNode }) {
 const ghostBtn: React.CSSProperties = {
   background: "transparent",
   border: 0,
-  color: "#94a3b8",
+  color: "#c7c7c7",
   fontSize: 12,
   fontWeight: 700,
   letterSpacing: "0.10em",
@@ -592,51 +584,55 @@ const ghostBtn: React.CSSProperties = {
 const inputStyle: React.CSSProperties = {
   width: "100%",
   padding: "14px 16px",
-  background: "#071428",
-  border: "1px solid rgba(255,255,255,0.10)",
-  borderRadius: 12,
+  background: "#000000",
+  border: "1px solid #787878",
+  borderRadius: 6,
   color: "white",
   fontSize: "1rem",
-  outline: "none",
+
   fontFamily: "inherit",
 };
 
 const buttonStyle: React.CSSProperties = {
   width: "100%",
   padding: "14px 16px",
-  background: "#f0b429",
-  color: "#040d1a",
-  fontWeight: 900,
+  background: "#f5bf46",
+  color: "#000000",
+  fontWeight: 700,
   fontSize: "0.95rem",
-  borderRadius: 12,
+  borderRadius: 6,
   border: 0,
   transition: "background 0.2s",
   fontFamily: "inherit",
 };
 
 const authGuideLink: React.CSSProperties = {
-  minHeight: 34,
+  minHeight: 44,
   display: "inline-flex",
   alignItems: "center",
   justifyContent: "center",
   padding: "0 12px",
   borderRadius: 999,
   background: "rgba(255,255,255,0.06)",
-  border: "1px solid rgba(255,255,255,0.12)",
-  color: "#f0b429",
+  border: "1px solid #343434",
+  color: "#f5bf46",
   textDecoration: "none",
-  fontSize: 11,
-  fontWeight: 900,
+  fontSize: 12,
+  fontWeight: 700,
   letterSpacing: "0.10em",
   textTransform: "uppercase",
 };
 
 function BiometricSignIn({
+  begin, end, disabled,
   router,
   setError,
   username,
   next,
 }: {
+  begin: () => boolean;
+  end: () => void;
+  disabled: boolean;
   router: ReturnType<typeof useRouter>;
   setError: (msg: string) => void;
   username: string;
@@ -652,6 +648,7 @@ function BiometricSignIn({
   }, []);
 
   async function go() {
+    if (disabled || busy || !begin()) return;
     setBusy(true);
     setError("");
     try {
@@ -672,18 +669,18 @@ function BiometricSignIn({
         body: JSON.stringify({ response: asserted }),
       });
       const data = await finishRes.json().catch(() => ({}));
-      if (!finishRes.ok) {
-        setError(data.error || "Biometric sign-in failed.");
+      if (!finishRes.ok || data?.ok !== true) {
+        setError(data?.error || "Biometric sign-in failed.");
         return;
       }
       try { sessionStorage.setItem("lounge:welcome", "1"); } catch {}
-      if (next === "/api/lounge/sso/truckcheck") window.location.replace(next);
+      if (next === "/api/lounge/sso/truckcheck" || next === "/api/lounge/sso/inventory") window.location.replace(next);
       else router.push(next);
     } catch (e) {
       const msg = e instanceof Error ? e.message : "Biometric sign-in cancelled.";
-      // User-cancelled on iOS shows "NotAllowedError"; treat as silent.
-      if (!/NotAllowed|cancel/i.test(msg)) setError(msg);
+      setError(/NotAllowed|cancel/i.test(msg) ? "Passkey sign-in canceled." : msg);
     } finally {
+      end();
       setBusy(false);
     }
   }
@@ -693,16 +690,16 @@ function BiometricSignIn({
     <button
       type="button"
       onClick={go}
-      disabled={busy}
+      disabled={busy || disabled}
       style={{
         marginTop: 4,
         width: "100%",
         padding: "12px 16px",
         background: "transparent",
-        color: "#f0b429",
-        border: "1px solid rgba(240,180,41,0.40)",
-        borderRadius: 12,
-        fontWeight: 900,
+        color: "#f5bf46",
+        border: "1px solid rgba(245,191,70,0.40)",
+        borderRadius: 6,
+        fontWeight: 700,
         fontSize: 12,
         letterSpacing: "0.10em",
         lineHeight: 1.2,

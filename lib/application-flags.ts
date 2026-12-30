@@ -4,6 +4,8 @@
  * /admin/submissions/[id] (when displaying flags on the admin page).
  */
 
+import { chicagoClock } from "./community/reliability";
+
 export type ApplicationFields = Record<string, string | string[]>;
 
 function parseCerts(text: string): Record<string, { hasIt: boolean; raw: string }> {
@@ -66,14 +68,15 @@ export function buildApplicationFlags(fields: ApplicationFields): string[] {
   }
 
   // ── Expired license / certification checks ──
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
+  // A date-only license expires after its last Chicago calendar day.
+  const today = chicagoClock(new Date()).dateKey;
 
   function isExpired(dateStr: string): boolean {
     if (!dateStr || !dateStr.trim()) return false;
     const d = new Date(dateStr);
     if (isNaN(d.getTime())) return false;
-    return d < today;
+    const key = /^\d{4}-\d{2}-\d{2}$/.test(dateStr) ? dateStr : chicagoClock(d).dateKey;
+    return key < today;
   }
 
   if (isExpired(get("dl_expiry"))) {

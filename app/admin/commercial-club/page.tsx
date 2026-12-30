@@ -2,17 +2,14 @@
 
 import { useState, useRef } from "react";
 
-const MONTHS = [
-  "january","february","march","april","may","june",
-  "july","august","september","october","november","december",
-];
+import { archiveYears, chicagoMonth, MONTHS } from "@/app/commercial-club/documentMonth";
 
 type UploadState = "idle" | "uploading" | "fetching" | "done" | "error";
 
 export default function CommercialClubAdmin() {
-  const now = new Date();
-  const [month,    setMonth]    = useState(MONTHS[now.getMonth()]);
-  const [year,     setYear]     = useState(String(now.getFullYear()));
+  const [today] = useState(chicagoMonth);
+  const [month,    setMonth]    = useState(today.month);
+  const [year,     setYear]     = useState(today.year);
   const [file,     setFile]     = useState<File | null>(null);
   const [state,    setState]    = useState<UploadState>("idle");
   const [msg,      setMsg]      = useState("");
@@ -72,12 +69,13 @@ export default function CommercialClubAdmin() {
         <div className="flex-1">
           <label className="text-slate-500 text-xs uppercase tracking-widest font-bold block mb-2">Month</label>
           <select
+            aria-label="Month" disabled={busy}
             value={month}
             onChange={e => { setMonth(e.target.value); reset(); }}
-            className="w-full bg-white/5 border border-white/10 rounded-lg px-4 py-3 text-white capitalize focus:outline-none focus:border-[#f0b429]/50"
+            className="w-full bg-white/5 border border-white/10 rounded-lg px-4 py-3 text-white capitalize focus:outline-none focus:border-[#f5bf46]/50"
           >
             {MONTHS.map(m => (
-              <option key={m} value={m} className="bg-[#040d1a] capitalize">
+              <option key={m} value={m} className="bg-[#000000] capitalize">
                 {m.charAt(0).toUpperCase() + m.slice(1)}
               </option>
             ))}
@@ -86,12 +84,13 @@ export default function CommercialClubAdmin() {
         <div className="w-32">
           <label className="text-slate-500 text-xs uppercase tracking-widest font-bold block mb-2">Year</label>
           <select
+            aria-label="Year" disabled={busy}
             value={year}
             onChange={e => { setYear(e.target.value); reset(); }}
-            className="w-full bg-white/5 border border-white/10 rounded-lg px-4 py-3 text-white focus:outline-none focus:border-[#f0b429]/50"
+            className="w-full bg-white/5 border border-white/10 rounded-lg px-4 py-3 text-white focus:outline-none focus:border-[#f5bf46]/50"
           >
-            {["2024","2025","2026","2027","2028"].map(y => (
-              <option key={y} value={y} className="bg-[#040d1a]">{y}</option>
+            {archiveYears(2024, today.year).map(y => (
+              <option key={y} value={y} className="bg-[#000000]">{y}</option>
             ))}
           </select>
         </div>
@@ -143,9 +142,9 @@ export default function CommercialClubAdmin() {
       <div
         className={`rounded-2xl border-2 border-dashed p-10 text-center transition-all duration-200 cursor-pointer ${
           dragging
-            ? "border-[#f0b429]/80 bg-[#f0b429]/10 scale-[1.01]"
+            ? "border-[#f5bf46]/80 bg-[#f5bf46]/10 scale-[1.01]"
             : file
-            ? "border-[#f0b429]/40 bg-[#f0b429]/5"
+            ? "border-[#f5bf46]/40 bg-[#f5bf46]/5"
             : "border-white/10 bg-white/3 hover:border-white/20 hover:bg-white/5"
         }`}
         onClick={() => inputRef.current?.click()}
@@ -162,10 +161,10 @@ export default function CommercialClubAdmin() {
         />
         {file ? (
           <>
-            <svg viewBox="0 0 24 24" className="w-12 h-12 fill-current text-[#f0b429] mx-auto mb-3">
+            <svg viewBox="0 0 24 24" className="w-12 h-12 fill-current text-[#f5bf46] mx-auto mb-3">
               <path d="M20 2H8c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm-8.5 7.5c0 .83-.67 1.5-1.5 1.5H9v2H7.5V7H10c.83 0 1.5.67 1.5 1.5v1zm5 2c0 .83-.67 1.5-1.5 1.5h-2.5V7H15c.83 0 1.5.67 1.5 1.5v3zm4-3H19v1h1.5V11H19v2h-1.5V7h3v1.5zM9 9.5h1v-1H9v1zM4 6H2v14c0 1.1.9 2 2 2h14v-2H4V6zm10 5.5h1v-3h-1v3z"/>
             </svg>
-            <p className="text-[#f0b429] font-bold mb-1">{file.name}</p>
+            <p className="text-[#f5bf46] font-bold mb-1">{file.name}</p>
             <p className="text-slate-500 text-sm">{(file.size / 1024).toFixed(0)} KB · Click to change</p>
           </>
         ) : (
@@ -184,7 +183,7 @@ export default function CommercialClubAdmin() {
         {file && !busy && (
           <button
             onClick={upload}
-            className="w-full bg-[#f0b429] hover:bg-[#f5c842] text-[#040d1a] font-black py-3.5 rounded-xl transition-colors text-sm"
+            className="w-full bg-[#f5bf46] hover:bg-[#f5c842] text-[#000000] font-black py-3.5 rounded-xl transition-colors text-sm"
           >
             Upload {displayMonth} {year} Newsletter
           </button>

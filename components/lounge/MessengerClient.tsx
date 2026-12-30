@@ -1585,10 +1585,8 @@ const MESSENGER_CSS = `
 }
 .mas-msgr-empty-bg {
   position: absolute; inset: 0;
-  background:
-    linear-gradient(180deg, rgba(8,22,38,0.92) 0%, rgba(8,22,38,0.78) 50%, rgba(8,22,38,0.96) 100%),
-    url('/lounge/brand/crew-community.jpg') center / cover no-repeat;
-  filter: saturate(0.85);
+  background: url('/lounge/brand/crew-community.jpg') center / cover no-repeat;
+  filter: brightness(.18) saturate(.85);
 }
 .mas-msgr-empty-content {
   position: relative; z-index: 1;
@@ -1760,9 +1758,9 @@ const MESSENGER_CSS = `
   line-height: 1.35;
 }
 .mas-msgr-bubble.is-mine .mas-msgr-quote {
-  background: rgba(12,28,46,0.18);
-  border-left-color: rgba(12,28,46,0.55);
-  color: rgba(12,28,46,0.95);
+  background: rgba(0,0,0,0.18);
+  border-left-color: rgba(0,0,0,0.55);
+  color: rgba(0,0,0,0.95);
 }
 .mas-msgr-bubble.is-theirs .mas-msgr-quote {
   background: color-mix(in srgb, var(--mas-brand-gold) 8%, transparent);
@@ -1799,7 +1797,7 @@ const MESSENGER_CSS = `
   font-size: 13px; font-weight: 600;
   text-decoration: none;
 }
-.mas-msgr-att-file.is-mine { background: rgba(12,28,46,0.12); color: rgba(12,28,46,0.95); }
+.mas-msgr-att-file.is-mine { background: rgba(0,0,0,0.12); color: rgba(0,0,0,0.95); }
 .mas-msgr-att-file.is-theirs { background: color-mix(in srgb, var(--mas-brand-gold) 10%, transparent); color: var(--mas-brand-gold); }
 
 /* Per-message tools (react / reply) — visible on hover, always visible on touch */
@@ -2044,7 +2042,7 @@ const MESSENGER_CSS = `
   display: block;
   height: 100%;
   border-radius: inherit;
-  background: linear-gradient(90deg, var(--mas-brand-gold), var(--mas-info));
+  background: var(--mas-brand-gold);
   transition: width 160ms var(--mas-ease);
 }
 
@@ -2163,7 +2161,7 @@ const MESSENGER_CSS = `
 .mas-msgr-conv-list, .mas-msgr-group, .mas-msgr-roster, .mas-msgr-media, .mas-msgr-composer {
   grid-template-columns: minmax(0,1fr);
 }
-.mas-msgr-reactpop { max-width: 100%; flex-wrap: wrap; border-radius: 18px; gap: 1px; }
+.mas-msgr-reactpop { max-width: 100%; flex-wrap: wrap; border-radius: 6px; gap: 1px; }
 .mas-msgr-reactpop-btn { min-width: 34px; min-height: 36px; padding: 3px; }
 .mas-msgr-pending { max-height: 14dvh; overflow-y: auto; }
 .mas-msgr-pending-tile { max-width: 100%; padding-inline-end: 38px; }

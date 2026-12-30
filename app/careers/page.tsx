@@ -1,3 +1,4 @@
+import { canPreviewDrafts } from "@/lib/admin/preview-access";
 import { ArrowRight } from "lucide-react";
 import Image from "next/image";
 import { PublicPageHero } from "@/components/site/PublicChrome";
@@ -157,7 +158,7 @@ export default async function CareersPage({
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const params = await searchParams;
-  const isPreview = params?.preview === "ve";
+  const isPreview = await canPreviewDrafts(params?.preview);
   const [pageTitle, subtitle] = await Promise.all([
     getContent("careers.header.title", "Careers at Millstadt EMS", isPreview),
     getContent("careers.header.subtitle", "We are always looking for dedicated prehospital providers at every level — EMT through PHPA. Millstadt EMS offers a progressive clinical environment with physician medical direction through Dr. Leo Hsu.", isPreview),

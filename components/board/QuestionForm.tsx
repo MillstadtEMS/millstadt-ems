@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 
 const CATEGORIES = ["Question", "Concern", "Comment", "Requested Agenda Item", "Financial Question", "Levy Question", "Proposal Question", "Contract Question", "Invoice Question", "Operations Question", "Personnel Question", "Policy Question", "Legal Concern", "Meeting-Minutes Question", "Unfinished Business", "Other"];
@@ -24,7 +24,10 @@ export default function QuestionForm({ meetingId }: { meetingId: number }) {
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
 
+  const sending = useRef(false);
   async function submit() {
+    if (sending.current) return;
+    sending.current = true;
     setBusy(true); setMsg(null);
     try {
       const res = await fetch("/api/board/meetings/question", {
@@ -32,12 +35,12 @@ export default function QuestionForm({ meetingId }: { meetingId: number }) {
         body: JSON.stringify({ meetingId, category, subject, body, visibility, relatedRef: relatedRef.trim() || null, urgent, urgentReason: urgentReason.trim() || null }),
       });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok) { setMsg({ ok: false, text: data.error || "Could not submit." }); return; }
+      if (!res.ok || data?.ok !== true) { setMsg({ ok: false, text: data?.error || "Could not submit." }); return; }
       setMsg({ ok: true, text: data.afterDeadline ? "Submitted After Briefing Deadline" : "Submitted." });
       setSubject(""); setBody(""); setRelatedRef(""); setUrgent(false); setUrgentReason("");
       router.refresh();
     } catch { setMsg({ ok: false, text: "Network error. Please try again." }); }
-    finally { setBusy(false); }
+    finally { sending.current = false; setBusy(false); }
   }
 
   if (!open) {
@@ -56,14 +59,14 @@ export default function QuestionForm({ meetingId }: { meetingId: number }) {
       <div style={{ display: "grid", gap: 14 }}>
         <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 14 }}>
           <div>
-            <label style={labelStyle}>Category</label>
-            <select className="board-input" value={category} onChange={(e) => setCategory(e.target.value)}>
+            <label htmlFor="question-category" style={labelStyle}>Category</label>
+            <select className="board-input" id="question-category" value={category} onChange={(e) => setCategory(e.target.value)}>
               {CATEGORIES.map((c) => <option key={c} value={c}>{c}</option>)}
             </select>
           </div>
           <div>
-            <label style={labelStyle}>Who can see this</label>
-            <select className="board-input" value={visibility} onChange={(e) => setVisibility(e.target.value)}>
+            <label htmlFor="question-visibility" style={labelStyle}>Who can see this</label>
+            <select className="board-input" id="question-visibility" value={visibility} onChange={(e) => setVisibility(e.target.value)}>
               {VIS.map((v) => <option key={v.v} value={v.v}>{v.label}</option>)}
             </select>
           </div>
@@ -71,31 +74,31 @@ export default function QuestionForm({ meetingId }: { meetingId: number }) {
         <p style={{ margin: "-6px 0 0", fontSize: 12, color: "var(--b-faint)" }}>{VIS.find((v) => v.v === visibility)?.hint}</p>
 
         <div>
-          <label style={labelStyle}>Subject</label>
-          <input className="board-input" value={subject} onChange={(e) => setSubject(e.target.value)} placeholder="Short summary" />
+          <label htmlFor="question-subject" style={labelStyle}>Subject</label>
+          <input className="board-input" id="question-subject" value={subject} onChange={(e) => setSubject(e.target.value)} placeholder="Short summary" />
         </div>
         <div>
-          <label style={labelStyle}>Your question or comment</label>
-          <textarea className="board-input" rows={4} value={body} onChange={(e) => setBody(e.target.value)} style={{ resize: "vertical", fontFamily: "inherit" }} />
+          <label htmlFor="question-body" style={labelStyle}>Your question or comment</label>
+          <textarea className="board-input" id="question-body" rows={4} value={body} onChange={(e) => setBody(e.target.value)} style={{ resize: "vertical", fontFamily: "inherit" }} />
         </div>
         <div>
-          <label style={labelStyle}>Related item (optional)</label>
-          <input className="board-input" value={relatedRef} onChange={(e) => setRelatedRef(e.target.value)} placeholder="e.g. Proposal #4, an invoice, a budget line" />
+          <label htmlFor="question-relatedRef" style={labelStyle}>Related item (optional)</label>
+          <input className="board-input" id="question-relatedRef" value={relatedRef} onChange={(e) => setRelatedRef(e.target.value)} placeholder="e.g. Proposal #4, an invoice, a budget line" />
         </div>
 
         <label style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 13.5, cursor: "pointer" }}>
           <input type="checkbox" checked={urgent} onChange={(e) => setUrgent(e.target.checked)} />
-          Mark urgent (notifies leadership right away)
+          Mark urgent for leadership review
         </label>
         {urgent && (
-          <input className="board-input" value={urgentReason} onChange={(e) => setUrgentReason(e.target.value)} placeholder="Why is this urgent? (required)" />
+          <input className="board-input" aria-label="Reason for urgency" value={urgentReason} onChange={(e) => setUrgentReason(e.target.value)} placeholder="Why is this urgent? (required)" />
         )}
 
         <div style={{ display: "flex", gap: 10, alignItems: "center" }}>
           <button className="board-submit" style={{ width: "auto", padding: "10px 22px" }} disabled={busy} onClick={submit}>{busy ? "Submitting…" : "Submit"}</button>
-          <button type="button" onClick={() => setOpen(false)} style={{ background: "none", border: "none", color: "var(--b-muted)", cursor: "pointer", fontSize: 13.5 }}>Cancel</button>
+          <button type="button" disabled={busy} onClick={() => setOpen(false)} style={{ background: "none", border: "none", color: "var(--b-muted)", cursor: "pointer", fontSize: 13.5 }}>Cancel</button>
         </div>
-        {msg && <p style={{ margin: 0, color: msg.ok ? "var(--b-good)" : "var(--b-crit)", fontSize: 13 }}>{msg.text}</p>}
+        {msg && <p role={msg.ok ? "status" : "alert"} style={{ margin: 0, color: msg.ok ? "var(--b-good)" : "var(--b-crit)", fontSize: 13 }}>{msg.text}</p>}
       </div>
     </div>
   );

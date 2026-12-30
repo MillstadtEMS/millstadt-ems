@@ -3,6 +3,8 @@ import { connection } from "next/server";
 import { withWinterShareCard } from "@/lib/seasonal/share-metadata";
 import { siteSans } from "./fonts";
 import "./globals.css";
+import "./agency.css";
+import "./forms-ui.css";
 import Nav from "@/components/Nav";
 import Footer from "@/components/Footer";
 import CallTicker from "@/components/cad/CallTicker";
@@ -56,7 +58,7 @@ export default async function RootLayout({
       className={`${siteSans.variable} h-full`}
     >
       <head>
-        <meta name="theme-color" content="#040d1a" />
+        <meta name="theme-color" content={seasonalTheme.initialTheme === "normal" ? "#000000" : "#040d1a"} />
       </head>
       <body className="min-h-full flex flex-col bg-[#040d1a] text-slate-100 antialiased overflow-x-hidden">
         <PwaRegistration />

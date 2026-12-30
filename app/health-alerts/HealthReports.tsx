@@ -11,7 +11,7 @@ const checkedAt = new Intl.DateTimeFormat("en-US", {
   hour: "numeric", minute: "2-digit", timeZoneName: "short",
 });
 const day = new Intl.DateTimeFormat("en-US", { timeZone: "UTC", month: "short", day: "numeric", year: "numeric" });
-const reports = "https://www.accessdata.fda.gov/scripts/ires/index.cfm";
+const reports = "https://www.fda.gov/safety/recalls-market-withdrawals-safety-alerts/enforcement-reports";
 const shortages = "https://www.fda.gov/drugs/drug-safety-and-availability/drug-shortages";
 const pageSize = 8;
 const filters = [{id: "all", label: "All recalls"}, ...products] as const;

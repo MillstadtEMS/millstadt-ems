@@ -86,7 +86,7 @@ export default function NotificationPreferences({
             setEmailSecondaryAlerts(v);
             scheduleSave(emailSecondary, v);
           }}
-          style={{ width: 18, height: 18, accentColor: "#f0b429" }}
+          style={{ width: 18, height: 18, accentColor: "#f5bf46" }}
         />
         <span>Also send Millstadt EMS Lounge alerts to this email.</span>
       </label>
@@ -100,12 +100,12 @@ export default function NotificationPreferences({
 
 const card: React.CSSProperties = {
   padding: 20,
-  background: "rgba(7,20,40,0.55)",
-  border: "1px solid rgba(255,255,255,0.08)",
-  borderRadius: 16,
+  background: "#101010",
+  border: "1px solid #343434",
+  borderRadius: 6,
 };
 const kicker: React.CSSProperties = {
-  color: "#f0b429",
+  color: "#f5bf46",
   fontSize: 10,
   fontWeight: 900,
   letterSpacing: "0.24em",
@@ -120,14 +120,14 @@ const heading: React.CSSProperties = {
   margin: "4px 0 6px",
 };
 const lede: React.CSSProperties = {
-  color: "#cbd5e1",
+  color: "#d6d6d6",
   fontSize: 13.5,
   lineHeight: 1.55,
   margin: 0,
 };
 const fieldLabel: React.CSSProperties = {
   display: "block",
-  color: "#94a3b8",
+  color: "#ababab",
   fontSize: 11,
   fontWeight: 700,
   letterSpacing: "0.10em",
@@ -138,8 +138,8 @@ const input: React.CSSProperties = {
   width: "100%",
   padding: "10px 12px",
   background: "rgba(255,255,255,0.04)",
-  border: "1px solid rgba(255,255,255,0.10)",
-  borderRadius: 10,
+  border: "1px solid #343434",
+  borderRadius: 6,
   color: "white",
   fontSize: 14,
   fontFamily: "inherit",
@@ -149,13 +149,13 @@ const checkRow: React.CSSProperties = {
   display: "flex",
   alignItems: "center",
   gap: 10,
-  color: "#cbd5e1",
+  color: "#d6d6d6",
   fontSize: 13.5,
   cursor: "pointer",
 };
 const statusRow: React.CSSProperties = {
   marginTop: 10,
-  color: "#94a3b8",
+  color: "#ababab",
   fontSize: 12,
   minHeight: 16,
 };

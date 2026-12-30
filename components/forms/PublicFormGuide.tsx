@@ -37,6 +37,18 @@ export default function PublicFormGuide({ index = false }: { index?: boolean }) 
         setTitles(list.map(el => el.textContent?.trim() ?? ""));
       }
       if (!form) return;
+      // Make the question audible along with each group of answer options.
+      for (const options of form.querySelectorAll<HTMLElement>(".grid")) {
+        if (!options.querySelector(":scope > label > input[type=radio], :scope > label > input[type=checkbox]")) continue;
+        const sibling = options.previousElementSibling;
+        const title = sibling instanceof HTMLLabelElement ? sibling : options.closest(".p-5.mb-4")?.querySelector("h2");
+        if (!title || options.hasAttribute("aria-labelledby")) continue;
+        if (!title.id) title.id = prefix + "-question-" + (++serial.current);
+        const radio = options.querySelector('input[type="radio"]');
+        options.setAttribute("role", radio ? "radiogroup" : "group");
+        options.setAttribute("aria-labelledby", title.id);
+        if (radio?.hasAttribute("required")) options.setAttribute("aria-required", "true");
+      }
       for (const field of form.querySelectorAll<Control>("input[name], textarea[name], select[name]")) {
         if (field.name === "website" || field.type === "hidden" || field.type === "file" ||
             field.closest('[aria-hidden="true"], [aria-label="Security check"], label') ||

@@ -2,7 +2,7 @@
  * PATCH  /api/admin/onboarding/template/sections/[id]
  *   Edit section title / order / active state.
  * DELETE /api/admin/onboarding/template/sections/[id]
- *   Remove a section and (via cascade) its items. Use with care — admin
+ *   Remove an unused section and its items. Use with care — admin
  *   can also just set active=false to hide without losing items.
  */
 import { NextRequest, NextResponse } from "next/server";
@@ -17,6 +17,9 @@ export async function PATCH(req: NextRequest, ctx: { params: Promise<{ id: strin
   const { id } = await ctx.params;
   const body = await req.json().catch(() => null) as null | Record<string, unknown>;
   if (!body) return NextResponse.json({ error: "Invalid JSON" }, { status: 400 });
+  if (body.title !== undefined && (typeof body.title !== "string" || !body.title.trim())) {
+    return NextResponse.json({ error: "A title is required." }, { status: 400 });
+  }
   await updateSection(id, {
     title: typeof body.title === "string" ? body.title : undefined,
     displayOrder: typeof body.displayOrder === "number" ? body.displayOrder : undefined,
@@ -28,6 +31,10 @@ export async function PATCH(req: NextRequest, ctx: { params: Promise<{ id: strin
 export async function DELETE(_req: NextRequest, ctx: { params: Promise<{ id: string }> }) {
   const denied = await requireAdmin(); if (denied) return denied;
   const { id } = await ctx.params;
-  await deleteSection(id);
+  if (!await deleteSection(id)) {
+    return NextResponse.json({
+      error: "This section is missing or used by an existing checklist. To preserve progress, use Hide instead.",
+    }, { status: 409 });
+  }
   return NextResponse.json({ ok: true });
 }

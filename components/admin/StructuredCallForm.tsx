@@ -55,7 +55,7 @@ export type Classification = "medical" | "trauma" | "uncategorized" | "cancelled
 const CLASSIFICATIONS: { value: Classification; label: string; tone: string }[] = [
   { value: "medical",       label: "Medical",       tone: "#34d399" },
   { value: "trauma",        label: "Trauma",        tone: "#fca5a5" },
-  { value: "uncategorized", label: "Uncategorized", tone: "#94a3b8" },
+  { value: "uncategorized", label: "Uncategorized", tone: "#ababab" },
   { value: "cancelled",     label: "Cancelled",     tone: "#fbbf24" },
 ];
 const CARDIAC_CATEGORY = "Cardiac Arrest";
@@ -87,7 +87,7 @@ function resolveCategoryAlias(name: string): string {
 }
 
 const UNIT_TONES: Record<MillstadtUnit, { bg: string; fg: string; border: string }> = {
-  M3925: { bg: "rgba(240,180,41,0.16)",  fg: "#f0b429", border: "rgba(240,180,41,0.40)" },
+  M3925: { bg: "rgba(245,191,70,0.16)",  fg: "#f5bf46", border: "rgba(245,191,70,0.40)" },
   M3926: { bg: "rgba(125,211,252,0.16)", fg: "#7dd3fc", border: "rgba(125,211,252,0.40)" },
   M3935: { bg: "rgba(167,139,250,0.16)", fg: "#c4b5fd", border: "rgba(167,139,250,0.40)" },
 };
@@ -387,10 +387,10 @@ export default function StructuredCallForm({
   return (
     <div style={{ display: "grid", gap: 13 }}>
       {/* ── Reassurance banner ─────────────────────────────────────────── */}
-      <div style={{ background: "linear-gradient(90deg, rgba(45,212,191,0.12), transparent 80%)", border: "1px solid rgba(45,212,191,0.30)", borderRadius: 12, padding: "11px 14px" }}>
-        <div style={{ color: "#5eead4", fontSize: 12.5, fontWeight: 800, letterSpacing: "0.01em" }}>✓ Safe to edit — nothing goes public until you press Save</div>
-        <div style={{ color: "#94a3b8", fontSize: 11.5, marginTop: 3, lineHeight: 1.5 }}>
-          Only the one-line <strong style={{ color: "#cbd5e1" }}>Live preview</strong> at the bottom shows on the scrolling ticker. Everything else fills the tap-to-view detail box, except Notes, which stay with staff and are never public.
+      <div style={{ background: "rgba(45,212,191,0.07)", border: "1px solid rgba(45,212,191,0.30)", borderRadius: 6, padding: "11px 14px" }}>
+        <div style={{ color: "#5eead4", fontSize: 12.5, fontWeight: 800, letterSpacing: "0.01em" }}>Safe to edit — nothing goes public until you press Save</div>
+        <div style={{ color: "#ababab", fontSize: 11.5, marginTop: 3, lineHeight: 1.5 }}>
+          Only the one-line <strong style={{ color: "#d6d6d6" }}>Live preview</strong> at the bottom shows on the scrolling ticker. Everything else fills the tap-to-view detail box, except Notes, which stay with staff and are never public.
         </div>
       </div>
 
@@ -405,9 +405,9 @@ export default function StructuredCallForm({
                 type="button"
                 onClick={() => patch({ classification: c.value })}
                 style={{
-                  flex: "1 1 120px", minWidth: 110, padding: "10px 12px", borderRadius: 10,
+                  flex: "1 1 120px", minWidth: 110, padding: "10px 12px", borderRadius: 6,
                   cursor: "pointer", fontFamily: "inherit", fontSize: 13, fontWeight: on ? 700 : 600,
-                  color: on ? "#06101f" : c.tone,
+                  color: on ? "#000000" : c.tone,
                   background: on ? c.tone : "rgba(255,255,255,0.03)",
                   border: `1px solid ${on ? c.tone : "rgba(255,255,255,0.14)"}`,
                 }}
@@ -461,8 +461,8 @@ export default function StructuredCallForm({
                 </select>
               </div>
             ))}
-            <div style={{ color: "#64748b", fontSize: 11, lineHeight: 1.45 }}>
-              Use <strong style={{ color: "#94a3b8" }}>Support Only</strong> for a unit that just assisted. {DISPOSITION_DISCLAIMER}
+            <div style={{ color: "#9c9c9c", fontSize: 11, lineHeight: 1.45 }}>
+              Use <strong style={{ color: "#ababab" }}>Support Only</strong> for a unit that just assisted. {DISPOSITION_DISCLAIMER}
             </div>
           </div>
         )}
@@ -509,7 +509,7 @@ export default function StructuredCallForm({
           />
           {value.mutualAidGiven && (
             <div>
-              <label style={fieldLabel}>Agency assisted <span style={{ color: "#64748b", fontWeight: 600, letterSpacing: 0, textTransform: "none" }}>(optional)</span></label>
+              <label style={fieldLabel}>Agency assisted <span style={{ color: "#9c9c9c", fontWeight: 600, letterSpacing: 0, textTransform: "none" }}>(optional)</span></label>
               <select
                 value={value.mutualAidGivenAgency}
                 onChange={(e) => patch({ mutualAidGivenAgency: e.target.value as MutualAidAgency })}
@@ -655,9 +655,9 @@ export default function StructuredCallForm({
                 placeholder="e.g. BET, parade route, fireworks display"
                 style={fieldInput}
               />
-              <div style={{ color: "#94a3b8", fontSize: 11.5, marginTop: 6 }}>
+              <div style={{ color: "#ababab", fontSize: 11.5, marginTop: 6 }}>
                 Shows on the ticker as{" "}
-                <span style={{ color: "#f0b429", fontFamily: "ui-monospace, SFMono-Regular, Menlo, Monaco, monospace" }}>
+                <span style={{ color: "#f5bf46", fontFamily: "ui-monospace, SFMono-Regular, Menlo, Monaco, monospace" }}>
                   Standby at {value.notes.trim() || "…"}
                 </span>
               </div>
@@ -675,9 +675,9 @@ export default function StructuredCallForm({
                 <option value="">Choose…</option>
                 {ASSIST_TARGETS.map((t) => <option key={t} value={t}>{t}</option>)}
               </select>
-              <div style={{ color: "#94a3b8", fontSize: 11.5, marginTop: 6 }}>
+              <div style={{ color: "#ababab", fontSize: 11.5, marginTop: 6 }}>
                 Shows on the ticker as{" "}
-                <span style={{ color: "#f0b429", fontFamily: "ui-monospace, SFMono-Regular, Menlo, Monaco, monospace" }}>
+                <span style={{ color: "#f5bf46", fontFamily: "ui-monospace, SFMono-Regular, Menlo, Monaco, monospace" }}>
                   {formatAssist("", value.notes) || "Assist"}
                 </span>
               </div>
@@ -688,7 +688,7 @@ export default function StructuredCallForm({
             <div style={standbyBox}>
               <label style={fieldLabel}>
                 Patient age band{" "}
-                <span style={{ color: "#64748b", fontWeight: 600, letterSpacing: 0, textTransform: "none" }}>(reporting only — never shown on the ticker)</span>
+                <span style={{ color: "#9c9c9c", fontWeight: 600, letterSpacing: 0, textTransform: "none" }}>(reporting only — never shown on the ticker)</span>
               </label>
               <div style={{ display: "flex", gap: 8 }}>
                 {(["adult", "pediatric"] as const).map((a) => {
@@ -699,9 +699,9 @@ export default function StructuredCallForm({
                       type="button"
                       onClick={() => patch({ cardiacAge: a })}
                       style={{
-                        flex: 1, padding: "9px 12px", borderRadius: 10, cursor: "pointer", fontFamily: "inherit",
+                        flex: 1, padding: "9px 12px", borderRadius: 6, cursor: "pointer", fontFamily: "inherit",
                         fontSize: 13, fontWeight: on ? 700 : 600,
-                        color: on ? "#06101f" : "#cbd5e1",
+                        color: on ? "#000000" : "#d6d6d6",
                         background: on ? "#7dd3fc" : "rgba(255,255,255,0.03)",
                         border: `1px solid ${on ? "#7dd3fc" : "rgba(255,255,255,0.14)"}`,
                       }}
@@ -776,7 +776,7 @@ export default function StructuredCallForm({
           {managing && (
             <div style={manageBox}>
               <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, flexWrap: "wrap" }}>
-                <span style={{ color: "#94a3b8", fontSize: 11.5 }}>
+                <span style={{ color: "#ababab", fontSize: 11.5 }}>
                   {categories.length} categor{categories.length === 1 ? "y" : "ies"}
                   {dupCount > 0 && <span style={{ color: "#fbbf24" }}> · {dupCount} duplicate{dupCount === 1 ? "" : "s"} found</span>}
                 </span>
@@ -821,7 +821,7 @@ export default function StructuredCallForm({
                   </div>
                 ))}
               </div>
-              <p style={{ color: "#64748b", fontSize: 11, marginTop: 8 }}>
+              <p style={{ color: "#9c9c9c", fontSize: 11, marginTop: 8 }}>
                 Editing this list only changes the dropdown choices. It never alters what any saved call already shows on the ticker.
               </p>
             </div>
@@ -859,13 +859,13 @@ export default function StructuredCallForm({
 // ── Sub-components ────────────────────────────────────────────────────
 
 function Section({ title, hint, children, accent }: { title: string; hint?: string; children: React.ReactNode; accent?: string }) {
-  const a = accent ?? "#f0b429";
+  const a = accent ?? "#f5bf46";
   return (
     <section style={{
       background: "rgba(255,255,255,0.025)",
       border: "1px solid rgba(255,255,255,0.09)",
       borderLeft: `3px solid ${a}`,
-      borderRadius: 12,
+      borderRadius: 6,
       padding: "13px 15px",
     }}>
       <div style={{ marginBottom: 11 }}>
@@ -956,9 +956,9 @@ function MultiAgencyPicker({
             style={{
               padding: "6px 11px", borderRadius: 999, cursor: "pointer", fontFamily: "inherit",
               fontSize: 12, fontWeight: on ? 700 : 600,
-              color: on ? "#06101f" : "#cbd5e1",
-              background: on ? "#f0b429" : "rgba(255,255,255,0.03)",
-              border: `1px solid ${on ? "#f0b429" : "rgba(255,255,255,0.14)"}`,
+              color: on ? "#000000" : "#d6d6d6",
+              background: on ? "#f5bf46" : "rgba(255,255,255,0.03)",
+              border: `1px solid ${on ? "#f5bf46" : "rgba(255,255,255,0.14)"}`,
             }}
           >
             {name}
@@ -992,11 +992,11 @@ function CheckRow({
   label: string; checked: boolean; onChange: (next: boolean) => void; help?: string;
 }) {
   return (
-    <label style={{ display: "flex", alignItems: "flex-start", gap: 10, padding: "8px 12px", borderRadius: 10, background: checked ? "rgba(240,180,41,0.08)" : "rgba(255,255,255,0.03)", border: `1px solid ${checked ? "rgba(240,180,41,0.30)" : "rgba(255,255,255,0.07)"}`, cursor: "pointer" }}>
-      <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} style={{ marginTop: 3, accentColor: "#f0b429" }} />
+    <label style={{ display: "flex", alignItems: "flex-start", gap: 10, padding: "8px 12px", borderRadius: 6, background: checked ? "rgba(245,191,70,0.08)" : "rgba(255,255,255,0.03)", border: `1px solid ${checked ? "rgba(245,191,70,0.30)" : "rgba(255,255,255,0.07)"}`, cursor: "pointer" }}>
+      <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} style={{ marginTop: 3, accentColor: "#f5bf46" }} />
       <span>
         <span style={{ display: "block", color: "white", fontSize: 13, fontWeight: 600 }}>{label}</span>
-        {help && <span style={{ display: "block", color: "#94a3b8", fontSize: 11.5, marginTop: 2, lineHeight: 1.45 }}>{help}</span>}
+        {help && <span style={{ display: "block", color: "#ababab", fontSize: 11.5, marginTop: 2, lineHeight: 1.45 }}>{help}</span>}
       </span>
     </label>
   );
@@ -1008,14 +1008,14 @@ function RadioCard({
   return (
     <button type="button" onClick={onSelect} style={{
       flex: 1, minWidth: 200, textAlign: "left",
-      padding: "9px 12px", borderRadius: 10,
-      background: checked ? "rgba(240,180,41,0.10)" : "rgba(255,255,255,0.03)",
-      border: `1px solid ${checked ? "rgba(240,180,41,0.40)" : "rgba(255,255,255,0.08)"}`,
-      color: checked ? "white" : "#cbd5e1",
+      padding: "9px 12px", borderRadius: 6,
+      background: checked ? "rgba(245,191,70,0.10)" : "rgba(255,255,255,0.03)",
+      border: `1px solid ${checked ? "rgba(245,191,70,0.40)" : "rgba(255,255,255,0.08)"}`,
+      color: checked ? "white" : "#d6d6d6",
       cursor: "pointer", fontFamily: "inherit",
     }}>
-      <div style={{ fontWeight: 600, fontSize: 13, color: checked ? "#f0b429" : "white" }}>{label}</div>
-      <div style={{ fontSize: 11.5, color: "#94a3b8", marginTop: 2 }}>{desc}</div>
+      <div style={{ fontWeight: 600, fontSize: 13, color: checked ? "#f5bf46" : "white" }}>{label}</div>
+      <div style={{ fontSize: 11.5, color: "#ababab", marginTop: 2 }}>{desc}</div>
     </button>
   );
 }
@@ -1028,60 +1028,60 @@ const fieldLabel: React.CSSProperties = {
 };
 const fieldInput: React.CSSProperties = {
   width: "100%",
-  background: "#0a1422", border: "1px solid rgba(255,255,255,0.12)",
+  background: "#101010", border: "1px solid #343434",
   // 16px keeps iOS from auto-zooming when a field is focused on mobile.
-  borderRadius: 10, padding: "11px 12px", color: "white", fontSize: 16,
+  borderRadius: 6, padding: "11px 12px", color: "white", fontSize: 16,
   fontFamily: "inherit",
 };
 const primaryBtn: React.CSSProperties = {
-  background: "#f0b429", color: "#06101f", border: 0,
-  padding: "9px 14px", borderRadius: 10, fontWeight: 600, fontSize: 13,
+  background: "#f5bf46", color: "#000000", border: 0,
+  padding: "9px 14px", borderRadius: 6, fontWeight: 600, fontSize: 13,
   letterSpacing: 0, cursor: "pointer", fontFamily: "inherit",
 };
 const ghostBtn: React.CSSProperties = {
-  background: "rgba(255,255,255,0.02)", color: "#cbd5e1",
+  background: "rgba(255,255,255,0.02)", color: "#d6d6d6",
   border: "1px solid rgba(255,255,255,0.14)",
-  padding: "9px 14px", borderRadius: 10, fontWeight: 600, fontSize: 13,
+  padding: "9px 14px", borderRadius: 6, fontWeight: 600, fontSize: 13,
   letterSpacing: 0, cursor: "pointer", fontFamily: "inherit",
 };
 const addBtn: React.CSSProperties = {
   ...ghostBtn,
   borderStyle: "dashed",
-  borderColor: "rgba(240,180,41,0.35)",
-  color: "#f0b429",
+  borderColor: "rgba(245,191,70,0.35)",
+  color: "#f5bf46",
   padding: "8px 12px",
   fontSize: 12.5,
 };
 const removeBtn: React.CSSProperties = {
-  background: "transparent", color: "#94a3b8", border: 0,
+  background: "transparent", color: "#ababab", border: 0,
   fontSize: 18, lineHeight: 1, cursor: "pointer", padding: "0 4px",
 };
 const errorBox: React.CSSProperties = {
-  padding: "8px 12px", borderRadius: 10,
+  padding: "8px 12px", borderRadius: 6,
   background: "rgba(239,68,68,0.10)", border: "1px solid rgba(239,68,68,0.30)",
   color: "#fecaca", fontSize: 12.5,
 };
 const manageBox: React.CSSProperties = {
-  background: "rgba(2,9,18,0.55)", border: "1px solid rgba(255,255,255,0.10)",
-  borderRadius: 12, padding: 12,
+  background: "rgba(0,0,0,0.55)", border: "1px solid #343434",
+  borderRadius: 6, padding: 12,
 };
 const manageRow: React.CSSProperties = {
   display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap",
   padding: "6px 8px", borderRadius: 9,
-  background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.06)",
+  background: "rgba(255,255,255,0.03)", border: "1px solid #343434",
 };
 const standbyBox: React.CSSProperties = {
-  background: "rgba(240,180,41,0.06)", border: "1px solid rgba(240,180,41,0.30)",
-  borderRadius: 12, padding: 12,
+  background: "rgba(245,191,70,0.06)", border: "1px solid rgba(245,191,70,0.30)",
+  borderRadius: 6, padding: 12,
 };
 const suggestBox: React.CSSProperties = {
   background: "rgba(251,191,36,0.06)", border: "1px solid rgba(251,191,36,0.28)",
-  borderRadius: 12, padding: 12,
+  borderRadius: 6, padding: 12,
 };
 const aliasBox: React.CSSProperties = {
   display: "flex", flexDirection: "column", alignItems: "flex-start",
-  background: "rgba(240,180,41,0.10)", border: "1px solid rgba(240,180,41,0.40)",
-  borderRadius: 12, padding: 12,
+  background: "rgba(245,191,70,0.10)", border: "1px solid rgba(245,191,70,0.40)",
+  borderRadius: 6, padding: 12,
 };
 const suggestChip: React.CSSProperties = {
   background: "rgba(255,255,255,0.05)", color: "white",
@@ -1090,8 +1090,8 @@ const suggestChip: React.CSSProperties = {
 };
 const previewBox: React.CSSProperties = {
   fontFamily: "ui-monospace, SFMono-Regular, Menlo, Monaco, monospace",
-  background: "#020912", border: "1px solid rgba(240,180,41,0.35)",
-  borderRadius: 10, padding: "13px 15px",
-  color: "#f0b429", fontSize: 14, fontWeight: 700,
+  background: "#000000", border: "1px solid rgba(245,191,70,0.35)",
+  borderRadius: 6, padding: "13px 15px",
+  color: "#f5bf46", fontSize: 14, fontWeight: 700,
   whiteSpace: "pre-wrap", minHeight: 44,
 };

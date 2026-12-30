@@ -200,6 +200,7 @@ async function hydratePostRows(rows: DbPostRow[], viewerId: string): Promise<Fee
 }
 
 export async function listFeed(viewerId: string, limit = 50): Promise<FeedPost[]> {
+  await ensurePostColumns();
   const db = sql();
   const rows = (await db`
     SELECT p.id, p.author_id, p.body, p.media, p.pinned, p.highlighted,
@@ -222,6 +223,7 @@ export async function getPost(
   postId: string,
   viewerId: string,
 ): Promise<FeedPost | null> {
+  await ensurePostColumns();
   const db = sql();
   const rows = (await db`
     SELECT p.id, p.author_id, p.body, p.media, p.pinned, p.highlighted,

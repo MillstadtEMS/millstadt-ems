@@ -48,36 +48,32 @@ function keepSystemTags(inner: string): string | null {
 }
 
 function stripNotes(text: string): string {
-  let out = text;
-  // Innermost groups first, repeated so nested parentheses are removed too.
-  for (let pass = 0; pass < 6; pass++) {
-    const next = out.replace(/\s*\(([^()]*)\)/g, (_match, inner: string) => {
-      const kept = keepSystemTags(inner);
-      return kept ? ` ${kept}` : "";
-    });
-    if (next === out) break;
-    out = next;
-  }
-  // What remains is balanced system tags plus, at most, broken brackets:
-  // a stray ")" is dropped, and an unclosed "(" cuts off the rest of the
-  // line, because that remainder is a note that lost its closing bracket.
-  let cleaned = "";
-  const openAt: number[] = [];
-  for (const ch of out) {
+  // The structured editor writes the entire complaint before the first
+  // opening parenthesis. Never resume copying free text after that point:
+  // a note can have unmatched delimiters or arbitrary nesting. Only a
+  // recognized system tag in a complete, outer group can cross the boundary.
+  const first = text.indexOf("(");
+  const label = (first < 0 ? text : text.slice(0, first)).replace(/\)/g, "").replace(/\s{2,}/g, " ").trim();
+  if (first < 0) return label;
+
+  const parts = [label];
+  let depth = 0, inner = "";
+  for (let index = first; index < text.length; index++) {
+    const ch = text[index];
     if (ch === "(") {
-      openAt.push(cleaned.length);
-      cleaned += ch;
+      if (depth === 0) inner = "";
+      else if (depth === 1) inner += " ";
+      depth++;
     } else if (ch === ")") {
-      if (openAt.length) {
-        openAt.pop();
-        cleaned += ch;
+      if (depth && --depth === 0) {
+        const tag = keepSystemTags(inner);
+        if (tag) parts.push(tag);
       }
-    } else {
-      cleaned += ch;
+    } else if (depth === 1) {
+      inner += ch;
     }
   }
-  if (openAt.length) cleaned = cleaned.slice(0, openAt[0]);
-  return cleaned.replace(/\s{2,}/g, " ").trim();
+  return parts.join(" ").trim();
 }
 
 /**

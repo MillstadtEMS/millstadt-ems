@@ -6,7 +6,7 @@ import { currentEmployeeForPasswordChange } from "@/lib/lounge/auth";
 import { getEmployee } from "@/lib/lounge/employees";
 import { expiringCertsForEmployee, type EmployeeCert } from "@/lib/lounge/certs";
 import { listAcksForViewer, type Ack } from "@/lib/lounge/acks";
-import LoungeShell from "@/components/lounge/LoungeShell";
+import LoungeShell, { LoungeIcon } from "@/components/lounge/LoungeShell";
 import Wall from "@/components/lounge/Wall";
 import PasskeyPrompt from "@/components/lounge/PasskeyPrompt";
 import PendingFormsWidget from "@/components/lounge/PendingFormsWidget";
@@ -55,10 +55,6 @@ export default async function LoungeHome() {
   return (
     <LoungeShell me={me}>
       <style>{LANDING_CSS}</style>
-      <BirthdayBanner people={birthdays} />
-      <PendingFormsWidget />
-      <PasskeyPrompt />
-
       <div className="mas-home">
         <HomeHero
           firstName={session.firstName}
@@ -67,16 +63,31 @@ export default async function LoungeHome() {
           accessLabel={session.isAdmin ? "Admin" : "User"}
         />
 
-        {blockingCerts.length > 0 && <CertAlertsBanner certs={expiring} />}
-
         <nav className="mas-station-links" aria-label="Crew shortcuts">
-          <a href="#station-wall">Station Wall</a>
-          <Link href="/lounge/messages">Messages</Link>
-          <Link href="/lounge/acks">Notices{pendingAcks.length > 0 && <strong> ({pendingAcks.length})</strong>}</Link>
-          <Link href="/lounge/forms">My forms</Link>
-          <Link href="/lounge/certs">Credentials</Link>
-          <a href="#station-today">Today &amp; polls</a>
+          {/* These two links must make a full same-origin request to establish
+              each tool’s secure session. Never prefetch an SSO endpoint. */}
+          {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
+          <a className="mas-dispatch" href="/api/lounge/sso/truckcheck">
+            <LoungeIcon name="ambulance" size={24} /> Truck Check
+          </a>
+          {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
+          <a className="mas-stock" href="/api/lounge/sso/inventory">
+            <LoungeIcon name="box" size={22} /> Inventory
+          </a>
+          <Link href="/lounge/messages"><LoungeIcon name="message" /> Messages</Link>
+          <Link href="/lounge/acks">
+            <LoungeIcon name="checkCircle" /> Notices
+            {pendingAcks.length > 0 && <strong>{pendingAcks.length}</strong>}
+          </Link>
+          <Link href="/lounge/forms"><LoungeIcon name="inbox" /> My forms</Link>
+          <Link href="/lounge/certs"><LoungeIcon name="certificate" /> Credentials</Link>
+          <a href="#station-wall"><LoungeIcon name="newspaper" /> Station Wall</a>
+          <a href="#station-today"><LoungeIcon name="calendar" /> Today &amp; polls</a>
         </nav>
+        {blockingCerts.length > 0 && <CertAlertsBanner certs={expiring} />}
+        <PendingFormsWidget />
+        <BirthdayBanner people={birthdays} />
+
         <div className="mas-home-grid">
           <div className="mas-home-main" id="station-wall" tabIndex={-1}>
             <Wall
@@ -100,6 +111,7 @@ export default async function LoungeHome() {
             <LatestNoticeCard notice={latestNotice} />
             <PollsWidget />
             {session.isAdmin && <AdminQuickCard />}
+            <PasskeyPrompt />
           </aside>
         </div>
       </div>
@@ -133,41 +145,24 @@ function HomeHero({
 
   return (
     <header className="mas-hero">
-      <Image
-        src="/lounge/brand/hero-3926.jpg"
-        alt=""
-        fill
-        sizes="(max-width: 900px) 100vw, 1200px"
-        priority
-        className="mas-hero-photo"
-      />
-      <div className="mas-hero-veil" aria-hidden />
-      <div className="mas-hero-tint" aria-hidden />
       <div className="mas-hero-copy">
-        <span className="mas-hero-eyebrow">{dateLine} · Millstadt EMS</span>
-        <h1 className="mas-hero-title">
-          Employee Lounge
-        </h1>
-        <p className="mas-hero-vibe">Virtual Breakroom</p>
-        <p className="mas-hero-sub">
-          Welcome back, {firstName}.
-        </p>
-        <dl className="mas-hero-meta">
-          <div>
-            <dt>Notices due</dt>
-            <dd className={pendingAcks > 0 ? "is-warn" : ""}>
-              <span className="mas-numeric">{pendingAcks}</span>
-            </dd>
-          </div>
-          <div>
-            <dt>Rank</dt>
-            <dd>{rank}</dd>
-          </div>
-          <div>
-            <dt>Access</dt>
-            <dd>{accessLabel}</dd>
-          </div>
+        <span className="mas-hero-eyebrow">{dateLine}</span>
+        <h1>Employee Lounge</h1>
+        <p>Welcome back, {firstName}.</p>
+        <dl>
+          <div><dt>Rank</dt><dd>{rank}</dd></div>
+          <div><dt>Access</dt><dd>{accessLabel}</dd></div>
+          <div><dt>Notices due</dt><dd>{pendingAcks}</dd></div>
         </dl>
+      </div>
+      <div className="mas-hero-photo">
+        <Image
+          src="/lounge/brand/hero-3926.jpg"
+          alt="Millstadt EMS ambulance 3926"
+          fill
+          sizes="(max-width: 600px) 30vw, (max-width: 900px) 40vw, 500px"
+          priority
+        />
       </div>
     </header>
   );
@@ -289,358 +284,108 @@ function timeAgo(input: string) {
 
 // ── CSS ──────────────────────────────────────────────────────────────────
 const LANDING_CSS = `
-.mas-home {
+.mas-home { display: grid; grid-template-columns: minmax(0,1fr); gap: 18px; }
+.mas-hero {
   display: grid;
-  gap: var(--mas-s-5);
+  grid-template-columns: minmax(0, 1fr) 42%;
+  align-items: stretch;
+  color: var(--mas-ink);
+  border-bottom: 1px solid var(--mas-border-strong);
+  padding-bottom: 18px;
 }
+.mas-hero-copy { align-self: center; padding: 8px 16px 8px 0; min-width: 0; overflow-wrap: anywhere; }
+.mas-hero-eyebrow, .mas-cert-strip-kicker, .mas-rail-notice-cat {
+  font-size: .75rem; font-weight: 700; line-height: 1.3;
+  letter-spacing: .09em; text-transform: uppercase; color: var(--mas-brand-gold);
+}
+.mas-home .mas-hero h1 {
+  font-weight: 750; margin: .3rem 0; line-height: 1.08;
+  letter-spacing: -.045em; font-size: clamp(1.8rem, 3.2vw, 2.75rem);
+}
+.mas-hero p { margin: 0; font-size: 1rem; font-weight: 550; }
+.mas-hero dl { margin: 12px 0 0; display: flex; flex-wrap: wrap; gap: 4px 16px; }
+.mas-hero dl div { display: flex; gap: 5px; align-items: baseline; font-size: .825rem; }
+.mas-hero dt { color: var(--mas-ink-muted); }
+.mas-hero dd { margin: 0; font-weight: 650; }
+.mas-hero-photo { position: relative; overflow: hidden; border-radius: 6px; }
+.mas-hero-photo img { object-fit: cover; object-position: 50% 53%; height: 100% !important; }
 
- .mas-station-links {
-  display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
-  border: 1px solid var(--mas-border-strong);
-  border-radius: var(--mas-r-3);
-  overflow: hidden;
-  gap: 1px;
-  background: var(--mas-border-strong);
+.mas-station-links {
+  display: grid; grid-template-columns: repeat(4,minmax(0, 1fr));
+  align-items: stretch; gap: 6px 10px;
 }
 .mas-station-links a {
-  display: flex; align-items: center; justify-content: center; gap: 4px;
-  padding: 10px 6px; min-height: 48px;
-  font-size: .9rem; font-weight: 650; line-height: 1.22;
-  text-align: center; text-decoration: none;
-  color: var(--mas-ink); background: var(--mas-surface);
-}
-.mas-station-links a:is(:hover,:focus-visible) { background: #1a3957; color: #ffde87; outline-offset: -4px; }
-.mas-station-links strong { color: var(--mas-brand-gold); }
-.mas-home :is(#station-wall,#station-today) { scroll-margin-block-start: 5rem; min-width: 0; }
-@media (max-width: 1120px) { .mas-station-links { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
-@media (max-width: 500px) { .mas-station-links { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-
-/* ── Hero ─────────────────────────────────────────────────────────── */
-.mas-hero {
-  position: relative;
-  isolation: isolate;
-  overflow: hidden;
-  border-radius: var(--mas-r-4);
+  display: flex; align-items: center; gap: 10px;
+  padding: 10px 14px; min-height: 50px;
+  font-size: .95rem; font-weight: 650; line-height: 1.3;
+  text-decoration: none; color: var(--mas-ink);
+  border-radius: 6px; background: var(--mas-surface-1);
   border: 1px solid var(--mas-border);
-  background: var(--mas-surface);
-  min-height: 280px;
-  box-shadow: var(--mas-shadow-3);
-  animation: mas-rise var(--mas-base) var(--mas-ease-out) both;
 }
-.mas-hero-photo {
-  object-fit: cover;
-  object-position: center 40%;
-  filter: saturate(0.95);
-}
-.mas-hero-veil {
-  position: absolute; inset: 0;
-  background:
-    linear-gradient(95deg, rgba(4,13,26,0.94) 0%, rgba(4,13,26,0.68) 45%, rgba(4,13,26,0.05) 78%);
-}
-.mas-hero-tint {
-  position: absolute; left: 0; right: 0; bottom: 0; height: 2px;
-  background: linear-gradient(90deg, var(--mas-brand-gold), transparent 60%);
-}
-.mas-hero-copy {
-  position: relative;
-  z-index: 1;
-  padding: var(--mas-s-7) var(--mas-s-7) var(--mas-s-6);
-  display: grid;
-  gap: var(--mas-s-3);
-  max-width: 680px;
-}
-.mas-hero-eyebrow {
-  color: var(--mas-brand-gold);
-  font-family: var(--mas-font-mono);
-  font-size: 11px;
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
-  font-weight: 600;
-}
-.mas-hero-title {
-  margin: 0;
-  font-size: clamp(2rem, 4vw, 3.25rem);
-  line-height: 1.04;
-  letter-spacing: -0.02em;
-  font-weight: 700;
-  color: var(--mas-ink);
-}
-.mas-hero-title span {
-  display: block;
-}
-.mas-hero-vibe {
-  width: fit-content;
-  margin: 0;
-  padding: 7px 12px;
-  border-radius: var(--mas-r-pill);
-  border: 1px solid rgba(240,180,41,0.38);
-  background: linear-gradient(135deg, rgba(240,180,41,0.18), rgba(56,189,248,0.10));
-  color: var(--mas-brand-gold);
-  font-family: var(--mas-font-mono);
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.2em;
-  text-transform: uppercase;
-  box-shadow: 0 0 22px rgba(240,180,41,0.14);
-}
-.mas-hero-sub {
-  margin: 0;
-  color: var(--mas-ink-muted);
-  font-size: 0.98rem;
-  line-height: 1.55;
-  max-width: 46ch;
-}
-.mas-hero-meta {
-  margin: var(--mas-s-3) 0 0;
-  padding: 0;
-  display: grid;
-  grid-template-columns: max-content minmax(112px, max-content) max-content;
-  gap: var(--mas-s-2);
-}
-.mas-hero-meta div {
-  min-width: 112px;
-  display: grid;
-  gap: 2px;
-  padding: 10px 16px;
-  border-radius: var(--mas-r-pill);
-  background: rgba(2, 9, 18, 0.58);
-  border: 1px solid rgba(255,255,255,0.12);
-  box-shadow: inset 0 1px 0 rgba(255,255,255,0.06);
-}
-.mas-hero-meta dt {
-  color: var(--mas-ink-soft);
-  font-size: 10.5px;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-  font-weight: 600;
-  font-family: var(--mas-font-mono);
-}
-.mas-hero-meta dd {
-  margin: 0;
-  color: var(--mas-ink);
-  font-size: 0.92rem;
-  font-weight: 500;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.mas-hero-meta dd.is-warn { color: var(--mas-warn); }
-
-/* ── Cert alert strip ─────────────────────────────────────────────── */
+.mas-station-links a svg { flex-shrink: 0; color: var(--mas-ink-muted); }
+.mas-station-links .mas-dispatch { color: var(--mas-brand-navy); background: var(--mas-brand-gold); border-color: var(--mas-brand-gold); }
+.mas-station-links .mas-stock { color: var(--mas-brand-gold); background: var(--mas-surface-1); border-color: var(--mas-brand-gold); }
+.mas-station-links :is(.mas-dispatch,.mas-stock) svg { color: currentColor; }
+.mas-station-links a:hover { text-decoration: underline; text-underline-offset: 3px; }
+.mas-station-links a:not(.mas-dispatch,.mas-stock):hover { background: var(--mas-surface-2); }
+.mas-station-links strong { color: var(--mas-brand-gold); margin-left: auto; }
+.mas-home :is(#station-wall,#station-today) { scroll-margin-block: 5rem; min-width: 0; }
 .mas-cert-strip {
-  display: grid;
-  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr) auto;
-  align-items: center;
-  gap: var(--mas-s-4);
-  padding: var(--mas-s-4) var(--mas-s-5);
-  border-radius: var(--mas-r-3);
-  border: 1px solid var(--mas-border);
-  background: var(--mas-surface-1);
-  position: relative;
-  overflow: hidden;
+  display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr) auto;
+  align-items: center; gap: 12px; padding: 14px 16px;
+  border-left: 4px solid var(--mas-warn); background: var(--mas-surface-1);
 }
-.mas-cert-strip::before {
-  content: "";
-  position: absolute; left: 0; top: 0; bottom: 0; width: 3px;
-  background: currentColor;
-}
-.mas-cert-strip.is-warn { color: var(--mas-warn); }
-.mas-cert-strip.is-critical { color: var(--mas-critical); }
-.mas-cert-strip-head { color: var(--mas-ink); }
-.mas-cert-strip-kicker {
-  color: currentColor;
-  font-family: var(--mas-font-mono);
-  font-size: 10.5px;
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
-  font-weight: 600;
-}
-.mas-cert-strip-title {
-  margin: 4px 0 0;
-  font-size: 1rem;
-  font-weight: 600;
-  color: var(--mas-ink);
-  letter-spacing: -0.01em;
-}
-.mas-cert-strip-list {
-  margin: 0; padding: 0; list-style: none;
-  display: grid; gap: 6px;
-}
-.mas-cert-strip-list li {
-  display: flex; justify-content: space-between; gap: 12px;
-  color: var(--mas-ink-muted);
-  font-size: 0.85rem;
-}
-.mas-cert-strip-list li .mas-numeric { color: currentColor; }
+.mas-cert-strip.is-critical { border-color: var(--mas-critical); }
+.mas-cert-strip.is-critical .mas-cert-strip-kicker { color: #ffaaaa; }
+.mas-cert-strip-title { margin: 4px 0 0; font-weight: 650; font-size: 1rem; }
+.mas-cert-strip-list { margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; }
+.mas-cert-strip-list li { display: flex; justify-content: space-between; gap: 12px; color: var(--mas-ink-muted); font-size: .9rem; }
 .mas-cert-strip-cta {
-  display: inline-flex; align-items: center; height: 36px;
-  padding: 0 var(--mas-s-4);
-  border-radius: var(--mas-r-pill);
-  background: var(--mas-brand-gold);
-  color: var(--mas-ink-on-light);
-  font-size: 12px;
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  text-decoration: none;
-  transition: transform var(--mas-fast) var(--mas-ease), filter var(--mas-fast) var(--mas-ease);
+  display: inline-flex; justify-content: center; align-items: center; min-height: 44px;
+  padding: 0 14px; border-radius: 6px; text-decoration: none;
+  background: var(--mas-brand-gold); color: var(--mas-ink-on-light);
+  font-size: .9rem; font-weight: 700;
 }
-.mas-cert-strip-cta:hover { transform: translateY(-1px); filter: brightness(1.06); }
-
-/* ── Main grid (Wall + sidebar) ──────────────────────────────────── */
-.mas-home-grid {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 320px;
-  gap: var(--mas-s-5);
-  align-items: start;
+.mas-cert-strip-cta:hover { text-decoration: underline; }
+.mas-home-grid { display: grid; grid-template-columns: minmax(0,1fr) 310px; gap: 20px; align-items: start; }
+.mas-home-main { min-width: 0; display: grid; gap: 16px; }
+.mas-home-rail { display: grid; align-self: start; gap: 18px; }
+.mas-rail-card { border-top: 2px solid var(--mas-border-strong); padding-top: 12px; }
+.mas-rail-card-title { margin: 0 0 8px; font-size: 1.1rem; font-weight: 700; }
+.mas-rail-card a {
+  min-height: 44px; text-decoration: none;
+  color: var(--mas-ink-muted); font-size: .925rem; font-weight: 550;
 }
-.mas-home-main { min-width: 0; display: grid; gap: var(--mas-s-4); }
-.mas-home-rail {
-  position: sticky; top: var(--mas-s-4);
-  display: grid; gap: var(--mas-s-3);
-  align-self: start;
-}
-
-/* ── Rail cards ───────────────────────────────────────────────────── */
-.mas-rail-card {
-  border-radius: var(--mas-r-3);
-  border: 1px solid var(--mas-border);
-  background: var(--mas-surface-1);
-  padding: var(--mas-s-4) var(--mas-s-5) var(--mas-s-5);
-  box-shadow: var(--mas-shadow-1);
-  animation: mas-rise var(--mas-base) var(--mas-ease-out) both;
-}
-.mas-rail-card-title {
-  margin: 0 0 var(--mas-s-3);
-  font-size: 11px;
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
-  color: var(--mas-ink-soft);
-  font-family: var(--mas-font-mono);
-  font-weight: 600;
-}
-.mas-rail-metric {
-  display: flex; align-items: center; justify-content: space-between; gap: 12px;
-  padding: 12px 14px;
-  border-radius: var(--mas-r-2);
-  background: var(--mas-surface-well);
-  border: 1px solid var(--mas-border);
-  text-decoration: none;
-  transition: border-color var(--mas-fast) var(--mas-ease), background var(--mas-fast) var(--mas-ease);
-}
-.mas-rail-metric + .mas-rail-metric { margin-top: var(--mas-s-2); }
-.mas-rail-metric:hover {
-  border-color: var(--mas-border-strong);
-  background: rgba(255,255,255,0.02);
-}
-.mas-rail-metric span {
-  color: var(--mas-ink-muted);
-  font-size: 0.82rem;
-  font-weight: 500;
-}
-.mas-rail-metric strong {
-  color: var(--mas-ink);
-  font-size: 1.4rem;
-  font-weight: 600;
-  line-height: 1;
-}
+.mas-rail-card a:hover { color: var(--mas-brand-gold); text-decoration: underline; }
+.mas-rail-metric { display: flex; justify-content: space-between; align-items: center; gap: 10px; border-top: 1px solid var(--mas-border); }
+.mas-rail-metric strong { font-size: 1.25rem; color: var(--mas-ink); }
 .mas-rail-metric.tone-warn strong { color: var(--mas-warn); }
-.mas-rail-notice {
-  display: grid; gap: 6px;
-  padding: 12px 14px;
-  border-radius: var(--mas-r-2);
-  background: var(--mas-surface-well);
-  border: 1px solid var(--mas-border);
-  text-decoration: none;
-  transition: border-color var(--mas-fast) var(--mas-ease);
-}
-.mas-rail-notice:hover { border-color: var(--mas-border-strong); }
-.mas-rail-notice-cat {
-  color: var(--mas-brand-gold);
-  font-family: var(--mas-font-mono);
-  font-size: 10.5px;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-  font-weight: 600;
-}
-.mas-rail-notice strong {
-  color: var(--mas-ink);
-  font-size: 0.94rem;
-  line-height: 1.3;
-  font-weight: 600;
-}
-.mas-rail-notice small {
-  color: var(--mas-ink-soft);
-  font-size: 0.78rem;
-  font-family: var(--mas-font-mono);
-}
-.mas-rail-empty {
-  margin: 0;
-  color: var(--mas-ink-soft);
-  font-size: 0.88rem;
-  line-height: 1.5;
-}
-.mas-rail-admin { display: grid; gap: var(--mas-s-1); }
-.mas-rail-admin a {
-  display: block;
-  padding: 8px 12px;
-  border-radius: var(--mas-r-1);
-  color: var(--mas-ink-muted);
-  font-size: 0.9rem;
-  font-weight: 500;
-  text-decoration: none;
-  transition: background var(--mas-fast) var(--mas-ease), color var(--mas-fast) var(--mas-ease);
-}
-.mas-rail-admin a:hover {
-  background: var(--mas-surface-well);
-  color: var(--mas-brand-gold);
-}
-
-/* ── Motion ───────────────────────────────────────────────────────── */
-@keyframes mas-rise {
-  from { opacity: 0; transform: translate3d(0, 8px, 0); }
-  to   { opacity: 1; transform: translate3d(0, 0, 0); }
-}
-.mas-home-main > * { animation: mas-rise var(--mas-base) var(--mas-ease-out) both; }
-.mas-home-rail > * { animation: mas-rise var(--mas-base) var(--mas-ease-out) both; }
-.mas-home-rail > *:nth-child(2) { animation-delay: 60ms; }
-.mas-home-rail > *:nth-child(3) { animation-delay: 120ms; }
-.mas-home-rail > *:nth-child(4) { animation-delay: 180ms; }
-
-/* ── Responsive ───────────────────────────────────────────────────── */
+.mas-rail-notice { display: grid; gap: 4px; }
+.mas-rail-notice strong { color: var(--mas-ink); font-weight: 650; }
+.mas-rail-notice small, .mas-rail-empty { color: var(--mas-ink-soft); font-size: .9rem; margin: 0; }
+.mas-rail-admin a { display: flex; align-items: center; border-top: 1px solid var(--mas-border); }
 @media (max-width: 1100px) {
-  .mas-home-grid { grid-template-columns: 1fr; }
-  .mas-home-rail { position: static; }
+  .mas-home-grid { grid-template-columns: minmax(0,1fr); }
+  .mas-station-links a { font-size: .9rem; gap: 7px; padding-inline: 10px; }
 }
-@media (max-width: 760px) {
-  .mas-hero { min-height: 220px; }
-  .mas-hero-copy { padding: var(--mas-s-5) var(--mas-s-5) var(--mas-s-4); }
-  .mas-hero-veil {
-    background: linear-gradient(180deg, rgba(4,13,26,0.85) 35%, rgba(4,13,26,0.92) 100%);
-  }
-  .mas-hero-meta {
-    grid-template-columns: minmax(0, 0.72fr) minmax(0, 1.12fr) minmax(0, 0.72fr);
-    gap: 8px;
-  }
-  .mas-hero-meta div {
-    min-width: 0;
-    padding: 9px 10px;
-  }
-  .mas-hero-meta div { border-radius: 12px; }
-  .mas-hero-meta dt {
-    font-size: 9.5px;
-    letter-spacing: 0.12em;
-  }
-  .mas-hero-meta dd {
-    font-size: 0.84rem; white-space: normal; overflow-wrap: anywhere;
-  }
-  .mas-cert-strip { grid-template-columns: 1fr; }
-  .mas-cert-strip-cta { justify-self: start; }
+@media (max-width: 720px), (min-width: 900px) and (max-width: 1030px) {
+  .mas-station-links { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 6px; }
+  .mas-cert-strip { grid-template-columns: minmax(0,1fr); }
   .mas-home { gap: 14px; }
-  .mas-hero-copy { padding: 18px 14px; gap: 8px; }
-  .mas-hero-meta { gap: 5px; grid-template-columns: .95fr 1.15fr .9fr; margin-top: 4px; }
-  .mas-hero-meta div { padding: 8px 6px; }
-  .mas-hero-meta dt { font-size: .67rem; letter-spacing: .02em; line-height: 1.25; }
+  .mas-hero { grid-template-columns: minmax(0,1fr) 30%; padding-bottom: 14px; }
+  .mas-hero-photo img { object-position: 57% 55%; }
+  .mas-hero-copy { padding: 0 10px 0 0; }
+  .mas-hero-eyebrow { font-size: .6875rem; letter-spacing: .05em; }
+  .mas-home .mas-hero h1 { font-size: clamp(1.28rem,5.7vw,1.8rem); }
+  .mas-hero p { font-size: .9rem; }
+  .mas-hero dl { gap: 2px 8px; margin-top: 6px; }
+  .mas-hero dl div { font-size: .775rem; gap: 4px; }
+  .mas-hero dl dt { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
+  .mas-hero dl div + div { padding-left: 8px; border-left: 1px solid var(--mas-border-strong); }
+  .mas-hero dl div:last-child dt { position: static; clip-path: none; width: auto; height: auto; }
+}
+@media (max-width: 370px) {
+  .mas-hero { grid-template-columns: minmax(0,1fr) 24%; }
+  .mas-station-links a { font-size: .85rem; gap: 5px; padding-inline: 7px; overflow-wrap: anywhere; }
 }
 `;

@@ -66,7 +66,7 @@ const epa=card("EPA-regulated facility records","https://echo.epa.gov/","RCRA pu
   }));
   return {period:"Registry query; revision date not supplied",rows:rows.flat()};
 });
-const oig=card("OIG LEIE publication","https://oig.hhs.gov/exclusions/exclusions-list/","Official downloadable exclusion list publication only. Authorized staff must verify identities and document screening separately in the official portal; never infer exclusion or clearance from a name match. No SSNs or personnel records collected.",["File","HTTP Last-Modified"],async()=>{
+const oig=card("OIG LEIE publication","https://oig.hhs.gov/exclusions/leie-database-supplement-downloads/","Official downloadable exclusion list publication only. Authorized staff must verify identities and document screening separately in the official portal; never infer exclusion or clearance from a name match. No SSNs or personnel records collected.",["File","HTTP Last-Modified"],async()=>{
   const r=await get("https://oig.hhs.gov/exclusions/downloadables/UPDATED.csv","HEAD");
   const d=r.headers.get("last-modified"); const period=d && Number.isFinite(Date.parse(d))?new Date(d).toISOString().slice(0,10):"Unknown";
   return {period,stale:stale(period,45),rows:[["Official full LEIE CSV (not downloaded)",period]]};

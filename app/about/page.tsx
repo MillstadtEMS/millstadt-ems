@@ -1,3 +1,4 @@
+import { canPreviewDrafts } from "@/lib/admin/preview-access";
 import { ArrowDown, ArrowRight } from "lucide-react";
 import { PublicPageHero } from "@/components/site/PublicChrome";
 import styles from "@/components/site/PublicChrome.module.css";
@@ -59,7 +60,7 @@ export default async function AboutPage({
 }) {
   const initialWinter = getSeasonalThemePublicConfig().initialTheme === "winter";
   const params = await searchParams;
-  const isPreview = params?.preview === "ve";
+  const isPreview = await canPreviewDrafts(params?.preview);
 
   const [headerTitle, mission, vision] = await Promise.all([
     getContent("about.header.title", "Who We Are", isPreview),

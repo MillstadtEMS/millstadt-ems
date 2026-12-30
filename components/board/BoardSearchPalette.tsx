@@ -1,7 +1,8 @@
 "use client";
 
+import BoardDialog from "./BoardDialog";
 import Link from "next/link";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   CalendarDays,
   Database,
@@ -40,27 +41,22 @@ export default function BoardSearchPalette({
 }) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
-  const inputRef = useRef<HTMLInputElement>(null);
+  function dismiss() {
+    setOpen(false);
+    setQuery("");
+  }
 
   useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
       const isCombo = (event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k";
-      if (isCombo) {
+      if (isCombo && !document.querySelector(".board-shell dialog[open], .board-session-warning")) {
         event.preventDefault();
         setOpen(true);
       }
-      if (event.key === "Escape") setOpen(false);
     }
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
   }, []);
-
-  useEffect(() => {
-    if (open) {
-      const id = window.setTimeout(() => inputRef.current?.focus(), 40);
-      return () => window.clearTimeout(id);
-    }
-  }, [open]);
 
   const results = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -75,59 +71,48 @@ export default function BoardSearchPalette({
 
   return (
     <>
-      <button type="button" className="board-search-trigger" onClick={() => setOpen(true)}>
+      <button type="button" className="board-search-trigger" aria-haspopup="dialog"
+        aria-label="Search board pages" aria-keyshortcuts="Control+K Meta+K"
+        onClick={(event) => { event.currentTarget.focus({ preventScroll: true }); setOpen(true); }}>
         <Search size={16} aria-hidden="true" />
-        <span>Search records or actions</span>
-        <kbd>⌘K</kbd>
+        <span>Search board pages</span>
+        <kbd>Ctrl/⌘ K</kbd>
       </button>
 
       {open && (
-        <div className="board-command-backdrop" role="presentation" onMouseDown={() => setOpen(false)}>
-          <section
-            className="board-command"
-            role="dialog"
-            aria-modal="true"
-            aria-label="Search records and commands"
-            onMouseDown={(event) => event.stopPropagation()}
-          >
-            <div className="board-command-search">
-              <Search size={18} aria-hidden="true" />
-              <input
-                ref={inputRef}
-                value={query}
-                onChange={(event) => setQuery(event.target.value)}
-                placeholder="Search meetings, minutes, and documents..."
-              />
-              <button type="button" onClick={() => setOpen(false)} aria-label="Close search">
-                <X size={18} aria-hidden="true" />
-              </button>
-            </div>
-
-            <div className="board-command-meta">
-              <span>Visible records only</span>
-              <span>Meetings</span>
-              <span>Minutes</span>
-              {items.some((item) => item.label === "Documents") && <span>Documents</span>}
-              {items.some((item) => item.label === "Board briefings") && <span>Briefings</span>}
-            </div>
-
-            <div className="board-command-results">
-              {results.length === 0 && <div className="board-empty compact">Search returned no results.</div>}
-              {results.map((item) => {
-                const Icon = ICONS[item.eyebrow] ?? Search;
-                return (
-                  <Link key={`${item.href}-${item.label}`} href={item.href} onClick={() => setOpen(false)} className="board-command-row">
-                    <span className="board-command-icon"><Icon size={17} aria-hidden="true" /></span>
-                    <span>
-                      <strong>{item.label}</strong>
-                      <small>{item.eyebrow}</small>
-                    </span>
-                  </Link>
-                );
-              })}
-            </div>
-          </section>
-        </div>
+        <BoardDialog id="board-search" label="Search board pages" className="board-command" onDismiss={dismiss}>
+          <div className="board-command-search">
+            <Search size={18} aria-hidden="true" />
+            <input
+              aria-label="Filter board pages"
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              onKeyDown={(event) => {
+                const first = event.currentTarget.closest("dialog")?.querySelector("a");
+                if (event.key === "Enter" && !event.nativeEvent.isComposing) first?.click();
+                if (event.key === "ArrowDown" && first) { event.preventDefault(); first.focus(); }
+              }}
+              placeholder="Search board pages"
+            />
+            <button type="button" onClick={dismiss} aria-label="Close search">
+              <X size={18} aria-hidden="true" />
+            </button>
+          </div>
+          <div className="board-command-results">
+            {results.length === 0 && <div className="board-empty compact" role="status">Search returned no results.</div>}
+            {results.map((item) => {
+              const Icon = ICONS[item.eyebrow] ?? Search;
+              return (
+                <Link key={`${item.href}-${item.label}`} href={item.href} onClick={dismiss} className="board-command-row">
+                  <span className="board-command-icon"><Icon size={17} aria-hidden="true" /></span>
+                  <span>
+                    <strong>{item.label}</strong>
+                  </span>
+                </Link>
+              );
+            })}
+          </div>
+        </BoardDialog>
       )}
     </>
   );

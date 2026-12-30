@@ -4,6 +4,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Fragment, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
+import { watchCrewSession } from "./crew-session";
 import VersionWatcher from "./VersionWatcher";
 import PresenceHeartbeat from "./PresenceHeartbeat";
 import { NotificationsToast } from "./NotificationsCenter";
@@ -53,7 +54,7 @@ const EMPTY_BADGES: ShellBadges = {
 };
 
 const NAV: NavItem[] = [
-  { href: "/lounge",              label: "The Wall",        icon: "newspaper", eyebrow: "Home" },
+  { href: "/lounge",              label: "Crew home",        icon: "newspaper", eyebrow: "Home" },
   { href: "/lounge/notifications", label: "Notifications",  icon: "bell" },
   { href: "/lounge/messages",     label: "Messages",        icon: "message" },
   { href: "/lounge/acks",         label: "Acknowledgments", icon: "checkCircle" },
@@ -73,6 +74,7 @@ const NAV: NavItem[] = [
   { href: "/lounge/recalls",       label: "FDA Recall Reports", icon: "shield" },
   { href: "/lounge/games",        label: "Games",           icon: "gamepad" },
   // Admin section — collapsed under "Admin Tools" group in the sidebar.
+  { href: "/admin",                      label: "Dashboard",             icon: "chart", adminOnly: true },
   { href: "/admin/calls",                 label: "Ticker Editor",         icon: "ticker", adminOnly: true },
   { href: "/admin/employees",             label: "Employee Records",      icon: "users", adminOnly: true },
   { href: "/admin/filing-cabinet",        label: "Filing Cabinet",        icon: "archive", adminOnly: true },
@@ -118,7 +120,7 @@ const CREW_NAV_SECTIONS = [
 const ADMIN_NAV_SECTIONS = [
   {
     title: "Command",
-    hrefs: ["/admin/submissions", "/admin/grants", "/admin/forms", "/admin/calls", "/admin/employees"],
+    hrefs: ["/admin", "/admin/submissions", "/admin/grants", "/admin/forms", "/admin/calls", "/admin/employees"],
   },
   {
     title: "Operations",
@@ -259,26 +261,13 @@ export default function LoungeShell({
     };
   }, [isAdmin]);
 
-  // Slide the session forward while the user is active. The cookie has a
-  // 15-minute TTL; we ping every 5 minutes IF the user has interacted
-  // recently (mouse, keyboard, touch) so idle tabs eventually time out
-  // but working users stay logged in.
-  useEffect(() => {
-    let lastActivity = Date.now();
-    const bump = () => { lastActivity = Date.now(); };
-    const events: (keyof DocumentEventMap)[] = ["mousedown", "keydown", "touchstart", "scroll", "visibilitychange"];
-    for (const ev of events) document.addEventListener(ev, bump, { passive: true });
-    const id = setInterval(() => {
-      // Only beat if the user touched the page in the last 10 minutes.
-      if (Date.now() - lastActivity < 10 * 60 * 1000) {
-        fetch("/api/lounge/heartbeat", { method: "POST" }).catch(() => {});
-      }
-    }, 5 * 60 * 1000);
-    return () => {
-      for (const ev of events) document.removeEventListener(ev, bump);
-      clearInterval(id);
-    };
-  }, []);
+  useEffect(() => watchCrewSession(() => {
+    // A disconnected phone may be unable to load the login page immediately.
+    // Remove the private view from both the screen and accessibility tree first.
+    document.body.hidden = true;
+    document.body.style.display = "none";
+    window.location.replace("/lounge/login");
+  }), []);
 
   function openMenu(event: React.MouseEvent<HTMLButtonElement>) {
     opener.current = event.currentTarget;
@@ -305,14 +294,18 @@ export default function LoungeShell({
       window.removeEventListener("popstate", close);
       root.style.overflow = overflow;
       menu.close();
-      if (trigger?.isConnected && trigger.getClientRects().length) trigger.focus({ preventScroll: true });
+      window.requestAnimationFrame(() => {
+        if (!menu.open && trigger?.isConnected && trigger.getClientRects().length) trigger.focus({ preventScroll: true });
+      });
     };
   }, [drawerOpen]);
 
   useEffect(() => { setDrawerOpen(false); }, [pathname]);
 
   const items = NAV.filter(
-    (item) => (!item.adminOnly || me.isAdmin) && (!item.supervisorOnly || me.canViewAnalytics),
+    (item) => (!item.adminOnly || me.isAdmin) && (!item.supervisorOnly || me.canViewAnalytics) &&
+      // proxy.ts deliberately returns 404 for this development-only screen in production.
+      (item.href !== "/admin/dev-tools" || process.env.NODE_ENV !== "production"),
   );
 
   const activeHref = activeLoungeLink(pathname, items);
@@ -322,17 +315,19 @@ export default function LoungeShell({
     <div
       style={{
         minHeight: "100vh",
-        background:
-          "radial-gradient(900px 500px at 50% -10%, rgba(240,180,41,0.06), transparent 60%), #040d1a",
-        color: "white",
+        background: "var(--mas-surface)",
+        color: "var(--mas-ink)",
       }}
     >
+      <a className="lounge-skip" href="#lounge-content">Skip to content</a>
       <style>{`
+        .lounge-skip { position: fixed; left: 12px; top: 8px; z-index: 90; transform: translateY(-160%); padding: 12px; background: #f5bf46; color: #000000; }
+        .lounge-skip:focus { transform: none; }
         .lounge-sidebar-desktop {
-          background: #071527;
+          background: #000000;
           max-height: 100dvh !important;
           scrollbar-width: thin;
-          scrollbar-color: #38516c transparent;
+          scrollbar-color: #505050 transparent;
           overscroll-behavior: contain;
         }
         .lounge-mobile-drawer {
@@ -347,19 +342,18 @@ export default function LoungeShell({
           border: 0;
           overflow: hidden;
           background: transparent;
-          color: #f8fafc;
+          color: #ffffff;
         }
         .lounge-mobile-drawer::backdrop {
-          background: rgb(2 6 12 / .68);
-          backdrop-filter: blur(5px);
+          background: rgb(0 0 0 / .75);
           animation: lounge-drawer-fade 160ms ease-out;
         }
         .lounge-drawer-panel {
           width: min(360px, calc(100vw - 24px));
           height: 100%;
           padding: 0 14px max(18px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
-          background: #071527;
-          border-right: 1px solid #31455d;
+          background: #000000;
+          border-right: 1px solid #343434;
           box-shadow: 8px 0 40px rgb(0 0 0 / .28);
           overflow-y: auto;
           overscroll-behavior: contain;
@@ -379,10 +373,10 @@ export default function LoungeShell({
           top: 0;
           z-index: 1;
           padding-top: max(14px, env(safe-area-inset-top));
-          background: #071527;
+          background: #000000;
         }
         .lounge-brand-label {
-          color: #ffcf67;
+          color: #f5bf46;
           font: 750 10.5px/1.35 var(--mas-font-body, system-ui);
           letter-spacing: .1em;
           text-transform: uppercase;
@@ -393,13 +387,13 @@ export default function LoungeShell({
           place-items: center;
           width: 44px;
           height: 44px;
-          color: #e2e8f0;
-          background: #132740;
-          border: 1px solid #34516b;
-          border-radius: 12px;
+          color: #eeeeee;
+          background: #101010;
+          border: 1px solid #343434;
+          border-radius: 6px;
           cursor: pointer;
         }
-        .lounge-menu-groups, .lounge-menu-settings { display: grid; gap: 6px; margin-top: 16px; }
+        .lounge-menu-groups, .lounge-menu-settings { display: grid; gap: 2px; margin-top: 16px; }
         .lounge-menu-settings { gap: 10px; padding-top: 14px; border-top: 1px solid rgb(226 232 240 / .13); }
         .lounge-menu-settings > div { margin-top: 0 !important; }
         :is(.lounge-menu-settings, .lounge-mobile-bar) button { min-height: 44px; }
@@ -410,40 +404,40 @@ export default function LoungeShell({
           gap: 8px;
           width: 100%;
           min-height: 44px;
-          border-radius: 10px;
+          border-radius: 6px;
           padding: 9px 11px;
-          font: 700 14px/1.35 var(--mas-font-body, system-ui);
+          font: 600 14px/1.35 var(--mas-font-body, system-ui);
           letter-spacing: .005em;
           text-align: left;
           cursor: pointer;
-          color: #dce8f6;
-          background: #0d2036;
-          border: 1px solid #233a54;
+          color: #eeeeee;
+          background: transparent;
+          border: 1px solid transparent;
         }
-        .lounge-nav-heading svg { flex-shrink: 0; color: #a9c0db; transition: transform .15s ease; }
-        .lounge-nav-heading[aria-expanded="true"] { background: #16314d; border-color: #365470; color: #fff; }
-        .lounge-nav-heading[aria-expanded="true"] svg { transform: rotate(90deg); color: #ffcf67; }
-        .lounge-nav-heading[data-current] { box-shadow: inset 3px 0 #f0b429; }
+        .lounge-nav-heading svg { flex-shrink: 0; color: #c7c7c7; transition: transform .15s ease; }
+        .lounge-nav-heading[aria-expanded="true"] { background: #1b1b1b; border-color: #787878; color: #fff; }
+        .lounge-nav-heading[aria-expanded="true"] svg { transform: rotate(90deg); color: #f5bf46; }
+        .lounge-nav-heading[data-current] { box-shadow: inset 3px 0 #f5bf46; }
         .lounge-nav-group > div:not([hidden]) { display: grid; gap: 2px; padding-block: 4px; }
-        .lounge-flyout { margin: 0 0 4px 20px; padding-left: 8px; border-left: 1px solid #365470; }
+        .lounge-flyout { margin: 0 0 4px 20px; padding-left: 8px; border-left: 1px solid #787878; }
         .lounge-flyout .lounge-nav-heading {
           padding-inline: 9px;
           font-size: 13px;
-          background: #0c1c31;
-          border-color: #29425e;
+          background: #101010;
+          border-color: #343434;
         }
         .lounge-flyout-link {
           font-size: 13px;
           font-weight: 600;
           text-decoration: none;
           padding-inline: 9px;
-          color: #cbd5e1;
+          color: #c7c7c7;
           background: transparent;
           border-color: transparent;
         }
-        .lounge-flyout-link[aria-current] { color: #ffcf67; background: rgb(240 180 41 / .12); }
+        .lounge-flyout-link[aria-current] { color: #f5bf46; background: rgb(245 191 70 / .12); }
         :is(.lounge-sidebar-desktop, .lounge-mobile-drawer, .lounge-mobile-bar, .lounge-bottom-nav) :is(a, button):focus-visible {
-          outline: 3px solid #ffcf67;
+          outline: 3px solid #f5bf46;
           outline-offset: 2px;
         }
         .lounge-identity-compact { max-width: min(37vw, 225px); }
@@ -453,9 +447,9 @@ export default function LoungeShell({
           text-overflow: ellipsis;
         }
         @media (hover: hover) {
-          .lounge-nav-heading:hover, .lounge-drawer-close:hover { border-color: #6493bd; }
+          .lounge-nav-heading:hover, .lounge-drawer-close:hover { border-color: #858585; }
           .lounge-nav-link:not([aria-current]):hover, .lounge-flyout-link:not([aria-current]):hover {
-            background: rgb(148 190 231 / .12) !important;
+            background: rgb(255 255 255 / .08) !important;
           }
         }
         @media (max-width: 520px) {
@@ -492,10 +486,8 @@ export default function LoungeShell({
           position: "sticky",
           top: 0,
           zIndex: 30,
-          background: "rgba(2,9,18,0.92)",
-          backdropFilter: "saturate(180%) blur(12px)",
-          WebkitBackdropFilter: "saturate(180%) blur(12px)",
-          borderBottom: "1px solid rgba(255,255,255,0.06)",
+          background: "#000000",
+          borderBottom: "1px solid #343434",
           padding: "max(9px, env(safe-area-inset-top)) 12px 9px",
           alignItems: "center",
           gap: 8,
@@ -515,10 +507,10 @@ export default function LoungeShell({
             display: "inline-flex",
             alignItems: "center",
             justifyContent: "center",
-            background: "rgba(240,180,41,0.10)",
-            border: "1px solid rgba(240,180,41,0.24)",
-            borderRadius: 12,
-            color: "#f0b429",
+            background: "rgba(245,191,70,0.10)",
+            border: "1px solid rgba(245,191,70,0.24)",
+            borderRadius: 6,
+            color: "#f5bf46",
             cursor: "pointer",
             padding: 0,
           }}
@@ -526,7 +518,7 @@ export default function LoungeShell({
           <LoungeIcon name="menu" size={20} />
         </button>
         <div style={{ display: "grid", flex: 1, minWidth: 0, gap: 3, lineHeight: 1.2 }}>
-          <span style={{ color: "#ffcf67", fontSize: 10, fontWeight: 800, letterSpacing: ".1em", textTransform: "uppercase" }}>
+          <span style={{ color: "#f5bf46", fontSize: 12, fontWeight: 700, letterSpacing: ".1em", textTransform: "uppercase" }}>
             {me.isAdmin && pathname.startsWith("/admin") ? "Admin Console" : "Virtual Breakroom"}
           </span>
           <span style={{ fontSize: 15, fontWeight: 750, color: "white", overflowWrap: "anywhere" }}>
@@ -569,12 +561,12 @@ export default function LoungeShell({
         <aside
           className="lounge-sidebar-desktop"
           style={{
-            borderRight: "1px solid rgba(255,255,255,0.06)",
+            borderRight: "1px solid #343434",
             padding: "20px 14px",
             position: "sticky",
             top: 0,
             alignSelf: "start",
-            maxHeight: "100vh",
+            height: "100dvh",
             overflowY: "auto",
           }}
         >
@@ -583,7 +575,7 @@ export default function LoungeShell({
 
         {/* Main content */}
         <main
-          className="lounge-shell-main"
+          id="lounge-content" tabIndex={-1} className="lounge-shell-main"
           style={{ padding: "22px 22px 80px", minWidth: 0 }}
         >
           {children}
@@ -604,10 +596,8 @@ export default function LoungeShell({
           left: 0,
           right: 0,
           bottom: 0,
-          background: "rgba(2,9,18,0.96)",
-          backdropFilter: "saturate(180%) blur(14px)",
-          WebkitBackdropFilter: "saturate(180%) blur(14px)",
-          borderTop: "1px solid rgba(240,180,41,0.18)",
+          background: "#000000",
+          borderTop: "1px solid rgba(245,191,70,0.18)",
           paddingBottom: "max(env(safe-area-inset-bottom), 6px)",
           zIndex: 70,
         }}
@@ -622,12 +612,12 @@ export default function LoungeShell({
               alignItems: "center",
               gap: 2,
               padding: "8px 6px 9px",
-              color: active ? "#f0b429" : "#94a3b8",
+              color: active ? "#f5bf46" : "#c7c7c7",
               textDecoration: "none",
               background: "transparent",
               border: 0,
-              borderTop: `2px solid ${active ? "#f0b429" : "transparent"}`,
-              fontSize: 11,
+              borderTop: "2px solid transparent",
+              fontSize: 12,
               fontWeight: 750,
               lineHeight: 1.35,
               cursor: "pointer",
@@ -656,13 +646,13 @@ export default function LoungeShell({
                       alignItems: "center",
                       justifyContent: "center",
                       borderRadius: 999,
-                      background: "#ef4444",
+                      background: "#bd2d37",
                       color: "white",
                       fontFamily: "var(--font-mas-mono), ui-monospace, monospace",
-                      fontSize: 9.5,
+                      fontSize: 11,
                       fontWeight: 700,
                       lineHeight: 1,
-                      boxShadow: "0 0 0 2px rgba(2,9,18,0.96)",
+                      boxShadow: "0 0 0 2px rgba(0,0,0,0.96)",
                     }}
                   >
                     {bottomBadge > 99 ? "99+" : bottomBadge}
@@ -723,9 +713,9 @@ type BottomTab =
   | { kind: "link"; href: string; label: string; icon: LoungeIconName; match?: (path: string) => boolean }
   | { kind: "more"; href: string; label: string; icon: LoungeIconName };
 const BOTTOM_TABS: BottomTab[] = [
-  { kind: "link", href: "/lounge",            label: "Wall",      icon: "newspaper", match: (p) => p === "/lounge" || p === "/lounge/" },
+  { kind: "link", href: "/lounge",            label: "Home",      icon: "newspaper", match: (p) => p === "/lounge" || p === "/lounge/" },
   { kind: "link", href: "/lounge/messages",   label: "Chat",      icon: "message", match: (p) => p.startsWith("/lounge/messages") },
-  { kind: "link", href: "/lounge/acks",       label: "Acks",      icon: "checkCircle", match: (p) => p === "/lounge/acks" || p.startsWith("/lounge/acks/") },
+  { kind: "link", href: "/lounge/acks",       label: "Notices",      icon: "checkCircle", match: (p) => p === "/lounge/acks" || p.startsWith("/lounge/acks/") },
   { kind: "link", href: "/lounge/my-file",    label: "My File",   icon: "folder", match: (p) => p.startsWith("/lounge/my-file") || p.startsWith("/lounge/certs") || p.startsWith("/lounge/about-me") },
   { kind: "more", href: "#more",              label: "More",      icon: "menu" },
 ];
@@ -741,8 +731,7 @@ function BottomTabIndicator() {
         bottom: 1,
         height: 3,
         borderRadius: 999,
-        background: "#f0b429",
-        boxShadow: "0 0 16px rgba(240,180,41,0.46)",
+        background: "#f5bf46",
       }}
     />
   );
@@ -871,18 +860,18 @@ function ModeSwitchButton({ adminMode, onNavigate }: { adminMode: boolean; onNav
       onClick={onNavigate}
       style={{
         display: "flex", alignItems: "center", gap: 8, marginTop: 12, minHeight: 44,
-        padding: "10px 12px", borderRadius: 10,
-        background: adminMode ? "rgba(148,163,184,0.10)" : "rgba(240,180,41,0.12)",
-        border: `1px solid ${adminMode ? "rgba(148,163,184,0.28)" : "rgba(240,180,41,0.34)"}`,
-        color: adminMode ? "#cbd5e1" : "#f0b429",
+        padding: "10px 12px", borderRadius: 6,
+        background: adminMode ? "rgba(170,170,170,0.10)" : "rgba(245,191,70,0.12)",
+        border: `1px solid ${adminMode ? "rgba(170,170,170,0.28)" : "rgba(245,191,70,0.34)"}`,
+        color: adminMode ? "#c7c7c7" : "#f5bf46",
         fontWeight: 700, fontSize: 12.5, letterSpacing: "0.04em",
         textDecoration: "none", textTransform: "uppercase",
-        fontFamily: "var(--font-mas-mono), ui-monospace, monospace",
+        fontFamily: "inherit",
       }}
     >
-      <span style={{ fontSize: 14, lineHeight: 1 }}>{adminMode ? "←" : "⚙"}</span>
+      <LoungeIcon name={adminMode ? "newspaper" : "gear"} />
       <span style={{ flex: 1 }}>{label}</span>
-      {!adminMode && <span style={{ fontSize: 14, lineHeight: 1 }}>→</span>}
+      <span aria-hidden>→</span>
     </Link>
   );
 }
@@ -903,172 +892,43 @@ function SidebarPulse({
   onNavigate?: () => void;
 }) {
   const adminItems = [
-    { label: "New submissions", value: badges.submissions, href: "/admin/submissions", tone: "gold" as const },
-    { label: "Applications", value: badges.applications, href: "/admin/submissions?type=Employment%20Application", tone: "green" as const },
-    { label: "Visit requests", value: badges.visits, href: "/admin/submissions", tone: "cyan" as const },
-    { label: "Birthday requests", value: badges.birthdayRequests, href: "/admin/submissions", tone: "pink" as const },
-    { label: "Form approvals", value: badges.formRequests, href: "/admin/forms", tone: "gold" as const },
-    { label: "Profile edits", value: badges.profileRequests, href: "/admin/employees", tone: "cyan" as const },
-    { label: "Birthdays today", value: badges.birthdays, href: "/lounge", tone: "green" as const },
+    { label: "New submissions", value: badges.submissions, href: "/admin/submissions" },
+    { label: "Applications", value: badges.applications, href: "/admin/submissions?type=Employment%20Application" },
+    { label: "Visit requests", value: badges.visits, href: "/admin/submissions" },
+    { label: "Birthday requests", value: badges.birthdayRequests, href: "/admin/submissions" },
+    { label: "Form approvals", value: badges.formRequests, href: "/admin/forms" },
+    { label: "Profile edits", value: badges.profileRequests, href: "/admin/employees" },
+    { label: "Birthdays today", value: badges.birthdays, href: "/lounge" },
   ];
 
   const crewItems = [
-    { label: "Today", value: badges.birthdays, href: "/lounge", tone: "green" as const },
-    { label: "Notifications", value: badges.notifications, href: "/lounge/notifications", tone: "gold" as const },
-    { label: "Messages", value: badges.messages, href: "/lounge/messages", tone: "cyan" as const },
+    { label: "Today", value: badges.birthdays, href: "/lounge" },
+    { label: "Notifications", value: badges.notifications, href: "/lounge/notifications" },
+    { label: "Messages", value: badges.messages, href: "/lounge/messages" },
   ].filter((item) => item.value > 0);
 
   const items = isAdmin ? adminItems : crewItems;
   if (!isAdmin && items.length === 0) return null;
 
-  const hasAction = items.some((item) => item.value > 0);
   const pulseTotal = isAdmin
     ? badges.submissions + badges.formRequests + badges.profileRequests + badges.birthdays
     : items.reduce((sum, item) => sum + item.value, 0);
 
+  const title = isAdmin ? "Operations inbox" : "Lounge alerts";
   return (
-    <section
-      aria-label={isAdmin ? "Operations inbox" : "Lounge alerts"}
-      style={{
-        marginTop: 14,
-        padding: 12,
-        borderRadius: 16,
-        background:
-          "linear-gradient(145deg, rgba(12,35,64,0.82), rgba(2,9,18,0.92))",
-        border: `1px solid ${hasAction ? "rgba(240,180,41,0.22)" : "rgba(255,255,255,0.07)"}`,
-        boxShadow: hasAction
-          ? "0 14px 34px rgba(0,0,0,0.34), inset 0 1px 0 rgba(255,255,255,0.05)"
-          : "inset 0 1px 0 rgba(255,255,255,0.04)",
-        position: "relative",
-        overflow: "hidden",
-      }}
-    >
-      <div
-        aria-hidden
-        style={{
-          position: "absolute",
-          inset: "0 auto 0 0",
-          width: 3,
-          background: hasAction
-            ? "linear-gradient(180deg, #f0b429, #7dd3fc)"
-            : "rgba(148,163,184,0.22)",
-        }}
-      />
-      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, marginBottom: 9 }}>
-        <div>
-          <div className="mas-mono" style={{ color: "#f0b429", fontSize: 9.5, fontWeight: 700, letterSpacing: "0.18em", textTransform: "uppercase" }}>
-            {isAdmin ? "Ops Inbox" : "Heads Up"}
-          </div>
-          <div className="mas-display" style={{ color: "white", fontSize: 14, fontWeight: 700, marginTop: 2 }}>
-            {hasAction ? "Needs eyes" : "All quiet"}
-          </div>
-        </div>
-        <span
-          className="mas-numeric"
-          style={{
-            minWidth: 36,
-            height: 32,
-            display: "inline-flex",
-            alignItems: "center",
-            justifyContent: "center",
-            borderRadius: 999,
-            background: hasAction ? "rgba(240,180,41,0.16)" : "rgba(148,163,184,0.10)",
-            border: hasAction ? "1px solid rgba(240,180,41,0.35)" : "1px solid rgba(148,163,184,0.16)",
-            color: hasAction ? "#f0b429" : "#94a3b8",
-            fontSize: 15,
-            fontWeight: 800,
-          }}
-        >
-          {pulseTotal}
-        </span>
-      </div>
-
-      <div style={{ display: "grid", gap: 6 }}>
-        {items.map((item) => (
-          <PulseLink key={`${item.label}-${item.href}`} {...item} onNavigate={onNavigate} />
-        ))}
-      </div>
+    <section aria-label={title} style={{ marginTop: 16 }}>
+      <h2 style={{ display: "flex", justifyContent: "space-between", color: "#f5bf46", fontWeight: 650, fontSize: 14 }}>
+        <span>{title}</span> <span>{pulseTotal}</span>
+      </h2>
+      {items.map(item => (
+        <Link key={item.href + item.label} href={item.href} onClick={onNavigate}
+          style={{ display: "flex", alignItems: "center", justifyContent: "space-between", minHeight: 44, color: "#c7c7c7", fontSize: 14, borderBottom: "1px solid #343434" }}>
+          <span>{item.label}</span>
+          <strong style={{ color: "#ffffff" }}>{item.value > 99 ? "99+" : item.value}</strong>
+        </Link>
+      ))}
     </section>
   );
-}
-
-function PulseLink({
-  label,
-  value,
-  href,
-  tone,
-  onNavigate,
-}: {
-  label: string;
-  value: number;
-  href: string;
-  tone: "gold" | "green" | "cyan" | "pink";
-  onNavigate?: () => void;
-}) {
-  const color = tone === "green" ? "#34d399" : tone === "cyan" ? "#7dd3fc" : tone === "pink" ? "#f9a8d4" : "#f0b429";
-  const active = value > 0;
-  return (
-    <Link
-      href={href}
-      onClick={onNavigate}
-      style={{
-        display: "grid",
-        gridTemplateColumns: "1fr auto",
-        alignItems: "center",
-        gap: 10,
-        minHeight: 44,
-        padding: "7px 9px",
-        borderRadius: 10,
-        textDecoration: "none",
-        background: active ? "rgba(255,255,255,0.055)" : "rgba(255,255,255,0.025)",
-        border: active ? `1px solid ${hexToRgba(color, 0.34)}` : "1px solid rgba(255,255,255,0.055)",
-        color: active ? "white" : "#94a3b8",
-      }}
-    >
-      <span style={{ display: "inline-flex", alignItems: "center", gap: 8, minWidth: 0 }}>
-        <span
-          aria-hidden
-          style={{
-            width: 7,
-            height: 7,
-            borderRadius: "50%",
-            background: active ? color : "rgba(148,163,184,0.36)",
-            boxShadow: active ? `0 0 14px ${hexToRgba(color, 0.68)}` : "none",
-            flexShrink: 0,
-          }}
-        />
-        <span style={{ minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", fontSize: 12.5, fontWeight: 700 }}>
-          {label}
-        </span>
-      </span>
-      <span
-        className="mas-numeric"
-        style={{
-          minWidth: 24,
-          height: 22,
-          padding: "0 7px",
-          display: "inline-flex",
-          alignItems: "center",
-          justifyContent: "center",
-          borderRadius: 999,
-          background: active ? hexToRgba(color, 0.15) : "rgba(148,163,184,0.08)",
-          color: active ? color : "#64748b",
-          fontSize: 12,
-          fontWeight: 800,
-        }}
-      >
-        {value > 99 ? "99+" : value}
-      </span>
-    </Link>
-  );
-}
-
-function hexToRgba(hex: string, alpha: number): string {
-  const clean = hex.replace("#", "");
-  const r = Number.parseInt(clean.slice(0, 2), 16);
-  const g = Number.parseInt(clean.slice(2, 4), 16);
-  const b = Number.parseInt(clean.slice(4, 6), 16);
-  return `rgba(${r},${g},${b},${alpha})`;
 }
 
 function MenuDisclosure({
@@ -1249,7 +1109,7 @@ function FormsSubList({ pathname, onNavigate }: { pathname: string; onNavigate?:
         >
           <span style={{ flex: 1, minWidth: 0, overflowWrap: "anywhere" }}>{r.label}</span>
           {r.bulkAssignable && (
-            <span style={{ color: "#f0b429", fontSize: 8, fontWeight: 900, letterSpacing: "0.14em", background: "rgba(240,180,41,0.10)", border: "1px solid rgba(240,180,41,0.30)", padding: "1px 5px", borderRadius: 4 }}>BULK</span>
+            <span style={{ color: "#f5bf46", fontSize: 8, fontWeight: 700, letterSpacing: "0.14em", background: "rgba(245,191,70,0.10)", border: "1px solid rgba(245,191,70,0.30)", padding: "1px 5px", borderRadius: 4 }}>BULK</span>
           )}
         </Link>
       ))}
@@ -1280,7 +1140,7 @@ function CrewFormsSubList({ pathname, onNavigate }: { pathname: string; onNaviga
   const active = pathname.startsWith("/lounge/forms");
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 1, marginTop: 2 }}>
-      <div style={{ color: "#94a3b8", fontSize: 9, fontWeight: 900, letterSpacing: "0.18em", textTransform: "uppercase", padding: "2px 10px 4px" }}>
+      <div style={{ color: "#c7c7c7", fontSize: 11, fontWeight: 700, letterSpacing: "0.08em", textTransform: "uppercase", padding: "2px 10px 4px" }}>
         Request a form
       </div>
       {catalog.map((c) => (
@@ -1334,7 +1194,7 @@ function SubmissionsSubList({ pathname, onNavigate }: { pathname: string; onNavi
           >
             <span style={{ flex: 1, minWidth: 0, overflowWrap: "anywhere" }}>{submissionLabel(c.formType)}</span>
             {c.unread > 0 && (
-              <span style={{ background: "#ef4444", color: "white", fontSize: 9, fontWeight: 900, padding: "1px 6px", borderRadius: 999, minWidth: 16, textAlign: "center" }}>
+              <span style={{ background: "#bd2d37", color: "white", fontSize: 11, fontWeight: 700, padding: "1px 6px", borderRadius: 999, minWidth: 16, textAlign: "center" }}>
                 {c.unread}
               </span>
             )}
@@ -1356,9 +1216,9 @@ function badgeForItem(item: NavItem, badges?: ShellBadges): number {
 }
 
 function NavRow({ item, active, onNavigate, badge = 0 }: { item: NavItem; active: boolean; onNavigate?: () => void; badge?: number }) {
-  const isAdminLink = item.adminOnly === true;
+  const Destination = item.external ? "a" : Link;
   return (
-    <Link
+    <Destination
       href={item.href}
       aria-current={active ? "page" : undefined}
       className="lounge-nav-link"
@@ -1370,13 +1230,13 @@ function NavRow({ item, active, onNavigate, badge = 0 }: { item: NavItem; active
         minHeight: 46,
         lineHeight: 1.35,
         padding: "8px 10px",
-        borderRadius: 11,
-        color: active ? "#f0b429" : isAdminLink ? "#c4b5fd" : "#cbd5e1",
-        background: active ? "rgba(240,180,41,0.12)" : "transparent",
+        borderRadius: 6,
+        color: active ? "#f5bf46" : "#c7c7c7",
+        background: active ? "rgba(245,191,70,0.12)" : "transparent",
         textDecoration: "none",
         fontWeight: active ? 800 : 600,
         fontSize: 14,
-        border: active ? "1px solid rgba(240,180,41,0.30)" : "1px solid transparent",
+        border: active ? "1px solid rgba(245,191,70,0.30)" : "1px solid transparent",
         transition: "background 0.12s, color 0.12s",
         position: "relative",
       }}
@@ -1385,22 +1245,20 @@ function NavRow({ item, active, onNavigate, badge = 0 }: { item: NavItem; active
         aria-hidden
         style={{
           position: "relative",
-          width: 28, height: 28, borderRadius: 8, flexShrink: 0,
+          width: 28, height: 28, borderRadius: 6, flexShrink: 0,
           display: "inline-flex", alignItems: "center", justifyContent: "center",
-          background: active ? "rgba(240,180,41,0.18)" : "rgba(255,255,255,0.045)",
-          border: `1px solid ${active ? "rgba(240,180,41,0.34)" : "rgba(255,255,255,0.07)"}`,
-          color: active ? "#f0b429" : isAdminLink ? "#c4b5fd" : "#94a3b8",
+          color: active ? "#f5bf46" : "#c7c7c7",
         }}
       >
-        <LoungeIcon name={item.icon} size={17} />
+        <LoungeIcon name={item.icon} size={19} />
         {badge > 0 && <UnreadDot count={badge} corner />}
       </span>
       <span style={{ flex: 1, minWidth: 0, overflowWrap: "anywhere" }}>{item.label}</span>
       {badge > 0 && <UnreadPill count={badge} />}
       {item.external && (
-        <span aria-hidden style={{ fontSize: 11, color: "#64748b" }}>↗</span>
+        <span aria-hidden style={{ fontSize: 12, color: "#ababab" }}>↗</span>
       )}
-    </Link>
+    </Destination>
   );
 }
 
@@ -1421,14 +1279,14 @@ function UnreadPill({ count }: { count: number }) {
         alignItems: "center",
         justifyContent: "center",
         borderRadius: 999,
-        background: "#ef4444",
+        background: "#bd2d37",
         color: "white",
         fontFamily: "var(--font-mas-mono), ui-monospace, monospace",
-        fontSize: 10.5,
+        fontSize: 12,
         fontWeight: 700,
         letterSpacing: 0,
         lineHeight: 1,
-        boxShadow: "0 0 0 2px #040d1a",
+        boxShadow: "0 0 0 2px #000000",
       }}
     >
       {label}
@@ -1453,8 +1311,8 @@ function UnreadDot({ corner, count }: { corner?: boolean; count?: number }) {
           width: 8,
           height: 8,
           borderRadius: "50%",
-          background: "#ef4444",
-          boxShadow: "0 0 0 2px #040d1a",
+          background: "#bd2d37",
+          boxShadow: "0 0 0 2px #000000",
         }}
       />
     );
@@ -1463,11 +1321,18 @@ function UnreadDot({ corner, count }: { corner?: boolean; count?: number }) {
 }
 
 function SignOutButton({ compact }: { compact?: boolean } = {}) {
+  const [pending, setPending] = useState(false);
+  const signingOut = useRef(false);
   return (
-    <form action="/api/lounge/logout" method="post" style={{ display: compact ? "inline-flex" : "flex", margin: 0 }}>
+    <form action="/api/lounge/logout" method="post" onSubmit={event => {
+      if (signingOut.current) { event.preventDefault(); return; }
+      signingOut.current = true;
+      setPending(true);
+    }} style={{ display: compact ? "inline-flex" : "flex", margin: 0 }}>
       <button
         type="submit"
-        aria-label="Sign out"
+        disabled={pending}
+        aria-label={pending ? "Signing out" : "Sign out"}
         title="Sign out"
         style={{
           display: "inline-flex",
@@ -1479,8 +1344,8 @@ function SignOutButton({ compact }: { compact?: boolean } = {}) {
           border: "1px solid rgba(239,68,68,0.30)",
           color: "#fca5a5",
           padding: compact ? "6px 10px" : "8px 12px",
-          borderRadius: 10,
-          fontSize: compact ? 10 : 11,
+          borderRadius: 6,
+          fontSize: 13,
           fontWeight: 800,
           letterSpacing: "0.14em",
           textTransform: "uppercase",
@@ -1489,17 +1354,17 @@ function SignOutButton({ compact }: { compact?: boolean } = {}) {
           flexShrink: 0,
         }}
       >
-        <svg viewBox="0 0 24 24" width={compact ? 14 : 16} height={compact ? 14 : 16} fill="currentColor" aria-hidden>
+        <svg viewBox="0 0 24 24" width={18} height={18} fill="currentColor" aria-hidden>
           <path d="M16 13v-2H7V8l-5 4 5 4v-3h9zm3-10H9c-1.1 0-2 .9-2 2v4h2V5h10v14H9v-4H7v4c0 1.1.9 2 2 2h10c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2z" />
         </svg>
-        {!compact && <span>Sign out</span>}
+        {!compact && <span>{pending ? "Signing out…" : "Sign out"}</span>}
       </button>
     </form>
   );
 }
 
 function IdentityChip({ me, compact }: { me: SidebarMe; compact?: boolean }) {
-  const initials = (me.firstName[0] + me.lastName[0]).toUpperCase();
+  const initials = (me.firstName.slice(0, 1) + me.lastName.slice(0, 1)).toUpperCase();
   const accessLabel = me.isAdmin ? "Admin" : "User";
   return (
     <div
@@ -1508,10 +1373,7 @@ function IdentityChip({ me, compact }: { me: SidebarMe; compact?: boolean }) {
         display: "flex",
         alignItems: "center",
         gap: 10,
-        background: "rgba(255,255,255,0.04)",
-        border: "1px solid rgba(255,255,255,0.08)",
-        borderRadius: 12,
-        padding: compact ? "6px 10px 6px 6px" : "10px 12px 10px 10px",
+        padding: compact ? "0" : "4px 2px",
         minWidth: 0,
       }}
     >
@@ -1523,17 +1385,19 @@ function IdentityChip({ me, compact }: { me: SidebarMe; compact?: boolean }) {
           borderRadius: "50%",
           overflow: "hidden",
           flexShrink: 0,
-          background: "rgba(240,180,41,0.14)",
-          border: "1px solid rgba(240,180,41,0.30)",
-          color: "#f0b429",
+          background: "rgba(245,191,70,0.14)",
+          border: "1px solid rgba(245,191,70,0.30)",
+          color: "#f5bf46",
           display: "flex",
           alignItems: "center",
           justifyContent: "center",
-          fontWeight: 900,
+          fontWeight: 700,
           fontSize: compact ? 12 : 14,
         }}
       >
         {me.photoUrl ? (
+          // This employee-only image requires the browser’s authenticated request.
+          // eslint-disable-next-line @next/next/no-img-element
           <img src={me.photoUrl} alt="" style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} />
         ) : (
           initials
@@ -1547,15 +1411,15 @@ function IdentityChip({ me, compact }: { me: SidebarMe; compact?: boolean }) {
           style={{
             marginTop: 4,
             alignSelf: "flex-start",
-            fontSize: 9,
-            fontWeight: 900,
-            letterSpacing: "0.18em",
+            fontSize: 11,
+            fontWeight: 700,
+            letterSpacing: "0.08em",
             textTransform: "uppercase",
             padding: "2px 8px",
             borderRadius: 999,
-            background: me.isAdmin ? "rgba(240,180,41,0.18)" : "rgba(148,163,184,0.15)",
-            color: me.isAdmin ? "#f0b429" : "#cbd5e1",
-            border: `1px solid ${me.isAdmin ? "rgba(240,180,41,0.35)" : "rgba(148,163,184,0.30)"}`,
+            background: me.isAdmin ? "rgba(245,191,70,0.18)" : "rgba(170,170,170,0.15)",
+            color: me.isAdmin ? "#f5bf46" : "#c7c7c7",
+            border: `1px solid ${me.isAdmin ? "rgba(245,191,70,0.35)" : "rgba(170,170,170,0.30)"}`,
           }}
         >
           {accessLabel}
@@ -1593,7 +1457,7 @@ type LoungeIconName =
   | "users"
   | "wrench";
 
-function LoungeIcon({ name, size = 18 }: { name: LoungeIconName; size?: number }) {
+export function LoungeIcon({ name, size = 18 }: { name: LoungeIconName; size?: number }) {
   const common = {
     fill: "none",
     stroke: "currentColor",
@@ -1639,6 +1503,6 @@ function LoungeIcon({ name, size = 18 }: { name: LoungeIconName; size?: number }
 
 function isActive(pathname: string, item: Pick<NavItem, "href" | "external">): boolean {
   if (item.external) return false; // SSO redirects, never "current"
-  if (item.href === "/lounge") return pathname === "/lounge";
+  if (item.href === "/lounge" || item.href === "/admin") return pathname === item.href;
   return pathname === item.href || pathname.startsWith(item.href + "/");
 }

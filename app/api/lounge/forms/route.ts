@@ -4,13 +4,14 @@
  * POST /api/lounge/forms      — disabled; employees request forms through
  *                                /api/lounge/form-requests
  */
-import { NextRequest, NextResponse } from "next/server";
+import { NextResponse } from "next/server";
 import { currentEmployee } from "@/lib/lounge/auth";
 import {
   listEmployeeVisibleForms,
   listFormsForEmployee,
   listPendingForEmployee,
 } from "@/lib/lounge/forms/db";
+import { employeeCanReadForm, employeeFormSummary } from "@/lib/lounge/forms/employee-access";
 import { FORM_REGISTRY, isEmployeeRequestableForm } from "@/lib/lounge/forms/registry";
 
 export const runtime = "nodejs";
@@ -28,12 +29,14 @@ export async function GET() {
 
   const labelByType = new Map(FORM_REGISTRY.map((f) => [f.id, f.label]));
   function decorate(list: typeof pending) {
-    return list.map((f) => ({ ...f, formLabel: labelByType.get(f.formType) ?? f.formType }));
+    return list.map((f) => ({ ...employeeFormSummary(f), formLabel: labelByType.get(f.formType) ?? f.formType }));
   }
 
   // Forms without an assignment_id that are still draft. These are usually
   // admin-created individual forms or older employee-started drafts.
-  const myDrafts = decorate(allMyForms.filter((f) => f.status === "draft" && f.assignmentId === null));
+  const signed = (f: typeof pending[number]) => f.signatures.some(s => s.who === "employee");
+  const myDrafts = decorate(allMyForms.filter((f) => f.status === "draft" &&
+    employeeCanReadForm(f, me.id) && (f.assignmentId === null || signed(f))));
 
   // Catalog of form types this employee can request from leadership.
   const startable = FORM_REGISTRY
@@ -46,14 +49,14 @@ export async function GET() {
     }));
 
   return NextResponse.json({
-    pending: decorate(pending),
+    pending: decorate(pending.filter(f => !signed(f))),
     visible: decorate(visible),
     drafts: myDrafts,
     startable,
   });
 }
 
-export async function POST(_req: NextRequest) {
+export async function POST() {
   // Direct self-start was removed when the request workflow was added.
   // Employees can no longer create a form instance directly — they
   // request the form via POST /api/lounge/form-requests, an admin

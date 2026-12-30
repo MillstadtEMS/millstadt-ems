@@ -22,7 +22,7 @@ export default async function EmployeesAdminListPage() {
   const inactive = employees.filter((e) => !e.isActive);
 
   return (
-    <div style={{ padding: "32px 28px 80px", color: "white", background: "#040d1a", minHeight: "100vh" }}>
+    <div style={{ padding: "32px 28px 80px", color: "white", background: "#000000", minHeight: "100vh" }}>
       <div style={{ maxWidth: 1100, margin: "0 auto" }}>
         <Header me={me} totalActive={active.length} />
 
@@ -42,7 +42,7 @@ export default async function EmployeesAdminListPage() {
               style={{
                 marginTop: 38,
                 marginBottom: 12,
-                color: "#64748b",
+                color: "#9c9c9c",
                 fontSize: "0.7rem",
                 fontWeight: 900,
                 letterSpacing: "0.22em",
@@ -77,14 +77,14 @@ function Header({
         gap: 16,
         flexWrap: "wrap",
         paddingBottom: 18,
-        borderBottom: "1px solid rgba(255,255,255,0.06)",
+        borderBottom: "1px solid #343434",
       }}
     >
       <div>
         <Link
           href="/lounge"
           style={{
-            color: "#94a3b8",
+            color: "#ababab",
             fontSize: "0.7rem",
             fontWeight: 800,
             letterSpacing: "0.18em",
@@ -96,7 +96,7 @@ function Header({
         </Link>
         <div
           style={{
-            color: "#f0b429",
+            color: "#f5bf46",
             fontSize: "0.7rem",
             fontWeight: 900,
             letterSpacing: "0.22em",
@@ -117,17 +117,17 @@ function Header({
         >
           Employees
         </h1>
-        <p style={{ color: "#94a3b8", fontSize: "0.9rem", marginTop: 6 }}>
+        <p style={{ color: "#ababab", fontSize: "0.9rem", marginTop: 6 }}>
           {totalActive} active · Signed in as {me.firstName}
         </p>
       </div>
       <Link
         href="/admin/employees/new"
         style={{
-          background: "#f0b429",
-          color: "#040d1a",
+          background: "#f5bf46",
+          color: "#000000",
           padding: "12px 18px",
-          borderRadius: 10,
+          borderRadius: 6,
           fontWeight: 900,
           fontSize: "0.78rem",
           letterSpacing: "0.16em",
@@ -164,9 +164,9 @@ function EmployeeRow({
         alignItems: "center",
         gap: 16,
         padding: "14px 18px",
-        background: "#071428",
-        border: "1px solid rgba(255,255,255,0.06)",
-        borderRadius: 14,
+        background: "#101010",
+        border: "1px solid #343434",
+        borderRadius: 6,
         textDecoration: "none",
         color: "white",
         transition: "border-color 0.15s, background 0.15s",
@@ -187,9 +187,9 @@ function EmployeeRow({
                 textTransform: "uppercase",
                 padding: "3px 8px",
                 borderRadius: 999,
-                background: "rgba(240,180,41,0.18)",
-                color: "#f0b429",
-                border: "1px solid rgba(240,180,41,0.35)",
+                background: "rgba(245,191,70,0.18)",
+                color: "#f5bf46",
+                border: "1px solid rgba(245,191,70,0.35)",
               }}
             >
               Admin
@@ -204,15 +204,15 @@ function EmployeeRow({
                 textTransform: "uppercase",
                 padding: "3px 8px",
                 borderRadius: 999,
-                background: "rgba(148,163,184,0.18)",
-                color: "#94a3b8",
+                background: "rgba(170,170,170,0.18)",
+                color: "#ababab",
               }}
             >
               Inactive
             </span>
           )}
         </div>
-        <div style={{ color: "#94a3b8", fontSize: "0.82rem", marginTop: 3 }}>
+        <div style={{ color: "#ababab", fontSize: "0.82rem", marginTop: 3 }}>
           {emp.certification || emp.position || "—"} · @{emp.username}
         </div>
       </div>
@@ -231,7 +231,7 @@ function Avatar({ url, initial }: { url: string | null; initial: string }) {
           height: 48,
           borderRadius: "50%",
           overflow: "hidden",
-          border: "1px solid rgba(255,255,255,0.08)",
+          border: "1px solid #343434",
           flexShrink: 0,
         }}
       >
@@ -245,9 +245,9 @@ function Avatar({ url, initial }: { url: string | null; initial: string }) {
         width: 48,
         height: 48,
         borderRadius: "50%",
-        background: "rgba(240,180,41,0.12)",
-        border: "1px solid rgba(240,180,41,0.22)",
-        color: "#f0b429",
+        background: "rgba(245,191,70,0.12)",
+        border: "1px solid rgba(245,191,70,0.22)",
+        color: "#f5bf46",
         display: "flex",
         alignItems: "center",
         justifyContent: "center",

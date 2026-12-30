@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 
 interface Recipient {
@@ -28,7 +28,10 @@ export default function FireMeetingRequestForm({ recipients }: { recipients: Rec
     setSelected((current) => current.includes(id) ? current.filter((x) => x !== id) : [...current, id]);
   }
 
+  const sending = useRef(false);
   async function submit() {
+    if (sending.current) return;
+    sending.current = true;
     setBusy(true);
     setMsg(null);
     const requestedUserIds = scope === "specific" ? selected : [];
@@ -47,8 +50,8 @@ export default function FireMeetingRequestForm({ recipients }: { recipients: Rec
         }),
       });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        setMsg({ ok: false, text: data.error || "Could not submit the request." });
+      if (!res.ok || data?.ok !== true) {
+        setMsg({ ok: false, text: data?.error || "Could not submit the request." });
         return;
       }
       setMeetingTitle("");
@@ -63,6 +66,7 @@ export default function FireMeetingRequestForm({ recipients }: { recipients: Rec
     } catch {
       setMsg({ ok: false, text: "Network error. Please try again." });
     } finally {
+      sending.current = false;
       setBusy(false);
     }
   }
@@ -113,7 +117,7 @@ export default function FireMeetingRequestForm({ recipients }: { recipients: Rec
         <button className="board-submit" type="button" disabled={busy} onClick={submit} style={{ width: "auto", justifySelf: "start", padding: "10px 20px" }}>
           {busy ? "Submitting..." : "Submit request"}
         </button>
-        {msg && <p style={{ margin: 0, color: msg.ok ? "var(--b-good)" : "var(--b-crit)", fontSize: 13 }}>{msg.text}</p>}
+        {msg && <p role={msg.ok ? "status" : "alert"} style={{ margin: 0, color: msg.ok ? "var(--b-good)" : "var(--b-crit)", fontSize: 13 }}>{msg.text}</p>}
       </div>
     </div>
   );

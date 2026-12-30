@@ -1,5 +1,9 @@
 "use client";
 
+import { LoadError, usePendingWrite } from "@/components/admin/AdminData";
+import { useCallLog, writeCall } from "@/components/admin/useCallLog";
+import { chicagoDateTimeKey } from "@/lib/seasonal/themes";
+
 import { useEffect, useMemo, useState } from "react";
 import {
   startAuthentication as browserStartAuthentication,
@@ -78,15 +82,8 @@ function toStructuredValue(s: TickerStructured | undefined): StructuredValue {
   };
 }
 
-function todayLocal() {
-  const d = new Date();
-  return d.toLocaleDateString("en-CA");
-}
-
-function nowTimeLocal() {
-  const d = new Date();
-  return d.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
-}
+function todayLocal() { return chicagoDateTimeKey().slice(0, 10); }
+function nowTimeLocal() { return chicagoDateTimeKey().slice(11); }
 
 function shortDate(value: string) {
   if (/^\d{2}\/\d{2}\/\d{4}$/.test(value)) return value.slice(0, 5);
@@ -286,8 +283,8 @@ export default function TickerControlClient({
   firstName: string;
   hasPasskey: boolean;
 }) {
-  const [calls, setCalls] = useState<TickerCall[]>([]);
-  const [loading, setLoading] = useState(true);
+  const { calls, loading, failed, load } = useCallLog<TickerCall>("/api/lounge/ticker-control/calls");
+  const once = usePendingWrite();
   const [busyId, setBusyId] = useState<string | null>(null);
   const [status, setStatus] = useState("");
   const [showAdd, setShowAdd] = useState(false);
@@ -315,24 +312,6 @@ export default function TickerControlClient({
   const active = useMemo(() => calls.filter((call) => !call.completedAt && matchesQuery(call, q)), [calls, q]);
   const recent = useMemo(() => calls.filter((call) => call.completedAt && matchesQuery(call, q)), [calls, q]);
 
-  async function load({ quiet = false } = {}) {
-    if (!quiet) setLoading(true);
-    const res = await fetch("/api/lounge/ticker-control/calls", { cache: "no-store" });
-    if (res.status === 401 || res.status === 403) {
-      window.location.reload();
-      return;
-    }
-    const data = await res.json();
-    setCalls(Array.isArray(data.calls) ? data.calls : []);
-    setLoading(false);
-  }
-
-  useEffect(() => {
-    load();
-    const id = window.setInterval(() => load({ quiet: true }), 15_000);
-    return () => window.clearInterval(id);
-  }, []);
-
   function startEdit(call: TickerCall) {
     setEditingCall(call);
     setEditStructured(toStructuredValue(call.structured));
@@ -346,105 +325,82 @@ export default function TickerControlClient({
     setEditEventNumber("");
   }
 
-  async function saveEdit() {
-    if (!editingCall) return;
-    const preview = previewDispatchNature(editStructured).trim();
-    if (!preview) {
-      setStatus("Pick at least a unit or a category before saving.");
-      return;
-    }
-    setSavingEdit(true);
-    setBusyId(editingCall.id);
-    setStatus("");
-    const res = await fetch("/api/lounge/ticker-control/calls", {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        id: editingCall.id,
-        eventNumber: editEventNumber.trim(),
-        structured: editStructured,
-      }),
+  function saveEdit() {
+    return once(async () => {
+      if (!editingCall) return;
+      const preview = previewDispatchNature(editStructured).trim();
+      if (!preview) {
+        setStatus("Pick at least a unit or a category before saving.");
+        return;
+      }
+      setSavingEdit(true);
+      setBusyId(editingCall.id);
+      setStatus("");
+      const failure = await writeCall("/api/lounge/ticker-control/calls", "PATCH", {
+          id: editingCall.id,
+          eventNumber: editEventNumber.trim(),
+          structured: editStructured,
+        });
+      setSavingEdit(false);
+      setBusyId(null);
+      if (failure) { setStatus(failure); return; }
+      setEditingCall(null);
+      setEditStructured({ ...EMPTY_STRUCTURED });
+      setEditEventNumber("");
+      setStatus("Saved. Public ticker will pick it up on its next refresh.");
+      await load({ quiet: true });
     });
-    setSavingEdit(false);
-    setBusyId(null);
-    if (!res.ok) {
-      const data = await res.json().catch(() => ({}));
-      setStatus(data.error || "Could not save ticker entry.");
-      return;
-    }
-    setEditingCall(null);
-    setEditStructured({ ...EMPTY_STRUCTURED });
-    setEditEventNumber("");
-    setStatus("Saved. Public ticker will pick it up on its next refresh.");
-    await load({ quiet: true });
   }
 
-  async function setActive(call: TickerCall, activeNext: boolean) {
-    setBusyId(call.id);
-    setStatus("");
-    const res = await fetch("/api/lounge/ticker-control/calls", {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ id: call.id, active: activeNext }),
+  function setActive(call: TickerCall, activeNext: boolean) {
+    return once(async () => {
+      setBusyId(call.id);
+      setStatus("");
+      const failure = await writeCall("/api/lounge/ticker-control/calls", "PATCH", { id: call.id, active: activeNext });
+      setBusyId(null);
+      if (failure) { setStatus(failure); return; }
+      setStatus(activeNext ? "Showing on the live ticker." : "Removed from the live ticker.");
+      await load({ quiet: true });
     });
-    setBusyId(null);
-    if (!res.ok) {
-      const data = await res.json().catch(() => ({}));
-      setStatus(data.error || "Could not update ticker visibility.");
-      return;
-    }
-    setStatus(activeNext ? "Showing on the live ticker." : "Removed from the live ticker.");
-    await load({ quiet: true });
   }
 
-  async function addCall() {
-    const preview = previewDispatchNature(addStructured).trim();
-    if (!preview) {
-      setStatus("Pick at least a unit or a category before saving.");
-      return;
-    }
-    setAdding(true);
-    setStatus("");
-    const res = await fetch("/api/lounge/ticker-control/calls", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        dispatchDate: addMeta.dispatchDate,
-        dispatchTime: addMeta.dispatchTime,
-        eventNumber: addMeta.eventNumber,
-        active: addMeta.active,
-        structured: addStructured,
-      }),
+  function addCall() {
+    return once(async () => {
+      const preview = previewDispatchNature(addStructured).trim();
+      if (!preview) {
+        setStatus("Pick at least a unit or a category before saving.");
+        return;
+      }
+      setAdding(true);
+      setStatus("");
+      const failure = await writeCall("/api/lounge/ticker-control/calls", "POST", {
+          dispatchDate: addMeta.dispatchDate,
+          dispatchTime: addMeta.dispatchTime,
+          eventNumber: addMeta.eventNumber,
+          active: addMeta.active,
+          structured: addStructured,
+        });
+      setAdding(false);
+      if (failure) { setStatus(failure); return; }
+      setShowAdd(false);
+      setAddMeta({ dispatchDate: todayLocal(), dispatchTime: nowTimeLocal(), eventNumber: "", active: true });
+      setAddStructured({ ...EMPTY_STRUCTURED });
+      setStatus("Added. Public ticker will pick it up on its next refresh.");
+      await load({ quiet: true });
     });
-    setAdding(false);
-    if (!res.ok) {
-      const data = await res.json().catch(() => ({}));
-      setStatus(data.error || "Could not add ticker item.");
-      return;
-    }
-    setShowAdd(false);
-    setAddMeta({ dispatchDate: todayLocal(), dispatchTime: nowTimeLocal(), eventNumber: "", active: true });
-    setAddStructured({ ...EMPTY_STRUCTURED });
-    setStatus("Added. Public ticker will pick it up on its next refresh.");
-    await load({ quiet: true });
   }
 
-  async function removeCall(id: string) {
-    if (!window.confirm("Delete this ticker/log item?")) return;
-    setBusyId(id);
-    setStatus("");
-    const res = await fetch("/api/lounge/ticker-control/calls", {
-      method: "DELETE",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ id }),
+  function removeCall(id: string) {
+    return once(async () => {
+      if (!window.confirm("Delete this ticker/log item?")) return;
+      setBusyId(id);
+      setStatus("");
+      const failure = await writeCall("/api/lounge/ticker-control/calls", "DELETE", { id });
+      setBusyId(null);
+      if (failure) { setStatus(failure); return; }
+      setStatus("Deleted.");
+      await load({ quiet: true });
     });
-    setBusyId(null);
-    if (!res.ok) {
-      setStatus("Could not delete item.");
-      return;
-    }
-    setStatus("Deleted.");
-    await load({ quiet: true });
   }
 
   return (
@@ -458,8 +414,8 @@ export default function TickerControlClient({
             <p>Hey {firstName}. Change only the call-log record that feeds the public ticker. The ticker component and CAD polling stay untouched.</p>
           </div>
           <div className="ticker-metrics" aria-label="Ticker summary">
-            <Metric label="Live" value={active.length} tone="red" />
-            <Metric label="Year" value={calls.length} tone="gold" />
+            <Metric label="Live" value={failed || loading ? "—" : active.length} tone="red" />
+            <Metric label="Year" value={failed || loading ? "—" : calls.length} tone="gold" />
             <Metric label="Sync" value="30s" tone="cyan" />
           </div>
         </header>
@@ -471,13 +427,13 @@ export default function TickerControlClient({
             <PlusIcon />
             {showAdd ? "Close new item" : "Add ticker item"}
           </button>
-          <button className="ticker-ghost-button" type="button" onClick={() => load()}>
+          <button className="ticker-ghost-button" type="button" disabled={loading} onClick={() => load()}>
             <RefreshIcon />
             Refresh
           </button>
         </div>
 
-        {status && <div className="ticker-status">{status}</div>}
+        {status && <div role="status" className="ticker-status">{status}</div>}
 
         <label className="ticker-meta-field ticker-search">
           <span>Search calls</span>
@@ -525,7 +481,7 @@ export default function TickerControlClient({
             <span className="ticker-live-dot" aria-hidden />
             <h2>Showing now</h2>
           </div>
-          {loading ? (
+          {failed && !loading ? <LoadError subject="the ticker" retry={() => void load()} /> : loading ? (
             <div className="ticker-empty">Loading ticker records...</div>
           ) : active.length === 0 ? (
             <div className="ticker-empty">Nothing is currently marked live.</div>
@@ -552,7 +508,7 @@ export default function TickerControlClient({
             <span aria-hidden />
             <h2>Recent log{recent.length > 0 && <span className="ticker-count"> · {recent.length}</span>}</h2>
           </div>
-          {recent.length === 0 ? (
+          {failed || loading ? null : recent.length === 0 ? (
             <div className="ticker-empty">
               {q ? "No calls match your search." : "No completed items in the current-year log."}
             </div>
@@ -709,10 +665,7 @@ const TICKER_CONTROL_CSS = `
 .ticker-control-page {
   min-height: 100svh;
   color: white;
-  background:
-    radial-gradient(620px 420px at 20% -10%, rgba(37,99,235,0.26), transparent 62%),
-    radial-gradient(520px 360px at 90% 0%, rgba(240,180,41,0.16), transparent 64%),
-    linear-gradient(180deg, #03101f 0%, #02070f 100%);
+  background: #000;
   padding: max(env(safe-area-inset-top), 18px) 14px max(env(safe-area-inset-bottom), 22px);
 }
 .ticker-control-shell,
@@ -733,7 +686,6 @@ const TICKER_CONTROL_CSS = `
   height: 132px;
   display: grid;
   place-items: center;
-  filter: drop-shadow(0 18px 42px rgba(0,0,0,0.56)) drop-shadow(0 0 34px rgba(96,165,250,0.32));
 }
 .ticker-brand img {
   width: 100%;
@@ -741,7 +693,7 @@ const TICKER_CONTROL_CSS = `
   object-fit: contain;
 }
 .ticker-kicker {
-  color: #f0b429;
+  color: #f5bf46;
   font-family: var(--mas-font-mono), ui-monospace, monospace;
   font-size: 11px;
   font-weight: 600;
@@ -761,7 +713,7 @@ const TICKER_CONTROL_CSS = `
 .ticker-hero p {
   margin: 0;
   max-width: 42rem;
-  color: #cbd5e1;
+  color: #d6d6d6;
   font-size: 1rem;
   line-height: 1.55;
 }
@@ -775,7 +727,7 @@ const TICKER_CONTROL_CSS = `
   align-items: center;
   justify-content: center;
   gap: 9px;
-  border-radius: 12px;
+  border-radius: 6px;
   border: 1px solid transparent;
   padding: 0 16px;
   font-family: inherit;
@@ -788,9 +740,8 @@ const TICKER_CONTROL_CSS = `
 }
 .ticker-primary-button,
 .ticker-primary-link {
-  background: #f0b429;
-  color: #03101f;
-  box-shadow: 0 14px 32px rgba(240,180,41,0.18);
+  background: #f5bf46;
+  color: #000000;
 }
 .ticker-primary-button:disabled,
 .ticker-ghost-button:disabled,
@@ -807,13 +758,13 @@ const TICKER_CONTROL_CSS = `
 }
 .ticker-ghost-button {
   background: rgba(255,255,255,0.05);
-  color: #dbeafe;
+  color: #eeeeee;
   border-color: rgba(255,255,255,0.12);
 }
 .ticker-warn-button {
-  background: rgba(240,180,41,0.08);
-  color: #f0b429;
-  border-color: rgba(240,180,41,0.26);
+  background: rgba(245,191,70,0.08);
+  color: #f5bf46;
+  border-color: rgba(245,191,70,0.26);
 }
 .ticker-danger-button {
   background: rgba(248,113,113,0.08);
@@ -821,13 +772,13 @@ const TICKER_CONTROL_CSS = `
   border-color: rgba(248,113,113,0.24);
 }
 .ticker-subtle-link {
-  color: #94a3b8;
+  color: #ababab;
   font-size: 13px;
   font-weight: 700;
   text-decoration: none;
 }
 .ticker-fineprint {
-  color: #94a3b8;
+  color: #ababab;
   font-size: 12px;
   font-weight: 500;
   line-height: 1.5;
@@ -844,7 +795,7 @@ const TICKER_CONTROL_CSS = `
 .ticker-error,
 .ticker-status {
   width: 100%;
-  border-radius: 14px;
+  border-radius: 6px;
   padding: 12px 14px;
   font-size: 13px;
   font-weight: 700;
@@ -856,9 +807,9 @@ const TICKER_CONTROL_CSS = `
   justify-content: space-between;
   gap: 16px;
   padding: 14px 16px;
-  border: 1px solid rgba(240, 180, 41, 0.34);
+  border: 1px solid rgba(245,191,70, 0.34);
   border-radius: 8px;
-  background: rgba(240, 180, 41, 0.07);
+  background: rgba(245,191,70, 0.07);
 }
 
 .ticker-biometric-copy {
@@ -887,7 +838,7 @@ const TICKER_CONTROL_CSS = `
   border: 1px solid rgba(248,113,113,0.24);
 }
 .ticker-status {
-  color: #dbeafe;
+  color: #eeeeee;
   background: rgba(56,189,248,0.08);
   border: 1px solid rgba(56,189,248,0.20);
 }
@@ -897,10 +848,10 @@ const TICKER_CONTROL_CSS = `
   gap: 4px;
   margin-top: 10px;
   padding: 14px;
-  border-radius: 16px;
+  border-radius: 6px;
   background: rgba(255,255,255,0.045);
   border: 1px solid rgba(255,255,255,0.09);
-  color: #94a3b8;
+  color: #ababab;
   text-align: left;
   font-size: 12.5px;
   line-height: 1.45;
@@ -915,23 +866,9 @@ const TICKER_CONTROL_CSS = `
   display: grid;
   gap: 18px;
   padding: 22px;
-  border-radius: 28px;
-  background:
-    linear-gradient(135deg, rgba(37,99,235,0.36), rgba(2,9,18,0.90) 58%, rgba(240,180,41,0.13)),
-    #071428;
-  border: 1px solid rgba(255,255,255,0.10);
-  box-shadow: 0 28px 78px rgba(0,0,0,0.42), inset 0 1px 0 rgba(255,255,255,0.08);
-}
-.ticker-hero::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background-image:
-    linear-gradient(rgba(255,255,255,0.035) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(255,255,255,0.035) 1px, transparent 1px);
-  background-size: 28px 28px;
-  mask-image: linear-gradient(90deg, black, transparent 72%);
-  pointer-events: none;
+  border-radius: 6px;
+  background: #101010;
+  border: 1px solid #343434;
 }
 .ticker-hero-copy {
   position: relative;
@@ -951,12 +888,12 @@ const TICKER_CONTROL_CSS = `
   display: grid;
   gap: 2px;
   padding: 11px 12px;
-  border-radius: 18px;
-  background: rgba(2,9,18,0.58);
-  border: 1px solid rgba(255,255,255,0.10);
+  border-radius: 6px;
+  background: rgba(0,0,0,0.58);
+  border: 1px solid #343434;
 }
 .ticker-metric span {
-  color: #94a3b8;
+  color: #ababab;
   font-family: var(--mas-font-mono), ui-monospace, monospace;
   font-size: 10px;
   font-weight: 800;
@@ -970,7 +907,7 @@ const TICKER_CONTROL_CSS = `
   font-weight: 700;
 }
 .ticker-metric.tone-red strong { color: #fca5a5; }
-.ticker-metric.tone-gold strong { color: #f0b429; }
+.ticker-metric.tone-gold strong { color: #f5bf46; }
 .ticker-metric.tone-cyan strong { color: #7dd3fc; }
 .ticker-action-row {
   display: grid;
@@ -981,8 +918,8 @@ const TICKER_CONTROL_CSS = `
 .ticker-panel,
 .ticker-call-card,
 .ticker-empty {
-  border-radius: 22px;
-  background: rgba(7,20,40,0.78);
+  border-radius: 6px;
+  background: #101010;
   border: 1px solid rgba(255,255,255,0.09);
   box-shadow: inset 0 1px 0 rgba(255,255,255,0.05);
 }
@@ -1005,7 +942,7 @@ const TICKER_CONTROL_CSS = `
   gap: 7px;
 }
 .ticker-meta-field > span {
-  color: #94a3b8;
+  color: #ababab;
   font-family: var(--mas-font-mono), ui-monospace, monospace;
   font-size: 10.5px;
   font-weight: 800;
@@ -1015,9 +952,9 @@ const TICKER_CONTROL_CSS = `
 .ticker-meta-field > input,
 .ticker-meta-field > textarea {
   width: 100%;
-  border: 1px solid rgba(255,255,255,0.12);
-  border-radius: 15px;
-  background: rgba(2,9,18,0.70);
+  border: 1px solid #343434;
+  border-radius: 6px;
+  background: rgba(0,0,0,0.70);
   color: white;
   padding: 13px 14px;
   font: inherit;
@@ -1029,8 +966,7 @@ const TICKER_CONTROL_CSS = `
 }
 .ticker-meta-field > input:focus,
 .ticker-meta-field > textarea:focus {
-  border-color: rgba(240,180,41,0.55);
-  box-shadow: 0 0 0 3px rgba(240,180,41,0.10);
+  border-color: rgba(245,191,70,0.55);
 }
 .ticker-meta-grid {
   display: grid;
@@ -1041,18 +977,18 @@ const TICKER_CONTROL_CSS = `
   grid-template-columns: 22px minmax(0, 1fr);
   align-items: center;
   padding: 12px;
-  border-radius: 15px;
+  border-radius: 6px;
   background: rgba(255,255,255,0.035);
-  border: 1px solid rgba(255,255,255,0.08);
+  border: 1px solid #343434;
 }
 .ticker-check input {
   width: 18px;
   height: 18px;
   padding: 0;
-  accent-color: #f0b429;
+  accent-color: #f5bf46;
 }
 .ticker-check span {
-  color: #dbeafe !important;
+  color: #eeeeee !important;
   font-family: inherit !important;
   letter-spacing: 0 !important;
   text-transform: none !important;
@@ -1076,14 +1012,13 @@ const TICKER_CONTROL_CSS = `
   letter-spacing: -0.01em;
 }
 .ticker-section-head.muted h2 {
-  color: #cbd5e1;
+  color: #d6d6d6;
 }
 .ticker-live-dot {
   width: 10px;
   height: 10px;
   border-radius: 50%;
   background: #f87171;
-  box-shadow: 0 0 0 6px rgba(248,113,113,0.12), 0 0 20px rgba(248,113,113,0.5);
 }
 .ticker-card-list {
   display: grid;
@@ -1096,7 +1031,7 @@ const TICKER_CONTROL_CSS = `
 }
 .ticker-call-card.is-live {
   border-color: rgba(248,113,113,0.26);
-  background: linear-gradient(180deg, rgba(127,29,29,0.18), rgba(7,20,40,0.82));
+  background: #241515;
 }
 .ticker-call-top,
 .ticker-call-meta {
@@ -1112,8 +1047,8 @@ const TICKER_CONTROL_CSS = `
   height: 24px;
   padding: 0 9px;
   border-radius: 999px;
-  background: rgba(148,163,184,0.10);
-  color: #cbd5e1;
+  background: rgba(170,170,170,0.10);
+  color: #d6d6d6;
   font-family: var(--mas-font-mono), ui-monospace, monospace;
   font-size: 10px;
   font-weight: 600;
@@ -1126,7 +1061,7 @@ const TICKER_CONTROL_CSS = `
 }
 .ticker-time,
 .ticker-call-meta {
-  color: #94a3b8;
+  color: #ababab;
   font-family: var(--mas-font-mono), ui-monospace, monospace;
   font-size: 11px;
 }
@@ -1147,7 +1082,7 @@ const TICKER_CONTROL_CSS = `
 }
 .ticker-empty {
   padding: 18px;
-  color: #94a3b8;
+  color: #ababab;
   text-align: center;
 }
 .ticker-search {
@@ -1157,7 +1092,7 @@ const TICKER_CONTROL_CSS = `
   font-size: 16px; /* avoid iOS zoom-on-focus */
 }
 .ticker-count {
-  color: #94a3b8;
+  color: #ababab;
   font-weight: 800;
   font-size: 0.85em;
 }
@@ -1168,11 +1103,11 @@ const TICKER_CONTROL_CSS = `
    inherits a slightly inset background + brighter text without us
    having to fork the component for mobile. */
 .ticker-structured-wrap {
-  background: rgba(2,9,18,0.45);
-  border: 1px solid rgba(255,255,255,0.08);
-  border-radius: 16px;
+  background: rgba(0,0,0,0.45);
+  border: 1px solid #343434;
+  border-radius: 6px;
   padding: 12px;
-  color: #e2e8f0;
+  color: #eeeeee;
 }
 /* Inputs (text/date/time/select/textarea) — leave checkboxes + radios
    alone. The structured form's CheckRows use real checkboxes and broke
@@ -1181,7 +1116,7 @@ const TICKER_CONTROL_CSS = `
 .ticker-structured-wrap input:not([type="checkbox"]):not([type="radio"]),
 .ticker-structured-wrap select,
 .ticker-structured-wrap textarea {
-  background: rgba(7,20,40,0.85);
+  background: #101010;
   color: white;
   border-color: rgba(255,255,255,0.14);
   font-size: 16px; /* prevents iOS Safari from auto-zooming on focus */
@@ -1225,7 +1160,7 @@ const TICKER_CONTROL_CSS = `
   position: fixed;
   inset: 0;
   z-index: 9999;
-  background: rgba(2,9,18,0.74);
+  background: rgba(0,0,0,0.74);
   backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
   display: grid;
@@ -1239,10 +1174,9 @@ const TICKER_CONTROL_CSS = `
   max-height: 100%;
   display: grid;
   grid-template-rows: auto 1fr auto;
-  background: linear-gradient(180deg, rgba(7,20,40,0.97), rgba(2,9,18,0.97));
-  border: 1px solid rgba(255,255,255,0.10);
-  border-radius: 22px;
-  box-shadow: 0 32px 70px rgba(0,0,0,0.6);
+  background: #101010;
+  border: 1px solid #343434;
+  border-radius: 6px;
   overflow: hidden;
 }
 .ticker-modal-head {
@@ -1251,7 +1185,7 @@ const TICKER_CONTROL_CSS = `
   justify-content: space-between;
   gap: 12px;
   padding: 14px 16px;
-  border-bottom: 1px solid rgba(255,255,255,0.08);
+  border-bottom: 1px solid #343434;
 }
 .ticker-modal-head h2 {
   margin: 4px 0 0;
@@ -1273,11 +1207,11 @@ const TICKER_CONTROL_CSS = `
   grid-template-columns: 1fr 1fr;
   gap: 10px;
   padding: 12px 16px;
-  border-top: 1px solid rgba(255,255,255,0.08);
+  border-top: 1px solid #343434;
 }
 @media (max-width: 430px) {
   .ticker-control-page { padding-left: 10px; padding-right: 10px; }
-  .ticker-hero { padding: 19px; border-radius: 24px; }
+  .ticker-hero { padding: 19px; border-radius: 6px; }
   .ticker-login-card h1,
   .ticker-hero h1 { font-size: clamp(1.45rem, 8vw, 2rem); }
   .ticker-action-row { grid-template-columns: 1fr; }

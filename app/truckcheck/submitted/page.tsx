@@ -10,12 +10,12 @@ export default function Submitted() {
           </svg>
         </div>
         <h1 style={{ color: "white", fontWeight: 900, fontSize: 28, margin: 0 }}>Submitted</h1>
-        <p style={{ color: "#94a3b8", marginTop: 10, fontSize: 15, lineHeight: 1.55 }}>
+        <p style={{ color: "#ababab", marginTop: 10, fontSize: 15, lineHeight: 1.55 }}>
           Your truck check has been sent to the admin console with the date and time.
         </p>
         <Link
           href="/truckcheck"
-          style={{ display: "inline-block", marginTop: 28, padding: "14px 22px", borderRadius: 12, background: "#f0b429", color: "#040d1a", fontWeight: 900, fontSize: 15, textDecoration: "none", letterSpacing: "0.04em" }}
+          style={{ display: "inline-block", marginTop: 28, padding: "14px 22px", borderRadius: 6, background: "#f5bf46", color: "#000000", fontWeight: 900, fontSize: 15, textDecoration: "none", letterSpacing: "0.04em" }}
         >
           New Check
         </Link>

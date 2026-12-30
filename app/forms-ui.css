@@ -1,0 +1,200 @@
+/* The public application, request and testimonial forms share these controls.
+   Keep seasonal palettes, staff signatures, high contrast and print styling separate. */
+@media screen {
+  html[data-mems-season="normal"] .mems-main-pad {
+    & .application-guide {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: .75rem;
+      padding-block: 1rem;
+    }
+    & .application-guide select { min-height: 48px; flex: 1 1 16rem; max-width: 27rem; }
+    & form:has(> [aria-label="Security check"]) {
+      & :is(button, a, input, textarea, select, canvas, h2) {
+        scroll-margin-block: calc(var(--public-header-height, 132px) + 1.5rem) calc(6rem + env(safe-area-inset-bottom));
+      }
+      & :is(button, a:not([href^="mailto:"])) { min-height: 44px; min-width: 44px; }
+      & :is(button[type="submit"], a[href="/careers"]) { min-height: 52px; }
+      & label.cursor-pointer { min-height: 48px; }
+      & label.cursor-pointer > :is(input[type="checkbox"], input[type="radio"]):not(.sr-only) {
+        width: 24px;
+        height: 24px;
+        flex: 0 0 24px;
+      }
+      & :is(label, input, textarea, button, select, a) { font-family: inherit; }
+      & :is(input.w-full, textarea, select) { min-width: 0; min-height: 48px; font-size: max(1rem, 16px) !important; }
+      & textarea { min-height: 7rem; }
+      & .grid:has(> label.cursor-pointer) { gap: .625rem; }
+      & div:has(> canvas:focus-visible) { outline: 3px solid #173f72; outline-offset: 3px; }
+      & .bg-white:has(canvas) button { min-width: 64px; }
+    }
+    & [data-form-receipt] {
+      max-width: 54rem;
+      margin-inline: auto;
+      scroll-margin-top: calc(var(--public-header-height, 132px) + 1.5rem);
+      padding: clamp(1.5rem, 4vw, 3rem);
+      & a { min-height: 48px; display: inline-flex; align-items: center; }
+    }
+  }
+}
+
+@media screen and (forced-colors: none) {
+  html[data-mems-season="normal"] .mems-main-pad {
+    --form-surface: var(--color-navy-900);
+    --form-ground: var(--color-navy-950);
+    --form-line: #454545;
+    --form-ink: var(--color-paper);
+    --form-muted: var(--color-secondary-ink);
+    --form-accent: var(--color-ems-gold);
+
+    & > main:has(> section > .wrap > a[href="/forms"]),
+    & > div:has(> .wrap > form > [aria-label="Security check"]) { background: var(--form-ground) !important; }
+    & > .py-12:has(> .wrap > form > [aria-label="Security check"]) { padding-top: .5rem; }
+    & section:has(> .wrap > a[href="/forms"] + p + h1),
+    & > section:has(+ .application-guide) {
+      background: var(--form-surface) !important;
+      padding-block: clamp(1rem, 3.5vw, 2.75rem) !important;
+      border-bottom: 1px solid var(--form-line) !important;
+      & > .absolute { background: none !important; }
+      & > .wrap { max-width: 57.5rem; padding-inline: clamp(.875rem, 3.5vw, 2rem); }
+      & > .wrap > a { text-transform: none; font-size: 1rem; font-weight: 650; letter-spacing: normal; margin-bottom: .75rem; }
+      & > .wrap > a + p { color: var(--form-accent); font-size: .8125rem; letter-spacing: .08em; }
+      & h1 { color: var(--form-ink); font-size: clamp(2rem, 4.8vw, 3.5rem) !important; font-weight: 780; letter-spacing: -.035em !important; }
+      & h1 ~ div > p, & h1 + p { font-size: 1.0625rem; line-height: 1.55; color: var(--form-muted); }
+    }
+    & .application-guide { color: var(--form-ink); }
+    & .application-guide select {
+      background: var(--form-surface);
+      color: var(--form-ink);
+      color-scheme: dark;
+      border-radius: 6px;
+      border: 1px solid #888;
+    }
+    & form:has(> [aria-label="Security check"]) {
+      --application-focus: var(--form-accent);
+      font-family: var(--font-inter, system-ui), sans-serif;
+      color: var(--form-ink);
+      & > .p-5.mb-4 {
+        background: var(--form-surface) !important;
+        padding: clamp(1rem, 3vw, 2rem);
+        margin: 0 !important;
+        border: 0 !important;
+        border-top: 1px solid var(--form-line) !important;
+        border-radius: 0 !important;
+        box-shadow: none !important;
+      }
+      & > .p-5.mb-4:first-of-type, & > [aria-hidden] + .p-5.mb-4 {
+        border-top: 3px solid var(--form-accent) !important;
+        border-radius: 6px 6px 0 0 !important;
+      }
+      & > .p-5.mb-4 > .flex:first-child:has(h2) {
+        padding: 0;
+        margin-bottom: 1.5rem;
+        border: none;
+        align-items: baseline;
+        gap: .85rem;
+        & > div:first-child {
+          background: none !important;
+          border-radius: 0 !important;
+          border-right: 1px solid #647587;
+          box-shadow: none !important;
+          padding-right: .875rem;
+          height: auto;
+          width: auto;
+          font-variant-numeric: tabular-nums;
+          color: var(--form-accent) !important;
+          font-size: 1.25rem;
+          font-weight: 650;
+          line-height: 1;
+        }
+        & h2 { color: var(--form-ink); font-size: clamp(1.25rem, 2.4vw, 1.5rem); font-weight: 730; }
+        & p { color: var(--form-muted); font-size: .9375rem; }
+      }
+      & [class~="bg-[#0d0d0d]"] {
+        background: transparent !important;
+        border: 0;
+        border-top: 1px solid var(--form-line);
+        border-radius: 0 !important;
+        padding-inline: 0 !important;
+      }
+      & .h-px.my-6 { background: var(--form-line) !important; }
+      & label.block { font-size: 1rem; color: var(--form-ink); font-weight: 640; }
+      & label.block > span:not(.ml-2) { color: var(--form-accent) !important; }
+      & :is(input.w-full, textarea, select), & label.cursor-pointer.px-4 {
+        background: var(--form-ground) !important;
+        color: var(--form-ink) !important;
+        border: 1px solid #888 !important;
+        border-radius: 6px !important;
+        box-shadow: none !important;
+        color-scheme: dark;
+      }
+      & :is(input.w-full, textarea)::placeholder { color: #acbccb !important; opacity: 1; }
+      & :is(input.w-full, textarea, select):user-invalid { border-color: #ff9e9e !important; }
+      & label.cursor-pointer > span.text-sm { color: var(--form-ink); font-weight: 550; }
+      & label.cursor-pointer input { accent-color: var(--form-accent); }
+      & label.cursor-pointer.px-4:is(:hover, :focus-within) { border-color: var(--form-ink) !important; }
+      & label.cursor-pointer.px-4:has(input:checked) {
+        border-color: var(--form-accent) !important;
+        background: #29261c !important;
+        box-shadow: inset 0 0 0 1px var(--form-accent) !important;
+      }
+      & :is(button, a):not(:disabled):focus-visible, & .peer:focus-visible + div {
+        outline: 3px solid var(--form-accent);
+        outline-offset: 3px;
+      }
+      & > .mt-8.rounded-2xl:not([aria-label]), & .p-4.mt-4.rounded-xl {
+        background: var(--form-surface) !important;
+        color: var(--form-ink);
+        border: 0 !important;
+        border-left: 3px solid var(--form-accent) !important;
+        border-radius: 0;
+        font-size: .97rem;
+        & p { color: var(--form-muted); font-size: .95rem; }
+      }
+      & .bg-white:has(canvas) {
+        background: #f8f7f2 !important;
+        border: 0;
+        border-radius: 6px;
+        color: var(--color-navy-900);
+        padding: clamp(.875rem, 2vw, 1.25rem);
+        & p { color: #233c52 !important; font-size: .9375rem; }
+        & p:first-child { color: var(--form-ground) !important; font-size: 1.125rem; }
+        & button:focus-visible { outline-color: #173f72 !important; }
+      }
+      & > [aria-label="Security check"] {
+        border: 1px solid #526577;
+        background: var(--form-surface);
+        border-radius: 6px !important;
+        & > label { background: var(--form-ground); border-radius: 6px; border: 1px solid #888; }
+        & > p, & > div > p:first-child { letter-spacing: normal; text-transform: none; font-size: 1rem; }
+        & [type="checkbox"]:disabled { opacity: .7; }
+      }
+      & :is(button, a[href="/careers"], a[download]) {
+        font-weight: 700;
+        text-transform: none;
+        letter-spacing: normal;
+        border-radius: 6px;
+        box-shadow: none !important;
+      }
+      & button[type="submit"], & a[download] {
+        background: var(--form-accent);
+        color: var(--form-ground);
+        border: 1px solid transparent;
+      }
+      & button[type="submit"]:enabled:hover, & a[download]:hover { background: #ffda80; }
+      & button[type="submit"]:disabled { opacity: 1; background: #c3cccf; }
+      & button[type="button"]:not(.bg-white *) { color: var(--form-accent); border-color: #888; }
+      & > [role="alert"] { background: #3d1b21; border-left-color: #ffb7ab; color: #fff1ed; }
+    }
+    & [data-form-receipt] {
+      color: var(--form-ink);
+      background: var(--form-surface) !important;
+      border-left: 4px solid var(--form-accent);
+      border-radius: 6px;
+      & :is(h2, h3) { font-size: clamp(1.5rem, 4vw, 2.25rem); line-height: 1.2; font-weight: 740; }
+      & p { color: var(--form-muted); margin-block: .75rem 1.5rem; }
+      & a { background: var(--form-accent); color: var(--form-ground); padding-inline: 1.25rem; font-weight: 700; border-radius: 6px; }
+    }
+  }
+}

@@ -9,7 +9,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { currentBoardUser } from "@/lib/board/auth";
 import { audit } from "@/lib/board/db";
 import {
-  getMeeting, submitQuestion, isEligibleMember, isAfterDeadline,
+  getMeeting, submitQuestion, canSubmitQuestion, isAfterDeadline,
   QUESTION_CATEGORIES, VISIBILITIES, type Visibility,
 } from "@/lib/board/governance";
 
@@ -40,7 +40,7 @@ export async function POST(req: NextRequest) {
 
   const meeting = await getMeeting(meetingId);
   if (!meeting) return NextResponse.json({ error: "Meeting not found." }, { status: 404 });
-  if (!isEligibleMember(user, meeting.board) && user.role !== "admin" && user.role !== "submitter") {
+  if (!canSubmitQuestion(user, meeting.board)) {
     return NextResponse.json({ error: "You are not on this board." }, { status: 403 });
   }
 
@@ -52,7 +52,7 @@ export async function POST(req: NextRequest) {
   await audit({
     userId: user.id, username: user.username, role: user.role,
     action: "question_submitted",
-    detail: `${meeting.board} ${meeting.date}: [${category}/${visibility}] ${subject}${urgent ? " (URGENT)" : ""}${afterDeadline ? " (after deadline)" : ""}`,
+    detail: `${meeting.board} ${meeting.date}: [${category}/${visibility}] #${id}${urgent ? " (URGENT)" : ""}${afterDeadline ? " (after deadline)" : ""}`,
     ip: req.headers.get("x-forwarded-for"),
   });
   return NextResponse.json({ ok: true, id, afterDeadline });

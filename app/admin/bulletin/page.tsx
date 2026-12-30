@@ -8,7 +8,7 @@ interface Post {
 }
 
 const blank = { author: "Millstadt Ambulance Service", title: "", body: "" };
-const inp   = "w-full bg-[#040d1a] border border-white/15 rounded-xl px-4 py-3 text-white text-sm focus:outline-none focus:border-[#f0b429]/50 placeholder:text-slate-600 transition-colors";
+const inp   = "w-full bg-[#000000] border border-white/15 rounded-xl px-4 py-3 text-white text-sm focus:outline-none focus:border-[#f5bf46]/50 placeholder:text-slate-600 transition-colors";
 const lbl   = "block text-slate-300 text-sm font-semibold mb-2";
 
 export default function BulletinAdmin() {
@@ -48,13 +48,13 @@ export default function BulletinAdmin() {
     <div className="max-w-3xl">
       {/* Header */}
       <div className="mb-8">
-        <div className="flex items-center gap-3 mb-2"><span className="h-px w-8 bg-[#f0b429]" /><span className="text-[#f0b429] text-xs font-black tracking-[0.25em] uppercase">Official</span></div>
+        <div className="flex items-center gap-3 mb-2"><span className="h-px w-8 bg-[#f5bf46]" /><span className="text-[#f5bf46] text-xs font-black tracking-[0.25em] uppercase">Official</span></div>
         <h1 className="text-3xl font-black text-white">Bulletin Board</h1>
         <p className="text-slate-400 text-sm mt-1.5">Post official updates from Millstadt Ambulance Service to the public board.</p>
       </div>
 
       {/* Create post */}
-      <div className="bg-[#071428] border border-white/10 rounded-2xl p-7 mb-8">
+      <div className="bg-[#101010] border border-white/10 rounded-2xl p-7 mb-8">
         <h2 className="text-white font-black text-lg mb-6">New Post</h2>
         <div className="space-y-5">
           <div>
@@ -70,25 +70,25 @@ export default function BulletinAdmin() {
             <textarea value={form.body} onChange={e => setForm(f => ({...f, body: e.target.value}))} rows={5} className={`${inp} resize-none`} placeholder="Details about the post…" />
           </div>
         </div>
-        <button onClick={createPost} disabled={saving || !form.title || !form.body} className="mt-6 bg-[#f0b429] hover:bg-[#f5c842] disabled:opacity-40 text-[#020810] font-black px-8 py-3 rounded-xl text-sm transition-colors">
+        <button onClick={createPost} disabled={saving || !form.title || !form.body} className="mt-6 bg-[#f5bf46] hover:bg-[#f5c842] disabled:opacity-40 text-[#000000] font-black px-8 py-3 rounded-xl text-sm transition-colors">
           {saving ? "Publishing…" : "Publish to Board"}
         </button>
       </div>
 
       {/* Published posts */}
       <div className="flex items-center gap-3 mb-5">
-        <span className="h-px w-8 bg-[#f0b429]" />
+        <span className="h-px w-8 bg-[#f5bf46]" />
         <span className="text-slate-400 text-sm font-semibold">{published.length} published post{published.length !== 1 ? "s" : ""}</span>
       </div>
 
       {loading ? (
         <div className="text-slate-500 text-sm py-10 text-center">Loading…</div>
       ) : published.length === 0 ? (
-        <div className="bg-[#071428] border border-white/10 rounded-2xl p-12 text-center text-slate-500 text-sm">No posts yet.</div>
+        <div className="bg-[#101010] border border-white/10 rounded-2xl p-12 text-center text-slate-500 text-sm">No posts yet.</div>
       ) : (
         <div className="space-y-3">
           {published.map(p => (
-            <div key={p.id} className="bg-[#071428] border border-white/10 rounded-2xl p-6">
+            <div key={p.id} className="bg-[#101010] border border-white/10 rounded-2xl p-6">
               <div className="flex items-start gap-3 mb-2">
                 <div className="flex-1">
                   <div className="text-white font-bold mb-0.5">{p.title}</div>

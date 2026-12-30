@@ -119,7 +119,7 @@ export default function AcksClient() {
     }
   }
 
-  if (!me) return <p style={{ color: "#94a3b8" }}>Loading…</p>;
+  if (!me) return <p style={{ color: "#ababab" }}>Loading…</p>;
 
   return (
     <div>
@@ -162,7 +162,7 @@ export default function AcksClient() {
 
       {changeFailed && <p role="alert">{changeFailed}</p>}
       {loading || loadedView !== view ? (
-        <p style={{ color: "#64748b", marginTop: 24 }}>Loading…</p>
+        <p style={{ color: "#9c9c9c", marginTop: 24 }}>Loading…</p>
       ) : loadFailed ? (
         <p role="alert">Couldn’t load notices. <button type="button" style={ghostBtn} onClick={load}>Try again</button></p>
       ) : acks.length === 0 ? (
@@ -171,13 +171,13 @@ export default function AcksClient() {
             marginTop: 28,
             padding: "44px 22px",
             textAlign: "center",
-            background: "#071428",
+            background: "#101010",
             border: "1px dashed rgba(255,255,255,0.10)",
-            borderRadius: 16,
+            borderRadius: 6,
           }}
         >
           <h2 style={{ margin: 0, fontSize: "1rem" }}>Nothing pending.</h2>
-          <p style={{ color: "#94a3b8", fontSize: "0.88rem", margin: "6px 0 0" }}>
+          <p style={{ color: "#ababab", fontSize: "0.88rem", margin: "6px 0 0" }}>
             New notices from leadership will land here.
           </p>
         </div>
@@ -224,9 +224,9 @@ function Composer({
     <section
       style={{
         marginTop: 18,
-        background: "#071428",
-        border: "1px solid rgba(255,255,255,0.06)",
-        borderRadius: 16,
+        background: "#101010",
+        border: "1px solid #343434",
+        borderRadius: 6,
         padding: 16,
         display: "grid",
         gap: 10,
@@ -268,7 +268,7 @@ function Composer({
           disabled={posting}
           checked={requiresAck}
           onChange={(e) => setRequiresAck(e.target.checked)}
-          style={{ accentColor: "#f0b429" }}
+          style={{ accentColor: "#f5bf46" }}
         />
         Require formal acknowledgment (recorded per employee)
       </label>
@@ -362,15 +362,15 @@ function UserAckCard({
   }
 
   const needsAck = ack.requiresAcknowledgment && !ack.acknowledgedAt;
-  const accent = needsAck ? "#ef4444" : ack.acknowledgedAt ? "#22c55e" : "#f0b429";
+  const accent = needsAck ? "#ef4444" : ack.acknowledgedAt ? "#22c55e" : "#f5bf46";
 
   return (
     <article
       style={{
-        background: "#071428",
+        background: "#101010",
         border: `1px solid ${needsAck ? "rgba(239,68,68,0.30)" : "rgba(255,255,255,0.06)"}`,
         borderLeft: `4px solid ${accent}`,
-        borderRadius: 14,
+        borderRadius: 6,
         padding: "16px 18px",
       }}
     >
@@ -385,7 +385,7 @@ function UserAckCard({
             padding: "2px 7px",
             borderRadius: 999,
             background: "rgba(255,255,255,0.06)",
-            color: "#94a3b8",
+            color: "#ababab",
           }}
         >
           {ack.category}
@@ -403,7 +403,7 @@ function UserAckCard({
               color: "#86efac",
             }}
           >
-            ✓ Acknowledged
+            Acknowledged
           </span>
         )}
       </header>
@@ -413,7 +413,7 @@ function UserAckCard({
         aria-label={ack.title}
         tabIndex={0}
         style={{
-          color: "#e2e8f0",
+          color: "#eeeeee",
           fontSize: "0.95rem",
           lineHeight: 1.6,
           marginTop: 10,
@@ -421,9 +421,9 @@ function UserAckCard({
           maxHeight: 320,
           overflowY: "auto",
           padding: "12px 14px",
-          background: "#040d1a",
-          border: "1px solid rgba(255,255,255,0.06)",
-          borderRadius: 10,
+          background: "#000000",
+          border: "1px solid #343434",
+          borderRadius: 6,
         }}
       >
         {ack.body}
@@ -436,8 +436,8 @@ function UserAckCard({
       )}
 
       {needsAck && signing && (
-        <div style={{ marginTop: 12, padding: 12, background: "#040d1a", border: "1px solid rgba(240,180,41,0.30)", borderRadius: 12 }}>
-          <p style={{ color: "#cbd5e1", fontSize: 13, margin: "0 0 10px" }}>
+        <div style={{ marginTop: 12, padding: 12, background: "#000000", border: "1px solid rgba(245,191,70,0.30)", borderRadius: 6 }}>
+          <p style={{ color: "#d6d6d6", fontSize: 13, margin: "0 0 10px" }}>
             By signing, you confirm you read and acknowledge this notice. This signature
             is saved to your personnel file with a timestamp.
           </p>
@@ -462,7 +462,7 @@ function UserAckCard({
           marginTop: 12, padding: "12px 14px",
           background: "rgba(34,197,94,0.10)",
           border: "1px solid rgba(34,197,94,0.30)",
-          borderRadius: 12,
+          borderRadius: 6,
           display: "flex", alignItems: "center", gap: 12,
         }}>
           <Image src="/images/millstadt-ems/crest.png" alt="" width={42} height={42} style={{ objectFit: "contain" }} />
@@ -470,7 +470,7 @@ function UserAckCard({
             <div style={{ color: "#86efac", fontSize: 11, fontWeight: 900, letterSpacing: "0.20em", textTransform: "uppercase" }}>
               Thank you, {thanks}
             </div>
-            <div style={{ color: "#e2e8f0", fontSize: 13.5, marginTop: 2 }}>
+            <div style={{ color: "#eeeeee", fontSize: 13.5, marginTop: 2 }}>
               Your acknowledgment is recorded in your personnel file.
             </div>
           </div>
@@ -481,14 +481,14 @@ function UserAckCard({
         style={{
           marginTop: 12,
           paddingTop: 10,
-          borderTop: "1px solid rgba(255,255,255,0.06)",
+          borderTop: "1px solid #343434",
           display: "flex",
           alignItems: "center",
           justifyContent: "space-between",
           gap: 8,
         }}
       >
-        <span style={{ color: "#64748b", fontSize: "0.78rem" }}>
+        <span style={{ color: "#9c9c9c", fontSize: "0.78rem" }}>
           Posted by {ack.createdBy.firstName} {ack.createdBy.lastName} · {timeAgo(ack.createdAt)}
         </span>
         <div style={{ display: "flex", gap: 8 }}>
@@ -524,16 +524,16 @@ function AdminAckRow({ ack, onDelete }: { ack: Ack; onDelete: () => void }) {
   return (
     <article
       style={{
-        background: "#071428",
-        border: "1px solid rgba(255,255,255,0.06)",
-        borderRadius: 14,
+        background: "#101010",
+        border: "1px solid #343434",
+        borderRadius: 6,
         padding: "14px 18px",
       }}
     >
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 12 }}>
         <div style={{ flex: 1, minWidth: 0 }}>
           <div style={{ fontWeight: 800, fontSize: "0.95rem" }}>{ack.title}</div>
-          <div style={{ color: "#94a3b8", fontSize: "0.78rem", marginTop: 2 }}>
+          <div style={{ color: "#ababab", fontSize: "0.78rem", marginTop: 2 }}>
             {ack.category} · {timeAgo(ack.createdAt)}
           </div>
         </div>
@@ -545,8 +545,8 @@ function AdminAckRow({ ack, onDelete }: { ack: Ack; onDelete: () => void }) {
             textTransform: "uppercase",
             padding: "4px 10px",
             borderRadius: 999,
-            background: complete ? "rgba(34,197,94,0.16)" : "rgba(240,180,41,0.16)",
-            color: complete ? "#86efac" : "#f0b429",
+            background: complete ? "rgba(34,197,94,0.16)" : "rgba(245,191,70,0.16)",
+            color: complete ? "#86efac" : "#f5bf46",
           }}
         >
           {ack.requiresAcknowledgment
@@ -577,7 +577,7 @@ function timeAgo(iso: string): string {
 }
 
 const eyebrowStyle: React.CSSProperties = {
-  color: "#f0b429",
+  color: "#f5bf46",
   fontSize: "0.7rem",
   fontWeight: 900,
   letterSpacing: "0.22em",
@@ -586,9 +586,9 @@ const eyebrowStyle: React.CSSProperties = {
 const inputStyle: React.CSSProperties = {
   width: "100%",
   padding: "12px 14px",
-  background: "#040d1a",
-  border: "1px solid rgba(255,255,255,0.10)",
-  borderRadius: 10,
+  background: "#000000",
+  border: "1px solid #343434",
+  borderRadius: 6,
   color: "white",
   fontSize: "0.95rem",
   outline: "none",
@@ -596,13 +596,13 @@ const inputStyle: React.CSSProperties = {
 };
 const goldBtn: React.CSSProperties = {
   padding: "10px 16px",
-  background: "#f0b429",
-  color: "#040d1a",
+  background: "#f5bf46",
+  color: "#000000",
   fontWeight: 900,
   fontSize: "0.74rem",
   letterSpacing: "0.14em",
   textTransform: "uppercase",
-  borderRadius: 10,
+  borderRadius: 6,
   border: 0,
   cursor: "pointer",
   fontFamily: "inherit",
@@ -610,9 +610,9 @@ const goldBtn: React.CSSProperties = {
 const ghostBtn: React.CSSProperties = {
   padding: "10px 14px",
   background: "rgba(255,255,255,0.05)",
-  border: "1px solid rgba(255,255,255,0.10)",
+  border: "1px solid #343434",
   color: "white",
-  borderRadius: 10,
+  borderRadius: 6,
   fontSize: "0.72rem",
   fontWeight: 700,
   letterSpacing: "0.12em",

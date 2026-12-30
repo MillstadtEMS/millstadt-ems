@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 
 interface CertType {
@@ -28,6 +28,9 @@ export default function CertTypesAdminPage() {
   const [newThresholds, setNewThresholds] = useState("120, 90, 60, 30");
   const [creating, setCreating] = useState(false);
   const [error, setError] = useState("");
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const creatingNow = useRef(false);
 
   useEffect(() => {
     fetch("/api/lounge/me")
@@ -41,8 +44,18 @@ export default function CertTypesAdminPage() {
   }, [router]);
 
   const load = useCallback(async () => {
-    const r = await fetch("/api/admin/cert-types");
-    if (r.ok) setTypes((await r.json()).certTypes);
+    setLoading(true);
+    setLoadFailed(false);
+    try {
+      const r = await fetch("/api/admin/cert-types", { cache: "no-store" });
+      const data = await r.json();
+      if (!r.ok || !Array.isArray(data?.certTypes)) throw new Error();
+      setTypes(data.certTypes);
+    } catch {
+      setLoadFailed(true);
+    } finally {
+      setLoading(false);
+    }
   }, []);
   useEffect(() => { if (authed) load(); }, [authed, load]);
 
@@ -56,48 +69,59 @@ export default function CertTypesAdminPage() {
 
   async function create() {
     setError("");
-    if (!newName.trim()) return;
+    if (!newName.trim() || creatingNow.current) return;
+    creatingNow.current = true;
     setCreating(true);
-    const thresholds = newReqExp ? parseThresholds(newThresholds) : undefined;
-    const res = await fetch("/api/admin/cert-types", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        name: newName.trim(),
-        requiresExpiration: newReqExp,
-        alertThresholds: thresholds,
-      }),
-    });
-    const d = await res.json();
-    setCreating(false);
-    if (!res.ok) { setError(d.error || "Create failed"); return; }
-    setNewName(""); setNewReqExp(true); setNewThresholds("120, 90, 60, 30");
-    setTypes((s) => [...s, d.certType]);
+    try {
+      const res = await fetch("/api/admin/cert-types", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name: newName.trim(),
+          requiresExpiration: newReqExp,
+          alertThresholds: newReqExp ? parseThresholds(newThresholds) : undefined,
+        }),
+      });
+      const d = await res.json();
+      if (!res.ok || !d?.certType?.id) {
+        setError(res.status === 409 ? "A certification type with that name already exists." : "Type not saved. Try again.");
+        return;
+      }
+      setNewName(""); setNewReqExp(true); setNewThresholds("120, 90, 60, 30");
+      setTypes(s => [...s, d.certType]);
+    } catch {
+      setError("Type not saved. Try again.");
+    } finally {
+      creatingNow.current = false;
+      setCreating(false);
+    }
   }
 
-  async function patch(id: string, patch: Partial<CertType>) {
+  async function patch(id: string, changes: Partial<CertType>) {
     const res = await fetch(`/api/admin/cert-types/${id}`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(patch),
+      body: JSON.stringify(changes),
     });
-    if (res.ok) {
-      const d = await res.json();
-      setTypes((s) => s.map((t) => (t.id === id ? d.certType : t)));
-    }
+    const data = await res.json();
+    if (!res.ok || data?.certType?.id !== id) throw new Error("Save failed");
+    setTypes(s => s.map(t => t.id === id ? data.certType : t));
   }
 
   async function remove(id: string, name: string) {
     if (!confirm(`Delete cert type "${name}"? All employee uploads of this type will also be removed.`)) return;
     const res = await fetch(`/api/admin/cert-types/${id}`, { method: "DELETE" });
-    if (res.ok) setTypes((s) => s.filter((t) => t.id !== id));
-    else {
-      const d = await res.json();
-      alert(d.error || "Delete failed");
-    }
+    if (!res.ok || (await res.json())?.ok !== true) throw new Error("Delete failed");
+    setTypes(s => s.filter(t => t.id !== id));
   }
 
-  if (!authed) return <div style={pageStyle}><p style={{ color: "#94a3b8" }}>Loading…</p></div>;
+  if (loadFailed) return (
+    <div style={pageStyle}>
+      <p role="alert">Certification types could not be loaded.</p>
+      <button type="button" style={smallBtn} onClick={load}>Try again</button>
+    </div>
+  );
+  if (!authed || loading) return <div style={pageStyle}><p style={{ color: "#ababab" }}>Loading…</p></div>;
 
   const builtIn = types.filter((t) => t.isBuiltIn);
   const custom = types.filter((t) => !t.isBuiltIn);
@@ -107,7 +131,7 @@ export default function CertTypesAdminPage() {
       <div style={{ maxWidth: 960, margin: "0 auto" }}>
         <Link href="/lounge" style={backLinkStyle}>← Back to Lounge</Link>
         <h1 style={titleStyle}>Certification Types</h1>
-        <p style={{ color: "#94a3b8", fontSize: "0.92rem", marginTop: 6 }}>
+        <p style={{ color: "#ababab", fontSize: "0.92rem", marginTop: 6 }}>
           Built-in types can&apos;t be deleted (built into the schema), but their
           alert thresholds are editable. Add your own custom types below.
         </p>
@@ -127,7 +151,7 @@ export default function CertTypesAdminPage() {
                 type="checkbox"
                 checked={newReqExp}
                 onChange={(e) => setNewReqExp(e.target.checked)}
-                style={{ accentColor: "#f0b429" }}
+                style={{ accentColor: "#f5bf46" }}
               />
               <span>Requires an expiration date</span>
             </label>
@@ -152,7 +176,7 @@ export default function CertTypesAdminPage() {
                     </button>
                   ))}
                 </div>
-                <div style={{ color: "#64748b", fontSize: "0.78rem" }}>
+                <div style={{ color: "#9c9c9c", fontSize: "0.78rem" }}>
                   Final 7 days fire daily automatically. Expired status fires daily until renewal.
                 </div>
               </>
@@ -161,7 +185,7 @@ export default function CertTypesAdminPage() {
               {creating ? "Creating…" : "+ Create"}
             </button>
             {error && (
-              <div style={{ color: "#fca5a5", fontSize: "0.88rem" }}>{error}</div>
+              <div role="alert" style={{ color: "#fca5a5", fontSize: "0.88rem" }}>{error}</div>
             )}
           </div>
         </section>
@@ -180,7 +204,7 @@ export default function CertTypesAdminPage() {
         <section style={{ marginTop: 28 }}>
           <div style={{ ...eyebrowStyle, marginBottom: 10 }}>Custom ({custom.length})</div>
           {custom.length === 0 ? (
-            <p style={{ color: "#64748b", fontSize: "0.88rem" }}>None yet.</p>
+            <p style={{ color: "#9c9c9c", fontSize: "0.88rem" }}>None yet.</p>
           ) : (
             <div style={{ display: "grid", gap: 8 }}>
               {custom.map((t) => (
@@ -205,58 +229,77 @@ function CertTypeRow({
   onDelete,
 }: {
   t: CertType;
-  onPatch: (p: Partial<CertType>) => void;
-  onDelete?: () => void;
+  onPatch: (p: Partial<CertType>) => Promise<void>;
+  onDelete?: () => Promise<void>;
 }) {
   const [open, setOpen] = useState(false);
   const [thresholds, setThresholds] = useState(t.alertThresholds.join(", "));
-  const [reqExp, setReqExp] = useState(t.requiresExpiration);
-  useEffect(() => setThresholds(t.alertThresholds.join(", ")), [t.alertThresholds]);
-  useEffect(() => setReqExp(t.requiresExpiration), [t.requiresExpiration]);
+  const [saving, setSaving] = useState(false);
+  const [failure, setFailure] = useState("");
+  const pending = useRef(false);
+  async function save(operation: () => Promise<void>) {
+    if (pending.current) return;
+    pending.current = true;
+    setSaving(true);
+    setFailure("");
+    try {
+      await operation();
+    } catch {
+      setThresholds(t.alertThresholds.join(", "));
+      setFailure("Change not saved. Try again.");
+    } finally {
+      pending.current = false;
+      setSaving(false);
+    }
+  }
 
   return (
     <div
       style={{
-        background: "#071428",
-        border: "1px solid rgba(255,255,255,0.06)",
-        borderRadius: 12,
+        background: "#101010",
+        border: "1px solid #343434",
+        borderRadius: 6,
         padding: "12px 14px",
       }}
     >
       <div style={{ display: "flex", alignItems: "center", gap: 10, justifyContent: "space-between" }}>
         <div style={{ flex: 1, minWidth: 0 }}>
           <div style={{ fontSize: "0.95rem", fontWeight: 800 }}>{t.name}</div>
-          <div style={{ color: "#94a3b8", fontSize: "0.78rem", marginTop: 2 }}>
+          <div style={{ color: "#ababab", fontSize: "0.78rem", marginTop: 2 }}>
             {t.requiresExpiration
               ? `Tracks expiration · ${t.alertThresholds.join(" / ")} day notices`
               : "No expiration tracking"}
             {t.isBuiltIn ? " · built-in" : ""}
           </div>
         </div>
-        <button onClick={() => setOpen(!open)} style={smallBtn}>{open ? "Close" : "Edit"}</button>
+        <button disabled={saving} aria-expanded={open} onClick={() => setOpen(!open)} style={smallBtn}>{open ? "Close" : "Edit"}</button>
         {onDelete && (
-          <button onClick={onDelete} style={{ ...smallBtn, color: "#fca5a5" }}>Delete</button>
+          <button disabled={saving} onClick={() => save(onDelete)} style={{ ...smallBtn, color: "#fca5a5" }}>Delete</button>
         )}
       </div>
 
+      {failure && <p role="alert" style={{ color: "#fca5a5" }}>{failure}</p>}
+      {saving && <p role="status">Saving…</p>}
       {open && (
-        <div style={{ marginTop: 12, paddingTop: 12, borderTop: "1px solid rgba(255,255,255,0.06)", display: "grid", gap: 10 }}>
+        <div style={{ marginTop: 12, paddingTop: 12, borderTop: "1px solid #343434", display: "grid", gap: 10 }}>
           <label style={toggleRowStyle}>
             <input
               type="checkbox"
-              checked={reqExp}
+              checked={t.requiresExpiration}
+              disabled={saving}
               onChange={(e) => {
-                setReqExp(e.target.checked);
-                onPatch({ requiresExpiration: e.target.checked });
+                const requiresExpiration = e.target.checked;
+                void save(() => onPatch({ requiresExpiration }));
               }}
-              style={{ accentColor: "#f0b429" }}
+              style={{ accentColor: "#f5bf46" }}
             />
             <span>Requires an expiration date</span>
           </label>
-          {reqExp && (
+          {t.requiresExpiration && (
             <>
               <label style={fieldLabelStyle}>Alert thresholds</label>
               <input
+                disabled={saving}
                 value={thresholds}
                 onChange={(e) => setThresholds(e.target.value)}
                 onBlur={() => {
@@ -266,7 +309,7 @@ function CertTypeRow({
                     .filter((n) => Number.isFinite(n) && n > 0)
                     .sort((a, b) => b - a);
                   if (JSON.stringify(arr) !== JSON.stringify(t.alertThresholds)) {
-                    onPatch({ alertThresholds: arr });
+                    void save(() => onPatch({ alertThresholds: arr }));
                   }
                 }}
                 style={inputStyle}
@@ -282,11 +325,11 @@ function CertTypeRow({
 const pageStyle: React.CSSProperties = {
   padding: "32px 28px 80px",
   minHeight: "100vh",
-  background: "#040d1a",
+  background: "#000000",
   color: "white",
 };
 const backLinkStyle: React.CSSProperties = {
-  color: "#94a3b8",
+  color: "#ababab",
   fontSize: "0.7rem",
   fontWeight: 800,
   letterSpacing: "0.18em",
@@ -301,20 +344,20 @@ const titleStyle: React.CSSProperties = {
 };
 const cardStyle: React.CSSProperties = {
   marginTop: 22,
-  background: "#071428",
-  border: "1px solid rgba(255,255,255,0.06)",
-  borderRadius: 14,
+  background: "#101010",
+  border: "1px solid #343434",
+  borderRadius: 6,
   padding: "18px 20px",
 };
 const eyebrowStyle: React.CSSProperties = {
-  color: "#f0b429",
+  color: "#f5bf46",
   fontSize: "0.7rem",
   fontWeight: 900,
   letterSpacing: "0.22em",
   textTransform: "uppercase",
 };
 const fieldLabelStyle: React.CSSProperties = {
-  color: "#94a3b8",
+  color: "#ababab",
   fontSize: "0.7rem",
   fontWeight: 800,
   letterSpacing: "0.14em",
@@ -326,15 +369,15 @@ const toggleRowStyle: React.CSSProperties = {
   gap: 10,
   padding: "10px 12px",
   background: "rgba(255,255,255,0.03)",
-  borderRadius: 10,
+  borderRadius: 6,
   cursor: "pointer",
   fontSize: "0.92rem",
 };
 const inputStyle: React.CSSProperties = {
   padding: "12px 14px",
-  background: "#040d1a",
-  border: "1px solid rgba(255,255,255,0.10)",
-  borderRadius: 10,
+  background: "#000000",
+  border: "1px solid #343434",
+  borderRadius: 6,
   color: "white",
   fontSize: "0.93rem",
   outline: "none",
@@ -342,13 +385,13 @@ const inputStyle: React.CSSProperties = {
 };
 const goldBtn: React.CSSProperties = {
   padding: "12px 18px",
-  background: "#f0b429",
-  color: "#040d1a",
+  background: "#f5bf46",
+  color: "#000000",
   fontWeight: 900,
   fontSize: "0.78rem",
   letterSpacing: "0.14em",
   textTransform: "uppercase",
-  borderRadius: 10,
+  borderRadius: 6,
   border: 0,
   cursor: "pointer",
   fontFamily: "inherit",
@@ -356,7 +399,7 @@ const goldBtn: React.CSSProperties = {
 const smallBtn: React.CSSProperties = {
   padding: "8px 12px",
   background: "rgba(255,255,255,0.05)",
-  border: "1px solid rgba(255,255,255,0.10)",
+  border: "1px solid #343434",
   color: "white",
   borderRadius: 8,
   fontWeight: 700,
@@ -368,9 +411,9 @@ const smallBtn: React.CSSProperties = {
 };
 const presetBtn: React.CSSProperties = {
   padding: "6px 10px",
-  background: "rgba(240,180,41,0.10)",
-  border: "1px solid rgba(240,180,41,0.25)",
-  color: "#f0b429",
+  background: "rgba(245,191,70,0.10)",
+  border: "1px solid rgba(245,191,70,0.25)",
+  color: "#f5bf46",
   borderRadius: 8,
   fontWeight: 700,
   fontSize: "0.7rem",

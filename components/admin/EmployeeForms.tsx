@@ -78,7 +78,7 @@ export default function EmployeeForms({ employeeId }: { employeeId: string }) {
     <div id="forms" className="space-y-3">
       <div className="flex items-center gap-3">
         <button type="button" onClick={() => setPicker((p) => !p)} disabled={busy}
-          className="bg-[#f0b429] hover:bg-[#fbbf3a] text-[#040d1a] font-black uppercase tracking-wider text-xs px-4 py-2 rounded-lg disabled:opacity-50">
+          className="bg-[#f5bf46] hover:bg-[#fbbf3a] text-[#000000] font-black uppercase tracking-wider text-xs px-4 py-2 rounded-lg disabled:opacity-50">
           {picker ? "Hide form catalog" : "New form"}
         </button>
         <Link href="/admin/forms" className="text-slate-400 text-xs underline hover:text-slate-200">
@@ -89,11 +89,11 @@ export default function EmployeeForms({ employeeId }: { employeeId: string }) {
       {error && <div className="bg-red-500/10 border border-red-500/30 text-red-200 text-sm rounded-lg px-3 py-2">{error}</div>}
 
       {picker && (
-        <div className="grid sm:grid-cols-2 gap-2 bg-[#040d1a]/40 border border-white/5 rounded-2xl p-3">
+        <div className="grid sm:grid-cols-2 gap-2 bg-[#000000]/40 border border-white/5 rounded-2xl p-3">
           {registry.map((r) => (
             <button key={r.id} type="button" disabled={busy}
               onClick={() => createForm(r.id)}
-              className="text-left bg-[#071428] border border-white/10 hover:border-[#f0b429]/40 rounded-xl px-4 py-3 disabled:opacity-50">
+              className="text-left bg-[#101010] border border-white/10 hover:border-[#f5bf46]/40 rounded-xl px-4 py-3 disabled:opacity-50">
               <div className="flex items-center gap-2 flex-wrap">
                 <span className="text-white font-bold text-sm">{r.label}</span>
                 {r.confidentiality !== "open" && (
@@ -118,7 +118,7 @@ export default function EmployeeForms({ employeeId }: { employeeId: string }) {
             const meta = registry.find((r) => r.id === f.formType);
             return (
               <Link key={f.id} href={`/admin/employees/${employeeId}/forms/${f.id}`}
-                className={`block rounded-xl border px-4 py-3 transition hover:border-[#f0b429]/40 ${
+                className={`block rounded-xl border px-4 py-3 transition hover:border-[#f5bf46]/40 ${
                   f.status === "finalized" ? "bg-emerald-500/5 border-emerald-500/25"
                   : f.status === "rescinded" ? "bg-red-500/5 border-red-500/25"
                   : "bg-amber-500/5 border-amber-500/25"

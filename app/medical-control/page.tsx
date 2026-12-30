@@ -1,3 +1,4 @@
+import { canPreviewDrafts } from "@/lib/admin/preview-access";
 import interior from "@/components/site/Interior.module.css";
 import { PublicPageHero } from "@/components/site/PublicChrome";
 import type { Metadata } from "next";
@@ -21,7 +22,7 @@ export default async function MedicalControlPage({
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const params = await searchParams;
-  const isPreview = params?.preview === "ve";
+  const isPreview = await canPreviewDrafts(params?.preview);
   const [pageTitle, directorName, directorCredentials] = await Promise.all([
     getContent("medical-control.header.title", "Medical Control", isPreview),
     getContent("medical-control.director.name", "Dr. Leo Hsu", isPreview),

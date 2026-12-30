@@ -65,24 +65,24 @@ export default function TruckCheckDashboard() {
 
   useEffect(() => { if (authed) load(); }, [authed, load]);
 
-  if (authed === null) return <div style={{ padding: 24, color: "#94a3b8" }}>Loading…</div>;
+  if (authed === null) return <div style={{ padding: 24, color: "#ababab" }}>Loading…</div>;
 
   return (
-    <div style={{ minHeight: "100vh", background: "radial-gradient(900px 500px at 50% -10%, rgba(240,180,41,0.06), transparent 60%), #040d1a", color: "white", padding: "26px 22px 80px" }}>
+    <div style={{ minHeight: "100vh", background: "#000000", color: "white", padding: "26px 22px 80px" }}>
       <div style={{ maxWidth: 1200, margin: "0 auto" }}>
         <header style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", marginBottom: 22, flexWrap: "wrap", gap: 12 }}>
           <div>
-            <div style={{ color: "#f0b429", fontSize: 11, fontWeight: 900, letterSpacing: "0.22em", textTransform: "uppercase" }}>
+            <div style={{ color: "#f5bf46", fontSize: 11, fontWeight: 900, letterSpacing: "0.22em", textTransform: "uppercase" }}>
               Admin
             </div>
             <h1 style={{ margin: "4px 0 0", fontSize: "1.9rem", fontWeight: 900, letterSpacing: "-0.015em" }}>
               Truck Check Dashboard
             </h1>
-            <p style={{ color: "#94a3b8", fontSize: "0.92rem", marginTop: 4 }}>
+            <p style={{ color: "#ababab", fontSize: "0.92rem", marginTop: 4 }}>
               Recent submissions, anti-pencil-whip flags, and recurring trends.
             </p>
           </div>
-          <Link href="/lounge" style={{ color: "#94a3b8", fontSize: 13, textDecoration: "none" }}>← Back to Lounge</Link>
+          <Link href="/lounge" style={{ color: "#ababab", fontSize: 13, textDecoration: "none" }}>← Back to Lounge</Link>
         </header>
 
         <Filters
@@ -95,7 +95,7 @@ export default function TruckCheckDashboard() {
           <Section title={`Employees with multiple fast submissions (<90s) — last ${days}d`}>
             <ul style={{ listStyle: "none", margin: 0, padding: 0, display: "grid", gap: 6 }}>
               {fastSubmitters.map((e) => (
-                <li key={e.id} style={{ display: "flex", justifyContent: "space-between", padding: "8px 12px", background: "rgba(239,68,68,0.08)", border: "1px solid rgba(239,68,68,0.30)", borderRadius: 10 }}>
+                <li key={e.id} style={{ display: "flex", justifyContent: "space-between", padding: "8px 12px", background: "rgba(239,68,68,0.08)", border: "1px solid rgba(239,68,68,0.30)", borderRadius: 6 }}>
                   <span style={{ color: "white", fontWeight: 700 }}>{e.name}</span>
                   <span style={{ color: "#fca5a5", fontWeight: 800 }}>{e.fast_count} fast checks</span>
                 </li>
@@ -105,8 +105,8 @@ export default function TruckCheckDashboard() {
         )}
 
         <Section title={`Recent checks (${checks.length})`}>
-          {loading ? <p style={{ color: "#94a3b8" }}>Loading…</p>
-            : checks.length === 0 ? <p style={{ color: "#94a3b8" }}>No checks in this window.</p>
+          {loading ? <p style={{ color: "#ababab" }}>Loading…</p>
+            : checks.length === 0 ? <p style={{ color: "#ababab" }}>No checks in this window.</p>
             : (
               <div style={{ display: "grid", gap: 10 }}>
                 {checks.map((c) => <CheckCard key={c.id} c={c} />)}
@@ -115,7 +115,7 @@ export default function TruckCheckDashboard() {
         </Section>
 
         <Section title={`Trends — last ${days}d`}>
-          {trends.length === 0 ? <p style={{ color: "#94a3b8" }}>No recurring activity in this window.</p>
+          {trends.length === 0 ? <p style={{ color: "#ababab" }}>No recurring activity in this window.</p>
             : (
               <table style={{ width: "100%", borderCollapse: "collapse" }}>
                 <thead>
@@ -150,7 +150,7 @@ function Filters({
   flag: string; setFlag: (s: string) => void;
 }) {
   return (
-    <section style={{ background: "#071428", border: "1px solid rgba(255,255,255,0.06)", borderRadius: 14, padding: "14px 18px", marginBottom: 18, display: "flex", flexWrap: "wrap", gap: 12, alignItems: "center" }}>
+    <section style={{ background: "#101010", border: "1px solid #343434", borderRadius: 6, padding: "14px 18px", marginBottom: 18, display: "flex", flexWrap: "wrap", gap: 12, alignItems: "center" }}>
       <FilterField label="Window">
         <select value={days} onChange={(e) => setDays(Number(e.target.value))} style={sel}>
           <option value={7}>7 days</option>
@@ -183,7 +183,7 @@ function Filters({
 function FilterField({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <label style={{ display: "flex", flexDirection: "column", gap: 4 }}>
-      <span style={{ color: "#94a3b8", fontSize: 11, fontWeight: 800, letterSpacing: "0.12em", textTransform: "uppercase" }}>{label}</span>
+      <span style={{ color: "#ababab", fontSize: 11, fontWeight: 800, letterSpacing: "0.12em", textTransform: "uppercase" }}>{label}</span>
       {children}
     </label>
   );
@@ -207,12 +207,12 @@ function CheckCard({ c }: { c: CheckRow }) {
   const m = Math.floor(dur / 60).toString().padStart(2, "0");
   const s = (dur % 60).toString().padStart(2, "0");
   return (
-    <article style={{ background: "#071428", border: "1px solid rgba(255,255,255,0.06)", borderRadius: 14, padding: "14px 18px" }}>
+    <article style={{ background: "#101010", border: "1px solid #343434", borderRadius: 6, padding: "14px 18px" }}>
       <header style={{ display: "flex", justifyContent: "space-between", flexWrap: "wrap", gap: 8 }}>
         <div style={{ display: "flex", gap: 10, alignItems: "baseline" }}>
-          <span style={{ color: "#f0b429", fontWeight: 900, fontSize: 14, letterSpacing: "0.10em" }}>Unit {c.unit}</span>
+          <span style={{ color: "#f5bf46", fontWeight: 900, fontSize: 14, letterSpacing: "0.10em" }}>Unit {c.unit}</span>
           <span style={{ color: "white", fontWeight: 700 }}>{c.attendant_name ?? "—"}</span>
-          {c.attendant2_name && <span style={{ color: "#94a3b8", fontSize: 13 }}>+ {c.attendant2_name}</span>}
+          {c.attendant2_name && <span style={{ color: "#ababab", fontSize: 13 }}>+ {c.attendant2_name}</span>}
         </div>
         <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
           <span style={{ background: badge.bg, color: badge.fg, padding: "4px 10px", borderRadius: 999, fontSize: 10, fontWeight: 900, letterSpacing: "0.14em", textTransform: "uppercase" }}>
@@ -223,8 +223,8 @@ function CheckCard({ c }: { c: CheckRow }) {
           )}
         </div>
       </header>
-      <div style={{ display: "flex", gap: 14, marginTop: 10, color: "#cbd5e1", fontSize: 13, flexWrap: "wrap" }}>
-        <Link href={`/admin/truck-checks/${c.id}`} style={{ color: "#f0b429", textTransform: "capitalize", fontWeight: 700 }}>
+      <div style={{ display: "flex", gap: 14, marginTop: 10, color: "#d6d6d6", fontSize: 13, flexWrap: "wrap" }}>
+        <Link href={`/admin/truck-checks/${c.id}`} style={{ color: "#f5bf46", textTransform: "capitalize", fontWeight: 700 }}>
           {c.frequency || "Truck"} check
         </Link>
         <span>{new Date(c.submitted_at).toLocaleString()}</span>
@@ -236,28 +236,28 @@ function CheckCard({ c }: { c: CheckRow }) {
         <span>· {c.fail_count} failed / {c.abnormal_count} abnormal · {c.photo_count} photos</span>
       </div>
       {c.pencil_whip_reasons && c.pencil_whip_reasons.length > 0 && (
-        <ul style={{ marginTop: 10, marginBottom: 0, paddingLeft: 18, color: "#cbd5e1", fontSize: 13 }}>
+        <ul style={{ marginTop: 10, marginBottom: 0, paddingLeft: 18, color: "#d6d6d6", fontSize: 13 }}>
           {c.pencil_whip_reasons.map((r, i) => (
             <li key={i} style={{ color: r.severity === "high" ? "#fca5a5" : "#fdba74", marginBottom: 2 }}>{r.message}</li>
           ))}
         </ul>
       )}
-      {c.notes && <p style={{ color: "#94a3b8", fontSize: 13, marginTop: 10, marginBottom: 0, whiteSpace: "pre-wrap" }}>{c.notes}</p>}
+      {c.notes && <p style={{ color: "#ababab", fontSize: 13, marginTop: 10, marginBottom: 0, whiteSpace: "pre-wrap" }}>{c.notes}</p>}
     </article>
   );
 }
 
 function Th({ children }: { children: React.ReactNode }) {
-  return <th style={{ textAlign: "left", color: "#94a3b8", fontSize: 11, fontWeight: 800, letterSpacing: "0.14em", textTransform: "uppercase", padding: "8px 10px", borderBottom: "1px solid rgba(255,255,255,0.08)" }}>{children}</th>;
+  return <th style={{ textAlign: "left", color: "#ababab", fontSize: 11, fontWeight: 800, letterSpacing: "0.14em", textTransform: "uppercase", padding: "8px 10px", borderBottom: "1px solid #343434" }}>{children}</th>;
 }
 function Td({ children }: { children: React.ReactNode }) {
-  return <td style={{ color: "#cbd5e1", fontSize: 13, padding: "10px" }}>{children}</td>;
+  return <td style={{ color: "#d6d6d6", fontSize: 13, padding: "10px" }}>{children}</td>;
 }
 
 const sel: React.CSSProperties = {
-  background: "#040d1a",
-  border: "1px solid rgba(255,255,255,0.12)",
-  borderRadius: 10,
+  background: "#000000",
+  border: "1px solid #343434",
+  borderRadius: 6,
   color: "white",
   padding: "8px 12px",
   fontSize: 13,

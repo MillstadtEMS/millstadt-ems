@@ -13,6 +13,7 @@ export default function ChangePassword() {
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
+    if (busy) return;
     setErr(null);
     if (p1.length < 12) { setErr("Use at least 12 characters."); return; }
     if (p1 !== p2) { setErr("The two passwords don't match."); return; }
@@ -48,11 +49,11 @@ export default function ChangePassword() {
           {err && <div className="board-err" role="alert">{err}</div>}
           <div className="board-field">
             <label htmlFor="p1">New password</label>
-            <input id="p1" className="board-input" type="password" autoComplete="new-password" value={p1} onChange={(e) => setP1(e.target.value)} required />
+            <input id="p1" className="board-input" type="password" autoComplete="new-password" maxLength={128} value={p1} onChange={(e) => setP1(e.target.value)} required />
           </div>
           <div className="board-field">
             <label htmlFor="p2">Confirm new password</label>
-            <input id="p2" className="board-input" type="password" autoComplete="new-password" value={p2} onChange={(e) => setP2(e.target.value)} required />
+            <input id="p2" className="board-input" type="password" autoComplete="new-password" maxLength={128} value={p2} onChange={(e) => setP2(e.target.value)} required />
           </div>
           <button className="board-submit" type="submit" disabled={busy}>{busy ? "Saving..." : "Save and Continue"}</button>
         </form>

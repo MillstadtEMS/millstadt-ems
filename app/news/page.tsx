@@ -41,7 +41,7 @@ function timeAgo(dateStr: string): string {
   if (hrs < 24) return `${hrs}h ago`;
   const days = Math.floor(hrs / 24);
   if (days < 7) return `${days}d ago`;
-  return d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+  return d.toLocaleDateString("en-US", { timeZone: "America/Chicago", month: "short", day: "numeric", year: "numeric" });
 }
 
 export default function NewsPage() {
@@ -79,7 +79,7 @@ export default function NewsPage() {
         description={(
           <>
             Latest stories from{" "}
-            <a href="https://www.millstadtnews.com" target="_blank" rel="noopener noreferrer" className="text-slate-200 hover:text-white underline underline-offset-4 transition-colors">
+            <a href="https://www.millstadtnews.com" target="_blank" rel="noopener noreferrer" className="inline-block min-h-6 max-w-full text-slate-200 hover:text-white underline underline-offset-4 transition-colors">
               millstadtnews.com
             </a>
             , updated automatically.

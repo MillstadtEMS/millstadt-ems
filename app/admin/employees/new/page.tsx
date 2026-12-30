@@ -86,7 +86,7 @@ export default function NewEmployeePage() {
   if (!authChecked) {
     return (
       <div style={pageStyle}>
-        <p style={{ color: "#94a3b8" }}>Loading…</p>
+        <p style={{ color: "#ababab" }}>Loading…</p>
       </div>
     );
   }
@@ -96,7 +96,7 @@ export default function NewEmployeePage() {
       <div style={{ maxWidth: 720, margin: "0 auto" }}>
         <Link href="/admin/employees" style={backLinkStyle}>← All Employees</Link>
         <h1 style={titleStyle}>Add Employee</h1>
-        <p style={{ color: "#94a3b8", fontSize: "0.92rem", marginTop: 6 }}>
+        <p style={{ color: "#ababab", fontSize: "0.92rem", marginTop: 6 }}>
           A random one-time setup password will be shown once after creation. It expires in 24 hours, and they&apos;ll choose a permanent password on first login.
         </p>
 
@@ -125,17 +125,17 @@ export default function NewEmployeePage() {
           {username && (
             <div
               style={{
-                background: "rgba(240,180,41,0.07)",
-                border: "1px solid rgba(240,180,41,0.2)",
-                borderRadius: 10,
+                background: "rgba(245,191,70,0.07)",
+                border: "1px solid rgba(245,191,70,0.2)",
+                borderRadius: 6,
                 padding: "10px 14px",
                 fontSize: "0.85rem",
-                color: "#cbd5e1",
+                color: "#d6d6d6",
               }}
             >
-              Username will be <strong style={{ color: "#f0b429" }}>@{username}</strong>
+              Username will be <strong style={{ color: "#f5bf46" }}>@{username}</strong>
               {overrideUsername.trim() && autoUsername !== username && (
-                <span style={{ color: "#94a3b8", marginLeft: 8 }}>(overridden from <code>@{autoUsername}</code>)</span>
+                <span style={{ color: "#ababab", marginLeft: 8 }}>(overridden from <code>@{autoUsername}</code>)</span>
               )}
             </div>
           )}
@@ -181,9 +181,9 @@ export default function NewEmployeePage() {
               alignItems: "center",
               gap: 10,
               padding: "12px 14px",
-              background: "#071428",
-              border: "1px solid rgba(255,255,255,0.08)",
-              borderRadius: 10,
+              background: "#101010",
+              border: "1px solid #343434",
+              borderRadius: 6,
               cursor: "pointer",
             }}
           >
@@ -194,7 +194,7 @@ export default function NewEmployeePage() {
               style={{ width: 18, height: 18 }}
             />
             <span style={{ fontSize: "0.92rem" }}>
-              Grant <strong style={{ color: "#f0b429" }}>admin</strong> access
+              Grant <strong style={{ color: "#f5bf46" }}>admin</strong> access
               (employee records, files, settings)
             </span>
           </label>
@@ -204,7 +204,7 @@ export default function NewEmployeePage() {
               style={{
                 background: "rgba(239,68,68,0.10)",
                 border: "1px solid rgba(239,68,68,0.25)",
-                borderRadius: 10,
+                borderRadius: 6,
                 padding: "10px 14px",
                 color: "#fca5a5",
                 fontSize: "0.875rem",
@@ -219,11 +219,11 @@ export default function NewEmployeePage() {
               type="submit"
               disabled={saving || !firstName || !lastName}
               style={{
-                background: "#f0b429",
-                color: "#040d1a",
+                background: "#f5bf46",
+                color: "#000000",
                 padding: "14px 22px",
                 border: 0,
-                borderRadius: 10,
+                borderRadius: 6,
                 fontWeight: 900,
                 fontSize: "0.82rem",
                 letterSpacing: "0.16em",
@@ -239,7 +239,7 @@ export default function NewEmployeePage() {
               href="/admin/employees"
               style={{
                 padding: "14px 22px",
-                color: "#94a3b8",
+                color: "#ababab",
                 fontSize: "0.82rem",
                 fontWeight: 800,
                 letterSpacing: "0.14em",
@@ -259,11 +259,11 @@ export default function NewEmployeePage() {
 const pageStyle: React.CSSProperties = {
   padding: "32px 28px 80px",
   minHeight: "100vh",
-  background: "#040d1a",
+  background: "#000000",
   color: "white",
 };
 const backLinkStyle: React.CSSProperties = {
-  color: "#94a3b8",
+  color: "#ababab",
   fontSize: "0.7rem",
   fontWeight: 800,
   letterSpacing: "0.18em",
@@ -279,9 +279,9 @@ const titleStyle: React.CSSProperties = {
 const inputStyle: React.CSSProperties = {
   width: "100%",
   padding: "12px 14px",
-  background: "#071428",
-  border: "1px solid rgba(255,255,255,0.10)",
-  borderRadius: 10,
+  background: "#101010",
+  border: "1px solid #343434",
+  borderRadius: 6,
   color: "white",
   fontSize: "0.95rem",
   outline: "none",
@@ -315,7 +315,7 @@ function Field({
     <label style={{ display: "grid", gap: 6 }}>
       <span
         style={{
-          color: "#94a3b8",
+          color: "#ababab",
           fontSize: "0.72rem",
           fontWeight: 800,
           letterSpacing: "0.14em",
@@ -323,7 +323,7 @@ function Field({
         }}
       >
         {label}
-        {required && <span style={{ color: "#f0b429", marginLeft: 4 }}>*</span>}
+        {required && <span style={{ color: "#f5bf46", marginLeft: 4 }}>*</span>}
       </span>
       {children}
     </label>

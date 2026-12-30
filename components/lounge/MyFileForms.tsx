@@ -91,7 +91,7 @@ export default function MyFileForms() {
                       <span style={{ flex: 1, color: "white", fontWeight: 700, fontSize: 14 }}>
                         {f.pdfFilename ?? f.formLabel}
                       </span>
-                      <span style={{ color: "#94a3b8", fontSize: 12, marginRight: 12 }}>
+                      <span style={{ color: "#ababab", fontSize: 12, marginRight: 12 }}>
                         Signed {fmtDate(f.finalizedAt)}
                       </span>
                       <span style={chip}>Open PDF</span>
@@ -101,7 +101,7 @@ export default function MyFileForms() {
                       <span style={{ flex: 1, color: "white", fontWeight: 700, fontSize: 14 }}>
                         {f.formLabel}
                       </span>
-                      <span style={{ color: "#94a3b8", fontSize: 12 }}>
+                      <span style={{ color: "#ababab", fontSize: 12 }}>
                         Signed {fmtDate(f.finalizedAt)}
                       </span>
                     </div>
@@ -119,12 +119,12 @@ export default function MyFileForms() {
 const card: React.CSSProperties = {
   marginBottom: 16,
   padding: 20,
-  background: "rgba(7,20,40,0.55)",
-  border: "1px solid rgba(255,255,255,0.08)",
-  borderRadius: 16,
+  background: "#101010",
+  border: "1px solid #343434",
+  borderRadius: 6,
 };
 const kicker: React.CSSProperties = {
-  color: "#f0b429",
+  color: "#f5bf46",
   fontSize: 10,
   fontWeight: 900,
   letterSpacing: "0.24em",
@@ -139,13 +139,13 @@ const heading: React.CSSProperties = {
   margin: "4px 0 6px",
 };
 const lede: React.CSSProperties = {
-  color: "#cbd5e1",
+  color: "#d6d6d6",
   fontSize: 13.5,
   lineHeight: 1.55,
   margin: 0,
 };
 const groupLabel: React.CSSProperties = {
-  color: "#f0b429",
+  color: "#f5bf46",
   fontSize: 10,
   fontWeight: 800,
   letterSpacing: "0.22em",
@@ -165,15 +165,15 @@ const row: React.CSSProperties = {
   alignItems: "center",
   padding: "10px 12px",
   background: "rgba(255,255,255,0.03)",
-  border: "1px solid rgba(255,255,255,0.06)",
-  borderRadius: 10,
+  border: "1px solid #343434",
+  borderRadius: 6,
   textDecoration: "none",
-  color: "#cbd5e1",
+  color: "#d6d6d6",
 };
 const chip: React.CSSProperties = {
   padding: "5px 10px",
-  background: "#f0b429",
-  color: "#040d1a",
+  background: "#f5bf46",
+  color: "#000000",
   fontWeight: 900,
   fontSize: 10,
   letterSpacing: "0.14em",

@@ -1,23 +1,23 @@
-.check, .log { min-width: 0; color: #f8fafc; }
+.check, .log { min-width: 0; color: #ffffff; }
 .check h2, .log h2 { margin: 0; font-size: 1.125rem; font-weight: 750; }
-.check p, .log p { margin: .45rem 0 .8rem; color: #cbd5e1; font-size: .94rem; line-height: 1.5; }
+.check p, .log p { margin: .45rem 0 .8rem; color: #d6d6d6; font-size: .94rem; line-height: 1.5; }
 .check { display: grid; gap: .75rem; }
 .header, .line { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .5rem; }
 .line strong[data-flag="Expired"] { color: #fda4af; }
 .line strong[data-flag="Current"] { color: #86efac; }
 .line strong { color: #ffdc82; font-size: 1.05rem; }
 .frequencies { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; }
-.frequencies button, .log button { min-height: 46px; border: 1px solid #637b97; background: #10243b; color: #f8fafc; padding: 8px 4px; font-weight: 700; cursor: pointer; border-radius: 5px; }
+.frequencies button, .log button { min-height: 46px; border: 1px solid #787878; background: #1b1b1b; color: #ffffff; padding: 8px 4px; font-weight: 700; cursor: pointer; border-radius: 5px; }
 .frequencies button { text-transform: capitalize; font-size: clamp(.84rem, 3.8vw, 1rem); }
-.frequencies button[aria-pressed=true] { background: #f0b429; color: #040d1a; border-color: #f0b429; }
+.frequencies button[aria-pressed=true] { background: #f5bf46; color: #000000; border-color: #f5bf46; }
 .check a, .log button { color: #ffdc82; }
-.log { border-block: 1px solid #425978; padding-block: 18px; scroll-margin-top: 90px; }
+.log { border-block: 1px solid #343434; padding-block: 18px; scroll-margin-top: 90px; }
 .log button { padding-inline: 13px; }
-.log fieldset { border: none; border-top: 1px solid #455c79; padding: 12px 0 18px; min-width: 0; }
-.log legend { color: #e2e8f0; padding-right: 12px; font-weight: bold; }
-.log label { display: block; color: #e2e8f0; margin-top: .6rem; font-size: .94rem; min-width: 0; }
-.log input:not([type=checkbox]), .log textarea { display: block; width: 100%; min-width: 0; min-height: 46px; padding: 9px; margin-top: 4px; color-scheme: dark; background: #071629; border: 1px solid #67809b; font-size: 16px; border-radius: 4px; color: white; }
+.log fieldset { border: none; border-top: 1px solid #343434; padding: 12px 0 18px; min-width: 0; }
+.log legend { color: #eeeeee; padding-right: 12px; font-weight: bold; }
+.log label { display: block; color: #eeeeee; margin-top: .6rem; font-size: .94rem; min-width: 0; }
+.log input:not([type=checkbox]), .log textarea { display: block; width: 100%; min-width: 0; min-height: 46px; padding: 9px; margin-top: 4px; color-scheme: dark; background: #101010; border: 1px solid #787878; font-size: 16px; border-radius: 4px; color: white; }
 .log .unknown { min-height: 44px; display: flex; align-items: center; gap: 10px; }
-.log .unknown input { accent-color: #f0b429; width: 22px; height: 22px; }
+.log .unknown input { accent-color: #f5bf46; width: 22px; height: 22px; }
 .pair { display: grid; grid-template-columns: minmax(0, 2fr) minmax(80px, 1fr); gap: 10px; }
 .check :focus-visible,.log :focus-visible { outline: 2px solid #fbd675; outline-offset: 2px; }

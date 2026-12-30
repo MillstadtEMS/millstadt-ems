@@ -23,7 +23,8 @@ export default function ViewModeToggle() {
 
   useEffect(() => {
     if (typeof window === "undefined") return;
-    const stored = localStorage.getItem("lounge:view") === "desktop" ? "desktop" : "auto";
+    let stored: "desktop" | "auto" = "auto";
+    try { if (localStorage.getItem("lounge:view") === "desktop") stored = "desktop"; } catch { /* Private browser. */ }
     setView(stored);
     applyView(stored);
   }, []);
@@ -39,15 +40,16 @@ export default function ViewModeToggle() {
       marginTop: 18,
       padding: "10px 12px",
       background: "rgba(255,255,255,0.04)",
-      border: "1px solid rgba(255,255,255,0.08)",
-      borderRadius: 12,
+      border: "1px solid #343434",
+      borderRadius: 6,
     }}>
-      <div style={{ color: "#94a3b8", fontSize: 10, fontWeight: 900, letterSpacing: "0.20em", textTransform: "uppercase", marginBottom: 6 }}>
+      <div style={{ color: "#c7c7c7", fontSize: 10, fontWeight: 700, letterSpacing: "0.09em", textTransform: "uppercase", marginBottom: 6 }}>
         View mode
       </div>
       <div style={{ display: "flex", gap: 6 }}>
         <button
           type="button"
+          aria-pressed={view === "auto"}
           onClick={() => pick("auto")}
           style={pillStyle(view === "auto")}
         >
@@ -55,6 +57,7 @@ export default function ViewModeToggle() {
         </button>
         <button
           type="button"
+          aria-pressed={view === "desktop"}
           onClick={() => pick("desktop")}
           style={pillStyle(view === "desktop")}
         >
@@ -69,12 +72,12 @@ function pillStyle(active: boolean): React.CSSProperties {
   return {
     flex: 1,
     padding: "6px 10px",
-    borderRadius: 8,
-    background: active ? "#f0b429" : "transparent",
-    color: active ? "#040d1a" : "#cbd5e1",
-    border: `1px solid ${active ? "#f0b429" : "rgba(255,255,255,0.12)"}`,
+    borderRadius: 6,
+    background: active ? "#f5bf46" : "transparent",
+    color: active ? "#000000" : "#c7c7c7",
+    border: `1px solid ${active ? "#f5bf46" : "rgba(255,255,255,0.12)"}`,
     fontFamily: "inherit",
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: 800,
     letterSpacing: "0.10em",
     textTransform: "uppercase",

@@ -1,7 +1,7 @@
 /**
  * GET   /api/lounge/forms/[id]   — fetch a pending or visible form for the caller
  * PATCH /api/lounge/forms/[id]   — employee fills + signs their own pending form
- *   Body: { data?, signatures?, refusedToSign? }
+ *   Body: { updatedAt, data, signature? }
  *
  * Once the employee signs an assigned policy acknowledgment the row is
  * auto-finalized server-side (admin doesn't need to come back and click
@@ -19,7 +19,7 @@ import {
   getForm,
   logFormAudit,
   setFinalizedState,
-  updateForm,
+  updateEmployeeDraft,
   type FormSignature,
 } from "@/lib/lounge/forms/db";
 import {
@@ -28,6 +28,7 @@ import {
   severityForFormType,
   type FormSpec,
 } from "@/lib/lounge/forms/registry";
+import { employeeCanReadForm, employeeFormChanges, employeeFormView } from "@/lib/lounge/forms/employee-access";
 import { buildFormPdf, formFilename } from "@/lib/lounge/forms/pdf";
 import {
   privateBlobReference,
@@ -73,16 +74,10 @@ export async function GET(_req: NextRequest, ctx: { params: Promise<{ id: string
   const { id } = await ctx.params;
   const form = await getForm(id);
   if (!form) return NextResponse.json({ error: "Not found" }, { status: 404 });
-  if (form.employeeId !== me.id) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
-  // Crew can only see forms that are either (a) still assigned-pending to
-  // them or (b) finalized + visible-to-employee. Confidential records and
-  // admin-only documents stay invisible.
-  if (form.status === "finalized" && !form.share.visibleToEmployee) {
-    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
-  }
+  if (!employeeCanReadForm(form, me.id)) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   const spec = getFormSpec(form.formType);
   if (!spec) return NextResponse.json({ error: "Form type missing" }, { status: 500 });
-  return NextResponse.json({ form, spec });
+  return NextResponse.json(employeeFormView(form, spec));
 }
 
 export async function PATCH(req: NextRequest, ctx: { params: Promise<{ id: string }> }) {
@@ -92,22 +87,15 @@ export async function PATCH(req: NextRequest, ctx: { params: Promise<{ id: strin
 
   const form = await getForm(id);
   if (!form) return NextResponse.json({ error: "Not found" }, { status: 404 });
-  if (form.employeeId !== me.id) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
-  if (form.status !== "draft") return NextResponse.json({ error: "Form is locked." }, { status: 409 });
-
-  const body = await req.json().catch(() => null) as null | {
-    data?: Record<string, unknown>;
-    signatures?: FormSignature[];
-    refusedToSign?: string[];
-  };
-  if (!body) return NextResponse.json({ error: "Invalid body" }, { status: 400 });
-
-  const updated = await updateForm(id, {
-    data: body.data,
-    signatures: body.signatures,
-    refusedToSign: body.refusedToSign,
-  });
-  if (!updated) return NextResponse.json({ error: "Update failed" }, { status: 500 });
+  if (!employeeCanReadForm(form, me.id)) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  const spec = getFormSpec(form.formType);
+  if (!spec) return NextResponse.json({ error: "This form type is unavailable." }, { status: 409 });
+  const result = employeeFormChanges(form, spec, await req.json().catch(() => null));
+  if ("error" in result) return NextResponse.json({ error: result.error }, { status: result.status });
+  const updated = await updateEmployeeDraft(form, result.changes);
+  if (!updated) {
+    return NextResponse.json({ error: "This form changed. Reopen it before signing." }, { status: 409 });
+  }
 
   await logFormAudit({
     formId: id,
@@ -115,31 +103,39 @@ export async function PATCH(req: NextRequest, ctx: { params: Promise<{ id: strin
     actorName: `${me.firstName} ${me.lastName}`.trim(),
     action: "edited",
   });
-  if (Array.isArray(body.signatures) && body.signatures.length) {
-    await logFormAudit({ formId: id, actorId: me.id, actorName: `${me.firstName} ${me.lastName}`.trim(), action: "signed", details: `count=${body.signatures.length}` });
+  const employeeJustSigned = updated.signatures.some(s => s.who === "employee");
+  if (employeeJustSigned) {
+    await logFormAudit({ formId: id, actorId: me.id, actorName: `${me.firstName} ${me.lastName}`.trim(), action: "signed", details: "employee" });
   }
 
   // Auto-finalize when all required signatures are in. Mostly used by
   // bulk-assigned policy acknowledgments where the admin already set
   // the sharing options up-front and the employee is the final signer.
-  const spec = getFormSpec(updated.formType);
-  if (spec) {
+  if (employeeJustSigned) {
     const missing = specRequired(updated, spec);
     if (missing.length === 0) {
-      await autoFinalize(updated, spec, me);
+      try {
+        await autoFinalize(updated, spec, me);
+      } catch {
+        return NextResponse.json({
+          error: "Signature saved. Filing could not be confirmed. Contact an administrator before taking further action.",
+          signed: true,
+        }, { status: 503 });
+      }
       const fresh = await getForm(id);
-      return NextResponse.json({ form: fresh, finalized: true });
+      if (!fresh || fresh.status !== "finalized") {
+        return NextResponse.json({ error: "Signature saved. Filing is pending review.", signed: true }, { status: 409 });
+      }
+      const visible = employeeCanReadForm(fresh, me.id);
+      return NextResponse.json({ form: visible ? employeeFormView(fresh, spec).form : null, finalized: true });
     }
 
     // If the employee just signed an employee-initiated form (no
     // assignment, no admin signature yet, but they've signed their own
     // line), notify every admin so leadership knows there's a draft
     // awaiting review.
-    const employeeJustSigned = Array.isArray(body.signatures) && body.signatures.some((s) => s.who === "employee");
-    const awaitingAdmin = updated.assignmentId === null
-      && updated.signatures.some((s) => s.who === "employee")
-      && !updated.signatures.some((s) => s.who !== "employee");
-    if (employeeJustSigned && awaitingAdmin) {
+    const awaitingAdmin = spec.employeeFillable && !updated.signatures.some((s) => s.who !== "employee");
+    if (awaitingAdmin) {
       try {
         await notifyAdminsInLounge({
           kind: "post",
@@ -163,7 +159,7 @@ export async function PATCH(req: NextRequest, ctx: { params: Promise<{ id: strin
     }
   }
 
-  return NextResponse.json({ form: updated, finalized: false });
+  return NextResponse.json({ form: employeeFormView(updated, spec).form, finalized: false });
 }
 
 async function autoFinalize(form: Awaited<ReturnType<typeof getForm>>, spec: FormSpec, me: { id: string; firstName: string; lastName: string }) {

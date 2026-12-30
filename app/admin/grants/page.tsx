@@ -30,7 +30,7 @@ export default async function GrantsDashboard({searchParams}:{searchParams:Promi
   loadSam(process.env.DISTRICT_SAM_UEI===nonprofitUEI?undefined:process.env.DISTRICT_SAM_UEI),loadIrs(),
  ]);
  return <main className="mx-auto max-w-7xl space-y-6 px-3 py-5 text-slate-100 md:px-6">
-  <header className={card+" bg-gradient-to-br from-slate-900 via-slate-900 to-amber-950/40"}>
+  <header className={card+" bg-slate-900"}>
     <p className="text-xs font-bold uppercase tracking-widest text-amber-300">Admin tools / Grant readiness</p>
     <h1 className="mt-2 text-3xl font-bold md:text-4xl">Grants &amp; Compliance</h1>
     <p className="mt-2 max-w-3xl text-slate-300">Official grant notices, FEMA disaster and historical award data, and separate evidence-based compliance reviews for the nonprofit and district. This is a planning dashboard, not an eligibility or filing determination.</p>

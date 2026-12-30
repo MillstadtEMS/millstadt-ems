@@ -137,13 +137,13 @@ function Field({ label, value, wide }: { label: string; value: ReactNode; wide?:
 
 const card: React.CSSProperties = {
   padding: 18,
-  background: "rgba(7,20,40,0.55)",
-  border: "1px solid rgba(255,255,255,0.08)",
-  borderRadius: 16,
+  background: "#101010",
+  border: "1px solid #343434",
+  borderRadius: 6,
 };
 const heading: React.CSSProperties = {
   margin: "0 0 12px",
-  color: "#f0b429",
+  color: "#f5bf46",
   fontSize: 10,
   fontWeight: 900,
   letterSpacing: "0.24em",
@@ -154,10 +154,10 @@ const fieldBox: React.CSSProperties = {
   padding: "10px 12px",
   background: "rgba(255,255,255,0.025)",
   border: "1px solid rgba(255,255,255,0.05)",
-  borderRadius: 10,
+  borderRadius: 6,
 };
 const fieldLabel: React.CSSProperties = {
-  color: "#94a3b8",
+  color: "#ababab",
   fontSize: 11,
   fontWeight: 700,
   letterSpacing: "0.10em",

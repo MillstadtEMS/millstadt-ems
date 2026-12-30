@@ -6,7 +6,7 @@ interface Entry { id: string; action: string; section: string; detail: string; c
 
 const ACTION_STYLE: Record<string, string> = {
   "Publish":      "text-emerald-400 bg-emerald-400/10 border-emerald-400/20",
-  "Save Draft":   "text-[#f0b429] bg-[#f0b429]/10 border-[#f0b429]/20",
+  "Save Draft":   "text-[#f5bf46] bg-[#f5bf46]/10 border-[#f5bf46]/20",
   "Create":       "text-blue-400 bg-blue-400/10 border-blue-400/20",
   "Update":       "text-sky-400 bg-sky-400/10 border-sky-400/20",
   "Delete":       "text-red-400 bg-red-400/10 border-red-400/20",
@@ -45,7 +45,7 @@ export default function ChangelogPage() {
   return (
     <div className="max-w-3xl">
       <div className="mb-8">
-        <div className="flex items-center gap-3 mb-2"><span className="h-px w-8 bg-[#f0b429]" /><span className="text-[#f0b429] text-xs font-black tracking-[0.25em] uppercase">Audit Trail</span></div>
+        <div className="flex items-center gap-3 mb-2"><span className="h-px w-8 bg-[#f5bf46]" /><span className="text-[#f5bf46] text-xs font-black tracking-[0.25em] uppercase">Audit Trail</span></div>
         <h1 className="text-3xl font-black text-white">Change Log</h1>
         <p className="text-slate-400 text-sm mt-1.5">A record of every admin action taken on the site.</p>
       </div>
@@ -53,7 +53,7 @@ export default function ChangelogPage() {
       {loading ? (
         <div className="text-slate-500 text-sm py-12 text-center">Loading…</div>
       ) : entries.length === 0 ? (
-        <div className="bg-[#071428] border border-white/10 rounded-2xl p-12 text-center text-slate-500 text-sm">No changes recorded yet.</div>
+        <div className="bg-[#101010] border border-white/10 rounded-2xl p-12 text-center text-slate-500 text-sm">No changes recorded yet.</div>
       ) : (
         <div className="space-y-8">
           {Object.entries(byDay).map(([day, dayEntries]) => (
@@ -61,7 +61,7 @@ export default function ChangelogPage() {
               <div className="text-slate-500 text-xs font-semibold uppercase tracking-wider mb-3">{day}</div>
               <div className="space-y-2">
                 {dayEntries.map(e => (
-                  <div key={e.id} className="bg-[#071428] border border-white/10 rounded-xl px-5 py-4 flex items-start gap-4">
+                  <div key={e.id} className="bg-[#101010] border border-white/10 rounded-xl px-5 py-4 flex items-start gap-4">
                     <span className={`text-[10px] font-black uppercase tracking-widest px-2 py-1.5 rounded-lg border shrink-0 ${getStyle(e.action)}`}>{e.action}</span>
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-2 mb-0.5">
