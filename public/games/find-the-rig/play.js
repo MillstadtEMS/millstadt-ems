@@ -163,7 +163,7 @@ try{
 // stay valid because the requested vehicle IDs are the same in every round.
 if(!save.rounds||typeof save.rounds!=='object')save.rounds={};
 let searchId=null;
-let page,level,found,hints,elapsed,finished,focusUntil=0,focus=null,seq=0,active=true,notice,zoom=1,dx=0,dy=0,fit=1,V=0,U=0,dpr=1;
+let page,level,found,hints,elapsed,finished,focusUntil=0,focus=null,seq=0,active=true,notice,zoom=1,dx=0,dy=0,fit=1,V=0,U=0,dpr=1,usable=0;
 const pointers=new Map();
 function store(){
  if(level)save.current=finished?null:{found:[...found],hints,elapsed,searchId};
@@ -193,17 +193,21 @@ setInterval(()=>{
  if(focus&&now>focusUntil){focus=null;draw()}
 },200);
 function clamp(){
- dx=V>=W*zoom?(V-W*zoom)/2:Math.min(0,Math.max(V-W*zoom,dx));
+ dx=usable>=W*zoom?(usable-W*zoom)/2:Math.min(0,Math.max(usable-W*zoom,dx));
  dy=U>=H*zoom?(U-H*zoom)/2:Math.min(0,Math.max(U-H*zoom,dy))
 }
 function position(s=fit,x=W/2,y=H/2){
- zoom=Math.min(5.6,Math.max(fit,s));dx=V/2-x*zoom;dy=U/2-y*zoom;draw()
+ zoom=Math.min(5.6,Math.max(fit,s));dx=usable/2-x*zoom;dy=U/2-y*zoom;draw()
 }
 function measure(initial=false){
  const r=canvas.getBoundingClientRect();
- const shapeChanged=Math.abs(V/Math.max(U,1)-r.width/Math.max(r.height,1))>.25;const x=(V/2-dx)/zoom,y=(U/2-dy)/zoom,q=zoom/fit;
+ const shapeChanged=Math.abs(V/Math.max(U,1)-r.width/Math.max(r.height,1))>.25;const x=(usable/2-dx)/zoom,y=(U/2-dy)/zoom,q=zoom/fit;
  V=r.width;U=r.height;dpr=Math.min(devicePixelRatio||1,2.5,4100/Math.max(1,V,U));
- canvas.width=Math.round(V*dpr);canvas.height=Math.round(U*dpr);fit=Math.min(V/W,U/H);
+ // On small screens the zoom strip floats above the canvas. Leave space
+ // to bring the entire right edge of the scene out from behind it.
+ const strip=document.querySelector('.zoom').getBoundingClientRect();
+ usable=strip.top<r.bottom&&strip.bottom>r.top?Math.max(V/2,strip.left-r.left-5):V;
+ canvas.width=Math.round(V*dpr);canvas.height=Math.round(U*dpr);fit=Math.min(usable/W,U/H);
  if(initial||shapeChanged){const s=Math.max(V/W,U/H);position(s,W/2,Math.min(H/2,U/(2*s)+35))}
  else position(fit*q,x,y)
 }
@@ -228,7 +232,7 @@ function draw(){
   ctx.restore()
  }
 }
-function magnify(z,x=V/2,y=U/2){
+function magnify(z,x=usable/2,y=U/2){
  const prev=zoom;zoom=Math.max(fit,Math.min(5.6,z));dx=x-(x-dx)*zoom/prev;dy=y-(y-dy)*zoom/prev;draw()
 }
 function tap(x,y){
@@ -350,11 +354,11 @@ $('hint').onclick=()=>{
   const top=Math.max(12,row*H/3-95),bottom=Math.min(H-12,(row+1)*H/3+95);
   const area={x:(left+right)/2,y:(top+bottom)/2,w:right-left,h:bottom-top};
   searchId=t.id;focus={area};
-  position(Math.min(V/(area.w+42),U/(area.h+42)),area.x,area.y);
+  position(Math.min(usable/(area.w+42),U/(area.h+42)),area.x,area.y);
   say('Search this block. Tap Hint again for the rig.')
  }else{
   focus=t;
-  position(Math.min(V/290,U/205),t.anchorX,t.anchorY-t.height*.5);
+  position(Math.min(usable/290,U/205),t.anchorX,t.anchorY-t.height*.5);
   say('Check the rig inside the yellow ring.')
  }
  store()

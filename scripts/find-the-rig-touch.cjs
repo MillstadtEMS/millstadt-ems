@@ -52,7 +52,10 @@ if (process.env.OUT) fs.mkdirSync(process.env.OUT, { recursive: true });
       if (!t.hit[v * t.width + u]) throw Error('Center of ID is obscured ' + t.id);
       let a = m.transformPoint({ x: t.x + u + 0.5, y: t.y + v + 0.5 });
       let k = r.width / document.querySelector('#field').width;
-      return [a.x * k + r.left, a.y * k + r.top];
+      const point = [a.x * k + r.left, a.y * k + r.top];
+      if (document.elementFromPoint(...point) !== document.querySelector('#field'))
+        throw Error('A control overlaps the ID of ' + t.id);
+      return point;
     }, i);
   const level = async (n) => {
     await tap('#map');
@@ -100,6 +103,15 @@ if (process.env.OUT) fs.mkdirSync(process.env.OUT, { recursive: true });
   assert.equal(await p.getAttribute('#timer', 'aria-pressed'), 'false');
   assert.equal((await book()).stars[12], 3);
   assert.deepEqual((await book()).album[1], ['example']);
+  // Level two used to put the hinted unit under the floating zoom strip.
+  await p.setViewportSize({ width: 320, height: 568 });
+  await p.waitForFunction(() => document.querySelector('#field').width === 640);
+  await tap('#hint');
+  await p.touchscreen.tap(...(await coord(0)));
+  await p.waitForSelector('#results[open]');
+  await tap('#next');
+  await ready(3);
+  await p.setViewportSize({ width: 390, height: 844 });
   await level(8);
   const first = await placements();
   await tap('#hint');
