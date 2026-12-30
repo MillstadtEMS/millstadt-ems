@@ -38,7 +38,11 @@ if (process.env.OUT) fs.mkdirSync(process.env.OUT, { recursive: true });
       const t = window.frame.page.trucks.filter((t) => t.correct)[i],
         m = window.frame.m,
         r = document.querySelector('#field').getBoundingClientRect();
-      let a = m.transformPoint({ x: t.x + t.width / 2, y: t.y + t.height * 0.43 });
+      const [x0, y0, x1, y1] = t.cue;
+      const u = Math.floor(((x0 + x1) * t.width) / 2),
+        v = Math.floor(((y0 + y1) * t.height) / 2);
+      if (!t.hit[v * t.width + u]) throw Error('Center of ID is obscured ' + t.id);
+      let a = m.transformPoint({ x: t.x + u + 0.5, y: t.y + v + 0.5 });
       let k = r.width / document.querySelector('#field').width;
       return [a.x * k + r.left, a.y * k + r.top];
     }, i);

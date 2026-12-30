@@ -193,7 +193,7 @@ function clamp(){
  dy=U>=H*zoom?(U-H*zoom)/2:Math.min(0,Math.max(U-H*zoom,dy))
 }
 function position(s=fit,x=W/2,y=H/2){
- zoom=Math.min(3.3,Math.max(fit,s));dx=V/2-x*zoom;dy=U/2-y*zoom;draw()
+ zoom=Math.min(5.6,Math.max(fit,s));dx=V/2-x*zoom;dy=U/2-y*zoom;draw()
 }
 function measure(initial=false){
  const r=canvas.getBoundingClientRect();
@@ -218,7 +218,7 @@ function draw(){
  }
 }
 function magnify(z,x=V/2,y=U/2){
- const prev=zoom;zoom=Math.max(fit,Math.min(3.3,z));dx=x-(x-dx)*zoom/prev;dy=y-(y-dy)*zoom/prev;draw()
+ const prev=zoom;zoom=Math.max(fit,Math.min(5.6,z));dx=x-(x-dx)*zoom/prev;dy=y-(y-dy)*zoom/prev;draw()
 }
 function tap(x,y){
  if(!page||finished||!active)return;
@@ -325,7 +325,7 @@ $('next').onclick=()=>level.n===Atlas.pages.length?map():start(level.n+1);
 $('hint').onclick=()=>{
  if(!page||finished||focus)return;
  focus=page.trucks.find(t=>t.correct&&!found.has(t.id));if(!focus)return;
- hints++;focusUntil=performance.now()+4400;position(Math.max(zoom,Math.min(V/520,U/390)),focus.anchorX,focus.anchorY-focus.height*.5);store();say('Check the rig inside the yellow ring.')
+ hints++;focusUntil=performance.now()+4400;position(Math.max(zoom,Math.min(V/360,U/255)),focus.anchorX,focus.anchorY-focus.height*.5);store();say('Check the rig inside the yellow ring.')
 };
 $('plus').onclick=()=>magnify(zoom*1.45);$('minus').onclick=()=>magnify(zoom/1.45);$('fit').onclick=()=>position();
 const point=e=>{const r=canvas.getBoundingClientRect();return {x:e.clientX-r.left,y:e.clientY-r.top}};

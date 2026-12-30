@@ -96,11 +96,19 @@ function measure(level) {
     ];
   };
   const bait = decoys[0];
-  const mid = Math.floor(bait.height * 0.5) * bait.width + Math.floor(bait.width * 0.5);
-  const spot = bait.hit.indexOf(1, mid);
+  const spot = bait.hit.findIndex((pixel, k) => {
+    if (!pixel) return false;
+    const x = k % bait.width,
+      y = Math.floor(k / bait.width);
+    if (x < 3 || y < 3 || x >= bait.width - 3 || y >= bait.height - 3) return false;
+    for (let dx = -3; dx <= 3; dx++)
+      for (let dy = -3; dy <= 3; dy++) if (!bait.hit[k + dx + bait.width * dy]) return false;
+    return true;
+  });
   check(spot >= 0, 'comparison vehicle is invisible');
   const decoy = screenPoint(bait.x + (spot % bait.width) + 0.5, bait.y + Math.floor(spot / bait.width) + 0.5);
-  const measured = targets.map((t) => {
+  check(scene.trucks.length >= 14, 'sparse scene');
+  const measured = scene.trucks.map((t) => {
     const { width: w, height: h, id } = t;
     check(t.x >= 0 && t.y >= 0 && t.x + w <= Art.W && t.y + h <= Art.H, id + ' outside scene');
     check(t.hit.length === w * h, id + ' wrong hit mask dimensions');
@@ -112,9 +120,16 @@ function measure(level) {
     // A foreground layer from a *different* truck can cover this one. Account
     // for it in addition to the local cover in the game's hit mask.
     for (const next of scene.trucks.slice(scene.trucks.indexOf(t) + 1)) {
+      scratch.drawImage(next.im, next.x - t.x, next.y - t.y, next.width, next.height);
       scratch.drawImage(next.view, next.left - t.x, next.top - t.y, next.view.width / 2, next.view.height / 2);
     }
     const over = scratch.getImageData(0, 0, w, h).data;
+    const curtain = buffer(w * 2, h * 2);
+    curtain.drawImage(t.view, (t.left - t.x) * 2, (t.top - t.y) * 2);
+    const opacity = curtain.getImageData(0, 0, w * 2, h * 2).data;
+    const [x0, y0, x1, y1] = t.cue;
+    check(x1 - x0 >= 0.15 && y1 - y0 >= 0.09, 'recognition area too small ' + id);
+    check(w <= 160, 'oversized vehicle ' + id);
     let total = 0,
       exposed = 0,
       core = 0,
@@ -130,13 +145,14 @@ function measure(level) {
           check(!t.hit[p], id + ' transparent pixel is clickable');
           continue;
         }
-        const visible = t.hit[p] === 1 && over[alpha] < 96;
+        const visible = opacity[8 * (2 * j * w + i) + 3] < 96 && over[alpha] < 96;
+        check(visible === (t.hit[p] === 1), 'covered artwork can be selected on ' + id);
         total++;
         if (visible) {
           exposed++;
           mask[p] = 1;
         }
-        if (i > w * 0.25 && i < w * 0.75 && j > h * 0.16 && j < h * 0.58) {
+        if ((i + 0.5) / w >= x0 && (i + 0.5) / w <= x1 && (j + 0.5) / h >= y0 && (j + 0.5) / h <= y1) {
           core++;
           if (visible) readable++;
         }
@@ -144,10 +160,11 @@ function measure(level) {
     const ratio = exposed / total,
       center = readable / core;
     check(
-      total > 0 && core > 0 && ratio >= 0.63 && ratio < 1 && center >= 0.84,
+      exposed >= 1000 && core >= 65 && ratio >= 0.28 && ratio <= 0.65 && center >= 0.88,
       id + ' visible ' + ratio + ' core ' + center + ' covered ' + (total - exposed),
     );
 
+    if (!t.correct) return null;
     // Aim for a solid patch so subpixel rounding cannot hit a transparent edge.
     for (let j = 4; j < h - 4; j++)
       for (let i = 4; i < w - 4; i++) {
@@ -169,7 +186,7 @@ function measure(level) {
     check(point && document.elementFromPoint(...point) === canvas, id + ' has no clear on-screen click point');
     return { id, ratio, core: center, cover: t.cover, anchor: [t.anchorX, t.anchorY], point };
   });
-  return { targets: measured, decoy };
+  return { targets: measured.filter(Boolean), decoy };
 }
 
 async function checkPostcards(browserPage) {
@@ -312,11 +329,18 @@ async function run() {
       levels: report.length,
       clicks: all.length,
       minimumVisible: Math.min(...all.map((t) => t.ratio)),
+      maximumVisible: Math.max(...all.map((t) => t.ratio)),
+      averageVisible: all.reduce((s, t) => s + t.ratio, 0) / all.length,
       minimumCore: Math.min(...all.map((t) => t.core)),
       uses: Object.fromEntries(uses),
     };
-    if (out)
-      fs.writeFileSync(path.join(out, 'report.json'), JSON.stringify({ summary, report }, null, 2) + '\n');
+    assert(summary.averageVisible < 0.57, 'Average rig is too exposed');
+    if (!worldOne) {
+      const avg = (rows) =>
+        rows.flatMap((r) => r.targets).reduce((s, t) => s + t.ratio, 0) / rows.flatMap((r) => r.targets).length;
+      assert(avg(report.slice(-10)) < avg(report.slice(0, 10)) - 0.06, 'Final world needs stronger concealment');
+    }
+    if (out) fs.writeFileSync(path.join(out, 'report.json'), JSON.stringify({ summary, report }, null, 2) + '\n');
     console.log(JSON.stringify(summary));
   } finally {
     await browser.close();
