@@ -25,7 +25,7 @@ const clamp = (n, lo, hi) => Math.max(lo, Math.min(hi, n));
 const dist = (p, q) => Math.hypot(p.x - q.x, p.y - q.y);
 const random = (s) => (s.seed = (Math.imul(s.seed, 1664525) + 1013904223) >>> 0) / 4294967296;
 // Each of the seven athletes keeps a jersey number on both sides of the ball.
-const numbers = [12, 81, 88, 32, 76, 55, 74, 7, 89, 83, 25, 67, 51, 73];
+const numbers = [12, 81, 88, 39, 76, 55, 74, 7, 89, 83, 25, 67, 51, 73];
 const offense = [
   [0, -4],
   [-15, -0.3],

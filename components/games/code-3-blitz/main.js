@@ -49,7 +49,7 @@ const mixer = createMixer(() => {
     if (restore) $('[data-action=mix]').focus();
   }
 });
-const hostTeam = teams.find(t=>t.id === 'millstadt-ems');
+const hostTeam = teams.find((t) => t.id === 'millstadt-ems');
 const tint = ['#f7f615', '#39edff', '#fe667e', '#9eff63'];
 const team = (t) => teams[clubs[t]];
 const kit = (t) => uniform(team(t), styles[t]);
@@ -136,7 +136,7 @@ function inspectKit(i, focus) {
     <h2>${team(i).name}</h2>
     <div class="turntable">${glyph('prev' + i, 'left', 'Previous team')}
       <div class="showcase">
-        ${btn('turn','<span>↻ &nbsp; Rotate</span>', 'rotate', 'hidden aria-label="Rotate player"')}
+        ${btn('turn', '<span>' + icon('rotate') + 'Rotate</span>', 'rotate', 'hidden aria-label="Rotate player"')}
         <div id="preview${i}">${preview(kits[i], i)}</div>
       </div>
       ${glyph('next' + i, 'right', 'Next team')}</div>
@@ -146,7 +146,7 @@ function inspectKit(i, focus) {
     focus ? '[data-action="' + focus + '"]' : undefined,
   );
   locker ??= createLocker();
-  locker?.show($('.rotate'),kits[i]);
+  locker?.show($('.rotate'), kits[i]);
 }
 function setup(focus, intro) {
   updateKits();

@@ -2,14 +2,14 @@
 // Shares the exact field art, simulation snapshots and controller semantics.
 import { edge, turf } from './stadium.js';
 
-const dark = '#061125',
-  cream = '#fff8de',
-  yellow = '#ffce10';
-const seats = ['#ffe600', '#39edff', '#fe667e', '#9eff63'];
+const dark = '#111519',
+  cream = '#fafbfa',
+  yellow = '#f7f615';
+const seats = ['#f7f615', '#39edff', '#fe667e', '#9eff63'];
 const clamp = (n, a, b) => Math.min(b, Math.max(a, n));
 export function overhead(canvas) {
   const c = canvas.getContext('2d');
-  const grass = turf();
+  let grass, host;
   let w,
     h,
     cx,
@@ -67,6 +67,11 @@ export function overhead(canvas) {
     c.restore();
   }
   function field(s, kits) {
+    if (!grass || host !== kits[0].hostLogo) {
+      host = kits[0].hostLogo;
+      grass?.dispose();
+      grass = turf(host);
+    }
     box(0, 0, w, h, dark);
     const x = X(-32),
       y = Y(114),
@@ -157,14 +162,16 @@ export function overhead(canvas) {
       const stride = dir * bob * 0.247;
       oval(dir * 0.327, stride - 0.14, 0.256, 0.223, dark);
       oval(dir * 0.322, stride - 0.435, 0.309, 0.34, kit.pants, 0.063);
-      box(dir * 0.461 - 0.072, stride - 0.635, 0.144, 0.387, kit.trim);
+      box(dir * 0.461 - 0.072, stride - 0.635, 0.144, 0.387, kit.helmetTrim);
       oval(dir * 0.903, -1.064 - stride, 0.313, 0.493, kit.jersey, 0.074);
       box(dir * 0.884 - 0.298, -1.083 - stride, 0.596, 0.118, kit.trim);
+      box(dir * 0.884 - 0.267, -0.927 - stride, 0.534, 0.046, kit.ink);
+      if (replay) text(p.number, dir * 0.905, -1.285 - stride, 0.28, 0.38, kit.ink);
       oval(dir * 0.928, -0.732 - stride, 0.243, 0.241, kit.trim, 0.061);
     }
     oval(0, -1.041, 0.777, 0.666, kit.jersey, 0.088);
     box(-0.51, -0.584, 1.02, 0.092, kit.trim);
-    if (facing) patch(kit, 0, -0.954, 0.947);
+    if (facing) patch(kit, 0, -0.954, kit.id === 'millstadt-ems' ? 1.26 : 1.04);
     else text(p.number, 0, -0.884, 0.625, 1.035, kit.ink);
     if (carrying) ball(0.783, -0.677, 0.855, -0.853);
     const lean = p.spin ? Math.sin((p.spin / 0.48) * Math.PI * 2) : clamp(p.vx / 9, -1, 1);
@@ -172,7 +179,7 @@ export function overhead(canvas) {
     oval(0, 0, 0.728, 0.691, kit.helmet, 0.091);
     c.save();
     c.clip();
-    box(lean * 0.37 - 0.088, -0.725, 0.176, 1.48, kit.trim);
+    box(lean * 0.37 - 0.088, -0.725, 0.176, 1.48, kit.helmetTrim);
     if (Math.abs(lean) > 0.23) patch(kit, -Math.sign(lean) * 0.199, -0.1, 0.687);
     oval(-0.321, -0.388, 0.219, 0.087, 'rgba(255,255,255,.42)');
     c.restore();
@@ -269,5 +276,5 @@ export function overhead(canvas) {
       });
     }
   }
-  return { render, dispose: () => grass.dispose() };
+  return { render, dispose: () => grass?.dispose() };
 }

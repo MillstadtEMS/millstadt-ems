@@ -104,6 +104,19 @@ test('Every team ships its own local PNG and the title preload can finish on the
       }
     }
     assert.equal(files.size, teams.length);
+    const station = teams.find((t) => t.id === 'millstadt-ems');
+    const kits = [0, 1, 2].map((index) => uniform(station, index));
+    assert.deepEqual(
+      kits.map((k) => k.jersey),
+      ['#171c21', '#f8faf9', '#f7f615'],
+    );
+    for (const k of kits) {
+      assert.equal(k.helmet, '#171c21');
+      assert.equal(k.helmetTrim, '#f7f615');
+      assert.equal(k.pants, '#171c21');
+      assert.equal(k.logo, k.hostLogo);
+    }
+    for (const t of teams) assert.equal(uniform(t, 0).hostLogo, kits[0].logo, t.name);
   } finally {
     if (previous) globalThis.Image = previous;
     else delete globalThis.Image;

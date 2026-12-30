@@ -1,10 +1,10 @@
 import * as T from 'three';
 import { batch, paint } from './athlete.js';
 
-const white = '#fff8de',
-  gold = '#ffce10',
-  red = '#f43d21',
-  navy = '#061125';
+const white = '#fafbfa',
+  gold = '#f7f615',
+  silver = '#adb6bc',
+  charcoal = '#111519';
 export const edge = 80 / 3;
 
 function lettering(c, word, x, y, size, width, fill = white, stroke = 0) {
@@ -16,7 +16,7 @@ function lettering(c, word, x, y, size, width, fill = white, stroke = 0) {
   c.textBaseline = 'middle';
   if (stroke) {
     c.lineWidth = stroke;
-    c.strokeStyle = navy;
+    c.strokeStyle = charcoal;
     c.strokeText(word, 0, 0, width);
   }
   c.fillStyle = fill;
@@ -28,7 +28,14 @@ function random(seed) {
   return () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296;
 }
 
-export function turf() {
+function decal(c, image, x, y, size) {
+  const scale = size / Math.max(image.naturalWidth, image.naturalHeight);
+  const w = image.naturalWidth * scale,
+    h = image.naturalHeight * scale;
+  c.drawImage(image, x - w / 2, y - h / 2, w, h);
+}
+
+export function turf(hostLogo) {
   // x = [-32,32], y = [-14,114]. Draw midfield once at 24 pixels per yard.
   const tex = paint(1536, 3072, (c, w, h) => {
     c.fillStyle = '#186a4d';
@@ -42,17 +49,25 @@ export function turf() {
     }
     const chalk = '#e3f8da';
     rect(-edge - 0.95, -60.95, edge * 2 + 1.9, 121.9, chalk);
-    rect(-edge, -60, 2 * edge, 120, navy);
+    rect(-edge, -60, 2 * edge, 120, charcoal);
     for (const s of [-1, 1]) {
       rect(-edge, -55 * s - 4.67, 2 * edge, 0.14, gold);
       rect(-edge, -55 * s + 4.53, 2 * edge, 0.14, gold);
-      lettering(c, 'CODE 3 BLITZ', 0, -55 * s + 0.55, 8.6, 39, s === 1 ? gold : white);
+      lettering(
+        c,
+        s === 1 ? 'MILLSTADT EMS' : 'CODE 3 BLITZ',
+        0,
+        -55 * s + 0.53,
+        7.9,
+        38.8,
+        s === 1 ? gold : white,
+      );
       for (const sign of [-1, 1]) {
         for (let i = 0; i < 3; i++) {
           c.save();
           c.translate((21.3 + i * 1.51) * sign, -55 * s);
           c.transform(1, 0, -0.21, 1, 0, 0);
-          rect(-0.5, -3, 1, 6, i === 2 ? red : white);
+          rect(-0.5, -3, 1, 6, i === 2 ? silver : white);
           c.restore();
         }
       }
@@ -96,15 +111,21 @@ export function turf() {
         }
       }
     }
-    // Midfield wordmark. Its text and palette echo the menu marquee.
+    // Keep the source art upright on the slanted midfield panel, beneath
+    // the same grass grain as the yard numbers and end-zone lettering.
+    c.save();
     c.transform(1, 0, -0.153, 1, 0, 0);
-    rect(-6, -5.5, 12, 11, navy);
-    for (const s of [-1, 1]) {
-      for (let j = 0; j < 3; j++) rect((-6.43 - j * 0.64) * s - 0.187, -5.5, 0.375, 11, [white, red, gold][j]);
+    rect(-6.8, -5.25, 13.6, 10.5, charcoal);
+    for (const sign of [-1, 1]) {
+      for (let j = 0; j < 3; j++)
+        rect((7.14 + j * 0.59) * sign - 0.187, -5.25, 0.375, 10.5, [gold, white, gold][j]);
     }
-    lettering(c, 'CODE', -1.18, -2.22, 5.2, 7.64);
-    lettering(c, '3', 4.04, -2.22, 5.2, 2.32, red);
-    lettering(c, 'BLITZ', 0, 2.74, 5.7, 10.73, gold);
+    c.restore();
+    if (hostLogo?.naturalWidth) decal(c, hostLogo, 0, 0, 12.8);
+    else {
+      lettering(c, 'MILLSTADT', 0, -1.9, 3.8, 11, white);
+      lettering(c, 'EMS', 0, 2.5, 4.6, 10, gold);
+    }
     c.restore();
     const data = c.getImageData(0, 0, w, h);
     const rand = random(719);
@@ -153,19 +174,27 @@ function crowd() {
 
 function banner(kits) {
   return paint(1536, 128, (c, w, h) => {
-    c.fillStyle = navy;
+    c.fillStyle = charcoal;
     c.fillRect(0, 0, w, h);
     for (let j = 0; j < 2; j++) {
       const k = kits[j],
         x = j * 768;
       c.fillStyle = k.jersey;
       c.fillRect(x, 0, 283, 128);
-      lettering(c, k.short, x + 140, 69, 103, 239, k.ink);
+      if (k.logo?.naturalWidth) {
+        decal(c, k.logo, x + 64, 64, 110);
+        lettering(c, k.short, x + 198, 68, 75, 145, k.ink);
+      } else lettering(c, k.short, x + 140, 69, 103, 239, k.ink);
       c.fillStyle = k.trim;
       c.fillRect(x + 286, 0, 12, 128);
-      lettering(c, 'CODE', x + 422, 69, 84, 193, white);
-      lettering(c, '3', x + 547, 69, 84, 48, red);
-      lettering(c, 'BLITZ', x + 663, 69, 84, 168, gold);
+      if (j === 0) {
+        lettering(c, 'CODE', x + 420, 69, 84, 193, white);
+        lettering(c, '3', x + 545, 69, 84, 48, gold);
+        lettering(c, 'BLITZ', x + 661, 69, 84, 168, gold);
+      } else {
+        lettering(c, 'MILLSTADT', x + 456, 68, 77, 272, white);
+        lettering(c, 'EMS', x + 681, 68, 77, 131, gold);
+      }
     }
     c.fillStyle = gold;
     c.fillRect(0, 0, w, 5);
@@ -195,18 +224,19 @@ export function stadium(scene) {
   rim.position.set(16, 19, -29);
   scene.add(key, rim, new T.HemisphereLight(0xd5e5ff, 0x86a480, 1.87));
 
-  surface(scene, turf(), 0, 0, -50, 64, 128, -Math.PI / 2);
+  const field = surface(scene, null, 0, 0, -50, 64, 128, -Math.PI / 2);
+  let host;
   const still = batch(scene, new T.MeshBasicMaterial({ vertexColors: true }));
   const stands = crowd();
   const displays = [];
   for (const end of [-1, 1]) {
     const z = end === -1 ? -110 : 10;
     still.box(0, 1.65, z, 0.36, 3.3, 0.36, 0xffb616);
-    still.taper(0, 1, z, 0.72, 2.18, 0.72, 1, red);
+    still.taper(0, 1, z, 0.72, 2.18, 0.72, 1, silver);
     still.box(0, 3.45, z, 6.54, 0.19, 0.19, gold);
     for (const s of [-1, 1]) {
       still.box(s * 3.18, 8.65, z, 0.177, 10.56, 0.177, gold);
-      still.box(s * 3.18, 13.98, z, 0.205, 0.38, 0.205, red);
+      still.box(s * 3.18, 13.98, z, 0.205, 0.38, 0.205, silver);
       for (const zz of [z, z - 10 * end]) still.box(s * edge, 0.282, zz, 0.29, 0.564, 0.29, 0xff6124);
     }
     // Flood banks along the bowl. Lit faces are geometry, no postprocessing.
@@ -215,7 +245,7 @@ export function stadium(scene) {
         const x = sign * 40,
           pz = -50 + end * (22 + i * 39);
         still.box(x, 11, pz, 0.6, 22, 0.6, 0x495471);
-        still.box(x, 23, pz, 10.63, 4.79, 0.526, navy);
+        still.box(x, 23, pz, 10.63, 4.79, 0.526, charcoal);
         for (let j = 0; j < 9; j++)
           for (let k = 0; k < 4; k++) {
             still.box(x + (j - 4) * 1.13, 21.44 + k * 1.05, pz, 0.987, 0.849, 0.65, k % 2 ? 0xdaf2ff : white);
@@ -241,7 +271,7 @@ export function stadium(scene) {
         Math.abs(dx) > 0.5 ? w : d,
         color,
       );
-    slab(1, 1.24, width, 2.55, 2, navy);
+    slab(1, 1.24, width, 2.55, 2, charcoal);
     for (let i = 0; i < 2; i++) {
       surface(
         scene,
@@ -255,8 +285,8 @@ export function stadium(scene) {
         ry,
         n,
       );
-      slab(12 + i * 11, 9.73 + i * 8, width, 1.83, 1, navy);
-      slab(12 + i * 11, 10 + i * 8, width, 0.16, 1.03, i === 0 ? gold : red);
+      slab(12 + i * 11, 9.73 + i * 8, width, 1.83, 1, charcoal);
+      slab(12 + i * 11, 10 + i * 8, width, 0.16, 1.03, i === 0 ? gold : silver);
       slab(12 + i * 11, 9.42 + i * 8, width, 0.27, 1.03, white);
     }
     displays.push(surface(scene, null, x - 0.025 * dx, 1.33, z - 0.025 * dz, width, 2.37, 0, ry));
@@ -264,6 +294,12 @@ export function stadium(scene) {
   still.finish();
   let previous;
   function setKits(kits) {
+    if (!field.material.map || host !== kits[0].hostLogo) {
+      host = kits[0].hostLogo;
+      field.material.map?.dispose();
+      field.material.map = turf(host);
+      field.material.needsUpdate = true;
+    }
     const next = banner(kits);
     next.wrapS = T.RepeatWrapping;
     next.repeat.x = 4;
@@ -281,7 +317,7 @@ export function stadium(scene) {
     return m;
   }
   const line = stripe(0x159fff, 0.149),
-    goal = stripe(0xffdc17, 0.213);
+    goal = stripe(0xf7f615, 0.213);
   return {
     setKits,
     lines(s) {

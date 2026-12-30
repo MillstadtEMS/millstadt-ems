@@ -117,7 +117,7 @@ main:not(.game, .pause):before {
 main.home:before {
   opacity: 1;
   background-position: 66% 50%;
-  background-image: radial-gradient(ellipse 48% 24% at 12% 102%, #07090ad9, transparent),url(cover.webp);
+  background-image: radial-gradient(ellipse 48% 24% at 12% 102%, #07090ad9, transparent), url(cover.webp);
 }
 header,
 footer {
@@ -166,20 +166,22 @@ header button {
   height: 1.28em;
 }
 .brandline {
-  display:flex;
-  justify-content:center;
-  align-items:center;
-  gap:.72em;
-  margin:0 5% 2% 11%;
-  font: 400 4.9cqw/1.25 Anton,sans-serif;
-  letter-spacing:.155em;
-  transform:skewX(-10deg);
-  text-shadow:0 2px 2px #000;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 0.72em;
+  margin: 0 5% 2% 11%;
+  font:
+    400 4.9cqw/1.25 Anton,
+    sans-serif;
+  letter-spacing: 0.155em;
+  transform: skewX(-10deg);
+  text-shadow: 0 2px 2px #000;
 }
 .brandline i {
-  flex:1;
-  height:.42em;
-  background:repeating-linear-gradient(114deg, var(--yellow) 0 .32em,transparent .32em .48em);
+  flex: 1;
+  height: 0.42em;
+  background: repeating-linear-gradient(114deg, var(--yellow) 0 0.32em, transparent 0.32em 0.48em);
 }
 .intro {
   position: absolute;
@@ -781,7 +783,7 @@ h2,
     mask-image: linear-gradient(90deg, #0004, #000 66%);
   }
   .intro {
-    width: min(44%,56vh);
+    width: min(44%, 56vh);
     left: 3.75%;
   }
 }
@@ -1245,52 +1247,75 @@ h2,
     bottom: 0.7vh;
   }
 }
+
 .showcase {
   display: flex;
   justify-content: center;
   align-items: center;
   gap: 2%;
   min-width: 0;
-  width:100%;
+  width: 100%;
 }
 .showcase > div {
-  width:100%;
-  min-width:0;
+  width: 100%;
+  min-width: 0;
 }
 .rotate {
-  position:relative;
-  flex:none;
-  display:flex;
-  flex-direction:column;
-  width: min(42%,40vh,490px);
-  gap: .7vh;
-  color:var(--yellow);
-  font-size:clamp(13px,2.2vmin,21px);
-  letter-spacing:.1em;
-  background: radial-gradient(ellipse,#66717888,transparent 71%);
+  position: relative;
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  width: min(44%, 41vh, 490px);
+  gap: 0.7vh;
+  color: var(--yellow);
+  font-size: clamp(13px, 2.2vmin, 21px);
+  letter-spacing: 0.1em;
+  background: radial-gradient(ellipse, #66717888, transparent 71%);
 }
-.rotate[hidden] {display:none}
+.rotate[hidden] {
+  display: none;
+}
 .rotate canvas {
-  width:100%;
-  height:auto;
-  cursor:grab;
-  touch-action:none;
-  filter:drop-shadow(0 6px 4px #0008);
+  width: 100%;
+  height: auto;
+  cursor: grab;
+  touch-action: none;
+  filter: drop-shadow(0 6px 4px #0008);
 }
-.rotate canvas:active {cursor:grabbing}
+.rotate canvas:active {
+  cursor: grabbing;
+}
 .rotate span {
-  color:var(--white);
+  display: flex;
+  align-items: center;
+  gap: 0.3em;
+  color: var(--silver);
   text-shadow: 0 1px 3px #000;
 }
-.rotate:hover span, .rotate:focus-visible span {color:var(--yellow)}
-@media (max-aspect-ratio:4/5) {
-  .showcase {flex-direction:column;gap:1.25vh}
-  .rotate {width:min(25vh,64vw)}
-  .rotate:not([hidden]) + div .kit {max-height:19vh}
+.rotate:hover span,
+.rotate:focus-visible span {
+  color: var(--yellow);
 }
-@media (max-height:640px) and (orientation:portrait){
-  main.home:before {background-size:auto 46%;mask-image:linear-gradient(#000 0% 36%, transparent 46%)}
+@media (max-aspect-ratio: 4/5) {
+  .showcase {
+    flex-direction: column;
+    gap: 1.25vh;
+  }
+  .rotate {
+    width: min(25vh, 64vw);
+  }
+  .rotate:not([hidden]) + div .kit {
+    max-height: 19vh;
+  }
 }
-@media (max-height:520px) and (orientation:landscape) {
- .rotate {width:min(33vh,38%)}
+@media (max-height: 640px) and (orientation: portrait) {
+  main.home:before {
+    background-size: auto 46%;
+    mask-image: linear-gradient(#000 0% 36%, transparent 46%);
+  }
+}
+@media (max-height: 520px) and (orientation: landscape) {
+  .rotate {
+    width: min(35vh, 40%);
+  }
 }

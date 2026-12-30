@@ -5,6 +5,7 @@ const paths = {
   full: 'M3 9V3h6M15 3h6v6m0 6v6h-6M9 21H3v-6',
   go: 'M5 4l8 8-8 8m8-16 8 8-8 8',
   left: 'M15 4l-8 8 8 8',
+  rotate: 'M19 6v5h-5M19 11a7.6 7.6 0 1 0-1.5 6.1',
   right: 'M9 4l8 8-8 8',
   pause: 'M8 5v14M16 5v14',
   lan: 'M8 2h8v6H8zM2 16h8v6H2zM14 16h8v6h-8zM6 16v-4h12v4M12 8v4',

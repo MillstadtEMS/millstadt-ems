@@ -25,15 +25,19 @@ export function preload(team, ready) {
 export function uniform(team, n) {
   const [base, accent, neutral] = team.colors;
   const station = team.id === 'millstadt-ems';
-  const [jersey, pants, helmet, trim] = (station ? [
-    [base, base, base, accent],
-    [neutral, base, base, base],
-    [accent, base, base, base],
-  ] : [
-    [base, neutral, base, accent],
-    ['#fffdf5', base, '#fffdf5', base],
-    [accent, base, neutral, base],
-  ])[n];
+  const [jersey, pants, helmet, trim] = (
+    station
+      ? [
+          [base, base, base, accent],
+          [neutral, base, base, base],
+          [accent, base, base, base],
+        ]
+      : [
+          [base, neutral, base, accent],
+          ['#fffdf5', base, '#fffdf5', base],
+          [accent, base, neutral, base],
+        ]
+  )[n];
   const [r, g, b] = jersey
     .slice(1)
     .match(/../g)
