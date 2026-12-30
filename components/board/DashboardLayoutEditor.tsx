@@ -4,24 +4,9 @@ import { ArrowDown, ArrowUp, GripVertical, RotateCcw, Save, Send, Smartphone, Ta
 import { useEffect, useMemo, useState } from "react";
 import { BoardCard, BoardStatusChip } from "./BoardPrimitives";
 
-type Density = "comfortable" | "compact";
+import { DEFAULT_WIDGETS, DRAFT_KEY, PUBLISHED_KEY, loadLayout, type Density, type WidgetConfig } from "./BoardDashboard";
+
 type Preview = "desktop" | "tablet" | "mobile";
-
-interface WidgetConfig {
-  id: string;
-  label: string;
-  visible: boolean;
-}
-
-const DEFAULT_WIDGETS: WidgetConfig[] = [
-  { id: "next-meeting", label: "Next meeting", visible: true },
-  { id: "action-queue", label: "Action queue", visible: true },
-  { id: "referendum", label: "Budget model", visible: true },
-  { id: "recent-activity", label: "Recent activity", visible: true },
-];
-
-const DRAFT_KEY = "board_dashboard_layout_admin_draft";
-const PUBLISHED_KEY = "board_dashboard_layout_published";
 
 export default function DashboardLayoutEditor() {
   const [widgets, setWidgets] = useState<WidgetConfig[]>(DEFAULT_WIDGETS);
@@ -32,15 +17,10 @@ export default function DashboardLayoutEditor() {
 
   useEffect(() => {
     const id = window.setTimeout(() => {
-      const saved = window.localStorage.getItem(DRAFT_KEY);
+      const saved = loadLayout(DRAFT_KEY) ?? loadLayout(PUBLISHED_KEY);
       if (!saved) return;
-      try {
-        const parsed = JSON.parse(saved) as { widgets?: WidgetConfig[]; density?: Density };
-        if (Array.isArray(parsed.widgets)) setWidgets(parsed.widgets);
-        if (parsed.density === "compact" || parsed.density === "comfortable") setDensity(parsed.density);
-      } catch {
-        setWidgets(DEFAULT_WIDGETS);
-      }
+      setWidgets(saved.widgets);
+      setDensity(saved.density);
     }, 0);
     return () => window.clearTimeout(id);
   }, []);
@@ -78,20 +58,26 @@ export default function DashboardLayoutEditor() {
   }
 
   function save() {
-    window.localStorage.setItem(DRAFT_KEY, JSON.stringify({ widgets, density }));
-    setMessage("Draft saved.");
+    try {
+      window.localStorage.setItem(DRAFT_KEY, JSON.stringify({ widgets, density }));
+      setMessage("Draft saved.");
+    } catch { setMessage("Unable to save the draft. Check your browser storage settings."); }
   }
 
   function publish() {
-    window.localStorage.setItem(PUBLISHED_KEY, JSON.stringify({ widgets, density, publishedAt: new Date().toISOString() }));
-    setMessage("Dashboard layout updated in this browser.");
+    try {
+      const next = JSON.stringify({ widgets, density, publishedAt: new Date().toISOString() });
+      window.localStorage.setItem(DRAFT_KEY, next);
+      window.localStorage.setItem(PUBLISHED_KEY, next);
+      setMessage("Administrator dashboard layout updated in this browser.");
+    } catch { setMessage("Unable to apply the layout. Check your browser storage settings."); }
   }
 
   function reset() {
     setWidgets(DEFAULT_WIDGETS);
     setDensity("comfortable");
     setPreview("desktop");
-    setMessage("Default layout restored.");
+    setMessage("Defaults shown. Select Use layout to apply them.");
   }
 
   return (
@@ -134,23 +120,22 @@ export default function DashboardLayoutEditor() {
         <BoardCard>
           <div className="board-page-actions" style={{ justifyContent: "space-between" }}>
             <div className="board-appearance">
-              <button type="button" className={density === "comfortable" ? "on" : ""} onClick={() => setDensity("comfortable")}>Comfortable</button>
-              <button type="button" className={density === "compact" ? "on" : ""} onClick={() => setDensity("compact")}>Compact</button>
+              <button type="button" aria-pressed={density === "comfortable"} className={density === "comfortable" ? "on" : ""} onClick={() => setDensity("comfortable")}>Comfortable</button>
+              <button type="button" aria-pressed={density === "compact"} className={density === "compact" ? "on" : ""} onClick={() => setDensity("compact")}>Compact</button>
             </div>
             <div className="board-appearance">
-              <button type="button" className={preview === "desktop" ? "on" : ""} onClick={() => setPreview("desktop")} title="Desktop preview"><Monitor size={16} aria-hidden="true" /></button>
-              <button type="button" className={preview === "tablet" ? "on" : ""} onClick={() => setPreview("tablet")} title="Tablet preview"><Tablet size={16} aria-hidden="true" /></button>
-              <button type="button" className={preview === "mobile" ? "on" : ""} onClick={() => setPreview("mobile")} title="Mobile preview"><Smartphone size={16} aria-hidden="true" /></button>
+              <button type="button" aria-pressed={preview === "desktop"} className={preview === "desktop" ? "on" : ""} onClick={() => setPreview("desktop")} title="Desktop preview"><Monitor size={16} aria-hidden="true" /></button>
+              <button type="button" aria-pressed={preview === "tablet"} className={preview === "tablet" ? "on" : ""} onClick={() => setPreview("tablet")} title="Tablet preview"><Tablet size={16} aria-hidden="true" /></button>
+              <button type="button" aria-pressed={preview === "mobile"} className={preview === "mobile" ? "on" : ""} onClick={() => setPreview("mobile")} title="Mobile preview"><Smartphone size={16} aria-hidden="true" /></button>
             </div>
           </div>
 
           <div className={`board-preview-frame ${preview}`} style={{ marginTop: 16 }}>
-            <div className="board-dashboard" style={{ gap: density === "compact" ? 10 : 16 }}>
+            <div className="board-dashboard-sections" data-density={density}>
               {visibleWidgets.map((widget) => (
                 <div key={widget.id} className="board-card">
                   <BoardStatusChip tone={widget.visible ? "accent" : "neutral"}>Visible</BoardStatusChip>
                   <h3 style={{ margin: "10px 0 4px", fontSize: 17 }}>{widget.label}</h3>
-                  <p className="board-updated" style={{ margin: 0 }}>Layout preview.</p>
                 </div>
               ))}
               {visibleWidgets.length === 0 && <div className="board-empty">No widgets visible in this preview.</div>}

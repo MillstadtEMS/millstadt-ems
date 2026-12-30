@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   CalendarDays,
   ChevronLeft,
@@ -18,6 +18,7 @@ import {
   UserRound,
   X,
 } from "lucide-react";
+import BoardDialog from "./BoardDialog";
 import BoardLogo from "./BoardLogo";
 import LogoutButton from "./LogoutButton";
 import BoardAppearanceControl from "./BoardAppearanceControl";
@@ -57,13 +58,16 @@ const ROLE_LABEL: Record<string, string> = {
 };
 
 const PATH_LABEL: Record<string, string> = {
-  board: "Home",
+  board: "Board portal",
+  requests: "Fire requests",
+  admin: "Administration",
   visibility: "Fire access",
   referendum: "Budget",
 };
 
 function isActive(path: string, item: NavItem) {
   if (item.href === "/board") return path === "/board";
+  if (item.href === "/board/admin" && /^\/board\/admin\/(visibility|appearance)(?:\/|$)/.test(path)) return false;
   return path === item.href || path.startsWith(`${item.href}/`);
 }
 
@@ -74,7 +78,7 @@ function labelForPathPart(part: string): string {
 function titleFor(path: string): string {
   const parts = path.split("/").filter(Boolean);
   const last = parts[parts.length - 1] ?? "board";
-  return labelForPathPart(last);
+  return parts[1] === "meetings" && parts.length > 2 ? "Meeting details" : labelForPathPart(last);
 }
 
 function breadcrumbs(path: string) {
@@ -104,11 +108,13 @@ function detectBoardDeviceMode(): BoardDeviceMode {
 
 function BoardNavList({
   mobile = false,
+  onNavigate,
   visiblePrimary,
   visibleAdmin,
   path,
 }: {
   mobile?: boolean;
+  onNavigate?: () => void;
   visiblePrimary: NavItem[];
   visibleAdmin: NavItem[];
   path: string;
@@ -121,7 +127,7 @@ function BoardNavList({
           const Icon = item.icon;
           const active = isActive(path, item);
           return (
-            <Link key={item.href} href={item.href} className={active ? "on" : ""} aria-current={active ? "page" : undefined}>
+            <Link key={item.href} href={item.href} aria-label={item.label} title={item.label} onClick={onNavigate} className={active ? "on" : ""} aria-current={active ? "page" : undefined}>
               <Icon size={18} aria-hidden="true" />
               <span>{item.label}</span>
             </Link>
@@ -136,7 +142,7 @@ function BoardNavList({
             const Icon = item.icon;
             const active = isActive(path, item);
             return (
-              <Link key={item.href} href={item.href} className={active ? "on" : ""} aria-current={active ? "page" : undefined}>
+              <Link key={item.href} href={item.href} aria-label={item.label} title={item.label} onClick={onNavigate} className={active ? "on" : ""} aria-current={active ? "page" : undefined}>
                 <Icon size={18} aria-hidden="true" />
                 <span>{item.label}</span>
               </Link>
@@ -157,7 +163,7 @@ function BoardTabletNav({
   visiblePrimary: NavItem[];
   visibleAdmin: NavItem[];
   path: string;
-  openMenu: () => void;
+  openMenu: (event: React.MouseEvent<HTMLButtonElement>) => void;
 }) {
   const tabletItems = [...visiblePrimary, ...visibleAdmin];
   return (
@@ -172,7 +178,7 @@ function BoardTabletNav({
           </Link>
         );
       })}
-      <button type="button" onClick={openMenu}>
+      <button type="button" onClick={openMenu} aria-haspopup="dialog">
         <Menu size={17} aria-hidden="true" />
         <span>More</span>
       </button>
@@ -203,28 +209,46 @@ export default function BoardAppShell({
   const [collapsed, setCollapsed] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [deviceMode, setDeviceMode] = useState<BoardDeviceMode>("desktop");
+  const account = useRef<HTMLDetailsElement>(null);
   const showDocuments = showReferendum;
   const personalEmoji = boardUserEmoji(user);
 
   useEffect(() => {
     const id = window.setTimeout(() => {
-      setCollapsed(window.localStorage.getItem("board_sidebar_collapsed") === "1");
+      try { setCollapsed(window.localStorage.getItem("board_sidebar_collapsed") === "1"); }
+      catch { /* Storage is optional. */ }
     }, 0);
     return () => window.clearTimeout(id);
   }, []);
 
   function toggleCollapsed() {
-    setCollapsed((value) => {
-      const next = !value;
-      window.localStorage.setItem("board_sidebar_collapsed", next ? "1" : "0");
-      return next;
-    });
+    setCollapsed(!collapsed);
+    try { window.localStorage.setItem("board_sidebar_collapsed", collapsed ? "0" : "1"); }
+    catch { /* Preserve the in-memory preference. */ }
+  }
+
+  function openMenu(event: React.MouseEvent<HTMLButtonElement>) {
+    event.currentTarget.focus({ preventScroll: true });
+    setDrawerOpen(true);
   }
 
   useEffect(() => {
+    if (account.current) account.current.open = false;
     const id = window.setTimeout(() => setDrawerOpen(false), 0);
     return () => window.clearTimeout(id);
   }, [path]);
+
+  useEffect(() => {
+    function closeOutside(event: Event) {
+      if (account.current?.open && !account.current.contains(event.target as Node)) account.current.open = false;
+    }
+    document.addEventListener("pointerdown", closeOutside);
+    document.addEventListener("focusin", closeOutside);
+    return () => {
+      document.removeEventListener("pointerdown", closeOutside);
+      document.removeEventListener("focusin", closeOutside);
+    };
+  }, []);
 
   useEffect(() => {
     let disposed = false;
@@ -286,7 +310,7 @@ export default function BoardAppShell({
 
   const visiblePrimary = nav.filter((item) => item.section === "Primary");
   const visibleAdmin = nav.filter((item) => item.section === "Administration");
-  const crumbs = breadcrumbs(path);
+  const crumbs = breadcrumbs(path).filter((crumb) => isAdmin || crumb.href !== "/board/admin");
   const role = ROLE_LABEL[user.role] ?? user.role.replace(/_/g, " ");
   const desktopCollapsed = deviceMode === "desktop" && collapsed;
   const shellClassName = [
@@ -297,15 +321,16 @@ export default function BoardAppShell({
 
   return (
     <div className={shellClassName} data-device-mode={deviceMode}>
+      <a className="board-skip" href="#board-main">Skip to content</a>
       <aside className="board-side" aria-label="Board portal sidebar">
         <Link href="/board" className="board-side-brand" aria-label="Millstadt EMS Board Portal home">
-          <BoardLogo />
+          <BoardLogo /><span>Millstadt EMS<small>Board of Directors</small></span>
         </Link>
 
         <BoardNavList visiblePrimary={visiblePrimary} visibleAdmin={visibleAdmin} path={path} />
 
         <div className="board-side-footer">
-          <Link href="/board/settings" className="board-profile-shortcut">
+          <Link href="/board/settings" className="board-profile-shortcut" aria-label="Account settings" title="Account settings">
             <BoardEmojiAvatar emoji={personalEmoji} photoUrl={user.photoUrl} role={user.role} />
             <span>
               <strong>{user.firstName} {user.lastName}</strong>
@@ -321,26 +346,31 @@ export default function BoardAppShell({
       <div className="board-main-shell">
         <header className="board-top">
           <div className="board-top-in">
-            <button type="button" className="board-menu-button" onClick={() => setDrawerOpen(true)} aria-label="Open navigation">
+            <button type="button" className="board-menu-button" onClick={openMenu} aria-haspopup="dialog" aria-label="Open navigation">
               <Menu size={19} aria-hidden="true" />
             </button>
             <div className="board-top-context">
-              <div className="board-breadcrumb" aria-label="Breadcrumb">
-                {crumbs.map((crumb, index) => (
-                  <span key={`${crumb.href}-${index}`}>
-                    {index < crumbs.length - 1 ? <Link href={crumb.href}>{crumb.label}</Link> : <span>{crumb.label}</span>}
-                  </span>
-                ))}
-              </div>
+              {crumbs.length > 1 && (
+                <nav className="board-breadcrumb" aria-label="Breadcrumb">
+                  {crumbs.slice(0, -1).map((crumb) => (
+                    <Link key={crumb.href} href={crumb.href}>{crumb.label}</Link>
+                  ))}
+                </nav>
+              )}
               <strong>{titleFor(path)}</strong>
             </div>
 
             <BoardSearchPalette items={commandItems} isAdmin={isAdmin} />
 
-            <BoardAppearanceControl compact />
+            {deviceMode !== "phone" && <BoardAppearanceControl compact />}
 
-            <details className="board-account">
-              <summary>
+            <details ref={account} className="board-account" onKeyDown={(event) => {
+              if (event.key === "Escape" && account.current?.open) {
+                account.current.open = false;
+                account.current.querySelector("summary")?.focus();
+              }
+            }}>
+              <summary aria-label={`Account menu for ${user.firstName} ${user.lastName}`}>
                 <BoardEmojiAvatar emoji={personalEmoji} photoUrl={user.photoUrl} role={user.role} />
                 <span className="who">
                   <span className="nm">{user.firstName} {user.lastName}</span>
@@ -348,38 +378,37 @@ export default function BoardAppShell({
                 </span>
               </summary>
               <div className="board-account-menu">
-                <Link href="/board/settings"><UserRound size={16} aria-hidden="true" /> Account settings</Link>
+                <Link href="/board/settings" onClick={() => { if (account.current) account.current.open = false; }}><UserRound size={16} aria-hidden="true" /> Account settings</Link>
+                {deviceMode === "phone" && <BoardAppearanceControl compact />}
                 <LogoutButton />
               </div>
             </details>
           </div>
         </header>
 
-        <BoardTabletNav visiblePrimary={visiblePrimary} visibleAdmin={visibleAdmin} path={path} openMenu={() => setDrawerOpen(true)} />
+        <BoardTabletNav visiblePrimary={visiblePrimary} visibleAdmin={visibleAdmin} path={path} openMenu={openMenu} />
 
-        <main className="board-page">{children}</main>
+        <main id="board-main" tabIndex={-1} className="board-page">{children}</main>
       </div>
 
       {drawerOpen && (
-        <div className="board-drawer-backdrop" role="presentation" onMouseDown={() => setDrawerOpen(false)}>
-          <aside className="board-drawer" aria-label="Mobile board navigation" onMouseDown={(event) => event.stopPropagation()}>
-            <div className="board-drawer-head">
-              <BoardLogo />
-              <button type="button" onClick={() => setDrawerOpen(false)} aria-label="Close navigation">
-                <X size={19} aria-hidden="true" />
-              </button>
-            </div>
-            <BoardNavList mobile visiblePrimary={visiblePrimary} visibleAdmin={visibleAdmin} path={path} />
-          </aside>
-        </div>
+        <BoardDialog id="board-drawer" className="board-drawer" label="Mobile board navigation" onDismiss={() => setDrawerOpen(false)}>
+          <div className="board-drawer-head">
+            <BoardLogo />
+            <button type="button" onClick={() => setDrawerOpen(false)} aria-label="Close navigation">
+              <X size={19} aria-hidden="true" />
+            </button>
+          </div>
+          <BoardNavList mobile visiblePrimary={visiblePrimary} visibleAdmin={visibleAdmin} path={path} onNavigate={() => setDrawerOpen(false)} />
+        </BoardDialog>
       )}
 
       <nav className="board-bottom-nav" aria-label="Mobile quick navigation">
         <Link className={path === "/board" ? "on" : ""} href="/board"><Home size={18} aria-hidden="true" /><span>Home</span></Link>
         {showMeetings && <Link className={path.startsWith("/board/meetings") ? "on" : ""} href="/board/meetings"><CalendarDays size={18} aria-hidden="true" /><span>Meetings</span></Link>}
-        {showRequests && <Link className={path.startsWith("/board/requests") ? "on" : ""} href="/board/requests"><ShieldCheck size={18} aria-hidden="true" /><span>Actions</span></Link>}
+        {showRequests && <Link className={path.startsWith("/board/requests") ? "on" : ""} href="/board/requests"><ShieldCheck size={18} aria-hidden="true" /><span>Requests</span></Link>}
         {showDocuments && <Link className={path.startsWith("/board/documents") ? "on" : ""} href="/board/documents"><FileText size={18} aria-hidden="true" /><span>Docs</span></Link>}
-        <button type="button" onClick={() => setDrawerOpen(true)}><Menu size={18} aria-hidden="true" /><span>More</span></button>
+        <button type="button" onClick={openMenu} aria-haspopup="dialog"><Menu size={18} aria-hidden="true" /><span>More</span></button>
       </nav>
 
       <WelcomeOverlay

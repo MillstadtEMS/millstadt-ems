@@ -1,15 +1,10 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { X } from "lucide-react";
 import BoardEmojiAvatar from "./BoardEmojiAvatar";
 
-const HOLD_MS = 5000;
-const EXIT_MS = 1600;
-const DISMISS_EXIT_MS = 1300;
-
-/**
- * A brief welcome splash shown only after a successful login handoff.
- */
+/** Keep the personalized sign-in greeting without blocking access to the board. */
 export default function WelcomeOverlay({ firstName, title, photoUrl, role, emoji }: {
   firstName: string;
   title: string | null;
@@ -18,30 +13,31 @@ export default function WelcomeOverlay({ firstName, title, photoUrl, role, emoji
   emoji: string;
 }) {
   const [show, setShow] = useState(false);
-  const [leaving, setLeaving] = useState(false);
-
   useEffect(() => {
-    if (window.sessionStorage.getItem("board:welcome") !== "1") return;
-    window.sessionStorage.removeItem("board:welcome");
-    const raf = requestAnimationFrame(() => setShow(true));
-    const t1 = setTimeout(() => setLeaving(true), HOLD_MS);
-    const t2 = setTimeout(() => setShow(false), HOLD_MS + EXIT_MS);
-    return () => { cancelAnimationFrame(raf); clearTimeout(t1); clearTimeout(t2); };
+    const frame = requestAnimationFrame(() => {
+      try {
+        if (window.sessionStorage.getItem("board:welcome") !== "1") return;
+        window.sessionStorage.removeItem("board:welcome");
+        setShow(true);
+      } catch { /* This welcome is optional. */ }
+    });
+    const timer = setTimeout(() => setShow(false), 4000);
+    return () => { cancelAnimationFrame(frame); clearTimeout(timer); };
   }, []);
 
   if (!show) return null;
 
   return (
-    <div
-      className={`board-welcome ${leaving ? "leaving" : ""}`}
-      role="dialog"
-      aria-label={`Welcome, ${firstName}`}
-      onClick={() => { setLeaving(true); setTimeout(() => setShow(false), DISMISS_EXIT_MS); }}
-    >
+    <div className="board-welcome">
       <div className="board-welcome-card">
-        <h1>Welcome, {firstName}</h1>
-        <BoardEmojiAvatar emoji={emoji} photoUrl={photoUrl} role={role} size="xl" />
-        {title && <p>{title}</p>}
+        <BoardEmojiAvatar emoji={emoji} photoUrl={photoUrl} role={role} />
+        <div role="status">
+          <strong>Signed in as {firstName}</strong>
+          {title && <p>{title}</p>}
+        </div>
+        <button type="button" aria-label="Dismiss greeting" onClick={() => setShow(false)}>
+          <X size={18} aria-hidden="true" />
+        </button>
       </div>
     </div>
   );

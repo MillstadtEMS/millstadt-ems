@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 
 const OPTIONS = ["Attending", "Attending Remotely", "Tentative", "Not Attending", "Excused Absence Requested", "No Response"] as const;
@@ -11,6 +11,8 @@ export default function AttendanceControl({
   const router = useRouter();
   const [sel, setSel] = useState(current);
   const [busy, setBusy] = useState(false);
+  const sending = useRef(false);
+  const [error, setError] = useState("");
   const [saved, setSaved] = useState(false);
 
   if (!canRespond) {
@@ -18,14 +20,30 @@ export default function AttendanceControl({
   }
 
   async function send(response: string) {
-    setBusy(true); setSaved(false);
+    if (sending.current) return;
+    sending.current = true;
+    setBusy(true);
+    setSaved(false);
+    setError("");
     try {
       const res = await fetch("/api/board/meetings/attendance", {
-        method: "POST", headers: { "Content-Type": "application/json" },
+        method: "POST", signal: AbortSignal.timeout(20000), headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ meetingId, response, note: null }),
       });
-      if (res.ok) { setSel(response); setSaved(true); router.refresh(); }
-    } finally { setBusy(false); }
+      const result = await res.json().catch(() => null);
+      if (!res.ok || result?.ok !== true || result.response !== response) {
+        setError(result?.error || "Could not save your response. Please try again.");
+        return;
+      }
+      setSel(response);
+      setSaved(true);
+      router.refresh();
+    } catch {
+      setError("Could not confirm the save. Reload the meeting to check your response.");
+    } finally {
+      sending.current = false;
+      setBusy(false);
+    }
   }
 
   return (
@@ -36,18 +54,15 @@ export default function AttendanceControl({
           return (
             <button key={o} type="button" disabled={busy} onClick={() => send(o)}
               className="board-rsvp" aria-pressed={on}
-              style={{
-                padding: "9px 14px", borderRadius: 9, fontSize: 13.5, fontWeight: 600, cursor: "pointer",
-                border: on ? "1px solid var(--b-accent)" : "1px solid var(--b-hair)",
-                background: on ? "var(--b-accent-soft)" : "var(--b-surface)",
-                color: on ? "var(--b-ink)" : "var(--b-ink-2)",
-              }}>
-              {o === "Excused Absence Requested" ? "Excused Absence Requested" : o}
+            >
+              {o}
             </button>
           );
         })}
       </div>
-      {saved && <p style={{ margin: "8px 0 0", color: "var(--b-good)", fontSize: 13 }}>Saved. This is your planned attendance — the secretary confirms the official record at the meeting.</p>}
+      {busy && <p role="status">Saving your response…</p>}
+      {error && <p role="alert" className="board-err">{error}</p>}
+      {saved && <p role="status" style={{ margin: "8px 0 0", color: "var(--b-good)", fontSize: 13 }}>Saved. This is your planned attendance — the secretary confirms the official record at the meeting.</p>}
     </div>
   );
 }

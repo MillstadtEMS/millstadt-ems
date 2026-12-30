@@ -1,8 +1,10 @@
 import Link from "next/link";
 import { currentBoardUser } from "@/lib/board/auth";
+import { ArrowRight, CheckCircle2, FileSpreadsheet } from "lucide-react";
+import BoardDashboard from "@/components/board/BoardDashboard";
 import BoardEmojiAvatar from "@/components/board/BoardEmojiAvatar";
 import NextMeetingCard from "@/components/board/NextMeetingCard";
-import { BoardActionLink, BoardCard, BoardEmptyState, BoardPageHeader, BoardSectionHeader, BoardStatusChip } from "@/components/board/BoardPrimitives";
+import { BoardActionLink, BoardCard, BoardEmptyState, BoardSectionHeader, BoardStatusChip } from "@/components/board/BoardPrimitives";
 import {
   canManageFireBoardAccess,
   canReviewFireMeetingRequests,
@@ -10,7 +12,10 @@ import {
   canViewBudgetWorkbook,
   canRecordAttendance,
   canSeeQuestion,
+  computeQuorum,
   getAttendance,
+  getQuorumRequired,
+  type Quorum,
   getFireBoardAccessStatus,
   getFireMeetingRequests,
   getNextMeeting,
@@ -38,45 +43,56 @@ export default async function BoardHome() {
   const personalTitle = user.officerTitle?.trim() || null;
   const nextMeeting = showMeetings ? await getNextMeeting(user, fireAccessLevel) : null;
 
-  let attendanceNeeded = 0;
+  let mine: string | null = null;
+  let quorum: Quorum | null = null;
+  let myQuestions = 0;
   let questionsAwaiting = 0;
   if (nextMeeting && user.role !== "fire_board") {
     const [attendance, questions] = await Promise.all([
       getAttendance(nextMeeting.id, nextMeeting.board),
       getQuestions(nextMeeting.id),
     ]);
-    const mine = attendance.find((row) => row.userId === user.id)?.response ?? (canRecordAttendance(user, nextMeeting.board) ? "No Response" : null);
-    attendanceNeeded = mine === "No Response" ? 1 : 0;
+    const { required, isDefault } = await getQuorumRequired(nextMeeting.board, attendance.length);
+    quorum = computeQuorum(attendance, required, isDefault);
+    if (canRecordAttendance(user, nextMeeting.board)) {
+      mine = attendance.find((row) => row.userId === user.id)?.response ?? "No Response";
+    }
+    myQuestions = questions.filter((question) => question.userId === user.id).length;
     questionsAwaiting = questions.filter((question) => canSeeQuestion(user, question) && !question.responseBody).length;
   }
 
   const fireRequests = showRequests && canReviewFireMeetingRequests(user)
     ? (await getFireMeetingRequests(user)).filter((request) => request.status === "Requested").length
     : 0;
+  const attendanceNeeded = mine === "No Response" ? 1 : 0;
   const actionCount = attendanceNeeded + questionsAwaiting + fireRequests;
 
   return (
     <div className="board-dashboard">
-      <BoardPageHeader
-        eyebrow="Governance"
-        title={`Welcome, ${user.firstName}`}
-        actions={(
-          <div className="board-welcome-identity">
-            <BoardEmojiAvatar emoji={personalEmoji} photoUrl={user.photoUrl} role={user.role} size="lg" />
-            <div>
-              <strong>Welcome, {user.firstName}</strong>
-              {personalTitle && <small>{personalTitle}</small>}
-            </div>
-          </div>
+      <header className="board-welcome-identity">
+        <BoardEmojiAvatar emoji={personalEmoji} photoUrl={user.photoUrl} role={user.role} size="lg" />
+        <div>
+          <h1 className="board-h1">Welcome, {user.firstName}</h1>
+          {personalTitle && <small>{personalTitle}</small>}
+        </div>
+        {showMeetings && (
+          <Link href="/board/meetings" className="board-btn-secondary">
+            All meetings <ArrowRight size={16} aria-hidden="true" />
+          </Link>
         )}
-      />
+      </header>
 
-      {showMeetings ? (
-        <div className="board-command-center">
-          <NextMeetingCard user={user} fireAccessLevel={fireAccessLevel} />
+      <BoardDashboard editable={showAdmin} sections={{
+        "next-meeting": showMeetings && (nextMeeting
+          ? <NextMeetingCard meeting={nextMeeting} quorum={quorum} mine={mine}
+              myQuestions={myQuestions} openForMe={questionsAwaiting} />
+          : <BoardEmptyState title="No upcoming meetings" actionHref="/board/meetings" actionLabel="View calendar" />),
+        "action-queue": showMeetings ? (
           <BoardCard className="board-action-queue">
             <BoardSectionHeader title="Action queue" />
-            {actionCount === 0 && <BoardEmptyState title="No pending actions." />}
+            {actionCount === 0 && (
+              <p className="board-queue-clear"><CheckCircle2 size={19} aria-hidden="true" />No pending actions.</p>
+            )}
             {attendanceNeeded > 0 && nextMeeting && (
               <BoardActionLink
                 href={`/board/meetings/${nextMeeting.id}#attendance`}
@@ -105,28 +121,24 @@ export default async function BoardHome() {
               />
             )}
           </BoardCard>
-        </div>
-      ) : showRequests ? (
-        <Link href="/board/requests" className="board-card board-link-card board-referendum-panel">
-          <BoardStatusChip tone="accent">Fire Board</BoardStatusChip>
-          <h2 className="board-h2">Request EMS Board attendance</h2>
-          <p className="board-sub">Submit a meeting request with the date, attendees, and reason.</p>
-        </Link>
-      ) : null}
-
-      <div className="board-dashboard-row">
-        {showReferendum && (
+        ) : showRequests ? (
+          <Link href="/board/requests" className="board-card board-link-card board-referendum-panel">
+            <BoardStatusChip tone="accent">Fire Board</BoardStatusChip>
+            <h2 className="board-h2">Request EMS Board attendance</h2>
+            <p className="board-sub">Submit a meeting request with the date, attendees, and reason.</p>
+          </Link>
+        ) : null,
+        referendum: showReferendum && (
           <BoardCard className="board-referendum-panel">
-            <BoardStatusChip tone="accent">Budget</BoardStatusChip>
+            <FileSpreadsheet size={26} aria-hidden="true" />
             <h2 className="board-h2">Referendum Budget Workbook</h2>
             <p className="board-sub">Shared read-only worksheet for board review.</p>
-            <Link href={budgetHref} className="board-btn-primary">Open budget</Link>
+            <Link href={budgetHref} className="board-btn-secondary">Open budget <ArrowRight size={16} aria-hidden="true" /></Link>
           </BoardCard>
-        )}
-
-        {(nextMeeting || showRequests || showAdmin || showFireAccess) && (
+        ),
+        "recent-activity": (nextMeeting || showRequests || showAdmin || showFireAccess) && (
           <BoardCard>
-            <BoardSectionHeader title="Recent activity" />
+            <BoardSectionHeader title="Quick links" />
             <div className="board-action-queue">
               {nextMeeting && (
                 <BoardActionLink
@@ -150,8 +162,8 @@ export default async function BoardHome() {
               )}
             </div>
           </BoardCard>
-        )}
-      </div>
+        ),
+      }} />
     </div>
   );
 }

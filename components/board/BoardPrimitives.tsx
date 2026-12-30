@@ -1,3 +1,4 @@
+import { ChevronRight } from "lucide-react";
 import Link from "next/link";
 import type { CSSProperties, ReactNode } from "react";
 
@@ -107,6 +108,7 @@ export function BoardActionLink({
         {meta && <small>{meta}</small>}
       </span>
       {typeof count === "number" && <BoardStatusChip tone={tone}>{count}</BoardStatusChip>}
+      <ChevronRight size={18} aria-hidden="true" />
     </Link>
   );
 }

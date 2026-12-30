@@ -71,7 +71,7 @@ export default async function MeetingDetail({ params }: { params: Promise<{ id: 
         <>
           <h2 id="attendance" className="board-h2">Will you attend?</h2>
           <div className="board-card" style={{ maxWidth: 680 }}>
-            <AttendanceControl meetingId={meeting.id} current={mine?.response ?? "No Response"} canRespond={canRespond} />
+            <AttendanceControl key={meeting.id} meetingId={meeting.id} current={mine?.response ?? "No Response"} canRespond={canRespond} />
           </div>
         </>
       )}
@@ -112,7 +112,7 @@ export default async function MeetingDetail({ params }: { params: Promise<{ id: 
 
           {isSecretary(user) && (
             <div style={{ marginTop: 18 }}>
-              <ConfirmAttendance meetingId={meeting.id} members={att} />
+              <ConfirmAttendance key={meeting.id} meetingId={meeting.id} members={att} />
             </div>
           )}
         </>

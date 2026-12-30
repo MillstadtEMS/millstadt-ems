@@ -2,7 +2,8 @@
 
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Eye, EyeOff } from "lucide-react";
+import Link from "next/link";
+import { ArrowLeft, ArrowRight, Eye, EyeOff } from "lucide-react";
 import BoardLogo from "@/components/board/BoardLogo";
 import BoardAppearanceControl from "@/components/board/BoardAppearanceControl";
 
@@ -42,18 +43,19 @@ export default function BoardLogin() {
   return (
     <div className="board-login">
       <div className="board-login-tools">
+        <Link href="/"><ArrowLeft size={17} aria-hidden="true" /> Millstadt EMS</Link>
         <BoardAppearanceControl compact />
       </div>
       <div className="aside">
         <BoardLogo className="asidelogo" variant="auto" />
-        <div className="foot">Millstadt EMS Board of Directors Portal</div>
+
       </div>
 
       <div className="panel">
-        <form className="form" onSubmit={submit}>
+        <form className="form" onSubmit={submit} aria-busy={busy}>
           <BoardLogo className="brandmobile" variant="auto" />
-          <p className="eyebrow">Board of Directors</p>
-          <h1>Board portal sign in</h1>
+          <p className="eyebrow">Millstadt EMS</p>
+          <h1>Board sign in</h1>
 
           {err && <div className="board-err" role="alert">{err}</div>}
 
@@ -87,7 +89,7 @@ export default function BoardLogin() {
           </div>
 
           <button className="board-submit" type="submit" disabled={busy}>
-            {busy ? "Signing in..." : "Sign in"}
+            {busy ? "Signing in…" : <>Sign in <ArrowRight size={18} aria-hidden="true" /></>}
           </button>
         </form>
       </div>

@@ -589,6 +589,7 @@ export async function getNextMeeting(u: BoardUser, fireAccessLevel: FireBoardAcc
 export interface AttendanceRow {
   userId: string; name: string; officerTitle: string | null; response: Response;
   note: string | null; confirmedStatus: string | null;
+  arrival?: string | null; departure?: string | null;
 }
 export async function getAttendance(meetingId: number, board: Board): Promise<AttendanceRow[]> {
   await ensureGovernanceSchema();
@@ -596,7 +597,7 @@ export async function getAttendance(meetingId: number, board: Board): Promise<At
   // Left join every eligible member so non-responders show as "No Response".
   const rows = (await db`
     SELECT u.id, u.first_name, u.last_name, u.officer_title, u.role,
-           a.response, a.note, a.confirmed_status
+           a.response, a.note, a.confirmed_status, a.arrival_time, a.departure_time
     FROM board_users u
     LEFT JOIN board_attendance a ON a.user_id = u.id AND a.meeting_id = ${meetingId}
     WHERE u.is_active = TRUE AND COALESCE(u.is_dev_login, FALSE) = FALSE
@@ -609,6 +610,8 @@ export async function getAttendance(meetingId: number, board: Board): Promise<At
       response: (r.response ? String(r.response) : "No Response") as Response,
       note: r.note ? String(r.note) : null,
       confirmedStatus: r.confirmed_status ? String(r.confirmed_status) : null,
+      arrival: r.arrival_time ? String(r.arrival_time) : null,
+      departure: r.departure_time ? String(r.departure_time) : null,
     }));
 }
 
