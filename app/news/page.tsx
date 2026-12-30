@@ -79,7 +79,7 @@ export default function NewsPage() {
         description={(
           <>
             Latest stories from{" "}
-            <a href="https://www.millstadtnews.com" target="_blank" rel="noopener noreferrer" className="text-slate-200 hover:text-white underline underline-offset-4 transition-colors">
+            <a href="https://www.millstadtnews.com" target="_blank" rel="noopener noreferrer" className="inline-block min-h-6 max-w-full text-slate-200 hover:text-white underline underline-offset-4 transition-colors">
               millstadtnews.com
             </a>
             , updated automatically.
