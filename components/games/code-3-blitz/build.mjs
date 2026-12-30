@@ -36,5 +36,5 @@ console.log(
   teams.length,
   'teams,',
   logos.length,
-  'licensed local decals',
+  'local agency decals',
 );

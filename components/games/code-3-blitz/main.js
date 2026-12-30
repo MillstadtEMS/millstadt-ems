@@ -84,13 +84,41 @@ function home() {
   );
   for (const t of [0, 1]) preload(team(t));
 }
+function refreshKits() {
+  kits = [kit(0), kit(1)];
+  for (const i of [0, 1]) {
+    const target = $('#preview' + i);
+    if (target) target.innerHTML = preview(kits[i], i);
+  }
+  if (playing) uiKey = '';
+}
 function updateKits() {
   kits = [kit(0), kit(1)];
-  for (const t of [0, 1])
-    preload(team(t), () => {
-      kits = [kit(0), kit(1)];
-      if (screen === 'setup') for (const i of [0, 1]) $('#preview' + i).innerHTML = preview(kits[i]);
-    });
+  for (const t of [0, 1]) preload(team(t), refreshKits);
+}
+const shirtChoices = (i) =>
+  ['Home', 'Away', 'Alt']
+    .map((n, j) =>
+      btn('kit' + i + j, n, styles[i] === j ? 'chosen' : '', 'aria-pressed="' + (j === styles[i]) + '"'),
+    )
+    .join('');
+let inspecting = 0;
+function inspectKit(i, focus) {
+  inspecting = i;
+  updateKits();
+  open(
+    'inspect',
+    top('Teams') +
+      `<section class="locker">
+    <h2>${team(i).name}</h2>
+    <div class="turntable">${glyph('prev' + i, 'left', 'Previous team')}
+      <div id="preview${i}">${preview(kits[i], i)}</div>
+      ${glyph('next' + i, 'right', 'Next team')}</div>
+    <div class="shirts">${shirtChoices(i)}</div>
+    ${btn('back', 'Use uniform', 'primary')}
+    </section>`,
+    focus ? '[data-action="' + focus + '"]' : undefined,
+  );
 }
 function setup(focus) {
   updateKits();
@@ -110,9 +138,9 @@ function setup(focus) {
               .filter(Boolean)
               .join(' + ') || 'CPU'
       }</small></div>
-      <div class="pickteam">${glyph('prev' + i, 'left', 'Previous ' + (i ? 'away' : 'home') + ' team')}<div id="preview${i}">${preview(k)}</div>${glyph('next' + i, 'right', 'Next ' + (i ? 'away' : 'home') + ' team')}</div>
+      <div class="pickteam">${glyph('prev' + i, 'left', 'Previous ' + (i ? 'away' : 'home') + ' team')}<button class="jersey" data-action="inspect${i}" aria-label="Enlarge ${t.name} uniform" title="View uniform"><span id="preview${i}">${preview(k, i)}</span>${icon('full')}</button>${glyph('next' + i, 'right', 'Next ' + (i ? 'away' : 'home') + ' team')}</div>
       <div class="teamname"><span>${t.name}</span><select aria-label="${i ? 'Away' : 'Home'} team" data-team="${i}">${teams.map((team, j) => `<option value="${j}" ${j === clubs[i] ? 'selected' : ''}>${team.name}</option>`).join('')}</select></div>
-      <div class="shirts">${['Home', 'Away', 'Alt'].map((n, j) => btn('kit' + i + j, n, styles[i] === j ? 'chosen' : '', 'aria-pressed="' + (j === styles[i]) + '"')).join('')}</div>
+      <div class="shirts">${shirtChoices(i)}</div>
     </article>`;
     })
     .join('<strong class="versus">VS</strong>');
@@ -287,7 +315,7 @@ function pause(value) {
 }
 function scoreboard(s) {
   const club = (t) =>
-    `<span class="scoreteam" style="--band:${team(t).colors[1]}">${s.off === t ? icon('ball') : ''}${team(t).short}<strong id="pts${t}">${s.score[t]}</strong></span>`;
+    `<span class="scoreteam" style="--band:${team(t).colors[1]}">${s.off === t ? icon('ball') : ''}${kits[t].logo ? '<img class="scorecrest" src="' + kits[t].logo.src + '" alt="">' : ''}${team(t).short}<strong id="pts${t}">${s.score[t]}</strong></span>`;
   return `<div class="scoreboard">${club(0)}<div>Q${s.quarter} <strong id="clock"></strong></div>${club(1)}</div>
   <div class="down">${['', '1st', '2nd', '3rd', '4th'][s.down]} &amp; ${s.target === 100 ? 'goal' : s.target - s.los} &nbsp; · &nbsp; ${s.los <= 50 ? s.los : 'Opp ' + (100 - s.los)} YD</div>
   ${glyph('pause', 'pause', 'Pause match')}`;
@@ -436,6 +464,7 @@ function leave() {
   home();
 }
 function back() {
+  if (screen === 'inspect') return setup('inspect' + inspecting);
   if (screen === 'home') return window.blitzConnect ? lan() : window.blitzExit();
   if (playing) {
     if (state?.stage === 'final') return leave();
@@ -478,6 +507,7 @@ function action(id) {
       );
   }
   if (id === 'back') back();
+  if (id.startsWith('inspect')) inspectKit(+id.at(-1));
   if (id === 'setup') {
     hosting = false;
     setup();
@@ -517,11 +547,13 @@ function action(id) {
   }
   if (id.startsWith('kit')) {
     styles[id[3]] = +id[4];
+    if (screen === 'inspect') return inspectKit(inspecting, id);
     setup(id);
   }
   if (id.startsWith('prev') || id.startsWith('next')) {
     const i = +id.at(-1);
     clubs[i] = (clubs[i] + (id[0] === 'p' ? -1 : 1) + teams.length) % teams.length;
+    if (screen === 'inspect') return inspectKit(inspecting, id);
     setup(id);
   }
 }

@@ -50,7 +50,7 @@ test('Every agency has a distinct identity, source and three usable uniforms', a
   for (const t of teams) {
     assert.match(t.id, /^[a-z0-9-]+$/);
     assert.match(t.short, /^[A-Z]{3}$/);
-    assert.equal(t.logo, t.id + '.png');
+    assert.equal(t.logo, (t.id === 'millstadt-ems' ? '' : 'blitz-') + t.id + '.png');
     assert.equal(new URL(t.source).protocol, 'https:');
     assert(t.colorNote);
     for (const color of t.colors) assert.match(color, /^#[a-f\d]{6}$/i);
@@ -62,6 +62,52 @@ test('Every agency has a distinct identity, source and three usable uniforms', a
       assert(!html.includes('<image'));
       assert(html.includes('>' + t.short + '</text>'));
     }
+  }
+});
+test('Every team ships its own local PNG and the title preload can finish on the team screen', async () => {
+  const { createHash } = await import('node:crypto');
+  const files = new Set();
+  globalThis.__LOGOS__ = teams.map((t) => t.logo);
+  const { preload, uniform, preview } = await import('./gear.js?decals');
+  const pending = [];
+  const previous = globalThis.Image;
+  globalThis.Image = class {
+    set src(value) {
+      this.url = value;
+      pending.push(this);
+    }
+    get src() {
+      return this.url;
+    }
+  };
+  try {
+    for (const t of teams) {
+      const path = '/assets/logos/' + t.logo;
+      const png = readFileSync(new URL('../../../public' + path, import.meta.url));
+      assert.equal(png.subarray(0, 8).toString('hex'), '89504e470d0a1a0a', t.name);
+      assert(Math.min(png.readUInt32BE(16), png.readUInt32BE(20)) >= 80, t.name);
+      files.add(createHash('sha256').update(png).digest('hex'));
+      let paints = 0;
+      preload(t);
+      preload(t, () => {
+        paints++;
+      });
+      assert.equal(pending.length, 1);
+      const image = pending.shift();
+      assert.equal(image.src, path);
+      assert.equal(uniform(t, 0).logo, null);
+      image.onload();
+      assert.equal(paints, 1);
+      for (const kit of [0, 1, 2]) {
+        const html = preview(uniform(t, kit));
+        assert.equal(html.split('href="' + path + '"').length - 1, 2, t.name);
+      }
+    }
+    assert.equal(files.size, teams.length);
+  } finally {
+    if (previous) globalThis.Image = previous;
+    else delete globalThis.Image;
+    delete globalThis.__LOGOS__;
   }
 });
 test('Existing EMS mark is unchanged. The public entry contains no LAN adapter or portal requests', () => {

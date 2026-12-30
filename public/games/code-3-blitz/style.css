@@ -1019,3 +1019,142 @@ h2,
     padding: 0 0.55em;
   }
 }
+
+/* The picker and the large uniform view share the same artwork. */
+.jersey {
+  position: relative;
+  min-width: 0;
+  flex: 1;
+  cursor: zoom-in;
+}
+.jersey span {
+  width: 100%;
+  min-width: 0;
+}
+.jersey .ico {
+  position: absolute;
+  right: 0.1em;
+  top: 0.1em;
+  width: 0.95em;
+  opacity: 0.72;
+}
+.jersey:hover .ico {
+  opacity: 1;
+}
+.jersey .kit {
+  max-height: 26vh;
+}
+.locker {
+  display: grid;
+  justify-items: center;
+  align-items: center;
+  width: min(94vw, 123vh, 1350px);
+  gap: 2vh;
+  padding-top: 6vh;
+}
+.locker h2 {
+  text-align: center;
+  font-size: clamp(24px, min(6vh, 6.8vw), 64px);
+}
+.turntable {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 1.5vw;
+  width: 100%;
+}
+.turntable .kit {
+  max-height: 52vh;
+  filter: drop-shadow(0 5px 8px #0007);
+}
+.locker .shirts {
+  padding: 0;
+}
+.locker .primary {
+  min-height: 42px;
+  justify-content: center;
+  transform: skewX(-7deg);
+}
+.scorecrest {
+  width: 1.38em;
+  height: 1.15em;
+  object-fit: contain;
+  transform: skewX(6deg);
+  filter: drop-shadow(0 0 1px #fffa);
+}
+@media (max-width: 620px) {
+  .jersey .ico {
+    width: 0.65em;
+    top: 0;
+  }
+  .scoreboard > * {
+    gap: 0.25em;
+    padding: 0.38em 0.46em;
+  }
+  .scorecrest {
+    width: 1.1em;
+  }
+  .turntable .tool {
+    width: 34px;
+  }
+}
+@media (max-width: 359px) {
+  .scoreboard {
+    font-size: 14px;
+  }
+}
+@media (max-height: 520px) and (orientation: landscape) {
+  .jersey .kit {
+    max-height: 17vh;
+  }
+  .locker {
+    padding-top: 1vh;
+    gap: 1.5vh;
+  }
+  .turntable .kit {
+    max-height: 45vh;
+  }
+  .locker .primary {
+    padding: 0.25em 1em;
+    min-height: 34px;
+    font-size: 16px;
+  }
+  .locker h2 {
+    max-width: 70%;
+    font-size: min(3.5vw, 6vh);
+  }
+}
+@media (max-aspect-ratio: 4/5) and (min-height: 640px) {
+  .pickteam {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    justify-items: center;
+    gap: 4px;
+  }
+  .pickteam .jersey {
+    grid-row: 1;
+    grid-column: 1/-1;
+    width: 94%;
+  }
+  .pickteam .tool {
+    width: 17vw;
+    min-height: 32px;
+  }
+  .teamname {
+    min-height: 2.3em;
+    margin: 0 0 1vh;
+  }
+  .turntable {
+    grid-template-columns: 1fr 1fr;
+    justify-items: center;
+    gap: 1vh;
+  }
+  .turntable div {
+    grid-row: 1;
+    grid-column: 1/-1;
+    width: 100%;
+  }
+  .turntable .tool {
+    width: 40vw;
+  }
+}

@@ -1,6 +1,7 @@
 // Shapes are built in yard units, +Z forward. Bake all the pads, stripes,
 // cleats, mask bars, etc. into one draw per articulated section.
 import * as T from 'three';
+import { thread } from './gear.js';
 
 export function batch(parent, material) {
   const xyz = [],
@@ -60,11 +61,47 @@ export function paint(w, h, draw) {
   return tex;
 }
 
-// One atlas holds the unmodified agency image (or plain text), back
-// lettering and both helmet decals. Patch vertices follow the helmet shell.
+// A single draw covers both sides of the helmet, the front and the back.
+// The chest has room for a wider patch than the helmet. Fit in world units
+// before sampling the atlas so a circular seal stays circular on either panel.
 function patches(body, kit, num) {
+  const atlas = 768;
+  function crest(c, start, aspect) {
+    const cx = start + 128;
+    c.save();
+    c.beginPath();
+    c.rect(start, 0, 256, 256);
+    c.clip();
+    if (kit.logo?.naturalWidth) {
+      const img = kit.logo;
+      const ratio = img.naturalWidth / img.naturalHeight;
+      const w = 238 * Math.min(1, ratio / aspect);
+      const h = 238 * Math.min(1, aspect / ratio);
+      const left = cx - w / 2,
+        top = 128 - h / 2;
+      // Stitch the outer edge behind the original pixels for legibility
+      // against both home and away colors. No recoloring of the crest.
+      for (let n = 0; n < 12; n++) {
+        const angle = (Math.PI * n) / 6;
+        c.drawImage(img, left + Math.cos(angle) * 4, top + Math.sin(angle) * 4, w, h);
+      }
+      c.globalCompositeOperation = 'source-in';
+      c.fillStyle = thread(kit.id);
+      c.fillRect(start, 0, 256, 256);
+      c.globalCompositeOperation = 'source-over';
+      c.drawImage(img, left, top, w, h);
+    } else {
+      c.strokeStyle = '#091225';
+      c.fillStyle = '#fff8de';
+      c.lineWidth = 18;
+      c.font = '900 138px Barlow, Arial, sans-serif';
+      c.strokeText(kit.short, cx, 138, 231);
+      c.fillText(kit.short, cx, 138, 231);
+    }
+    c.restore();
+  }
   function stamp(c, num) {
-    c.clearRect(0, 0, 512, 256);
+    c.clearRect(0, 0, atlas, 256);
     c.textAlign = 'center';
     c.textBaseline = 'middle';
     c.lineJoin = 'round';
@@ -72,37 +109,22 @@ function patches(body, kit, num) {
     c.strokeStyle = kit.trim;
     c.font = '1000 217px "Arial Black",Arial,sans-serif';
     c.lineWidth = 13;
-    for (const x of [128, 384]) {
-      if (x === 128 && kit.logo?.naturalWidth) {
-        const scale = 246 / Math.max(kit.logo.naturalWidth, kit.logo.naturalHeight);
-        const w = scale * kit.logo.naturalWidth,
-          h = scale * kit.logo.naturalHeight;
-        c.drawImage(kit.logo, x - w / 2, 128 - h / 2, w, h);
-      } else if (x === 128) {
-        c.save();
-        c.strokeStyle = '#091225';
-        c.fillStyle = '#fff8de';
-        c.lineWidth = 18;
-        c.font = '900 138px Barlow, Arial, sans-serif';
-        c.strokeText(kit.short, x, 138, 231);
-        c.fillText(kit.short, x, 138, 231);
-        c.restore();
-      } else {
-        c.strokeText(num, x, 143, 227);
-        c.fillText(num, x, 143, 227);
-      }
-    }
+    crest(c, 0, 0.892 / 0.715);
+    crest(c, 512, 1);
+    c.strokeText(num, 384, 143, 227);
+    c.fillText(num, 384, 143, 227);
   }
-  const map = paint(512, 256, (c) => stamp(c, num));
+  const map = paint(atlas, 256, (c) => stamp(c, num));
+  map.anisotropy = 4;
   const xyz = [],
     uv = [],
     indices = [];
-  function panel(left, fn) {
+  function panel(column, fn) {
     const base = xyz.length / 3;
     for (let j = 0; j <= 8; j++)
       for (let i = 0; i <= 8; i++) {
         xyz.push(...fn(i / 8 - 0.5, j / 8 - 0.5));
-        uv.push((left ? 0 : 0.5) + 0.007 + (i / 8) * 0.486, j / 8);
+        uv.push((column * 256 + 2 + (i / 8) * 252) / atlas, (2 + (j / 8) * 252) / 256);
         if (i < 8 && j < 8) {
           const k = base + j * 9 + i;
           indices.push(k, k + 1, k + 9, k + 1, k + 10, k + 9);
@@ -110,26 +132,26 @@ function patches(body, kit, num) {
       }
   }
   for (const sign of [1, -1])
-    panel(sign === 1, (u, v) => {
-      const x = u * 0.858 * sign,
-        y = 0.581 + v * 0.654;
+    panel(sign === 1 ? 0 : 1, (u, v) => {
+      const x = u * 0.892 * sign,
+        y = 0.574 + v * 0.715;
       const r = 0.68 + (0.32 * (y - 0.11)) / 0.82;
       const bib = 0.381 * r * Math.sqrt(Math.max(0, 1 - (x / (0.66 * r)) ** 2));
       const shoulder = 0.38 * Math.sqrt(Math.max(0, 1 - (x / 0.735) ** 2 - ((y - 0.78) / 0.23) ** 2));
       return [x, y, sign * (0.013 + Math.max(bib, shoulder))];
     });
   for (const s of [-1, 1])
-    panel(true, (x, y) => [
-      s * 0.496 * Math.sqrt(1 - 1.19 * x * x - 1.24 * y * y),
-      1.325 + y * 0.534,
-      -0.031 - s * x * 0.531,
+    panel(2, (x, y) => [
+      s * 0.497 * Math.sqrt(1 - ((0.588 * x) / 0.486) ** 2 - ((0.588 * y) / 0.468) ** 2),
+      1.315 + y * 0.588,
+      -0.027 - s * x * 0.588,
     ]);
   const g = new T.BufferGeometry();
   g.setAttribute('position', new T.Float32BufferAttribute(xyz, 3));
   g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2));
   g.setIndex(indices);
   g.computeVertexNormals();
-  body.add(new T.Mesh(g, new T.MeshLambertMaterial({ map, alphaTest: 0.23, side: T.DoubleSide })));
+  body.add(new T.Mesh(g, new T.MeshLambertMaterial({ map, alphaTest: 0.18, side: T.DoubleSide })));
   return (next) => {
     if (next === num) return;
     num = next;
