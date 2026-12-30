@@ -34,6 +34,11 @@ export default function BoardDialog({
   }, []);
 
   function cycleFocus(event: KeyboardEvent<HTMLDialogElement>) {
+    if (event.key === "Escape") {
+      event.preventDefault();
+      onDismiss();
+      return;
+    }
     if (event.key !== "Tab") return;
     const controls = event.currentTarget.querySelectorAll<HTMLElement>("button:enabled,input:enabled,a[href]");
     const first = controls[0];

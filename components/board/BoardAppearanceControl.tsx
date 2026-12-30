@@ -28,6 +28,9 @@ export default function BoardAppearanceControl({ compact = false }: { compact?: 
     const next = saved === "light" || saved === "dark" || saved === "system" ? saved : "system";
     setAppearance(next);
     applyAppearance(next);
+    const sync = (event: Event) => setAppearance((event as CustomEvent<Appearance>).detail);
+    window.addEventListener("board:appearance", sync);
+    return () => window.removeEventListener("board:appearance", sync);
   }, []);
 
   function choose(value: Appearance) {
@@ -35,6 +38,7 @@ export default function BoardAppearanceControl({ compact = false }: { compact?: 
     try { window.localStorage.setItem("board_appearance", value); }
     catch { /* The active theme can still change. */ }
     applyAppearance(value);
+    window.dispatchEvent(new window.CustomEvent("board:appearance", { detail: value }));
   }
 
   return (
