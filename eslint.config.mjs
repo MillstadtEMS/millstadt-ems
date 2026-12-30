@@ -67,6 +67,8 @@ const eslintConfig = defineConfig([
   globalIgnores([
     ...packagedGameLibraries,
     ...tvBundles,
+    // Generated Three.js and QR bundle. The editable game modules stay under normal linting.
+    verifyGameScript("public/games/code-3-rush/play.js", ["8751b73f2739c582c794a9c4971e232bcf6423163a704bc46afc5ac1761b04d5"]),
     // Default ignores of eslint-config-next:
     ".next/**",
     ".next-*/**",
