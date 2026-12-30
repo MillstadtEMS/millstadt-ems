@@ -18,6 +18,7 @@ require.cache[require.resolve("next/navigation")] = { loaded:true, exports:{
   useParams: () => ({ id: "fixture" }), useSearchParams: () => params, useRouter: () => router,
 } };
 const pages = {
+  analytics: require("../app/admin/analytics/AnalyticsDashboard.tsx").default,
   incidents: require("../app/admin/incidents/page.tsx").default,
   login: require("../app/admin/login-analytics/page.tsx").default,
   applicants: require("../app/admin/applicants/page.tsx").default,
@@ -110,4 +111,46 @@ test("a failed status save leaves the applicant stage intact with feedback and a
   assert.equal(saves,2);
   assert.equal(query("[role=alert]"),null);
   assert.ok(text().includes("Waitlisted") && !button("Waitlist"));
+});
+
+test("supervisor summary can retry and a double export cannot schedule a second request", async t => {
+  const summary = {
+    overview: { pageViews: 7 }, returning: {}, workflow: {}, security: {},
+    communitySurvey: [], geography: [], topPages: [], documentEvents: [],
+  };
+  const data = {
+    summary, preservationHolds: [],
+    configuration: { mode: "limited", retention: { incidentHoldDays: 1 }, missingConfiguration: [] },
+    identifiedWorkflows: { accessRequests: [], accuracyReports: [] },
+  };
+  let reads = 0;
+  let writes = 0;
+  const first = Promise.withResolvers();
+  const { requests } = await mount(t, "analytics", (url, options) => {
+    if (url.startsWith("/api/admin/analytics/summary?")) return ++reads === 1 ? failure() : json(data);
+    assert.equal(url, "/api/admin/analytics/exports");
+    assert.equal(JSON.parse(options.body).confirmed, true);
+    return ++writes === 1 ? first.promise : json({
+      downloadUrl: "#fixture", expiresAt: "2027-01-01T00:00:00Z",
+    });
+  });
+  assert.match(text(), /Offline fixture/);
+  await click(button("Try again"));
+  assert.equal(reads, 2);
+  const download = button("Create protected export");
+  assert.ok(download.disabled);
+  await click(all("input[type=checkbox]").at(-1));
+  await act(async () => { download.click(); download.click(); });
+  assert.equal(writes, 1);
+  assert.ok(download.disabled);
+  assert.match(text(), /Preparing protected export/);
+  await act(async () => first.resolve(failure()));
+  assert.match(text(), /Offline fixture/);
+  assert.equal(download.disabled, false);
+  await click(download);
+  assert.equal(writes, 2);
+  assert.equal(requests.length, 4);
+  assert.equal(window.location.hash, "#fixture");
+  assert.ok(download.disabled);
+  assert.match(text(), /Protected export prepared/);
 });
