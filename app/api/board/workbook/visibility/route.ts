@@ -24,6 +24,7 @@ export async function POST(req: NextRequest) {
   if (!body) return NextResponse.json({ error: "Send workbook tab visibility settings." }, { status: 400 });
 
   const workbook = await getCurrentBoardWorkbookView();
+  if (!workbook) return NextResponse.json({ error: "The budget workbook is temporarily unavailable." }, { status: 503 });
   const allSheetNames = workbook.sheets.map((sheet) => sheet.name);
   const settings = await setBoardWorkbookVisibilitySettings({
     emsBoard: sheetList(body.emsBoard),

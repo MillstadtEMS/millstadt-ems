@@ -110,6 +110,7 @@ const COMMON_WEAK_PASSWORDS = new Set([
 export function validateBoardPassword(password: string, identityValues: string[] = []): string | null {
   const normalized = password.trim().toLowerCase();
   if (password.length < 12) return "Use at least 12 characters.";
+  if (password.length > 128) return "Use at most 128 characters.";
   if (COMMON_WEAK_PASSWORDS.has(normalized)) return "Use a stronger password.";
   if (/^(.)\1+$/.test(password)) return "Use a stronger password.";
   if (/^(?:1234567890|0987654321|qwerty|asdfgh|dev\d+)$/i.test(password)) return "Use a stronger password.";
@@ -177,9 +178,11 @@ export async function verifyBoardSessionToken(
   const issuedAt = Number(ts);
   const age = Date.now() - issuedAt;
   if (!Number.isFinite(issuedAt) || age < -60_000 || age > MAX_AGE * 1000) return null;
+  if (!/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(userId)) return null;
   const user = await getUserById(userId);
   if (!user || !user.isActive) return null;
   if (process.env.NODE_ENV === "production" && user.isDevLogin) return null;
+  if (!["admin", "ems_board", "ems_president", "submitter", "fire_board", "audit_reviewer"].includes(user.role)) return null;
   const expected = createHmac("sha256", sessionKey())
     .update(`${userId}.${ts}.${pwFingerprint(user.passwordHash)}`).digest("hex");
   try {

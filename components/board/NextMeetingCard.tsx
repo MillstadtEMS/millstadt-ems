@@ -2,7 +2,7 @@ import Link from "next/link";
 import type { BoardUser } from "@/lib/board/db";
 import { BoardStatusChip } from "./BoardPrimitives";
 import {
-  getNextMeeting, getAttendance, getQuorumRequired, computeQuorum, getQuestions,
+  chicagoNowParts, getNextMeeting, getAttendance, getQuorumRequired, computeQuorum, getQuestions,
   canRecordAttendance, canSeeQuestion, BOARD_LABEL, type Board, type FireBoardAccessLevel,
 } from "@/lib/board/governance";
 
@@ -15,9 +15,8 @@ const BADGE: Record<Board, { bg: string; fg: string; label: string }> = {
 };
 
 function countdownLabel(iso: string): string {
-  const today = new Date();
-  const start = new Date(today.getFullYear(), today.getMonth(), today.getDate()).getTime();
-  const meeting = new Date(`${iso}T00:00:00`).getTime();
+  const start = Date.parse(`${chicagoNowParts().date}T00:00:00Z`);
+  const meeting = Date.parse(`${iso}T00:00:00Z`);
   const days = Math.round((meeting - start) / 86400000);
   if (days < 0) return "Past due";
   if (days === 0) return "Tonight";
@@ -40,7 +39,7 @@ export default async function NextMeetingCard({ user, fireAccessLevel = "request
   const att = await getAttendance(m.id, m.board);
   const { required, isDefault } = await getQuorumRequired(m.board, att.length);
   const q = computeQuorum(att, required, isDefault);
-  const questions = await getQuestions(m.id);
+  const questions = fireViewer ? [] : await getQuestions(m.id);
   const myQuestions = fireViewer ? 0 : questions.filter((question) => question.userId === user.id).length;
   const openForMe = fireViewer ? 0 : questions.filter((question) => canSeeQuestion(user, question) && !question.responseBody).length;
   const mine = att.find((a) => a.userId === user.id)?.response ?? (canRecordAttendance(user, m.board) ? "No Response" : null);

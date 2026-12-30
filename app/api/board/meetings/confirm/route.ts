@@ -6,7 +6,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { currentBoardUser } from "@/lib/board/auth";
 import { audit } from "@/lib/board/db";
-import { getMeeting, confirmAttendance, isSecretary, CONFIRMED_STATUSES } from "@/lib/board/governance";
+import { getMeeting, getAttendance, confirmAttendance, isSecretary, CONFIRMED_STATUSES } from "@/lib/board/governance";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -29,6 +29,12 @@ export async function POST(req: NextRequest) {
   }
   const meeting = await getMeeting(meetingId);
   if (!meeting) return NextResponse.json({ error: "Meeting not found." }, { status: 404 });
+
+  if (meeting.board !== "ems") return NextResponse.json({ error: "EMS meeting required." }, { status: 403 });
+  const eligible = await getAttendance(meetingId, meeting.board);
+  if (!eligible.some((member) => member.userId === userId)) {
+    return NextResponse.json({ error: "Choose a member of this board." }, { status: 400 });
+  }
 
   await confirmAttendance(meetingId, userId, status, `${user.firstName} ${user.lastName}`, arrival, departure);
   await audit({

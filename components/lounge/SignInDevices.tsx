@@ -32,17 +32,24 @@ export default function SignInDevices() {
   const [creds, setCreds] = useState<Credential[] | null>(null);
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState<null | { kind: "ok" | "err"; msg: string }>(null);
+  const [deviceLabel, setDeviceLabel] = useState("This device");
+  const [loadFailed, setLoadFailed] = useState(false);
   const [webauthnSupported, setSupported] = useState(true);
 
   const load = useCallback(async () => {
-    const r = await fetch("/api/lounge/webauthn/credentials", { cache: "no-store" });
-    if (!r.ok) { setCreds([]); return; }
-    const d = await r.json();
-    setCreds(Array.isArray(d.credentials) ? d.credentials : []);
+    setLoadFailed(false);
+    try {
+      const r = await fetch("/api/lounge/webauthn/credentials", { cache: "no-store" });
+      if (!r.ok) throw new Error();
+      const d = await r.json();
+      if (!Array.isArray(d.credentials)) throw new Error();
+      setCreds(d.credentials);
+    } catch { setLoadFailed(true); }
   }, []);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
+    setDeviceLabel(thisDeviceLabel());
     setSupported(!!window.PublicKeyCredential);
     load();
   }, [load]);
@@ -84,14 +91,16 @@ export default function SignInDevices() {
   }
 
   async function remove(id: string, label: string) {
-    if (!confirm(`Remove ${label}? You'll need to sign in with your password + 2FA on that device next time.`)) return;
-    const r = await fetch(`/api/lounge/webauthn/credentials?id=${encodeURIComponent(id)}`, { method: "DELETE" });
-    if (!r.ok) {
-      setStatus({ kind: "err", msg: "Could not remove that device. Try again." });
-      return;
-    }
-    setStatus({ kind: "ok", msg: "Device removed." });
-    await load();
+    if (busy || !confirm(`Remove ${label}? You'll need to sign in with your password + 2FA on that device next time.`)) return;
+    setBusy(true);
+    try {
+      const r = await fetch(`/api/lounge/webauthn/credentials?id=${encodeURIComponent(id)}`, { method: "DELETE" });
+      if (!r.ok) throw new Error();
+      setStatus({ kind: "ok", msg: "Device removed." });
+      await load();
+    } catch {
+      setStatus({ kind: "err", msg: "Could not confirm removal. Refresh your devices before trying again." });
+    } finally { setBusy(false); }
   }
 
   return (
@@ -114,7 +123,9 @@ export default function SignInDevices() {
       )}
 
       <div style={{ display: "flex", flexDirection: "column", gap: 8, marginBottom: 14 }}>
-        {creds === null ? (
+        {loadFailed ? (
+          <div role="alert">Could not load sign-in devices. <button type="button" style={removeBtn} onClick={load}>Try again</button></div>
+        ) : creds === null ? (
           <div style={emptyMuted}>Loading…</div>
         ) : creds.length === 0 ? (
           <div style={emptyMuted}>No biometric sign-in set up yet on any device.</div>
@@ -132,6 +143,7 @@ export default function SignInDevices() {
               </div>
               <button
                 type="button"
+                disabled={busy}
                 onClick={() => remove(c.id, c.deviceLabel ?? "this device")}
                 style={removeBtn}
               >
@@ -148,7 +160,7 @@ export default function SignInDevices() {
         disabled={busy || !webauthnSupported}
         style={{ ...addBtn, opacity: busy || !webauthnSupported ? 0.5 : 1, cursor: busy || !webauthnSupported ? "not-allowed" : "pointer" }}
       >
-        {busy ? "Enrolling…" : `Add this device (${thisDeviceLabel()})`}
+        {busy ? "Updating…" : `Add this device (${deviceLabel})`}
       </button>
 
       {status && (

@@ -144,8 +144,10 @@ export default function AdminTruckWashLog({ initialLogs }: { initialLogs: Log[] 
 
             <Block label="Submitter signature">
               <div style={{ background: "white", borderRadius: 10, padding: 8 }}>
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={open.signatureDataUrl} alt="Signature" style={{ width: "100%", display: "block" }} />
+                {open.signatureDataUrl ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={open.signatureDataUrl} alt="Signature" style={{ width: "100%", display: "block" }} />
+                ) : <p style={{ color: "#152536" }}>Legacy entry. No signature on file.</p>}
               </div>
               <div style={{ marginTop: 8, color: "#94a3b8", fontSize: 12 }}>
                 Submitted by {open.submittedBy.firstName} {open.submittedBy.lastName} at{" "}

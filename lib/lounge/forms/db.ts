@@ -346,6 +346,29 @@ export interface UpdateFormInput {
   share?: Partial<FormShareOptions>;
 }
 
+/** Claim a single employee edit against the exact draft they reviewed. */
+export async function updateEmployeeDraft(
+  original: FormInstance,
+  changes: Required<Pick<UpdateFormInput, "data" | "signatures" | "refusedToSign">>,
+): Promise<FormInstance | null> {
+  const db = sql();
+  const rows = (await db`
+    UPDATE lounge_forms
+    SET data = ${JSON.stringify(changes.data)}::jsonb,
+        signatures = ${JSON.stringify(changes.signatures)}::jsonb,
+        refused_to_sign = ${JSON.stringify(changes.refusedToSign)}::jsonb,
+        updated_at = NOW()
+    WHERE id = ${original.id} AND employee_id = ${original.employeeId}
+      AND status = 'draft'
+      AND data = ${JSON.stringify(original.data)}::jsonb
+      AND signatures = ${JSON.stringify(original.signatures)}::jsonb
+      AND refused_to_sign = ${JSON.stringify(original.refusedToSign)}::jsonb
+      AND date_trunc('milliseconds', updated_at) = ${original.updatedAt}::timestamptz
+    RETURNING *
+  `) as unknown as DbRow[];
+  return rows[0] ? toFormInstance(rows[0]) : null;
+}
+
 export async function updateForm(id: string, input: UpdateFormInput): Promise<FormInstance | null> {
   await ensureSchema();
   const db = sql();

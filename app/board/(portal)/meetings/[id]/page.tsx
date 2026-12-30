@@ -7,7 +7,7 @@ import MeetingMinutesEditor from "@/components/board/MeetingMinutesEditor";
 import QuestionForm from "@/components/board/QuestionForm";
 import {
   getMeeting, getAttendance, getQuorumRequired, computeQuorum, getQuestions,
-  canEditMinutes, canRecordAttendance, canSeeQuestion, isLeadership, isSecretary, userBoards, BOARD_LABEL, VISIBILITY_LABEL, type Board,
+  canSubmitQuestion, canEditMinutes, canRecordAttendance, canSeeQuestion, isLeadership, isSecretary, userBoards, BOARD_LABEL, VISIBILITY_LABEL, type Board,
   getFireBoardAccessLevel,
 } from "@/lib/board/governance";
 
@@ -30,13 +30,17 @@ export default async function MeetingDetail({ params }: { params: Promise<{ id: 
   const meetingId = Number(id);
   const user = await currentBoardUser();
   if (!user) return null;
+  if (!Number.isSafeInteger(meetingId) || meetingId <= 0) notFound();
   const meeting = await getMeeting(meetingId);
   if (!meeting) notFound();
   const fireAccessLevel = await getFireBoardAccessLevel();
   if (!userBoards(user, fireAccessLevel).includes(meeting.board)) redirect("/board");
   const fireViewer = user.role === "fire_board";
 
-  const [att, questions] = await Promise.all([getAttendance(meetingId, meeting.board), getQuestions(meetingId)]);
+  const [att, questions] = await Promise.all([
+    fireViewer ? [] : getAttendance(meetingId, meeting.board),
+    fireViewer ? [] : getQuestions(meetingId),
+  ]);
   const { required, isDefault } = await getQuorumRequired(meeting.board, att.length);
   const q = computeQuorum(att, required, isDefault);
   const canRespond = canRecordAttendance(user, meeting.board);
@@ -166,7 +170,7 @@ export default async function MeetingDetail({ params }: { params: Promise<{ id: 
               </div>
             ))}
           </div>
-          <QuestionForm meetingId={meeting.id} />
+          {canSubmitQuestion(user, meeting.board) && <QuestionForm meetingId={meeting.id} />}
           {isLeadership(user) && <p className="board-updated" style={{ marginTop: 14 }}>You have leadership visibility — you can see leadership-only submissions here. Confidential items appear only to authorized reviewers and never in the general briefing.</p>}
         </>
       )}

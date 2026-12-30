@@ -40,7 +40,7 @@ export default async function BoardHome() {
 
   let attendanceNeeded = 0;
   let questionsAwaiting = 0;
-  if (nextMeeting) {
+  if (nextMeeting && user.role !== "fire_board") {
     const [attendance, questions] = await Promise.all([
       getAttendance(nextMeeting.id, nextMeeting.board),
       getQuestions(nextMeeting.id),

@@ -91,7 +91,8 @@ function normalize(value: string | null | undefined): string {
 }
 
 export function canManageBoardWorkbook(user: BoardUser | null): user is BoardUser {
-  if (!user || !user.isActive || user.isDevLogin) return false;
+  if (!user || !user.isActive || user.isDevLogin || user.mustChangePassword) return false;
+  if (user.role === "fire_board" || user.role === "audit_reviewer") return false;
 
   const username = normalize(user.username);
   if (username === "kjames" || username === "jwagner") return true;
@@ -101,9 +102,8 @@ export function canManageBoardWorkbook(user: BoardUser | null): user is BoardUse
     return true;
   }
 
-  const first = normalize(user.firstName);
-  const last = normalize(user.lastName);
-  return (first === "kenneth" && last === "james") || (first === "joe" && last === "wagner");
+  // A matching display name is not an account identifier.
+  return false;
 }
 
 export function audienceForBoardUser(user: BoardUser): BoardWorkbookAudience {
@@ -293,7 +293,7 @@ async function loadWorkbookViewSource(
   }
 }
 
-export async function getCurrentBoardWorkbookView(): Promise<BoardWorkbookView> {
+export async function getCurrentBoardWorkbookView(): Promise<BoardWorkbookView | null> {
   const currentSource = await resolveCurrentBoardWorkbookViewSource();
   const current = await loadWorkbookViewSource(currentSource);
   if (current) return current;
@@ -303,5 +303,5 @@ export async function getCurrentBoardWorkbookView(): Promise<BoardWorkbookView> 
     if (legacy) return legacy;
   }
 
-  throw new Error("Board workbook view snapshot is unavailable or invalid.");
+  return null;
 }

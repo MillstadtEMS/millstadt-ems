@@ -270,6 +270,9 @@ CREATE TABLE IF NOT EXISTS lounge_feed_posts (
     created_at      TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     updated_at      TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+ALTER TABLE lounge_feed_posts ADD COLUMN IF NOT EXISTS subject TEXT;
+ALTER TABLE lounge_feed_posts ADD COLUMN IF NOT EXISTS mentioned_ids TEXT[];
+CREATE INDEX IF NOT EXISTS lounge_feed_posts_subject_idx ON lounge_feed_posts (subject);
 CREATE INDEX IF NOT EXISTS lounge_feed_posts_created_idx
     ON lounge_feed_posts (created_at DESC);
 CREATE INDEX IF NOT EXISTS lounge_feed_posts_pinned_idx
@@ -571,22 +574,20 @@ CREATE INDEX IF NOT EXISTS lounge_truck_check_outbox_pending_idx
     WHERE status IN ('pending', 'failed', 'processing');
 
 CREATE TABLE IF NOT EXISTS lounge_truck_washes (
-    id                   TEXT PRIMARY KEY,
-    unit                 TEXT NOT NULL,
-    date_iso             TEXT NOT NULL,
-    time_hhmm            TEXT NOT NULL,
-    crew1_id             TEXT NOT NULL REFERENCES lounge_employees(id) ON DELETE CASCADE,
-    crew2_id             TEXT NOT NULL REFERENCES lounge_employees(id) ON DELETE CASCADE,
-    washed_confirmed     BOOLEAN NOT NULL DEFAULT FALSE,
-    floors_mopped        BOOLEAN NOT NULL DEFAULT FALSE,
-    exempted             BOOLEAN NOT NULL DEFAULT FALSE,
-    exemption_reason     TEXT,
-    exemption_notes      TEXT,
-    submitted_by_id      TEXT NOT NULL REFERENCES lounge_employees(id) ON DELETE CASCADE,
-    submitted_at         TIMESTAMPTZ NOT NULL DEFAULT NOW()
-);
-CREATE INDEX IF NOT EXISTS lounge_truck_washes_unit_idx
-    ON lounge_truck_washes (unit, submitted_at DESC);
+      id                      TEXT PRIMARY KEY,
+      submitted_by            TEXT NOT NULL REFERENCES lounge_employees(id) ON DELETE CASCADE,
+      unit                    TEXT NOT NULL,
+      washed_at               TIMESTAMPTZ NOT NULL,
+      exempt                  BOOLEAN NOT NULL DEFAULT FALSE,
+      exempt_reason           TEXT,
+      truck_exterior_washed   BOOLEAN NOT NULL DEFAULT FALSE,
+      interior_floors_mopped  BOOLEAN NOT NULL DEFAULT FALSE,
+      signature_data_url      TEXT NOT NULL,
+      crew                    JSONB NOT NULL DEFAULT '[]'::jsonb,
+      notes                   TEXT,
+      created_at              TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
+CREATE INDEX IF NOT EXISTS lounge_truck_washes_unit_idx ON lounge_truck_washes (unit);
 
 CREATE TABLE IF NOT EXISTS lounge_washing_state (
     unit                 TEXT PRIMARY KEY,

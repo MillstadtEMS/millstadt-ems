@@ -131,7 +131,7 @@ function daysBetween(startIso: string, endIso: string): number {
   const end = new Date(`${endIso}T00:00:00Z`).getTime();
   return Math.round((end - start) / 86_400_000);
 }
-function chicagoNowParts(now = new Date()): { date: string; time: string } {
+export function chicagoNowParts(now = new Date()): { date: string; time: string } {
   const parts = new Intl.DateTimeFormat("en-US", {
     timeZone: "America/Chicago",
     year: "numeric",
@@ -139,7 +139,7 @@ function chicagoNowParts(now = new Date()): { date: string; time: string } {
     day: "2-digit",
     hour: "2-digit",
     minute: "2-digit",
-    hour12: false,
+    hourCycle: "h23",
   }).formatToParts(now);
   const get = (type: string) => parts.find((p) => p.type === type)?.value ?? "";
   return { date: `${get("year")}-${get("month")}-${get("day")}`, time: `${get("hour")}:${get("minute")}` };
@@ -430,34 +430,44 @@ export function userBoards(u: BoardUser, fireAccessLevel: FireBoardAccessLevel =
   if (u.role === "fire_board") return fireBoardAccessAllows(fireAccessLevel, "meetings") ? ["ems"] : [];
   return ["ems"];
 }
+/** Officer titles describe a user's own board, not another board's authority. */
+function hasEmsOfficerTitle(user: BoardUser, title: string): boolean {
+  return user.role !== "fire_board" && user.role !== "audit_reviewer" && user.officerTitle === title;
+}
+
+export function canSubmitQuestion(user: BoardUser, board: Board): boolean {
+  return userBoards(user).includes(board)
+    && (isEligibleMember(user, board) || user.role === "admin" || user.role === "submitter");
+}
+
 /** Is this user a voting/eligible member counted toward the board's quorum? */
 export function isEligibleMember(u: { role: string }, board: Board): boolean {
   return board === "ems" ? EMS_ROLES.has(u.role) : u.role === "fire_board";
 }
 export function canRecordAttendance(u: BoardUser, board: Board): boolean {
-  return !u.isDevLogin && isEligibleMember(u, board);
+  return !u.isDevLogin && userBoards(u).includes(board) && isEligibleMember(u, board);
 }
 export function canManageCalendar(u: BoardUser): boolean {
   return u.role === "admin" || u.role === "submitter" || u.role === "ems_board" || u.role === "ems_president";
 }
 export function isLeadership(u: BoardUser): boolean {
   if (u.role === "admin" || u.role === "submitter" || u.role === "ems_president") return true;
-  return ["President", "Vice President", "Secretary", "Treasurer"].includes(u.officerTitle ?? "");
+  return ["President", "Vice President", "Secretary", "Treasurer"].some((title) => hasEmsOfficerTitle(u, title));
 }
 export function isSecretary(u: BoardUser): boolean {
-  return u.role === "admin" || u.officerTitle === "Secretary";
+  return u.role === "admin" || hasEmsOfficerTitle(u, "Secretary");
 }
 export function canEditMinutes(u: BoardUser): boolean {
-  return u.role === "admin" || u.role === "ems_president" || u.officerTitle === "Secretary";
+  return u.role === "admin" || u.role === "ems_president" || hasEmsOfficerTitle(u, "Secretary");
 }
 export function canSubmitFireMeetingRequest(u: BoardUser): boolean {
   return u.role === "fire_board";
 }
 export function canReviewFireMeetingRequests(u: BoardUser): boolean {
-  return u.role === "admin" || u.role === "ems_president" || u.officerTitle === "President";
+  return u.role === "admin" || u.role === "ems_president" || hasEmsOfficerTitle(u, "President");
 }
 export function canManageFireBoardAccess(u: BoardUser): boolean {
-  return u.role === "admin" || u.role === "ems_president" || u.officerTitle === "President";
+  return u.role === "admin" || u.role === "ems_president" || hasEmsOfficerTitle(u, "President");
 }
 function canViewInternalBudgetWorkbook(u: BoardUser): boolean {
   return u.role === "admin" || u.role === "submitter" || u.role === "ems_board" || u.role === "ems_president" || u.role === "audit_reviewer";
@@ -473,10 +483,11 @@ export function canViewBudgetWorkbook(
   return canViewInternalBudgetWorkbook(u);
 }
 export function canSeeConfidential(u: BoardUser): boolean {
-  return u.role === "admin" || u.role === "ems_president" || u.officerTitle === "President";
+  return u.role === "admin" || u.role === "ems_president" || hasEmsOfficerTitle(u, "President");
 }
 /** Can this user see a given question, honoring its visibility setting? */
 export function canSeeQuestion(u: BoardUser, q: { visibility: string; userId: string }): boolean {
+  if (u.role === "fire_board") return false;
   if (q.userId === u.id) return true; // always see your own
   if (q.visibility === "confidential") return canSeeConfidential(u);
   if (q.visibility === "leadership") return isLeadership(u);
@@ -558,7 +569,7 @@ export async function getUpcomingMeetings(boards?: Board[], limit = 40): Promise
   const db = sql();
   const rows = (await db`
     SELECT * FROM board_meetings
-    WHERE meeting_date >= CURRENT_DATE - INTERVAL '1 day' AND status <> 'Archived'
+    WHERE meeting_date >= (NOW() AT TIME ZONE 'America/Chicago')::date AND status <> 'Archived'
     ORDER BY meeting_date ASC, board ASC LIMIT ${limit}`) as Record<string, unknown>[];
   const all = rows.map(rowToMeeting);
   return boards ? all.filter((m) => boards.includes(m.board)) : all;

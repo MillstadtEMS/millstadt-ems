@@ -32,6 +32,7 @@ export interface FormFieldSpec {
 }
 
 export interface FormSectionSpec {
+  adminOnly?: boolean;
   title: string;
   intro?: string;
   fields: FormFieldSpec[];
@@ -688,6 +689,7 @@ export const FORM_REGISTRY: FormSpec[] = [
       },
       {
         title: "Admin review",
+        adminOnly: true,
         intro: "For admin completion after submission.",
         fields: [
           { key: "adminReviewNotes", label: "Review notes", type: "longtext", rows: 4 },
@@ -740,6 +742,7 @@ export const FORM_REGISTRY: FormSpec[] = [
       },
       {
         title: "Investigation (admin)",
+        adminOnly: true,
         fields: [
           { key: "investigatorAssigned", label: "Investigator assigned", type: "text" },
           { key: "investigationStatus", label: "Status", type: "select", options: ["Received", "Under investigation", "Action recommended", "Resolved", "No action — unfounded"] },
@@ -782,6 +785,7 @@ export const FORM_REGISTRY: FormSpec[] = [
       },
       {
         title: "Clearance (admin)",
+        adminOnly: true,
         fields: [
           { key: "clearedForDuty", label: "Cleared for duty?", type: "select", options: ["Yes", "Yes with restrictions", "Not cleared"] },
           { key: "adminReviewNotes", label: "Admin notes", type: "longtext", rows: 3 },
@@ -819,6 +823,7 @@ export const FORM_REGISTRY: FormSpec[] = [
       },
       {
         title: "Interactive process (admin)",
+        adminOnly: true,
         fields: [
           { key: "interactiveProcessNotes", label: "Interactive process notes", type: "longtext", rows: 5 },
           { key: "decision", label: "Decision", type: "select", options: ["Approved", "Denied", "Approved (alternative)", "Pending"] },

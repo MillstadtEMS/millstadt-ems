@@ -41,6 +41,7 @@ export default function ChangePassword() {
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
+    if (loading) return;
     setError("");
     if (newPassword !== confirm) {
       setError("New passwords don't match");
@@ -150,8 +151,8 @@ export default function ChangePassword() {
         </div>
 
         <form onSubmit={handleSubmit} style={{ display: "grid", gap: 12 }}>
-          <FieldLabel>Current password</FieldLabel>
-          <input
+          <FieldLabel htmlFor="currentPassword">Current password</FieldLabel>
+          <input id="currentPassword"
             type="password"
             value={currentPassword}
             onChange={(e) => setCurrentPassword(e.target.value)}
@@ -162,8 +163,8 @@ export default function ChangePassword() {
             style={inputStyle}
           />
 
-          <FieldLabel>New password</FieldLabel>
-          <input
+          <FieldLabel htmlFor="newPassword">New password</FieldLabel>
+          <input id="newPassword"
             type="password"
             value={newPassword}
             onChange={(e) => setNewPassword(e.target.value)}
@@ -174,8 +175,8 @@ export default function ChangePassword() {
             style={inputStyle}
           />
 
-          <FieldLabel>Confirm new password</FieldLabel>
-          <input
+          <FieldLabel htmlFor="confirm">Confirm new password</FieldLabel>
+          <input id="confirm"
             type="password"
             value={confirm}
             onChange={(e) => setConfirm(e.target.value)}
@@ -187,7 +188,7 @@ export default function ChangePassword() {
           />
 
           {error && (
-            <div
+            <div role="alert"
               style={{
                 background: "rgba(239,68,68,0.10)",
                 border: "1px solid rgba(239,68,68,0.25)",
@@ -225,9 +226,9 @@ export default function ChangePassword() {
   );
 }
 
-function FieldLabel({ children }: { children: React.ReactNode }) {
+function FieldLabel({ children, htmlFor }: { children: React.ReactNode; htmlFor: string }) {
   return (
-    <label
+    <label htmlFor={htmlFor}
       style={{
         color: "#94a3b8",
         fontSize: "0.72rem",
@@ -250,7 +251,6 @@ const inputStyle: React.CSSProperties = {
   borderRadius: 12,
   color: "white",
   fontSize: "1rem",
-  outline: "none",
   fontFamily: "inherit",
 };
 
