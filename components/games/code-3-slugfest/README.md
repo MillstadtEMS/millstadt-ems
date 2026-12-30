@@ -1,0 +1,43 @@
+# Code 3 SlugFest
+
+The public EMS Arcade entry opens `/games/code-3-slugfest/index.html`. This static page has no account, persistence, analytics, scoreboard service or portal integration. It uses WebGL 2 and local assets. Sound effects use Web Audio. The announcer captions are always available and a local US English device voice can read them where supported.
+
+## Play
+
+Choose **Play ball** for Millstadt EMS against Millstadt Fire. **Matchup** selects two agencies, home, away or alternate uniforms and one to four people. P1 and P3 are visitors. P2 and P4 are home. Partners alternate hitters and pitchers at each completed plate appearance. The teammate manages runners or fielders. With one person on a side that person controls both roles. The CPU handles an unoccupied side and all off-ball players.
+
+| Seat | A | B | X |
+| --- | --- | --- | --- |
+| P1 or LAN | Space | S | D |
+| P2 | J | K | L |
+| P3 | Q | W | E |
+| P4 | B | N | M |
+| Pad or arcade stick | Button 1 | Button 2 | Button 3 |
+
+Use arrows or the stick to move through menus and confirm with A. Use the first three browser button slots on a nonstandard gamepad. Keyboard-mode sticks use the corresponding key set. Pause with P, Escape or Start. LAN matches keep running when one device opens its menu.
+
+- Throw with A for a fastball, B for a curve or X for a changeup. The pitch is committed with a single press. There is no public pitch selection indicator. A shared physical keyboard or touch screen cannot conceal hand movements.
+- All pitches cross the strike zone. Swing with A when the needle reaches white. Early and late contact send the ball to opposite fields. Press B before the bag for an extra base.
+- On prompted flies, press A in the gold interval to dive or climb. Each side has one fielding attempt per ball. Either side can tap X near the bag, then repeatedly press A to win a cartoon dust-up. Ties favor the defense.
+- Three consecutive team hits widen the contact window. Three consecutive strikeouts increase pitch speed and narrow that window. A broken streak clears the boost. Highlights replay automatically. Press A to skip.
+- Five innings, three outs per half, extra innings until a winner. After three innings, a ten-run advantage ends the game once the trailing side has had its turn. Walk-offs and an unnecessary final home half are handled automatically.
+
+## Build and verify
+
+Run these commands from this folder with Node 22 or later.
+
+```sh
+npm ci
+npm test
+npm run build
+```
+
+The build writes the checked-in browser bundle to the game directory under `public/games`. For the site, run the usual Next development server from the repository root. For separate devices, follow [the LAN guide](LAN.md). Only the optional local host supplies the socket client. The website and offline cabinet have a connection policy of `none`.
+
+## Roster and artwork
+
+Edit `teams.js` for team names, score abbreviations, colors and logo filenames. Comments give agency and color references. Palettes interpret uniforms, patches or vehicle liveries, including some older liveries. The original Millstadt EMS wordmark is the same unaltered PNG used by Kart Rush. The other teams use plain numbers on jerseys and caps. Use an authorized PNG in `public/assets/logos/` and set the team's filename before rebuilding. A missing image falls back to a number. Review corresponding LAN and cabinet asset lists before shipping new logos.
+
+Tuffy Mueth Field uses a metric layout with a grass infield, 23.95 m basepaths, a clipped center field, Gooding-side roofed seating, two covered benches, backstop, practice lanes and ten lighting positions. Field dimensions follow existing Village Park measurements and are estimates. The same fence segments determine hit distances and the 3D perimeter. Seating finishes, fans, surrounding trees and sky are illustrative. The original title illustration, backdrop and clay surface are generated game artwork. The stadium illustration on the title screen is decorative. No field photography or third-party game artwork is embedded.
+
+Three.js is distributed under the MIT license in the bundle. Barlow Condensed and Racing Sans One reuse the existing local Redline font files and their adjacent licenses.

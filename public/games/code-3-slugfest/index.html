@@ -1,13 +1,45 @@
 <!doctype html>
 <html lang="en">
-<head><meta charset="utf-8"><title>Code 3 SlugFest</title>
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; media-src blob: data:; connect-src 'none'; form-action 'none'; base-uri 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<link rel="stylesheet" href="style.css"></head>
+<title>Code 3 SlugFest · Tuffy Mueth Field</title>
+<link rel="stylesheet" href="style.css">
+</head>
 <body>
-<canvas id="view"></canvas>
-<header id="score"></header>
-<div id="hint"></div>
-<footer><div id="track"><i id="pin"></i></div><button id="go">Play ball</button></footer>
+<canvas id="view" aria-label="Tuffy Mueth Field, Millstadt, Illinois"></canvas>
+<main id="title">
+ <div class="splash">
+  <div class="kicker"><i></i> Millstadt EMS Arcade</div>
+  <h1 aria-label="Code 3 SlugFest"><span>Code <b>3</b></span>SlugFest</h1>
+  <div class="venue">Tuffy Mueth Field <b>★</b> Millstadt, IL</div>
+  <nav id="mainMenu">
+    <button data-do="play" class="primary">Play ball <b>››</b></button>
+    <button data-do="setup">Matchup <small>1–4 players</small></button>
+    <button data-do="lan">Local network <small>LAN</small></button>
+    <button data-do="help">How to play <small>Controls</small></button>
+  </nav>
+  <div class="bottomline"><button data-do="exit">‹ Exit</button><button data-do="audio" class="audio">Sound on</button></div>
+ </div>
+</main>
+<section id="game" hidden>
+ <div class="bug">
+  <div id="board"></div>
+  <div class="count"><strong id="inning"></strong><div id="bases"><i></i><i></i><i></i></div><span id="count"></span></div>
+  <div id="heat" hidden></div>
+ </div>
+ <button id="pause" data-do="pause" aria-label="Pause game"><i></i><i></i></button>
+ <div id="idplate">Tuffy Mueth Field</div>
+ <div id="cue"></div>
+ <div id="message" role="status"></div>
+ <section id="deck">
+  <div id="prompt"></div>
+  <div id="meter"><div id="zone"></div><i id="pin"></i></div>
+  <div id="actions"></div>
+ </section>
+</section>
+<div id="overlay" hidden><section id="panel"></section></div>
 <script src="play.js"></script>
 </body>
 </html>

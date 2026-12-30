@@ -1,0 +1,79 @@
+import {inning,batting,roles,pitches,flightTime} from './sim.js'
+import {teams} from './teams.js'
+import {labels} from './controls.js'
+const el=id=>document.getElementById(id)
+const cache=new Map()
+function set(id,text){
+  if(cache.get(id)!==text){el(id).innerHTML=text;cache.set(id,text)}
+}
+function toggle(id,show){if(el(id).hidden===show)el(id).hidden=!show}
+export function scoreboard(s,localSeat,usingPad){
+  const {bat,pitch,field,run}=roles(s),p=s.play,a=batting(s),d=1-a
+  const clubs=s.config.teams.map(i=>teams[i])
+  const me=i=>s.humans[i]&&(localSeat==null||i===localSeat)
+  const who=i=>!s.humans[i]?'CPU':localSeat===i?'You':'P'+(i+1)
+  let buttons='',text='',big='',summary='',position=null,middle=78,radius=15
+  function button(i,k,title){
+    if(!me(i))return
+    const key=usingPad?'ABX'[k]:labels[localSeat==null?i:0][k]
+    buttons+='<button data-seat="'+i+'" data-key="'+'abx'[k]+'"><kbd>'+key+'</kbd>'+title+'</button>'
+  }
+  set('board',clubs.map((club,i)=>'<div class="'+(i===a?'at':'')+'" style="--kit:'+club.kits[s.config.kits[i]].shirt+'"><span>'+club.short+'</span><small>'+(i===a?'Bat':'')+'</small><b>'+s.score[i]+'</b></div>').join(''))
+  set('inning',(a?'▼ B':'▲ T')+inning(s));set('count',s.strikes+' S　'+s.outs+' OUT')
+  for(let i=0;i<3;i++)el('bases').children[i].classList.toggle('occupied',!!(s.bases&(4>>i)))
+  const fire=[s.hot[a]>=3?'Bats on fire':'',s.heatK[d]>=3?'Arm on fire':''].filter(Boolean).join(' · ')
+  toggle('heat',!!fire);set('heat',fire)
+  const phase=s.phase
+  let cue=clubs[a].name+'  ·  '+who(bat)+' at bat'
+  if(phase==='set'){
+    if(s.humans[pitch]){
+      text=who(pitch)+' pitching · Choose to throw'
+      pitches.forEach((label,k)=>button(pitch,k,label))
+      if(!me(pitch))text='Waiting for P'+(pitch+1)+' to pitch'
+    }else{text='CPU pitching · Watch for the release';button(bat,0,'Ready')}
+  }else if(phase==='windup'||phase==='pitch'){
+    const swing=s.swing!=null
+    text=swing?'Swing locked':who(bat)+' batting · Swing on white'
+    position=phase==='windup'?0:Math.min(99,(swing?s.swing:s.t)/s.speed*78)
+    radius=phase==='windup'?14:11.93/s.speed*(s.hot[a]>=3?1.38:1)/(s.heatK[d]>=3?1.17:1)
+    button(bat,0,'Swing')
+  }else if(phase==='flight'){
+    const ability=p.type==='wall'?'Climb':p.type==='dive'?'Dive':''
+    const frac=s.t/flightTime(p.type)
+    text=ability?(who(field)+' · '+ability+' in gold'):p.type==='blast'?'Deep drive!':p.type==='pop'?'High fly ball':'Into the gap'
+    if(ability){
+      position=100*(p.attempt??frac);middle=80;radius=16
+      button(field,0,p.attempt==null?ability:'Locked')
+    }
+    if(p.n<4&&p.type!=='pop')button(run,1,p.turbo?'Boosted':'Turbo')
+    cue=clubs[d].name+'  ·  '+who(field)+' fielding'
+  }else if(phase==='run'){
+    text=who(run)+' running · '+who(field)+' covering'
+    if(s.t<.84&&!p.turbo)button(run,1,'Turbo')
+    for(const i of [run,field])button(i,2,who(i)+(p.tackle[i%2]?' ready':' tackle'))
+    cue=p.turbo?'Turbo · Extra base':'Race to the bag'
+  }else if(phase==='brawl'){
+    text='Dust-up · Tap fast!'
+    for(const i of [run,field])button(i,0,who(i)+' × '+p.press[i%2])
+    cue='Runner '+p.press[a]+'  /  Defense '+p.press[d]
+  }else if(phase==='result'){
+    big=s.call;summary=s.lineText;cue=''
+  }else if(phase==='replay'){
+    cue='Slow motion   /   '+s.call
+    text='Instant replay'
+    button(localSeat??0,0,'Skip')
+  }else if(phase==='change'){
+    big=(a?'Bottom ':'Top ')+inning(s);summary=clubs[a].name+' at bat'+(inning(s)>5?' · Extra innings':'')
+    if(s.half===0){big='Tuffy Mueth Field';summary='Millstadt, Illinois · '+clubs[0].name+' at '+clubs[1].name}
+    text=s.half===0?'First pitch':'Side retired';button(localSeat??0,0,'Continue')
+  }
+  toggle('meter',position!=null)
+  if(position!=null){
+    const zone=el('zone')
+    zone.style.left=(middle-radius)+'%';zone.style.width=radius*2+'%'
+    el('pin').style.left=position+'%'
+  }
+  toggle('cue',!!cue);set('cue',cue)
+  toggle('message',!!big);set('message',big?'<b>'+big+'</b><span>'+summary+'</span>':'')
+  toggle('deck',!!text);set('prompt',text);set('actions',buttons)
+}

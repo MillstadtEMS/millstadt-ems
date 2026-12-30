@@ -14,7 +14,7 @@ import { fullTitle, title } from "@/lib/games/medic-munch/copy";
 
 export const metadata = {
   title: "Games",
-  description: "Play District 39: Emergency Response, Rig Vault, Rescue Roll, Station Bowl, First Responder Pinball, Medics vs Nurses, " + clearTitle + ", Millstadt Kart Rush, First Response Cup, Redline EMS, Escape the Ambulance, Code 3 Rush, Code Yellow: Millstadt Medic, Siren Run, " + GAME_NAME + ", " + titles["stand-clear"] + ", " + titles["scene-safe"] + " and " + fullTitle + ", try the Lead II by Ten Eight cardiac monitor simulator or visit Kids Club for 68 family games.",
+  description: "Play District 39: Emergency Response, Rig Vault, Rescue Roll, Station Bowl, First Responder Pinball, Medics vs Nurses, " + clearTitle + ", Millstadt Kart Rush, First Response Cup, Redline EMS, Escape the Ambulance, Code 3 SlugFest, Code 3 Rush, Code Yellow: Millstadt Medic, Siren Run, " + GAME_NAME + ", " + titles["stand-clear"] + ", " + titles["scene-safe"] + " and " + fullTitle + ", try the Lead II by Ten Eight cardiac monitor simulator or visit Kids Club for 68 family games.",
 };
 
 export default function GamesPage() {
@@ -150,6 +150,17 @@ export default function GamesPage() {
           <small>Play together with touch, mouse, keyboard or controller. Take your time and ask Patch for a hint anytime.</small>
         </div>
       </Link>
+      <a href="/games/code-3-slugfest/index.html" data-snow-own-click="" aria-label="Play Code 3 SlugFest" className={styles.scene}>
+        <Image src="/games/code-3-slugfest/cover.webp" width={1672} height={941}
+          alt="A batter in a red helmet sends a baseball over the fence"
+          sizes="(max-width: 719px) 100vw, 426px" unoptimized className="h-full w-full object-cover object-right" />
+        <div>
+          <h2>Code 3 SlugFest</h2>
+          <p>Play five innings at Tuffy Mueth Field. Pick a local agency, time your swing and climb the fence to steal a home run.</p>
+          <span><Play size={19} aria-hidden /> Play SlugFest</span>
+          <small>One to four players with touch, keyboard, gamepads or arcade sticks.</small>
+        </div>
+      </a>
       <a href="/games/code-3-rush/index.html" data-snow-own-click="" aria-label="Play Code 3 Rush"
         className={styles.scene}>
         <Image src="/games/code-3-rush/cover.webp" width={1600} height={900}
