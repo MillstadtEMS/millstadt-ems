@@ -284,3 +284,76 @@ dialog[open]{animation:show .18s ease-out}
   .pad .actions button{min-height:41px;font-size:15px}
 }
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}}
+
+/* Collection selection stays in sync across the boxes, garage and guide. */
+.series{display:grid;grid-template-columns:.85fr 1.25fr 1.1fr 1.1fr 1fr;margin:0 0 18px;border:1px solid var(--line);border-radius:10px;background:#191c21}
+.series button{font-size:15px;min-height:53px;gap:12px;flex-wrap:wrap;border-right:1px solid var(--line);color:#d6d9df;padding:5px 0;line-height:1.25}
+.series button:first-child{border-radius:9px 0 0 9px}
+.series button:last-child{border:0;border-radius:0 9px 9px 0}
+.series button[aria-pressed=true]{background:#35261e;color:#ff9b54;box-shadow:inset 0 -3px #ff8b3e}
+.series small{font-size:12px;color:#aeb6c2;font-variant-numeric:tabular-nums}
+.series button[aria-pressed=true] small{color:#ffbe8e}
+.stage .multi{border:1px solid #757881;padding-inline:14px;background:#1f2128;min-height:52px}
+.stage .actions{column-gap:12px;row-gap:6px}
+.stage .oddsbtn{min-height:39px;padding-inline:0}
+.stage .cta{min-width:172px}
+.deck button:disabled{opacity:.46;cursor:default}
+#pages,.creditpages{display:flex;align-items:center;justify-content:center;gap:20px;margin:30px 0 0}
+#pages:empty{display:none}
+#pages button:disabled,.creditpages button:disabled{opacity:.4}
+#tally{scroll-margin-top:18px;color:var(--gray);font-size:14px}
+.toolbar{margin-bottom:15px}
+.pulls button{width:100%;display:grid;grid-template-columns:21% 1fr auto;text-align:left;gap:13px;padding:10px 0;border-bottom:1px solid var(--line);font-size:14px}
+.pulls img{aspect-ratio:1.5;object-fit:contain;background:#101115;width:100%;border-radius:4px}
+.pulls small{display:block;color:var(--gray);font-weight:600;margin-top:3px}
+.pulls .tier{font-size:10px;letter-spacing:0}
+.caption strong{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+.pad h2,.plain h2,.pulls button>span,.detail p,.model{overflow-wrap:anywhere;min-width:0}
+@media(max-width:1100px){
+ .series button{flex-direction:column;gap:3px;font-size:14px}
+ .stage .cta{min-width:0}
+ .stage .multi{min-height:47px}
+}
+@media(min-width:681px) and (max-width:1010px){
+ .stage .actions{margin-top:10px}
+ .stage-copy{padding-block:16px}
+ .stage .oddsbtn{flex-basis:95%;justify-content:flex-start}
+}
+@media(max-width:680px){
+ .series{grid-template-columns:.76fr 1.35fr 1.05fr 1.13fr 1fr;margin-bottom:12px}
+ .series button{font-size:clamp(9px,2.8vw,14px);letter-spacing:-.1px;min-height:47px}
+ .series small{font-size:clamp(9px,2.5vw,12px)}
+ .stage .multi{min-height:49px;font-size:14px;padding-inline:10px}
+ .stage .oddsbtn{min-height:32px}
+ .stage-copy{padding-bottom:12px}
+ .stage .actions{column-gap:9px}
+ .card strong{font-size:18px}
+ .jump{white-space:nowrap}
+ .plain h2{font-size:28px}
+ .pulls button{font-size:13px;gap:8px;grid-template-columns:24% 1fr}
+ .pulls .tier{grid-column:2}
+ .pulls img{grid-row:1/3}
+ #pages,.creditpages{gap:10px;font-size:13px}
+ #pages .minor,.creditpages .minor,.batch .actions button{padding-inline:10px;font-size:14px}
+}
+@media(orientation:landscape) and (max-height:540px){
+ .series{margin-bottom:8px}
+ .series button{font-size:12px;min-height:35px;flex-direction:row;gap:6px}
+ .series small{font-size:10px}
+ .stage h1{font-size:38px}
+ .stage .actions{margin-top:7px;gap:6px}
+ .stage .cta,.stage .multi{font-size:14px;min-height:37px;padding-inline:8px}
+ .stage .oddsbtn{font-size:11px;flex-basis:auto;min-height:30px}
+ .stage-copy{padding-block:9px}
+}
+.zoom{display:block;width:100%;cursor:zoom-in}
+.zoom span{position:absolute;bottom:12px;right:12px;background:#101216ed;padding:8px;line-height:1;border-radius:6px}
+.large .tier{pointer-events:none}
+.inspect{width:min(96vw,1500px);max-width:96vw;max-height:96dvh;border:0;background:#080a0e}
+.inspect [data-first]{width:100%;cursor:zoom-out}
+.inspect [data-first] img{height:calc(93dvh - 62px);width:100%;object-fit:contain}
+.inspect h2{text-align:center;font-size:clamp(18px,2.2vw,28px);padding:12px 14px;overflow-wrap:anywhere}
+@media(orientation:landscape) and (max-height:540px){.inspect h2{font-size:17px;padding:8px}.inspect [data-first] img{height:calc(94dvh - 36px)}}
+.caption>span{display:flex;align-items:baseline;justify-content:space-between;gap:6px}
+.caption small{font-size:11px;font-weight:700;letter-spacing:.5px;color:#9aa4b4;font-variant-numeric:tabular-nums}
+@media(max-width:420px){.caption>span{flex-wrap:wrap;gap:2px 6px}.caption small{font-size:10px}}
