@@ -14,7 +14,7 @@ import { fullTitle, title } from "@/lib/games/medic-munch/copy";
 
 export const metadata = {
   title: "Games",
-  description: "Play District 39: Emergency Response, Rig Vault, Find the Rig, Chief on Duty, Germ Invaders: Ambulance Defense, Rescue Roll, Station Bowl, First Responder Pinball, Medics vs Nurses, " + clearTitle + ", Millstadt Kart Rush, First Response Cup, Redline EMS, Escape the Ambulance, Code 3 Jam, Code 3 Ice, Code 3 Blitz, Code 3 SlugFest, Code 3 Rush, Code Yellow: Millstadt Medic, Siren Run, " + GAME_NAME + ", " + titles["stand-clear"] + ", " + titles["scene-safe"] + " and " + fullTitle + ", try the Lead II by Ten Eight cardiac monitor simulator or visit Kids Club for 68 family games.",
+  description: "Play District 39: Emergency Response, Rig Vault, Find the Rig, Chief on Duty, Germ Invaders: Ambulance Defense, Rescue Roll, Station Bowl, First Responder Pinball, Medics vs Nurses, " + clearTitle + ", Millstadt Kart Rush, First Response Cup, Redline EMS, Escape the Ambulance, Code 3 Jam, Code 3 Ice, Code 3 Blitz, Code 3 SlugFest, Metro East First Responder Golf, Code 3 Rush, Code Yellow: Millstadt Medic, Siren Run, " + GAME_NAME + ", " + titles["stand-clear"] + ", " + titles["scene-safe"] + " and " + fullTitle + ", try the Lead II by Ten Eight cardiac monitor simulator or visit Kids Club for 68 family games.",
 };
 
 export default function GamesPage() {
@@ -231,6 +231,17 @@ export default function GamesPage() {
           <p>Play five innings at Tuffy Mueth Field or enter the Home Run Derby. Pick your pitch, time your swing and climb the fence to steal a home run.</p>
           <span><Play size={19} aria-hidden /> Play SlugFest</span>
           <small>One to four players with touch, keyboard, gamepads or arcade sticks.</small>
+        </div>
+      </a>
+      <a href="/games/metro-east-golf/index.html" data-snow-own-click="" aria-label="Play Metro East First Responder Golf" className={styles.scene}>
+        <Image src="/games/metro-east-golf/cover.webp" width={1152} height={648}
+          alt="A Millstadt EMS golfer lines up a shot over the lake at Triple Lakes"
+          sizes="(max-width: 719px) 100vw, 426px" unoptimized className="h-full w-full object-contain" />
+        <div>
+          <h2>Metro East First Responder Golf</h2>
+          <p>Pick one of seven local crews and face the computer on Hole 3 at Triple Lakes. Aim for all 15 rings in Ring Rush or try to sink five straight putts.</p>
+          <span><Play size={19} aria-hidden /> Play Golf</span>
+          <small>One hole in Millstadt. Play with touch, a keyboard or a controller.</small>
         </div>
       </a>
       <a href="/games/code-3-rush/index.html" data-snow-own-click="" aria-label="Play Code 3 Rush"
