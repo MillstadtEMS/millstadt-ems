@@ -250,9 +250,9 @@ export default function GamesPage() {
           sizes="(max-width: 719px) 100vw, 426px" unoptimized className="h-full w-full object-contain" />
         <div>
           <h2>Metro East First Responder Golf</h2>
-          <p>Pick one of seven local crews and face the computer on Hole 3 at Triple Lakes. Aim for all 15 rings in Ring Rush or try to sink five straight putts.</p>
+          <p>Fly over Triple Lakes in Millstadt or Elmwood in Belleville. Pick a local crew and play any of 27 holes, chase a round record or take on Ring Rush.</p>
           <span><Play size={19} aria-hidden /> Play Golf</span>
-          <small>One hole in Millstadt. Play with touch, a keyboard or a controller.</small>
+          <small>Play 1, 3, 9 or 18 holes with touch, a keyboard or a controller.</small>
         </div>
       </a>
       <a href="/games/code-3-rush/index.html" data-snow-own-click="" aria-label="Play Code 3 Rush"

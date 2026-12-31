@@ -45,7 +45,7 @@ export function speak(key){
  if(active&&!active.ended&&!active.paused){
   // A quick shot can finish while another call is still playing.
   // Save only the most relevant result instead of piling up narration.
-  if(key==='ace'||key==='birdie'||key==='par'||key==='finish'||key==='sweep'||key==='streak'||key==='sunk')pending=key;
+  if(key==='ace'||key==='eagle'||key==='birdie'||key==='par'||key==='finish'||key==='sweep'||key==='streak'||key==='sunk')pending=key;
   else if(!pending&&key!=='perfect'&&key!=='special'&&key!=='powerUp')pending=key;
   return
  }

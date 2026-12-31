@@ -1,22 +1,39 @@
 # Metro East First Responder Golf
 
-## Playable preview · Triple Lakes, Millstadt, Illinois
+## Playable courses
 
-**No. 3 is a par 3 that plays north over water.** The preview uses the 185-yard blue tee. The white tee measures 168 yards. The mapped green is roughly 33 yards wide and 32 yards deep, with one greenside bunker.
+| Course | Holes | Par | Blue tees |
+| --- | ---: | ---: | ---: |
+| Triple Lakes · Millstadt, Illinois | 18 | 72 | 6,205 yd |
+| Elmwood · Belleville, Illinois | 9 | 36 | 3,030 yd |
 
-The game keeps those blue-tee dimensions and places the bunker short and right. The shoreline, bunker shape, slopes, pin position and scenery are artistic choices.
+### Triple Lakes
 
-[Number & Line yardage book](https://numberandline.com/courses/triple-lakes) · [Bad Golf scorecard](https://officialbadgolf.com/courses/il/triple-lakes-golf-course/)
+The first hole climbs about 34 feet. The second turns sharply right. On the 185-yard third, the pond sits about 36 feet below the tee, but the green returns almost to tee height. Look for a bunker short and left of the green. Water comes back into play on Nos. 5, 8, 10, 12 and 13.
+
+Tee positions and routes are estimates based on mapped tee boxes, fairways, greens and cart paths. The layout uses the blue scorecard where its yardages differ slightly from the yardage book. The pond outlines on Nos. 5 and 8 and the bunkers on Nos. 4 and 18 are approximations where map data was incomplete.
+
+[OpenStreetMap course area](https://www.openstreetmap.org/way/509095430) · [Bad Golf scorecard](https://officialbadgolf.com/courses/il/triple-lakes-golf-course/) · [Number & Line yardage book](https://numberandline.com/courses/triple-lakes)
+
+### Elmwood
+
+The game interprets “Lakes of Elmwood” as Elmwood Golf Course at 1400 Eiler Road in Belleville. The nine holes follow the mapped routes, with the blue scorecard setting each hole’s length. The same pond sits right of the opening drive and crosses the approach on the 185-yard ninth. No. 5 climbs about 52 feet, and No. 7 plays 433 yards uphill.
+
+[Elmwood Golf Course](https://www.elmwoodgolf.com/) · [OpenStreetMap course area](https://www.openstreetmap.org/way/1417235195) · [ForeTee scorecard](https://gcr.foretee.com/golf-course-scorecard/illinois/belleville/usa/elmwood-golf-course/4383/)
+
+## How the courses were modeled
+
+The [course database](./layouts.js) stores each hole in yards from the tee. Each pair gives the distance to the right, then the distance toward the pin. The tee is at `[0, 0]` and the pin is at `[0, yards]`. The forward scale fits the scorecard yardage, so distances along a dogleg can exceed the listed length. Bearings run clockwise from north. Green outlines are centered on the pin and scaled to their estimated dimensions. Cart paths show mapped sections near the hole.
+
+Elevation profiles use [USGS 3D Elevation Program data](https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer) sampled along each route at roughly 15-yard intervals. Each sample pairs forward yards with height in feet relative to the tee. The game interpolates between samples and adds side slopes, green breaks and shoreline transitions. Trees, scenery, moving hazards and pin placements are creative choices. These layouts are for arcade play and have no survey accuracy guarantee.
+
+[Esri World Imagery](https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer) served as a visual reference. The game draws its own terrain and course diagrams without embedding aerial imagery.
+
+### Course data license
+
+Map data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright). The adapted course geometry database in [layouts.js](./layouts.js) is available under the [Open Database License 1.0](https://opendatacommons.org/licenses/odbl/1-0/). This license covers the course database only. Game code, artwork and audio are separate.
 
 ## Research for future courses
-
-Only Triple Lakes No. 3 is playable in this build.
-
-### Lakes of Elmwood · location unconfirmed
-
-The likely match is **Elmwood Golf Course** at 1400 Eiler Road in Belleville, Illinois. The club lists nine holes. Its blue tees total 3,030 yards at par 36. Sparse trees frame rolling fairways, and one pond affects two holes. No. 7 is a long par 4 at 433 yards. Confirm the course identity before modeling it.
-
-[Elmwood Golf Course](https://www.elmwoodgolf.com/) · [ForeTee course description](https://gcr.foretee.com/courses/Illinois/Belleville/Elmwood%20Golf%20Course/4383/)
 
 ### Annbriar · Waterloo, Illinois
 

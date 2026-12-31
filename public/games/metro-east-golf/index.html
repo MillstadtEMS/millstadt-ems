@@ -1,7 +1,7 @@
 <!doctype html><html lang="en"><head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
-<title>Metro East First Responder Golf · Triple Lakes</title>
+<title>Metro East First Responder Golf · Triple Lakes &amp; Elmwood</title>
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -21,10 +21,13 @@
 <main id="view" aria-label="Metro East First Responder Golf">
  <canvas id="scene" aria-label="Golf course. Drag to aim and use the swing button three times."></canvas>
  <div id="shade"></div>
- <div id="course" class="plate">
-  <div class="holetag"><small>HOLE</small><strong>3</strong></div>
-  <div class="courseTitle"><b>Triple Lakes</b><div><span>Par 3</span><i></i>185 yd</div></div>
- </div>
+ <button id="course" class="plate" title="Choose course and holes (H)" aria-label="Choose course and holes">
+  <span class="holetag"><small>Hole</small><strong id="number">3</strong></span>
+  <span class="courseTitle"><b id="clubhouse">Triple Lakes</b><span class="subline"><span id="par">Par 3</span><i></i><span id="yds">185 yd</span></span></span>
+  <svg class="downArrow"><use href="#arrow"/></svg>
+ </button>
+ <div id="tour" class="plate" hidden></div>
+ <button id="skipTour" class="plate" hidden>Skip flyover <svg class="flip"><use href="#arrow"/></svg></button>
  <div id="ribbon">
   <button id="modes" class="plate" title="Game modes (V)"><svg viewBox="0 0 24 24"><path d="M8 4H3q0 8 7 8M16 4h5q0 8-7 8M7 3h10q0 11-5 11T7 3zM12 14v6m-5 1h10"/></svg><span>Game modes</span><svg class="flip"><use href="#arrow"/></svg></button>
   <button id="review" class="plate" title="Replay last swing (R)" hidden><svg viewBox="0 0 24 24"><path d="M4 9a9 9 0 1 1-.3 6M4 3v6h6"/><path d="M10 9v7l5-3.5z" fill="currentColor"/></svg>Replay</button>
@@ -40,6 +43,7 @@
   <button class="round" id="mute" aria-label="Mute" title="Toggle sound (M)"><svg><use id="speaker" href="#sound"/></svg></button>
   <button class="round" id="menu" aria-label="Pause" title="Pause (Esc)"><svg><use href="#pauseIcon"/></svg></button>
  </div>
+ <button id="yardage" title="See landing area (C)" aria-label="See landing area" hidden><canvas id="chart"></canvas><small id="mapText"></small></button>
  <div id="target"><span><svg><use href="#flagIcon"/></svg><b id="remaining"></b><small id="distUnit">YD</small></span><i></i></div>
  <div id="notice" role="status"></div>
  <div id="stats" class="plate" hidden></div>

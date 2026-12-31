@@ -1,3 +1,4 @@
+import {book} from './book.js';
 // Exercise the actual event handlers with a virtual frame clock. No browser,
 // network, persisted data or audio devices are used. Three's ring geometry,
 // scoring, hazard and ball simulation run unchanged.
@@ -30,6 +31,7 @@ function element(tagName='DIV',hidden=false){
  return el;
 }
 function createGame({lan=false,blockedStorage=false,displayFailure=false,offline=false,seed=310}={}){
+ course.setHole(0,3);
  const nodes=new Map();
  for(const m of html.matchAll(/<(\w+)\b[^>]*\bid="([^"]+)"[^>]*>/g)){
   const id=m[2];assert.ok(!nodes.has(id),'duplicate element '+id);
@@ -67,7 +69,10 @@ function createGame({lan=false,blockedStorage=false,displayFailure=false,offline
  const document={body,getElementById:el,addEventListener:(k,fn)=>domHandlers[k]=fn,hidden:false};
  const gates=createRings(new Scene());
  let frame,now=1000,pad=null,muted=false,disposed=false;
+ const changes=[],flights=[];
  const display={
+  changeHole(){changes.push([course.courseID,course.hole.num])},
+  flyover(t,u){flights.push({t,u})},
   stone:(x,d,y)=>({x,d,y}),burst:noop,gates,setOpponent:noop,lineup:noop,
   dispose(){disposed=true;gates.dispose()},
   draw(s,phase,t,u,shot,top,cpu){gates.update(t);draws.push({s:{...s},phase,t,u,shot,top,cpu})},
@@ -81,7 +86,7 @@ function createGame({lan=false,blockedStorage=false,displayFailure=false,offline
  };
  const math=Object.create(Math);math.random=course.seeded(seed);
  script.runInNewContext({
-  ...course,...physics,createDisplay:()=>{if(displayFailure)throw Error('No WebGL');return display},landingBonus,laneAim,
+  ...course,...physics,book,get hole(){return course.hole},get courseID(){return course.courseID},get venue(){return course.venue},get pin(){return course.pin},createDisplay:()=>{if(displayFailure)throw Error('No WebGL');return display},landingBonus,laneAim,
   badges:physics.roster.map((_,i)=>'badge'+i),clubSound:sound('club'),toggle:()=>muted=!muted,
   speak:sound('voice'),effect:sound('effect'),fx:sound('fx'),reward:sound('reward'),
   hush:sound('hush'),startAudio:sound('audio'),window,document,CustomEvent,Event,localStorage,
@@ -121,7 +126,7 @@ function createGame({lan=false,blockedStorage=false,displayFailure=false,offline
  function press(index){pad.buttons[index].pressed=true;tick(10);pad.buttons[index].pressed=false;tick(10)}
  if(!displayFailure)tick();
  else assert.equal(frame,undefined,'WebGL fallback must not schedule a game loop');
- return {el,window,document,events,listeners,domHandlers,sounds,stored,draws,last,replays,clothes,shape,
+ return {el,window,document,events,listeners,domHandlers,sounds,stored,draws,last,replays,clothes,shape,changes,flights,
   tick,advance,until,key,click,choose,mode,shot,finish,connect,press,menu:()=>menu.map(b=>b.dataset.id),disposed:()=>disposed}
 }
 
@@ -129,7 +134,7 @@ test('mode ribbon and pause menus reach each of the five game modes',()=>{
  const g=createGame();
  assert.equal(g.events[0].type,'golf:ready');assert.equal(g.el('loading').hidden,true);
  g.click('modes');
- assert.deepEqual(g.menu(),['practice','rush','cpu','pin','putts','cancel']);
+ assert.deepEqual(g.menu(),['practice','rush','cpu','pin','putts','book','cancel']);
  g.choose('practice');g.click('menu');g.choose('modes');g.choose('pin');
  assert.equal(g.el('turn').textContent,'Closest to pin');
  g.key('KeyV');g.choose('cpu');g.tick();assert.equal(g.last().cpu,false);
@@ -190,13 +195,146 @@ test('keyboard three-click stroke, fast forward, auto-putter and scoring',()=>{
  g.choose('again');g.tick();assert.equal(g.last().s.strokes,0);assert.equal(g.el('review').hidden,true)
 });
 
+// Land in the middle of the Triple Lakes No. 3 pond, beyond the geese and
+// short of the far bank, including with Lights & Sirens or the LAN winds.
+function splash(g){
+ g.shot({ratio:.31});
+ assert.equal(g.last().shot.lost,'Water');
+ g.finish()
+}
+
 test('water adds a replay penalty, special gets consumed, and misses have a stroke cap',()=>{
- const g=createGame();g.click('special');g.shot({ratio:.41});g.finish();
+ const g=createGame();g.click('special');splash(g);
  assert.equal(g.last().s.strokes,2);assert.equal(g.last().s.d,0);assert.equal(g.el('special').disabled,true);
  assert.ok(g.sounds.some(([kind,id])=>kind==='voice'&&id==='water'));
- for(let i=0;i<4;i++){g.shot({ratio:.41});g.finish()}
+ for(let i=0;i<4;i++)splash(g);
  assert.equal(g.el('headline').textContent,'Stroke limit')
 });
+
+test('course book previews both venues without changing play until tee-off',()=>{
+ const g=createGame();
+ g.key('KeyH');
+ assert.equal(g.el('headline').textContent,'Choose your course');
+ const preview=()=>g.el('panel').innerHTML;
+ for(const [ci,venue] of course.courses.entries()){
+  g.choose('venue'+ci);
+  assert.equal(g.menu().filter(id=>id.startsWith('hole')).length,venue.holes.length);
+  assert.equal(g.menu().includes('length18'),ci===0);
+  for(const h of venue.holes){
+   g.choose('hole'+h.num);
+   assert.ok(preview().includes('Hole '+h.num+', par '+h.par+', '+h.yards+' yards from tee to green'));
+   assert.doesNotMatch(preview(),/NaN|Infinity/);
+  }
+  g.choose('length'+venue.holes.length);
+  assert.ok(preview().includes(ci===0?'6,205 yd · Par 72':'3,030 yd · Par 36'))
+ }
+ g.choose('cancel');g.tick();
+ assert.equal(g.el('modal').hidden,true);
+ assert.deepEqual(g.changes,[]);
+ assert.equal(g.el('clubhouse').textContent,'Triple Lakes');
+ assert.equal(g.el('number').textContent,3);
+ g.click('modes');g.choose('book');g.choose('venue1');g.choose('hole9');g.choose('playcourse');g.tick();
+ assert.deepEqual(g.changes,[[1,9]]);
+ assert.equal(g.el('clubhouse').textContent,'Elmwood');
+ assert.equal(g.el('tour').hidden,true);
+ g.mode('pin');assert.equal(g.el('clubhouse').textContent,'Elmwood');
+ g.mode('rush');assert.deepEqual(g.changes,[[1,9],[0,3]]);
+ assert.equal(g.el('clubhouse').textContent,'Triple Lakes');
+ assert.equal(g.el('number').textContent,3)
+});
+
+test('flyover suspends strokes, finishes automatically and supports button, keyboard and gamepad skips',()=>{
+ const g=createGame();
+ g.click('course');g.choose('venue1');g.choose('hole7');g.choose('flycourse');
+ const before=g.draws.length;
+ g.advance(800);g.key('KeyX');g.key('KeyH');g.key('ArrowDown');
+ assert.equal(g.el('skipTour').hidden,false);
+ assert.equal(g.el('dashboard').hidden,true);
+ assert.equal(g.el('course').disabled,true);
+ assert.equal(g.el('modal').hidden,true);
+ assert.equal(g.draws.length,before);
+ g.until(()=>g.el('skipTour').hidden);
+ assert.ok(g.flights.length>10);
+ assert.ok(g.flights[0].u<.05&&g.flights.at(-1).u>=.99);
+ assert.ok(g.flights.every(({t,u},i)=>!i||t>g.flights[i-1].t&&u>g.flights[i-1].u));
+ assert.equal(g.el('dashboard').hidden,false);
+ assert.equal(g.el('course').disabled,false);
+ assert.equal(g.last().s.spec,false);
+ assert.equal(g.el('number').textContent,7);
+ g.connect();
+ for(const skip of [()=>g.click('skipTour'),()=>g.key('Space'),()=>g.press(0)]){
+  g.click('course');g.choose('flycourse');g.advance(500);
+  assert.equal(g.el('skipTour').hidden,false);
+  skip();g.tick();
+  assert.equal(g.el('skipTour').hidden,true);
+  assert.equal(g.last().phase,'idle');
+  assert.equal(g.last().s.strokes,0)
+ }
+ g.shot();g.finish();assert.equal(g.last().s.strokes,1)
+});
+
+const relative=n=>n>0?'+'+n:n===0?'E':String(n);
+for(const [ci,start,count] of [[0,3,3],[1,7,9],[0,17,18]]){
+ const venue=course.courses[ci],holes=venue.holes;
+ test(venue.name+' '+count+' holes from No. '+start+' track strokes, par, next tee, personal best and restart',()=>{
+  const g=createGame();
+  g.click('course');g.choose('venue'+ci);g.choose('hole'+start);g.choose('length'+count);g.choose('playcourse');g.tick();
+  let strokes=0,par=0;
+  const card=[];
+  for(let i=0;i<count;i++){
+   const hole=holes[(start-1+i)%holes.length];
+   assert.equal(g.el('clubhouse').textContent,venue.name);
+   assert.equal(g.el('number').textContent,hole.num);
+   assert.equal(g.el('par').textContent,'Par '+hole.par);
+   assert.equal(g.el('yds').textContent,hole.yards+' yd');
+   assert.equal(g.el('tour').hidden,false);
+   assert.equal(g.el('tour').textContent.replace(/\s+/g,' '),'Round · '+(i+1)+' / '+count+' · '+relative(strokes-par));
+   assert.equal(g.last().phase,'idle');
+   assert.equal(g.last().s.strokes,0);
+   assert.equal(g.last().s.used,false);
+   assert.equal(g.el('review').hidden,true);
+   let score=0;
+   const cap=count===3&&i===0;
+   while(g.last().phase==='idle'&&score<10){
+    if(cap){splash(g);score+=2}
+    else{
+     g.shot();
+     score+=g.last().shot.lost?2:1;
+     g.finish()
+    }
+   }
+   assert.equal(g.last().phase,'result');
+   if(cap)assert.equal(g.el('headline').textContent,'Stroke limit');
+   if(!cap)assert.equal(g.last().shot.sunk,true,venue.name+' No. '+hole.num);
+   strokes+=score;par+=hole.par;
+   card.push([hole.num,score]);
+   const panel=g.el('panel').innerHTML;
+   assert.ok(panel.includes((i+1)+' of '+count+' holes'));
+   assert.ok(panel.includes(strokes+' strokes · '+relative(strokes-par)+' to par'));
+   assert.deepEqual(Array.from(panel.matchAll(/<small>(\d+)<\/small><b>(\d+)<\/b>/g),m=>[+m[1],+m[2]]),card);
+   assert.equal(g.stored.size,i+1===count?1:0);
+   if(i===0){
+    g.choose('book');g.choose('cancel');
+    assert.equal(g.el('panel').innerHTML,panel);
+    g.choose('watch');g.tick();g.click('return');
+    assert.equal(g.el('panel').innerHTML,panel)
+   }
+   if(i+1<count){
+    assert.ok(panel.includes('Next hole · '+(hole.num%holes.length+1)));
+    g.choose('continue');g.tick()
+   }
+  }
+  assert.equal(g.el('headline').textContent,'Round complete');
+  assert.match(g.el('panel').innerHTML,/New best!/);
+  const key='mems.golf.v2.round.'+[ci,count,count===holes.length?1:start].join('.');
+  assert.equal(g.stored.get(key),String(strokes));
+  g.choose('newtour');g.tick();
+  assert.equal(g.el('number').textContent,start);
+  assert.equal(g.last().s.strokes,0);
+  assert.equal(g.el('tour').textContent.replace(/\s+/g,' '),'Round · 1 / '+count+' · E');
+  assert.equal(g.stored.get(key),String(strokes))
+ })
+}
 
 test('pause freezes a moving needle and easy timing supports a full swing',()=>{
  const g=createGame();g.click('menu');g.choose('rules');g.choose('resume');
@@ -228,7 +366,7 @@ test('closest-to-pin ends after one shot, keeps its result through replay and pe
  const result=g.el('headline').textContent;assert.match(result,/from pin|Ace!/);
  g.choose('watch');g.tick();g.click('return');assert.equal(g.el('headline').textContent,result);
  g.choose('modes');g.choose('cancel');assert.equal(g.el('headline').textContent,result);
- g.choose('again');g.shot({ratio:.41});g.finish();assert.equal(g.el('headline').textContent,'Missed the green')
+ g.choose('again');splash(g);assert.equal(g.el('headline').textContent,'Missed the green')
 });
 
 test('showdown lets the CPU finish, retains human replay and shows both scores',()=>{
@@ -289,7 +427,7 @@ test('LAN overlay suppresses play and sends exactly one score per tee event',()=
   assert.equal(g.last().s.windX,3);assert.equal(g.last().s.windD,-1);assert.equal(g.last().s.id,5);
  };
  play(1);g.shot();g.finish();g.advance(1000);
- play(2);g.shot({ratio:.41});g.finish();
+ play(2);splash(g);
  const scores=g.events.filter(e=>e.type==='golf:score');assert.equal(scores.length,2);
  assert.ok(Number.isFinite(scores[0].detail.yards));assert.equal(scores[1].detail.yards,null);
  play(3);g.click('menu');g.choose('leave');assert.equal(g.events.at(-1).type,'golf:leave')

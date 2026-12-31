@@ -1,7 +1,8 @@
+import {book} from './book.js';
 import {landingBonus,laneAim} from './rings.js';
 import {createDisplay} from './display.js';
-import {shapes,roster,clubs,dist,towards,rangeOf,recommend,ideal,simulate,tick} from './physics.js';
-import {height,lie,clamp,pin} from './course.js';
+import {shapes,roster,clubs,dist,towards,fairAim,rangeOf,recommend,ideal,simulate,tick} from './physics.js';
+import {height,lie,clamp,pin,courses,setHole,hole,courseID,venue} from './course.js';
 import badges from './badges.js';
 import {reward,fx,clubSound,effect,speak,toggle,startAudio,hush} from './audio.js';
 const $=id=>document.getElementById(id);
@@ -25,21 +26,62 @@ let phase='idle',modal='',topView=false,clock=0,begin=0,t0=0,dead=false,frameId,
 let power=0,error=0,needle=0,mark=.92,noticeEnd=0,hold=0,heldTime=0,wind=[4,3],lastReport='',muted=false,padFocus=0;
 const steps=Array.from($('steps').children).filter(x=>x.tagName==='SPAN');
 const fmt=(yards,precise=false)=>yards<10?(yards*3).toFixed(1)+' ft':(precise?yards.toFixed(1):Math.round(yards))+' yd';
-const resultName=n=>['','Hole in one!','Birdie!','Par!','Bogey','Double bogey','Triple bogey'][n]||'Hole complete';
+const resultName=n=>n===1?'Hole in one!':['Albatross!','Eagle!','Birdie!','Par!','Bogey','Double bogey','Triple bogey'][n-hole.par+3]||'Hole complete';
+let tour=null,ci=0,n=3,count=1,flyTime=0,flyDuration=0,fly=false;
+const total=()=>tour.scores.reduce((a,b)=>a+b.strokes-b.par,0);
+const relative=v=>v>0?'+'+v:v===0?'E':String(v);
+function loadHole(i,number){
+ if(courseID===i&&hole.num===number)return;
+ setHole(i,number);game.changeHole()
+}
+function showBook(){
+ panel('book','Choose your course',book(courses,ci,n,count)+button('cancel','Back'))
+}
+function flyStart(){
+ fly=true;flyTime=0;flyDuration=5.7+pin/52;
+ $('skipTour').hidden=false;
+ for(const id of ['ribbon','tour','dashboard','stats','target'])$(id).hidden=true;
+ $('course').disabled=true;$('camera').disabled=true;$('yardage').hidden=true;
+}
+function flyEnd(){fly=false;$('skipTour').hidden=true;refresh()}
+function card(){
+ const lines=tour.scores;
+ return '<div class="cardgrid">'+lines.map(h=>'<span class="'+(h.strokes<h.par?'under':h.strokes>h.par?'over':'')+'"><small>'+h.num+'</small><b>'+h.strokes+'</b></span>').join('')+'</div>'
+}
+function recordHole(){
+ const done=tour.scores.length===tour.count;
+ const strokes=tour.scores.reduce((a,b)=>a+b.strokes,0),score=relative(total());
+ let recap=venue.name+' · '+tour.scores.length+' of '+tour.count+' holes<br>'+strokes+' strokes · '+score+' to par';
+ if(done){
+  const key='round.'+[courseID,tour.count,tour.count===venue.holes.length?1:tour.start].join('.');
+  try{
+   let prior=Number(readBest(key))||Infinity;
+   if(strokes<prior){writeBest(key,strokes);recap+=' · New best!'}
+   else recap+=' · Best '+prior
+  }catch{}
+  reward(3,true)
+ }
+ const next=hole.num%venue.holes.length+1;
+ panel('result',done?'Round complete':!shot.sunk?'Stroke limit':resultName(s.strokes),'<p>'+recap+'</p>'+card()+(done?button('newtour','Play round again',true):button('continue','Next hole · '+next,true))+(review?button('watch','Replay swing'):'')+button('book','Choose course')+button('modes','Game modes'))
+}
+
 const playerName=()=>roster[s.id][0];
 const onGreen=()=>lie(s.x,s.d)==='Green';
 const buttons=()=>Array.from($('panel').querySelectorAll('button:not(:disabled)'));
-const paused=()=>!!modal||reviewing||lobby();
+const paused=()=>fly||!!modal||reviewing||lobby();
 const interactive=()=>!paused()&&phase==='idle'&&!computer;
 const localPlay=!!window.golfLAN, lobby=()=>localPlay&&document.body.classList.contains('lan-overlay');
 const series=()=>mode==='rush'||mode==='putts';
 const single=()=>mode==='pin'||mode==='lan'||series();
 let challengeIndex=0,ringHits=0,points=0,streak=0,rewards=[],roundHits=0,lanRound=1,quick=false,assist=false;
 let review=null,reviewP=0,reviewPlay=false,reviewHit=false,bonusEnd=0,reviewing=false;
+// Use one arcade-scoped local storage adapter for both kinds of personal best.
+function readBest(key){return localStorage.getItem('mems.golf.v2.'+key)}
+function writeBest(key,value){localStorage.setItem('mems.golf.v2.'+key,String(value))}
 const best={rush:0,putts:0};
-for(const m of ['rush','putts'])try{best[m]=Number(localStorage.getItem('mems.golf.v2.'+m))||0}catch{}
+for(const m of ['rush','putts'])try{best[m]=Number(readBest(m))||0}catch{}
 const saveBest=()=>{
- if(points>best[mode]){best[mode]=points;try{localStorage.setItem('mems.golf.v2.'+mode,String(points))}catch{}return true}
+ if(points>best[mode]){best[mode]=points;try{writeBest(mode,points)}catch{}return true}
  return false
 };
 function brief(){
@@ -90,7 +132,7 @@ function shapeChange(){
  notify(['Straight','Draw left','Fade right','Backspin','Low stinger'][s.shape],.76)
 }
 function startReview(){
- if(!review||localPlay)return;
+ if(!review||localPlay||fly)return;
  if(reviewing)return stopReview();
  hold=0;reviewP=0;reviewHit=false;reviewPlay=true;reviewing=true;
  document.body.classList.add('reviewing');$('replayUI').hidden=false;
@@ -112,7 +154,7 @@ function reviewTick(dt){
  game.review(review.s,review.t+reviewP*.76,reviewP,review.shot)
 }
 function resultButtons(){
- return button('again','Play again',true)+(review?button('watch','Replay swing'):'')+button('players','Change golfer')+button('modes','Game modes')
+ return button('again','Play again',true)+button('book','Choose course')+(review?button('watch','Replay swing'):'')+button('players','Change golfer')+button('modes','Game modes')
 }
 function accelerate(){
  if(phase==='flight'||phase==='settle'||phase==='cpu'){quick=!quick;$('fast').lastChild.textContent=quick?'Normal speed':'Fast forward'}
@@ -125,11 +167,14 @@ function reset(id=user,cpu=false){
  game.gates.reset();quick=false;
  s=def(id);[s.windX,s.windD]=wind;
  computer=cpu;showCPU=false;shot=null;trackIndex=0;hold=0;phase=cpu?'cpu':'idle';begin=clock;
- s.club=recommend(s);topView=false;mark=ideal(s);needle=power=error=0;
+ s.club=recommend(s);s.aim=fairAim(s);topView=false;mark=ideal(s);needle=power=error=0;
  $('notice').textContent='';$('flash').hidden=true;close();refresh();
  if(cpu){game.setOpponent(id);notify('CPU • '+playerName(),1.5)}
 }
 function replay(next=mode,randomize=true){
+ if(fly)flyEnd();
+ if(next!=='practice')tour=null;
+ if(['rush','putts','lan'].includes(next)||next==='pin'&&hole.par!==3)loadHole(0,3);
  mode=next;review=null;human=null;points=streak=challengeIndex=roundHits=0;rewards=[];if(randomize)round++;
  if(randomize){let a=Math.random()*2*PI,len=2+Math.floor(Math.random()*7);wind=[Math.round(Math.cos(a)*len),Math.round(Math.sin(a)*len)]}
  reset();if(series()){beginChallenge();return}
@@ -141,6 +186,11 @@ function replay(next=mode,randomize=true){
 function refresh(){
  let remain=dist(s.x,s.d),isPutt=s.club===7,stage=['idle','power','accuracy'].indexOf(phase);
  scoreHud();
+ $('number').textContent=hole.num;$('clubhouse').textContent=venue.name;
+ $('par').textContent='Par '+hole.par;$('yds').textContent=hole.yards+' yd';
+ $('course').disabled=stage!==0||computer||localPlay;
+ $('tour').hidden=!tour||stage!==0;
+ if(tour)$('tour').textContent='Round · '+Math.min(tour.count,tour.scores.length+1)+' / '+tour.count+'   ·   '+relative(total());
  $('fast').hidden=!['cpu','flight','settle'].includes(phase);
  $('fast').lastChild.textContent=quick?'Normal speed':'Fast forward';
  $('review').hidden=!review;
@@ -165,7 +215,7 @@ function refresh(){
  $('down').disabled=stage!==0||s.club===7;
  $('up').disabled=stage!==0||s.club===0||onGreen();
  $('leftAim').disabled=$('rightAim').disabled=stage!==0;
- $('camera').disabled=stage!==0||computer;
+ $('yardage').disabled=$('camera').disabled=stage!==0||computer;
  $('camera').ariaPressed=String(topView);
  $('camera').style.background=topView?'#116fb3':'';
  $('swingLabel').textContent=stage===1?'Power':stage===2?'Strike':isPutt?'Putt':'Swing';
@@ -177,7 +227,8 @@ function refresh(){
  }
  $('windArrow').style.transform='rotate('+angle+'rad)';
  $('speed').textContent=force;$('weather').textContent=isPutt?'Slope':'Wind';$('unit').textContent=isPutt?'%':'mph';
- let target=stage===2?.5:mark,span=stage===2?(assist?.29:.165):Math.min(assist?.16:.082,2*(1-target)+.005);
+ let target=stage===2?.5:mark,span=stage===2?(assist?.29:.165):(assist?.16:.082);
+ target=clamp(target,span/2,1-span/2);
  $('zone').style.width=(span*100)+'%';$('zone').style.left=$('mark').style.left=(target*100)+'%';
  $('track').style.background=stage===2?'linear-gradient(90deg,#d35448,#ddb033,#52baa8,#ddb033,#d35448)':'';
  $('mark').style.background=stage===2?'#103852':'#fff';
@@ -219,7 +270,7 @@ function updateMeter(){
  else if(phase!=='accuracy')steps[1].textContent='2  Power';
 }
 function swing(){
- if(modal||computer)return;
+ if(modal||computer||fly)return;
  startAudio();
  if(phase==='idle'){
  topView=false;hold=0;phase='power';begin=clock;notify('');effect('tap');refresh()
@@ -228,7 +279,7 @@ function swing(){
  }else if(phase==='accuracy'){
  updateMeter();error=(.5-needle)*2;
  if(Math.abs(error)<(assist?.29:.165))error=0;
- if(Math.abs(power-mark)<(assist?.08:.041))power=mark;
+ if(Math.abs(power-mark)<=(assist?.08001:.04101))power=mark;
  strike()
  }
 }
@@ -246,7 +297,7 @@ function impact(){
  game.burst(game.stone(s.x,s.d),clock,s.spec?[0x005bff,0xff2c34,0xffffff]:[0xffffff,0xffe01d,0xa9fa65]);
  if(Math.abs(error)<.001&&s.club!==7)$('flash').hidden=false;
 }
-function fly(u){
+function ballFlight(u){
  let q=Math.min(shot.track.length-1,Math.floor(u/tick));
  while(trackIndex<=q){
   const pt=shot.track[trackIndex++];
@@ -288,7 +339,7 @@ function fly(u){
   }
   if(shot.sunk){
     fx('crowd',.53);
-    notify(resultName(s.strokes),1.88);speak(s.strokes===1?'ace':s.strokes===2?'birdie':s.strokes===3?'par':'finish');
+    notify(resultName(s.strokes),1.88);speak(s.strokes===1?'ace':s.strokes===hole.par-2?'eagle':s.strokes===hole.par-1?'birdie':s.strokes===hole.par?'par':'finish');
     game.burst(game.stone(0,pin),clock,undefined,true);
   }else if(shot.lost){
     if(!single())s.strokes++;
@@ -317,17 +368,21 @@ function advance(){
   if(mode==='cpu'&&!computer){human=score;reset(opponent,true);return}
   phase='result';refresh();notify('');
   let label=mode==='pin'?(shot.sunk?'Ace!':shot.lost?'Missed the green':fmt(score,true)+' from pin'):shot.sunk?resultName(s.strokes):'Stroke limit';
-  let detail=mode==='pin'?(shot.lost?'Give it another try.':'One shot · '+shot.lie):('Triple Lakes · Hole 3 · Par 3');
+  let detail=mode==='pin'?(shot.lost?'Give it another try.':'One shot · '+shot.lie):(venue.name+' · Hole '+hole.num+' · Par '+hole.par);
   if(mode==='cpu'){
     showCPU=score<human;
     label=score===human?'Tie game!':score>human?'You win!':'CPU wins';
     detail=roster[user][0]+' &nbsp; '+(isFinite(human)?human:'10+')+'<br>'+playerName()+' (CPU) &nbsp; '+(isFinite(score)?score:'10+')
   }else if(mode==='practice')detail+='<br>'+playerName()+' · '+(shot.sunk?s.strokes+' stroke'+(s.strokes===1?'':'s'):'10+ strokes');
+  if(tour){
+    tour.scores.push({num:hole.num,par:hole.par,strokes:Math.min(s.strokes,10)});
+    recordHole();return
+  }
   panel('result',label,'<p>'+detail+'</p>'+resultButtons());
   return
  }
  if(!shot.lost){s.x=shot.x;s.d=shot.d}
- s.spec=false;s.shape=0;s.aim=towards(s.x,s.d);s.club=recommend(s);phase=computer?'cpu':'idle';begin=clock;
+ s.spec=false;s.shape=0;s.club=recommend(s);s.aim=fairAim(s);phase=computer?'cpu':'idle';begin=clock;
  needle=0;mark=ideal(s);shot=null;notify('');$('flash').hidden=true;refresh()
 }
 function ai(){
@@ -339,22 +394,23 @@ function chooseCamera(){if(interactive()){topView=!topView;effect('tap');refresh
 function button(id,text,primary=false){return '<button data-id="'+id+'" class="'+(primary?'main':'')+'">'+text+'</button>'}
 function panel(name,title,body){
  if(name==='result')savedResult={title,body};
- if(['modes','players'].includes(name)&&name!==modal)menuOrigin=modal;
+ if(['modes','players','book'].includes(name)&&name!==modal)menuOrigin=modal;
  if(modal==='players'&&name!=='players')game.dress(user,kit);
  document.body.classList.toggle('selecting',name==='players'||name==='result');
- hold=0;modal=name;padFocus=0;
+ hold=0;modal=name;padFocus=0;$('panel').dataset.screen=name;
  $('modal').hidden=false;$('headline').textContent=title;$('panel').innerHTML=body;
  $('panel').scrollTop=0;$('panel').parentElement.scrollTop=0;
 }
 function close(){if(modal==='players')game.dress(user,kit);document.body.classList.remove('selecting');modal='';$('modal').hidden=true;$('panel').innerHTML='';padFocus=0}
 function pause(){
+ if(fly)flyEnd();
  if(modal)return;
  hush();
  if(localPlay){panel('pause','Pin Duel',button('resume','Resume',true)+button('rules','How to play')+button('leave','Leave match'));return}
- panel('pause','Paused',button('resume','Resume',true)+button('rules','How to play')+(review&&phase==='idle'?button('watch','Replay swing'):'')+button('assist',assist?'Easy timing · On':'Easy timing · Off')+button('players','Choose golfer')+button('modes','Game modes')+button('again','Restart hole')+(window.parent!==window||location.pathname.startsWith('/games/')?button('exit','Exit to arcade'):''))
+ panel('pause','Paused',button('resume','Resume',true)+button('rules','How to play')+(review&&phase==='idle'?button('watch','Replay swing'):'')+button('assist',assist?'Easy timing · On':'Easy timing · Off')+button('players','Choose golfer')+button('modes','Game modes')+button('book','Choose course')+button('again','Restart hole')+(window.parent!==window||location.pathname.startsWith('/games/')?button('exit','Exit to arcade'):''))
 }
 function rules(){
- panel('help','How to play','<div class="help"><div><strong>1 · Aim</strong><br>Drag the course or use ← →. Change clubs with ↑ ↓. Use the camera to see your landing point. Choose Straight to cycle through draw, fade, backspin and stinger.</div><div><strong>2 · Swing</strong><br>Tap Swing, Space or A to start. Press again in the green zone for power. Press a third time at the center for accuracy.</div><div><strong>3 · Finish</strong><br>Watch wind and slope. The putter comes out on the green. Water costs a penalty stroke in stroke play. Turn on Easy timing in Pause for a slower meter.</div><div><strong>Special shot</strong><br>Tap the bolt or press X once per hole before putting. '+roster[s.id][6]+'</div></div>'+button('resume','Back to the course',true));
+ panel('help','How to play','<div class="help"><div><strong>1 · Aim</strong><br>Drag the course or use ← →. Change clubs with ↑ ↓. The camera shows your landing point. Tap the hole number or press H to pick a course and round length. Choose Straight to cycle through draw, fade, backspin and stinger.</div><div><strong>2 · Swing</strong><br>Tap Swing, Space or A to start. Press again in the green zone for power. Press a third time at the center for accuracy.</div><div><strong>3 · Finish</strong><br>Watch wind and slope. The putter comes out on the green. Water costs a penalty stroke in stroke play. Turn on Easy timing in Pause for a slower meter.</div><div><strong>Special shot</strong><br>Tap the bolt or press X once per hole before putting. '+roster[s.id][6]+'</div></div>'+button('resume','Back to the course',true));
 }
 let draft=0,uniform=0;
 function players(){
@@ -370,15 +426,16 @@ function modes(){
  ['pin','Closest to the pin','One shot. See how close you can get.'],
  ['putts','Putt streak','Sink five putts from different spots. Each streak scores more.']
  ];
- panel('modes','Game modes',cards.map(([id,name,text])=>'<button data-id="'+id+'" class="mode '+(id===mode?'main':'')+'"><b>'+name+'</b><span>'+text+'</span></button>').join('')+button('cancel','Back'))
+ panel('modes','Game modes',cards.map(([id,name,text])=>'<button data-id="'+id+'" class="mode '+(id===mode?'main':'')+'"><b>'+name+'</b><span>'+text+'</span></button>').join('')+button('book','Choose course · 27 holes')+button('cancel','Back'))
 }
 function back(){
+ if(fly){flyEnd();return}
  if(reviewing){stopReview();return}
  if(lobby())return;
  if(!modal){pause();return}
  if(modal==='result')return;
  if(phase==='result'&&savedResult){panel('result',savedResult.title,savedResult.body);return}
- if(modal==='help'||(menuOrigin==='pause'&&['modes','players'].includes(modal))){close();pause();return}
+ if(modal==='help'||(menuOrigin==='pause'&&['modes','players','book'].includes(modal))){close();pause();return}
  close();startAudio()
 }
 function action(id){
@@ -390,13 +447,26 @@ function action(id){
  }
  if(id==='exit'){hush();window.leaveGolf();return}
  startAudio();effect('tap');
+ if(id==='book'&&!localPlay){
+   ci=courseID;n=hole.num;count=tour?.count||1;showBook();return
+ }
+ if(id.startsWith('venue')){if(+id.slice(5)!==ci){ci=+id.slice(5);n=1;count=Math.min(count,courses[ci].holes.length)}showBook();return}
+ if(id.startsWith('hole')){n=+id.slice(4);showBook();return}
+ if(id.startsWith('length')){count=+id.slice(6);showBook();return}
+ if(id==='playcourse'||id==='flycourse'){
+   tour=count>1?{start:n,count,scores:[]}:null;
+   loadHole(ci,n);replay('practice');
+   if(id==='flycourse')flyStart();return
+ }
+ if(id==='continue'){loadHole(courseID,hole.num%venue.holes.length+1);replay('practice');return}
+ if(id==='newtour'){tour.scores=[];loadHole(courseID,tour.start);replay('practice');return}
  if(id==='resume'){close();return}
  if(id==='cancel'){back();return}
  if(id==='rules')return rules();
  if(id==='again')return replay();
  if(id==='players'){draft=user;uniform=kit;players();return}
  if(id==='modes')return modes();
- if(['practice','pin','cpu','rush','putts'].includes(id))return replay(id);
+ if(['practice','pin','cpu','rush','putts'].includes(id)){tour=null;return replay(id)}
  if(id==='next'||id==='prev'){draft=(draft+(id==='next'?1:6))%7;players()}
  if(id.startsWith('kit')){uniform=+id.at(-1);players()}
  if(id==='play'){
@@ -405,6 +475,7 @@ function action(id){
 }
 $('panel').onclick=e=>{let item=e.target.closest('button');if(item)action(item.dataset.id)};
 $('swing').onclick=swing;
+$('course').onclick=()=>action('book');$('skipTour').onclick=flyEnd;
 $('modes').onclick=()=>action('modes');
 $('shape').onclick=shapeChange;
 $('review').onclick=startReview;
@@ -414,7 +485,7 @@ $('scrub').oninput=e=>{reviewP=+e.target.value/1000;reviewPlay=false;$('slow').t
 $('contact').onclick=()=>{reviewP=.55;reviewPlay=false;$('slow').textContent='Play'};
 $('return').onclick=stopReview;
 $('up').onclick=()=>club(-1);$('down').onclick=()=>club(1);
-$('camera').onclick=chooseCamera;
+$('camera').onclick=$('yardage').onclick=chooseCamera;
 $('player').onclick=()=>action('players');
 $('special').onclick=special;
 $('menu').onclick=pause;
@@ -435,6 +506,7 @@ function focusStep(n){
 }
 function key(k){
  if(lobby())return;
+ if(fly){if(['Escape','Space','Enter','KeyP'].includes(k))flyEnd();return}
  if(reviewing){
    if(['KeyR','Escape','KeyP'].includes(k))stopReview();
    if(k==='Space'||k==='Enter')$('slow').click();
@@ -452,6 +524,7 @@ function key(k){
   }
   return
  }
+ if(k==='KeyH'&&interactive()&&!localPlay)action('book');
  if(k==='KeyM'){$('mute').click();return}
  startAudio();
  if(k==='Space'||k==='Enter'){if(['flight','settle','cpu'].includes(phase))accelerate();else swing()}
@@ -467,7 +540,7 @@ function key(k){
 }
 window.addEventListener('keydown',e=>{
  if(lobby())return;
- if(!/^(Escape|Space|Enter|Key[GMPCXWASDQRV]|Arrow(Up|Down|Left|Right))$/.test(e.code)||e.altKey||e.metaKey||e.ctrlKey)return;
+ if(!/^(Escape|Space|Enter|Key[HGMPCXWASDQRV]|Arrow(Up|Down|Left|Right))$/.test(e.code)||e.altKey||e.metaKey||e.ctrlKey)return;
  e.preventDefault();if(!e.repeat)key(e.code)
 });
 window.addEventListener('keyup',e=>{if(['KeyA','KeyD','ArrowLeft','ArrowRight'].includes(e.code))hold=0});
@@ -496,7 +569,11 @@ function loop(ms){
  if(dead)return;
  let dt=t0?clamp((ms-t0)*.001,0,.09):0;t0=ms;
  gamepad(dt);
- if(reviewing)reviewTick(dt);
+ if(fly){
+   flyTime+=dt;game.flyover(clock+flyTime,flyTime/flyDuration);
+   if(flyTime>=flyDuration)flyEnd()
+ }
+ else if(reviewing)reviewTick(dt);
  else if(modal==='players'||modal==='result'){previewTime+=dt;game.lineup(previewTime,modal==='result'&&showCPU,modal==='result'&&!shot?.lost)}
  if(!paused()){
   if(quick&&['flight','settle'].includes(phase))dt*=3.5;
@@ -508,7 +585,7 @@ function loop(ms){
   if(phase==='power'||phase==='accuracy')updateMeter();
   else if(phase==='cpu'&&u>(quick?.02:.88))ai();
   else if(phase==='swing'&&u>=.418)impact();
-  else if(phase==='flight')fly(u);
+  else if(phase==='flight')ballFlight(u);
   else if(phase==='settle'&&u>(shot.sunk?1.46:1.16))advance();
   game.draw(s,phase,clock,clock-begin,shot,topView,computer)
  }

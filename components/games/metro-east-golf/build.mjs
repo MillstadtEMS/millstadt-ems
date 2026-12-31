@@ -3,12 +3,14 @@ import fs from 'node:fs';
 import assert from 'node:assert/strict';
 const raw=f=>fs.readFileSync(f,'utf8');
 const data=(p,mime)=>'data:'+mime+';base64,'+fs.readFileSync(p).toString('base64');
-const sound=Object.fromEntries(fs.readdirSync('audio').filter(s=>s.endsWith('.mp3')&&s!=='eagle.mp3').map(s=>[s.split('.')[0],data('audio/'+s,'audio/mpeg')]));
+const sound=Object.fromEntries(fs.readdirSync('audio').filter(s=>s.endsWith('.mp3')).map(s=>[s.split('.')[0],data('audio/'+s,'audio/mpeg')]));
 const exit="window.parent.postMessage('district39:exit','*')";
 const leave="if(window.parent!==window)"+exit+";else location.assign('/games')";
+// Publish reusable geometry in the same offline file under its own license.
+const courseData='/*! COURSE DATA · © OpenStreetMap contributors · https://www.openstreetmap.org/copyright · ODbL 1.0 · Elevation USGS 3DEP. JSON follows.\n'+JSON.stringify((await import('./layouts.js')).courses)+'\n*/';
 const licenses=['three','@fontsource/barlow','@fontsource/nunito-sans'].map(m=>raw('node_modules/'+m+'/LICENSE')).join('\n');
-const js=(await build({tsconfigRaw:"{}",entryPoints:['main.js'],bundle:true,write:false,target:['es2020'],minify:true,format:'iife',define:{VOICE_FILES:JSON.stringify(sound)},footer:{js:"window.leaveGolf=function(){"+leave+"};\n/*! "+licenses+" */"}})).outputFiles[0].text;
-const css=raw('style.css').replace('BARLOW900',data('node_modules/@fontsource/barlow/files/barlow-latin-900-italic.woff2','font/woff2')).replace('NUNITO900',data('node_modules/@fontsource/nunito-sans/files/nunito-sans-latin-900-normal.woff2','font/woff2'));
+const js=(await build({tsconfigRaw:"{}",entryPoints:['main.js'],bundle:true,write:false,target:['es2020'],minify:true,format:'iife',define:{VOICE_FILES:JSON.stringify(sound)},footer:{js:"window.leaveGolf=function(){"+leave+"};\n/*! "+licenses+" */\n"+courseData}})).outputFiles[0].text;
+const css=(raw('style.css')+'\n'+raw('book.css')).replace('BARLOW900',data('node_modules/@fontsource/barlow/files/barlow-latin-900-italic.woff2','font/woff2')).replace('NUNITO900',data('node_modules/@fontsource/nunito-sans/files/nunito-sans-latin-900-normal.woff2','font/woff2'));
 const html=raw('index.html'),slug='metro-east-golf';
 const policy=`<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' district39:; style-src 'self' district39: 'unsafe-inline'; img-src 'self' district39: data: blob:; font-src 'self' district39: data:; media-src blob: data:; connect-src 'none'; form-action 'none'; base-uri 'none'">`;
 assert(!/\b(?:fetch|XMLHttpRequest|WebSocket|sendBeacon|window\.open|importScripts)\s*\(|\b(?:href|src|action)\s*=\s*["'](?:https?:|\/\/)|target=["']_(?:blank|top)|\/api\//i.test(js));

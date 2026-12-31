@@ -1,8 +1,10 @@
 # Metro East First Responder Golf
 
-## Triple Lakes, Millstadt
+## Triple Lakes and Elmwood
 
-Play the 185-yard blue tee on hole 3. The cartoon course features a Millstadt water tower, Medic 3935, geese, a runaway stretcher and a surprise tone-out that changes the wind on some replays. The game needs WebGL 2. For a standalone game, open the built `preview/index.html`. Audio starts on the first interaction. The 66 AI-voiced lines rotate by event, with a single pending call so the commentary can finish even during fast-forward.
+Tap the course name or press H for an illustrated yardage book. Choose any of the 18 holes at Triple Lakes in Millstadt or nine holes at Elmwood in Belleville. Play a single hole or start a three-, nine- or eighteen-hole round. A round wraps to the first tee after the last hole. Elmwood rounds stop at nine. Pick Flyover to see the route before playing. The tee shot starts aimed along the fairway on longer doglegs.
+
+The small map shows the route and projected finish. Tap it to switch to an overhead view. Its carry distance follows a straight line to the pin and shows the last pond crossing. The game opens on the 185-yard third at Triple Lakes. The cartoon course features a Millstadt water tower, Medic 3935, geese, a runaway stretcher and a surprise tone-out that changes the wind on some replays. The game needs WebGL 2. For a standalone game, open the built `preview/index.html`. Audio starts on the first interaction. The 67 AI-voiced lines rotate by event, with a single pending call so the commentary can finish even during fast-forward.
 
 Select the agency badge to try seven golfers, each with three uniforms and a unique special. A glove and a bare hand follow one shared club grip. Choose Replay after a shot to watch a slow-motion swing, scrub it or freeze at Impact.
 
@@ -22,6 +24,7 @@ Select the agency badge to try seven golfers, each with three uniforms and a uni
 | Start, set power, strike | Space or Enter three times | A three times | Press the yellow button three times |
 | Special | X | X | Lightning bolt |
 | Shot shape | Q | Left trigger | Straight, Draw, Fade, Backspin or Stinger |
+| Course and starting hole | H | Pause, then Choose course | Hole number |
 | Overhead | C | Y | Camera |
 | Choose golfer | G | Pause, then Choose golfer | Player badge |
 | Game modes | V | View | Game modes |
@@ -50,4 +53,4 @@ Tests build the game first. Run `npm run build` to rebuild alone. The tests incl
 - `preview/games/metro-east-golf/` is the static website package. Copy all four files into the website's public games directory and update its reviewed bundle digest.
 - `preview/arcade/` is the District 39 flat HTML, CSS and JavaScript cartridge. Keep the host's own frame.js when integrating. The cartridge handles host suspension, disposal, controller forwarding and cabinet exit.
 
-The game uses the agency badges from the Millstadt EMS website project. The characters, golf scenery and commentary are original. Third-party code and font licenses are embedded in the bundled script. Only best scores for the two challenges are saved locally. The static game includes no accounts, telemetry, ads, purchases or remote asset requests.
+The game uses the agency badges from the Millstadt EMS website project. The characters, golf scenery and commentary are original. Third-party code and font licenses are embedded in the bundled script. Only challenge and round records are saved locally. [Course data and credits](COURSES.md) cover the adapted OpenStreetMap data, estimated hazards and USGS elevations. The static game includes no accounts, telemetry, ads, purchases or remote asset requests.

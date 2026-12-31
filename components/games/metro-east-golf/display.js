@@ -1,8 +1,9 @@
+import {yardage} from './radar.js';
 import {createRings} from './rings.js';
 import * as T from 'three';
 import {makeWorld} from './world.js';
 import {createGolfer} from './golfer.js';
-import {height,pin,clamp,smooth} from './course.js';
+import {height,pin,clamp,smooth,route,mix,courseID,hole} from './course.js';
 import {ground,towards,dist,tick,simulate,ideal} from './physics.js';
 const {sin,cos,PI}=Math,V=(...v)=>new T.Vector3(...v);
 const $=id=>document.getElementById(id);
@@ -12,8 +13,32 @@ const angleDiff=(a,b)=>Math.atan2(sin(a-b),cos(a-b));
 export function createDisplay(){
  const render=new T.WebGLRenderer({antialias:true,canvas:$('scene'),powerPreference:'high-performance',alpha:false});
  render.shadowMap.enabled=true;render.shadowMap.type=T.PCFSoftShadowMap;
- const scene=new T.Scene(),cam=new T.PerspectiveCamera(40,1,.035,300);
- const gates=createRings(scene),world=makeWorld(scene),player=createGolfer(),cpu=createGolfer();
+ const chart=yardage();
+ const scene=new T.Scene(),cam=new T.PerspectiveCamera(40,1,.035,570);
+ scene.background=new T.Color('#c2e7f9');
+ scene.fog=new T.FogExp2('#c2e1ee',.0051);
+ let land=new T.Group();scene.add(land);
+ let world=makeWorld(land);
+ function release(){
+  world.dispose();
+  const old=new Set();
+  land.traverse(o=>{
+   if(o.isInstancedMesh||o.isLight)old.add(o);
+   if(o.geometry)old.add(o.geometry);
+   if(o.material){
+    old.add(o.material);if(o.material.map)old.add(o.material.map);
+    if(o.material.uniforms?.noiseTex)old.add(o.material.uniforms.noiseTex.value)
+   }
+  });
+  for(const obj of old)obj.dispose?.();
+  scene.remove(land);land.clear()
+ }
+ function changeHole(){
+  release();land=new T.Group();scene.add(land);world=makeWorld(land);
+  flag.copy(stone(0,pin));lastPath=cache='';particles=null;
+  shadow.material.map=world.shadeTex
+ }
+ const gates=createRings(scene),player=createGolfer(),cpu=createGolfer();
  cpu.dress(1,0);scene.add(player.group,cpu.group);
  const ball=new T.Mesh(new T.SphereGeometry(.088,26,16),new T.MeshPhongMaterial({color:0xffffff,emissive:0x363639,shininess:48}));
  ball.castShadow=true;scene.add(ball);
@@ -88,20 +113,22 @@ export function createDisplay(){
    if(top){
     let far=dist(s.x,s.d)/2.5;
     const mid=stone(s.x/2,(s.d+pin)/2);mid.y=2.5;mid.x-=sin(heading)*far*.071;mid.z+=cos(heading)*far*.071;
-    let back=Math.max(5.0,far*.27);
-    cam.position.copy(mid).add(V(-sin(heading)*back,Math.max(13,far*1.55),cos(heading)*back));
+    let back=Math.max(5.0,far*.27);mid.y=Math.max(ground(s.x,s.d),ground(0,pin));
+    const axis=towards(s.x,s.d);
+    cam.position.copy(mid).add(V(-sin(axis)*back,Math.max(13,far*1.55),cos(axis)*back));
     cam.lookAt(mid);return;
    }
-   let back=short?4.88:5.54;
+   let back=short?4.88:5.72;
    let side=portrait?.11:.54;
-   let high=short?2.43:1.65;
+   const ravine=s.x===0&&s.d===0&&!courseID&&hole.num===3;
+   let high=short?2.43:ravine?1.84:1.93;
    if(portrait){back=short?5.15:6.06;high=short?3.3:2.31}
    let loc=stone(s.x,s.d);loc.y-=.092;
    cam.position.copy(loc).add(V(-sin(heading)*back+side*cos(heading),high,cos(heading)*back+side*sin(heading)));
    cam.position.y=Math.max(cam.position.y,height(cam.position.x,-cam.position.z)+1.04);
    cam.rotation.order='YXZ';
    let elevation=Math.atan2(cam.position.y-loc.y,back);
-   let pitch=short?elevation-(portrait?.106:.146):elevation-(portrait?.129:.165);
+   let pitch=short?elevation-(portrait?.106:.146):elevation-(portrait?.129:ravine?.153:.165);
    cam.rotation.set(s.rush&&!portrait?-.068:-pitch,-heading+(portrait?.04:.113),0);
  }
  function moveCam(s,shot,u){
@@ -170,10 +197,10 @@ export function createDisplay(){
   let by=ground(ball.position.x,-ball.position.z);
   shadow.visible=by>0&&ball.position.y>=by;
   shadow.position.copy(ball.position);shadow.position.y=by+.022;shadow.scale.setScalar(1+clamp((ball.position.y-by)/7));
-  scene.fog.density=top?.0025:.0059;
+  scene.fog.density=top?.00084:.00445;
   gates.show?.(true);gates.update(t);world.update(t,stand,cam);
   world.stick.visible=!fin&&!(dist(s.x,s.d)<3.25&&!moving)&&!((moving&&ball.position.distanceTo(flag)<.76));
-  effects(t);
+  chart(s,phase,path,ball.position,top);effects(t);
   cam.updateMatrixWorld();
   let goal=flag.clone();goal.y+=world.stick.visible?3.14:.32;
   let screen=goal.project(cam);
@@ -184,7 +211,7 @@ export function createDisplay(){
    let next=Math.round(px)+','+Math.round(py);
    if(next!==cache){$('target').style.left=px+'px';$('target').style.top=py+'px';cache=next}
   }
-  render.render(scene,cam)
+  world.reflect(render,scene,cam);render.render(scene,cam)
  }
  function review(s,t,p,shot){
    gates.show?.(false);
@@ -201,7 +228,7 @@ export function createDisplay(){
    cam.lookAt(focus);
    let k=Math.min((shot.track.length-1),Math.floor(Math.max(0,p-.55)*.76/tick));
    ball.visible=true;ball.position.copy(pos3(shot.track[k]));ball.scale.setScalar(1);
-   world.update(t,stand,cam);render.render(scene,cam);
+   world.update(t,stand,cam);world.reflect(render,scene,cam);render.render(scene,cam);
  }
  function lineup(t,other=false,celebrate=false){
   gates.show?.(false);
@@ -215,8 +242,20 @@ export function createDisplay(){
   cam.position.copy(stand).add(V(2.86,1.65,3.9));
   cam.lookAt(stand.clone().add(V(-.91,1.11,0)));
   cam.setViewOffset(innerWidth,innerHeight,portrait?0:innerWidth*.228,portrait?innerHeight*.215:0,innerWidth,innerHeight);
-  world.update(t,stand,cam);render.render(scene,cam)
+  world.update(t,stand,cam);world.reflect(render,scene,cam);render.render(scene,cam)
  }
- function dispose(){gates.dispose();window.removeEventListener('resize',resize);scene.traverse(o=>{o.geometry?.dispose();o.material?.map?.dispose();o.material?.dispose()});render.dispose();render.forceContextLoss()}
- return {draw,burst,dispose,lineup,review,gates,dress:(i,k)=>player.dress(i,k),setOpponent:i=>cpu.dress(i,0),stone}
+ function flyover(t,u){
+   if(cam.view?.enabled)cam.clearViewOffset();
+   gates.show?.(false);
+   player.group.visible=cpu.group.visible=ball.visible=trail.visible=guide.visible=ring.visible=shadow.visible=sparks.visible=false;
+   world.stick.visible=true;$('target').hidden=true;
+   const f=smooth(0,1,u),d=mix(-8,pin-8,f),x=route(d),look=Math.min(pin,d+Math.max(14,pin*.18));
+   const stand=stone(x,d),target=stone(route(look),look);
+   const lift=Math.sin(f*Math.PI);
+   cam.position.set(x+3.4*Math.sin(f*6.28)+1.8*f,Math.max(stand.y,target.y)+mix(6,3,f)+lift*Math.min(30,pin*.235),-d);
+   target.y+=.79;cam.lookAt(target);cam.fov=cam.aspect<1?68:52;cam.updateProjectionMatrix();
+   scene.fog.density=.0038;world.update(t,stand,cam);world.reflect(render,scene,cam);render.render(scene,cam)
+ }
+ function dispose(){release();gates.dispose();window.removeEventListener('resize',resize);scene.traverse(o=>{o.geometry?.dispose();o.material?.map?.dispose();o.material?.dispose()});render.dispose();render.forceContextLoss()}
+ return {draw,changeHole,flyover,burst,dispose,lineup,review,gates,dress:(i,k)=>player.dress(i,k),setOpponent:i=>cpu.dress(i,0),stone}
 }
