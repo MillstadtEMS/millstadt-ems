@@ -252,10 +252,12 @@ export function stage(canvas, kits, bigHead, court, appearances) {
     offset += (T.MathUtils.clamp(follow, center - slack, center + slack) - offset) * easing;
     cz += (b.z * 0.22 - cz) * easing;
     const shake = reduceMotion ? 0 : Math.max(0, 0.32 - fx) * 0.45;
+    // Tilt down on narrow screens so the painted floor fills more of the frame.
+    const pitch = gym ? 0.507 + T.MathUtils.clamp(1.12 - aspect, 0, 0.83) * 0.62 : 0;
     cam.position.set(
       offset * 0.85,
-      (gym ? 11.9 : 15.6) * scale + shake * Math.sin(107 * t),
-      (gym ? 21.4 : 18.9) * scale + cz,
+      (gym ? 24.5 * Math.sin(pitch) : 15.6) * scale + shake * Math.sin(107 * t),
+      (gym ? 24.5 * Math.cos(pitch) : 18.9) * scale + cz,
     );
     cam.lookAt(offset, 1.03 + Math.max(0, b.y - 4) * 0.33, cz);
     cam.updateMatrixWorld();
@@ -354,14 +356,18 @@ export function gymTour(canvas, kit) {
     gl.setSize(w, h, false);
     cam.aspect = w / h;
     const portrait = w / h < 0.93;
-    cam.fov = portrait ? Math.min(96, 64 / Math.sqrt(w / h)) : view === 1 ? 63 : 49;
+    cam.fov = portrait
+      ? Math.min(96, 64 / Math.sqrt(w / h))
+      : view === 1
+        ? 63
+        : Math.max(49, 71 - 13 * cam.aspect);
     if (view === 1) {
       cam.position.set(-1, 4.65, 8.24);
-      cam.lookAt(0.5, 1.3, -4.2);
+      cam.lookAt(0.2, 1.05, -3.1);
     } else {
       const side = view === 0 ? 1 : -1;
       cam.position.set(-side * (portrait ? 4.5 : 6.35), 3.84, portrait ? 3.1 : 6.94);
-      cam.lookAt(side * (portrait ? 12 : 5.1), 1.76, portrait ? 0 : -0.85);
+      cam.lookAt(side * (portrait ? 12 : 6.95), 1.67, portrait ? 0 : -0.35);
     }
     cam.updateProjectionMatrix();
     gl.render(scene, cam);

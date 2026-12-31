@@ -78,9 +78,7 @@ function roof(root, index, { depth, height }) {
     face.position.set(0, height + rise * 0.5, s * depth * 0.5);
     face.rotation.x = PI * 0.5 + s * Math.atan2(rise, depth);
     root.add(face);
-    const cap = batch(root);
-    cap.add(17.94 * s, height + rise * 0.5, 0, 0.11, rise, depth * 2, 0xc3bfb8);
-    cap.finish();
+    steel.add(17.94 * s, height + rise * 0.5, 0, 0.11, rise, depth * 2, 0xc3bfb8);
     if (index === 3) {
       const duct = new T.Mesh(
         new T.CylinderGeometry(0.46, 0.46, 35.85, 16),
@@ -123,10 +121,13 @@ function roof(root, index, { depth, height }) {
 }
 
 function stands(root, index, sign, blocks, { rows, seat }, random) {
-  const upper = new T.Group();
-  root.add(upper);
-  const heads = batch(upper, new T.SphereGeometry(0.5, 8, 6));
-  const shirts = batch(upper);
+  // Three cheering sections share geometry. Only their group transforms
+  // change on a score, and the feet stay planted on the steps.
+  const sections = Array.from({ length: 3 }, () => {
+    const upper = new T.Group();
+    root.add(upper);
+    return { upper, heads: batch(upper, new T.SphereGeometry(0.5, 8, 6)), shirts: batch(upper) };
+  });
   const { add, beam } = blocks;
   const skin = [0x85492d, 0xb7784e, 0xe3b58b, 0x6b3927, 0xf2c3a5, 0xc68657];
   const colors = [
@@ -163,6 +164,7 @@ function stands(root, index, sign, blocks, { rows, seat }, random) {
       for (let j = 0; j < count; j++) {
         if (random() < 0.175) continue;
         const x = a + ((j + 0.5) * (b - a)) / count;
+        const { heads, shirts } = sections[(j + 2 * i + k) % sections.length];
         const face = pick(skin),
           cloth = pick(colors);
         const top = y + 0.46 + random() * 0.14;
@@ -172,6 +174,18 @@ function stands(root, index, sign, blocks, { rows, seat }, random) {
         shirts.add(x, (y + top) * 0.5, z, 0.374, top - y, 0.255, cloth);
         heads.add(x, head, z - sign * 0.025, 0.267, 0.305, 0.262, face);
         heads.add(x, head + 0.071, z + sign * 0.009, 0.287, 0.23, 0.29, hair);
+        for (const side of [-1, 1]) {
+          shirts.add(
+            x + 0.048 * side,
+            head - 0.007,
+            z - sign * 0.147,
+            0.024,
+            0.033,
+            0.018,
+            0x221923,
+          );
+        }
+        shirts.add(x, head - 0.067, z - sign * 0.138, 0.052, 0.014, 0.016, 0x623835);
         if (random() < 0.15)
           shirts.add(x, head + 0.115, z - sign * 0.083, 0.293, 0.06, 0.342, cloth);
         for (const s of [-1, 1]) {
@@ -213,9 +227,11 @@ function stands(root, index, sign, blocks, { rows, seat }, random) {
         beam([at, y + 0.79 + rise * d, end], [at, y + rise * d, end], 0.042, dark);
       }
     }
-  heads.finish();
-  shirts.finish();
-  return upper;
+  return sections.map(({ heads, shirts, upper }) => {
+    heads.finish();
+    shirts.finish();
+    return upper;
+  });
 }
 
 function practiceHoop(root, blocks, x, z, y, angle, fan) {
@@ -292,6 +308,24 @@ export function makeGym(kit, index, tour = false) {
   // The sideline broadcast camera is outside the gym. Only build the near
   // stands and roof in the indoor tour, so neither can cover the action.
   if (tour) roof(root, index, spec);
+  else {
+    // Back edge of the roof, seen from above on portrait displays.
+    const fascia = texture(64, 256, (c) => {
+      const g = c.createLinearGradient(0, 0, 0, 256);
+      g.addColorStop(0, '#080e1a');
+      g.addColorStop(0.6, '#24252d');
+      g.addColorStop(1, '#686360');
+      c.fillStyle = g;
+      c.fillRect(0, 0, 64, 256);
+    });
+    mural(root, fascia, 36, 10, 0, height + 5, -depth);
+    add(0, height, -depth, 36, 0.22, 0.37, 0x77746e);
+    add(0, height + 0.83, -depth, 36, 0.09, 0.18, 0x77746e);
+    for (let x = -18; x < 18; x += 1.5) {
+      beam([x, height, -depth], [x + 0.75, height + 0.85, -depth], 0.065, 0x858683);
+      beam([x + 0.75, height + 0.85, -depth], [x + 1.5, height, -depth], 0.065, 0x858683);
+    }
+  }
   for (const s of [-1, 1]) {
     const angle = (-s * PI) / 2;
     mural(
@@ -335,6 +369,15 @@ export function makeGym(kit, index, tour = false) {
         beam([s * 13.13, 5.38, v * 0.46], [s * 14.38, west ? 6.55 : 5.26, v * 0.83], 0.059, dark);
       }
     }
+    if (!james) {
+      for (const side of [-1, 1])
+        beam(
+          [13.13 * s, height - 0.54, 0.46 * side],
+          [15.95 * s, height - 0.54, 1.27 * side],
+          0.097,
+          dark,
+        );
+    }
     if (s > 0 && !tour) continue;
     mural(
       root,
@@ -352,7 +395,7 @@ export function makeGym(kit, index, tour = false) {
         add(x, 1.58, s * (depth - 0.16), 0.47, 3.16, 0.23, 0xc0a488);
         add(x, 3.283, s * (depth - 0.16), 0.47, 0.245, 0.23, dark);
       }
-    if (!james || s < 0) fans.push(stands(root, index, s, blocks, spec, random));
+    if (!james || s < 0) fans.push(...stands(root, index, s, blocks, spec, random));
     if (index === 3)
       for (const x of [-8.4, 8.4])
         practiceHoop(root, blocks, x, s * (depth - 1.35), 3.88, s < 0 ? 0 : PI, false);
@@ -384,9 +427,10 @@ export function makeGym(kit, index, tour = false) {
     }
     if (reduced) return;
     const t = s.time - cheer;
-    const bounce = Math.max(0, 1 - t * 0.46) * (0.17 + 0.126 * Math.sin(12 * t));
+    const bounce = Math.max(0, 1 - t * 0.46);
     fans.forEach((obj, i) => {
-      obj.position.y = bounce + Math.sin(s.time * 3 + i) * 0.009;
+      obj.position.y =
+        bounce * (0.053 + 0.05 * Math.sin(12 * t + i * 1.52)) + Math.sin(s.time * 3 + i) * 0.009;
     });
   }
   return { root, update };
