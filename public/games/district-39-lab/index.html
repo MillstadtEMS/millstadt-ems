@@ -60,6 +60,97 @@ button.switch svg{width:18px}
 .picker button{display:flex;align-items:center;justify-content:center;gap:10px}
 #caseList button:hover b,.gold{color:var(--a)}
 #cue{font-size:clamp(18px,2.3vw,22px);max-width:63ch;line-height:1.45;white-space:pre-line}.tools{margin-top:20px}details{border-top:1px solid var(--line);padding:10px 0}summary{min-height:36px;padding:6px 0;cursor:pointer;font-weight:620;color:var(--light)}details .row,details p,.mt{margin-top:12px}.actions{margin-top:24px}.stack{display:grid;gap:9px}.stack button{text-align:left}.safety{border-left:3px solid var(--gold);padding-left:16px}.log{max-height:38vh;overflow:auto}.log p{font-size:15px;padding-bottom:10px;border-bottom:1px solid var(--line)}
+.facility{border-left:3px solid var(--a);margin:20px 0 10px;padding-left:15px}.facility p{margin-top:6px}
+.run-report{--rule:#cfd9e1;--subtle:#516576;--ok:#006552;--pad:clamp(18px,4vw,42px);color:#13283c;background:white;color-scheme:light;max-width:920px;margin:0 auto;border-top:5px solid var(--gold);font-size:16px;line-height:1.45}
+.run-report svg{width:20px;height:20px;stroke-width:1.9;stroke:currentColor;fill:none;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.run-header{padding:24px var(--pad) 20px}
+.run-meta,.run-meta span,.run-status,.run-place,.run-actions,.run-actions button,.run-report summary,.run-report h2,.run-handoff li{display:flex;align-items:center;gap:9px}
+.run-meta,.run-report h2{justify-content:space-between}
+.run-meta{color:var(--subtle);font-weight:600;font-size:14px;font-variant-numeric:tabular-nums;flex-wrap:wrap}
+.run-meta b{color:#173651;border-right:1px solid #a7b5c0;padding-right:10px;font:700 15px ui-monospace,Menlo,monospace;letter-spacing:.04em}
+.run-meta svg,.run-place svg{width:17px;height:17px}
+.run-report h1{margin:15px 0 7px;font-size:clamp(29px,4.5vw,41px);letter-spacing:-.04em;text-wrap:balance;outline:none}
+.run-place{color:var(--subtle);font-size:15px;align-items:flex-start;gap:6px}
+.run-place>span::first-letter{text-transform:uppercase}
+.run-age{white-space:nowrap}
+.run-age::before{content:"· "}
+.run-monitor-vitals{margin-top:20px}
+.run-readings{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 16px;padding:11px 0;border-block:1px solid var(--rule);font-variant-numeric:tabular-nums}
+.run-readings>span>span{display:block;color:var(--subtle);font-size:14px}
+.run-readings b{font-size:16px;font-weight:650}
+.run-monitor dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(295px,100%),1fr));gap:16px 28px}
+.run-report .run-monitor dl div{margin:0}
+.run-report .run-monitor dd::first-letter{text-transform:none}
+.run-place svg{margin-top:2px}
+.run-status{margin-top:20px;display:grid;grid-template-columns:auto auto 1fr;font-size:15px}
+.run-status strong{font-size:17px}
+.run-status.done svg,.run-status.done strong{color:var(--ok)}
+.run-status.stop svg,.run-status.stop strong{color:#974509}
+.run-status span{border-left:1px solid #b1bfc8;padding-left:12px;margin-left:3px;color:#405364}
+.run-actions{padding:12px var(--pad);background:#f1f5f8;border-block:1px solid var(--rule);flex-wrap:wrap}
+.run-actions button,.run-report details button{color:#1f405b;background:white;border:1px solid #a8bac7;border-radius:5px;min-height:44px;font-size:15px;justify-content:center;padding:9px 16px;font-weight:700}
+.run-actions button:hover:not(:disabled),.run-report details button:hover:not(:disabled){color:#102b42;border-color:#53778b;background:#e0e9ee}
+.run-actions .again,.run-actions .next{color:white;background:#123c4a;border-color:#123c4a}
+.run-actions .next{margin-left:auto}
+.run-actions :is(.again,.next):hover:not(:disabled){color:white;background:#1a5261}
+.run-report :is(button,summary):focus-visible{outline-color:#0074ab}
+.run-content{padding:0 var(--pad)}
+.run-columns{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);padding:26px 0;gap:clamp(22px,4vw,40px)}
+.run-report h2{font-size:21px;letter-spacing:-.025em;margin:0 0 16px}
+.run-handoff{border-left:1px solid var(--rule);padding-left:clamp(20px,3vw,32px)}
+.run-handoff h2 span,.run-report summary span{color:var(--subtle);font-size:14px;letter-spacing:0;font-weight:600}
+.run-report ol,.run-report ul{margin:0;padding:0;list-style:none}
+.run-handoff li{align-items:start;font-size:15px;line-height:1.35}
+.run-handoff li+li{margin-top:13px}
+.run-handoff .checked svg{color:var(--ok);stroke-width:2.25}
+.run-handoff .unchecked svg{color:#8398a8}
+.run-sr{position:absolute;clip-path:inset(50%);height:1px;width:1px;overflow:hidden;white-space:nowrap}
+.run-report blockquote{font-size:18px;line-height:1.4;margin:0 0 17px}
+.run-report blockquote span,.run-report dt,.run-report small{display:block;font:600 14px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;letter-spacing:0;text-transform:none;color:var(--subtle)}
+.run-report dd{margin:3px 0 0;white-space:pre-line}
+.run-report dl div+div{margin-top:14px}
+.run-report dl div:only-child dd:not(.run-readings)::first-letter{text-transform:uppercase}
+.run-flags{padding:22px 0;border-bottom:1px solid var(--rule)}
+.run-flags li{display:flex;gap:14px}
+.run-flags li+li{margin-top:14px}
+.run-flags b{color:#974509;flex:none}
+.run-report .run-pause,.run-credit{color:var(--subtle);font-size:14px;padding:0 0 17px}
+.run-credit{border-top:1px solid var(--rule);padding:17px 0 21px}
+.run-report details{padding:0;border-color:var(--rule)}
+.run-report summary{cursor:pointer;color:#1d4059;min-height:54px;font-size:16px;font-weight:700;list-style:none}
+.run-report summary::-webkit-details-marker{display:none}
+.run-report summary svg:last-child{margin-left:auto}
+.run-report details[open] summary svg:last-child{transform:rotate(180deg)}
+.run-report details[open]{padding-bottom:20px}
+.run-report details p{margin:0 0 13px}
+.run-report details dl{margin-bottom:16px}
+.run-timeline li{display:grid;grid-template-columns:4em minmax(0,1fr);font-size:15px}
+.run-timeline li>div{position:relative;padding:0 0 20px 21px;border-left:1px solid #bccbd4}
+.run-timeline li:last-child>div{padding-bottom:0;border-left-color:transparent}
+.run-timeline li>div:before{content:'';position:absolute;background:#295069;box-shadow:0 0 0 4px white;border-radius:50%;height:9px;width:9px;top:6px;left:-5px}
+.run-timeline li p{margin:4px 0 0}
+.run-timeline small{font-size:13px;font-weight:500}
+.run-when{font:600 14px/22px ui-monospace,Menlo,monospace;color:var(--subtle)}
+.last-report{text-align:right;margin-bottom:10px}
+.last-report button{border-color:var(--line)}
+@media(max-width:630px){
+ .run-age{display:block}
+ .run-age::before{content:"Age "}
+ .run-columns{grid-template-columns:1fr;gap:20px;padding:20px 0}
+ .run-header{padding-block:18px}
+ .run-status{margin-top:14px;grid-template-columns:auto 1fr;gap:2px 7px}
+ .run-status span{grid-column:2;border:0;padding:0;margin:0}
+ .run-actions{gap:8px}
+ .run-actions button{flex:1;padding-inline:8px}
+ .run-actions .next{flex-basis:100%}
+ .run-handoff{padding:18px 0 0;border-top:1px solid var(--rule);border-left:0}
+ .run-report h2{margin-bottom:11px;font-size:19px}
+ .run-handoff li+li{margin-top:10px}
+ .run-report,.run-report blockquote{font-size:16px}
+ .run-meta{font-size:13px}
+ .run-meta span{gap:6px}
+ .run-when{font-size:13px}
+}
 .meter{background:#071627;padding:14px;border-radius:9px;margin-top:12px}.meter svg{display:block;width:100%;max-height:145px}.scope-grid{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(285px,1fr);align-items:start;gap:24px;margin:18px 0}.scope-grid .panel{margin:0;padding:19px}.scope-grid canvas{display:block;width:100%;border-radius:14px;aspect-ratio:8/5;background:#000}.check{letter-spacing:0;font:15px system-ui;text-transform:none;color:var(--light)}.check input{min-height:22px;width:20px;accent-color:var(--a)}
 #beats strong{font-size:24px;letter-spacing:4px;color:var(--a)}#beats .row{gap:7px}#beats button{padding:8px 13px;font-size:20px}#airactions{display:grid;gap:9px;margin-top:16px}
 #mapbody{border-left:2px solid var(--a);padding-left:20px;margin:22px 0}dd{margin:4px 0 14px}#path{display:grid;grid-template-columns:repeat(auto-fit,minmax(132px,1fr));gap:8px}#path button{font-size:14px;text-align:left}#caseList{margin-top:16px;display:grid;grid-template-columns:repeat(auto-fit,minmax(212px,1fr));gap:7px}#caseList button{text-align:left;font-weight:600}#caseList b{color:var(--a);font:600 14px ui-monospace,monospace;margin-right:8px}#filter{flex:1 1 185px}#print{display:none}
@@ -119,7 +210,7 @@ button.switch svg{width:18px}
 <section id="air" hidden>
 <div class="row spread"><span class="kicker">Adult manikin · curved blade</span><select id="variant" aria-label="Airway drill"><option value="catch">Tube catch drill</option><option value="clear">Smooth pass</option><option value="flat">Absent CO₂</option><option value="deep">Asymmetric entry</option><option value="displaced">After movement</option></select></div>
 <h1 id="atask"></h1><div class="scope-grid"><div><canvas id="scope" width="800" height="500" aria-label="Animated illustration of a standard curved blade exercise"></canvas><div class="row spread mt"><label class="check"><input id="landmarks" type="checkbox" checked>Show landmarks</label><button class="sub" data-do="restart">Restart drill</button></div></div>
-<div class="panel"><p role="status" id="aircue"></p><div id="beats"></div><div id="airactions"></div></div></div>
+<div class="panel"><p class="note" role="status" id="airPractice"></p><p role="status" id="aircue"></p><div id="beats"></div><div id="airactions"></div></div></div>
 <details><summary>Practice controls and complications</summary><p class="note">Use the arrows or the named action. A missed cue only resets the pattern. Escape calls for support. This illustration cannot verify placement or train device technique on its own.</p><div class="row" id="triggers"></div></details></section>
 <section id="map" hidden><div class="kicker">Instructor review</div><h1>Decision map</h1><div class="row"><select id="mapcase" aria-label="Mission for review"></select><select id="maptype" aria-label="Review topic"><option>Mission</option><option>Airway</option><option>Safety interrupts</option></select></div><div class="panel" id="mapbody"></div><div id="path"></div></section></main>
 <footer><span>Fictional simulation · Clinical review pending</span><span>No medication administration · No patient data</span></footer><div id="print"></div>
