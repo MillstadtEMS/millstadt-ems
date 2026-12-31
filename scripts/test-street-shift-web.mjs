@@ -1,6 +1,6 @@
 // Exercise the deployed website boundary without depending on private game source.
 import assert from "node:assert/strict";
-import { createHash, generateKeyPairSync, sign, webcrypto } from "node:crypto";
+import { createHash, generateKeyPairSync, sign, verify, webcrypto } from "node:crypto";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -463,11 +463,21 @@ test("the launcher reports only this version's pinned and cached practice pages"
   assert.deepEqual(await sw.pages(), [turns]);
 });
 
+test("the private flight viewer keeps its own signed release", () => {
+  const { message, signature } = JSON.parse(read("app/dev/current.json"));
+  assert(verify(null, Buffer.from(message), read("app/dev/signing-public.pem"), Buffer.from(signature, "base64")));
+  assert.match(JSON.parse(message).webHash, /^[0-9a-f]{64}$/);
+});
+
 test("the published game and every offline pin match disk, with large packs off the startup path", () => {
   const sw = worker();
-  const receipt = JSON.parse(JSON.parse(read("app/dev/current.json")).message);
+  // The public workflow signs this inventory and verifies its digest against the release ref.
+  const receipt = JSON.parse(read("public/games/district-39-release.json"));
+  assert.equal(receipt.root, route);
+  assert.equal(receipt.integrityPins, Object.keys(sw.integrity).length);
+  assert.equal(createHash("sha256").update(asset("street-shift-sw.js")).digest("hex"), receipt.workerSha256);
   const index = asset("index.html");
-  assert.equal(createHash("sha256").update(index).digest("hex"), receipt.webHash);
+  assert.equal(createHash("sha256").update(index).digest("hex"), receipt.indexSha256);
   assert(index.length <= 12401902);
   for (const [file, pin] of Object.entries(sw.integrity)) assert.equal(pin, digest(asset(file)), file);
   for (const name of ["dispatch-radio.js", "osm-drives.json", "surfaces/surface-worker.js", "rescue-shift.html",
