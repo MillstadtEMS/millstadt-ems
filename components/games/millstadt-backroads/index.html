@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Millstadt Backroads</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="view" aria-label="Turnrow Circuit, a 3D quad racing game"></canvas>
+<div id="home" class="screen">
+ <div id="shade"></div>
+ <div class="brand"><b class="mount"></b> DISTRICT 39 <i></i> MOTORSPORTS</div>
+ <div id="controller" hidden>CONTROLLER &nbsp; / &nbsp; A TO RIDE &nbsp; · &nbsp; X FOR MOVES</div>
+ <div class="titles">
+  <div class="town"><span>MILLSTADT</span></div>
+  <h1>BACKROADS</h1>
+  <div class="track"><b class="check"></b> TURNROW CIRCUIT <em>0.91 MI</em></div>
+ </div>
+ <div id="actions">
+  <button class="go" id="ride" disabled><span>Loading track</span><b>»</b></button>
+  <button class="sub" id="help">How to ride</button>
+  <button class="sub" id="exit">Exit to arcade</button>
+ </div>
+ <div class="paint">
+  <div class="model">BANSHEE <strong>350</strong></div>
+  <div class="trim">TWIN TWO-STROKE &nbsp; / &nbsp; 6-SPEED</div>
+  <div class="options" aria-label="Paint">
+   <button class="swatch blue" aria-label="Blue and orange"></button>
+   <button class="swatch red" aria-label="Red and white"></button>
+   <button class="swatch gold" aria-label="Yellow and graphite"></button>
+   <button class="swatch lime" aria-label="Green and black"></button>
+  </div>
+ </div>
+</div>
+<div id="hud" hidden class="screen">
+ <div class="timebar"><span class="tag" id="lap">LAP 01</span><span id="time">0:00.00</span><small id="best">BEST &nbsp; —</small></div>
+ <div id="line"><i id="progress"></i></div>
+ <div id="score"></div>
+ <canvas id="map" width="400" height="286"></canvas>
+ <div id="dial">
+  <div id="tach"><i></i></div><span id="gear">1</span><span id="mph">0</span><b>MPH</b>
+  <div class="boost"><span id="meter"></span><div id="boostLabel">BOOST</div></div>
+ </div>
+ <div id="callout"></div>
+ <div id="hint"></div>
+ <div id="touch">
+  <div class="left">
+   <button data-key="Space" class="load">PRELOAD</button>
+   <button data-key="ArrowLeft" aria-label="Left">‹</button><button data-key="ArrowRight" aria-label="Right">›</button>
+  </div>
+  <div class="right">
+   <button data-key="ShiftLeft" class="nitro">BOOST</button>
+   <button data-key="KeyS" class="brake">BRAKE</button><button data-key="KeyW" class="gas">GAS</button>
+  </div>
+ </div>
+ <button id="pause" aria-label="Pause">Ⅱ</button>
+</div>
+<div id="overlay" hidden class="screen">
+ <div class="panel">
+  <h2 id="panelTitle">How to ride</h2>
+  <div class="how">
+   <div><b>Gas / Brake</b><span>W / S</span><span>RT / LT</span></div>
+   <div><b>Steer</b><span>A / D</span><span>Left stick</span></div>
+   <div><b>Drift</b><span>Ctrl</span><span>RB</span></div>
+   <div><b>Preload</b><span>Space</span><span>A</span></div>
+   <div><b>No-hander</b><span>X or 1</span><span>X</span></div>
+   <div><b>Superman / Heel clicker</b><span>2 / 4</span><span>RS ↑ / ↓</span></div>
+   <div><b>Double can / One hand</b><span>3 / 5</span><span>RS ← / →</span></div>
+   <div><b>Backflip / Frontflip</b><span>F / V</span><span>LB + LS ↓ / ↑</span></div>
+   <div><b>Spin left / right</b><span>Q / E</span><span>LB + LS ← / →</span></div>
+   <div><b>Pitch in air</b><span>I / K</span><span>Left stick</span></div>
+   <div><b>Boost</b><span>Shift</span><span>B</span></div>
+  </div>
+  <p>Release preload at the lip. Hold a trick in the air, then release before landing. Link moves for extra boost. On touch, hold or swipe Trick. On a controller, use the right stick (RS) or hold X and move the left stick (LS).</p>
+  <div class="row"><button id="assist">Steering assist on</button><button id="music">Music on</button></div>
+  <div class="row"><button class="go" id="resume">Back</button><button id="restart">Restart</button><button id="garage">Garage</button></div>
+ </div>
+</div>
+<button id="audio" class="sound" aria-label="Mute sound"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3z"/><path class="waves" d="M16 8q4 4 0 8m3-11q7 7 0 14"/><path class="cross" d="m16 9 6 6m0-6-6 6"/></svg></button>
+<div id="failure" class="screen" hidden><h2>Track unavailable</h2><p id="message"></p><button id="noGLexit">Exit to arcade</button></div>
+<script src="game.js"></script>
+</body>
+</html>
