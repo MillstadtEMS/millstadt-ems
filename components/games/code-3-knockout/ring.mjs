@@ -1,11 +1,13 @@
 import {surface,rect,poly,colors,paper,sun,ice,ink,night,text,shadow,strip,star,label,mint} from './ink.mjs'
+import {skyline,tower} from './hometown.mjs'
+import {badge} from './badges.mjs'
 import {portrait,fighter} from './sprites.mjs'
 
 // Cached bleachers, gantries and ropes. All stadium lights use the same
 // fixed swatches so highlights stay legible behind the moving sprites.
 const layers=new Map()
-function stands(w,h,menu){
-  const t=surface(w,h),cx=w/2,top=menu?h-150:79
+function stands(w,h,menu,stage){
+  const t=surface(w,h),cx=w/2,top=menu?h-150:114
   let seed=17
   const rand=n=>{seed=(seed*1664525+1013904223)>>>0;return (seed>>>8)%n}
   rect(t,0,0,w,h,ink)
@@ -39,7 +41,7 @@ function stands(w,h,menu){
       const x=rand(cx-10)
       rect(t,x,y,2,2,m[3])
     }
-    for(let i=0;i<7;i++){
+    for(let i=0;i<(menu?7:4);i++){
       const base=top+9*i
       rect(t,0,base,cx,11,m[0])
       for(let x=-5;x<cx;x+=7+rand(6)){
@@ -59,7 +61,11 @@ function stands(w,h,menu){
     t.restore()
   }
   if(!menu){
-    rect(t,0,136,w,37,'#13233a')
+    t.save()
+    t.translate(0,w>380?50:43)
+    skyline(t,w,stage)
+    t.restore()
+    rect(t,0,141,w,32,'#13233a')
     for(let x=cx-210;x<w;x+=90){
       text(t,'MILLSTADT EMS',x,149,1,'#829db3')
       star(t,x+45,152,sun)
@@ -72,10 +78,10 @@ function stands(w,h,menu){
     for(const i of [-1,1]){
       const x=cx+(cx-34)*i,m=i<0?colors.police:colors.fire
       poly(t,'#25567d',x,164,x+4,164,x+i*78+10,h,x+i*78,h)
-      rect(t,x-9,89,18,85,ink)
-      rect(t,x-7,91,14,79,m[1]);rect(t,x-7,91,10,79,m[3])
+      rect(t,x-9,106,18,68,ink)
+      rect(t,x-7,108,14,62,m[1]);rect(t,x-7,108,10,62,m[3])
       for(let j=0;j<3;j++){
-        const y=106+j*23,c=[colors.fire[2],paper,colors.police[2]][j]
+        const y=116+j*21,c=[colors.fire[2],paper,colors.police[2]][j]
         rect(t,x-12,y-6,24,15,ink);rect(t,x-11,y-5,22,11,m[2])
         rect(t,x-9,y-4,17,3,m[3])
         const endpoint=i<0?0:w
@@ -84,7 +90,7 @@ function stands(w,h,menu){
       }
     }
     for(let j=0;j<3;j++){
-      const y=106+j*23
+      const y=116+j*21
       rect(t,34,y-1,w-68,6,ink);rect(t,34,y,w-68,3,[colors.fire[2],paper,colors.police[2]][j])
       rect(t,34,y,w-68,1,[colors.fire[4],paper,colors.police[4]][j])
     }
@@ -106,13 +112,32 @@ function stands(w,h,menu){
   }
   return t.canvas
 }
-export function backdrop(g,w,h,menu,time){
-  const id=w+':'+h+menu
-  if(!layers.has(id))layers.set(id,stands(w,h,menu))
+export function backdrop(g,w,h,menu,time,stage=0){
+  const id=w+':'+h+menu+stage
+  if(!layers.has(id))layers.set(id,stands(w,h,menu,stage))
   g.drawImage(layers.get(id),0,0)
+  if(!menu){
+    // A wave travels along both sets of bleachers between camera flashes.
+    for(let i=0;i<16;i++){
+      const x=46+Math.round((w-92)*i/15)
+      const y=121+9*(i%2)
+      const rise=Math.round(Math.max(0,Math.sin(time*.078-i*.7))*6)
+      const m=x<w/2?colors.police:colors.fire
+      const skin=i%3?'#ffa970':'#b86a45'
+      for(const side of [-1,1]){
+        rect(g,x+side*4,y-rise+2,2,4+rise,m[3])
+        rect(g,x+side*4,y-rise,2,3,skin)
+      }
+      rect(g,x-3,y+4,8,4,m[2])
+      rect(g,x-2,y,6,5,ink)
+      rect(g,x-1,y+1,4,4,skin)
+      rect(g,x-2,y,6,2,m[1])
+      rect(g,x-3,y+1,7,1,m[3])
+    }
+  }
   for(let i=0;i<4;i++){
     const q=Math.floor(time/34)+i*43
-    const x=(q*47+13)%w,y=(menu?h-145:80)+(q*17)%45
+    const x=(q*47+13)%w,y=(menu?h-145:111)+(q*17)%(menu?45:30)
     if((Math.floor(time)+i*4)%34<6){
       rect(g,x-2,y,5,1,paper);rect(g,x,y-2,1,5,paper)
     }
@@ -153,7 +178,7 @@ function logo(g,cx,y){
   }
   g.drawImage(layers.get('logo'),cx-134,y)
 }
-export function poster(g,w,h,time){
+export function poster(g,w,h,time,blue=0,red=0){
   const cx=w/2,narrow=w<400
   backdrop(g,w,h,true,time)
   const high=narrow?101:44,scale=narrow?1.44:1.95
@@ -164,23 +189,42 @@ export function poster(g,w,h,time){
     rect(g,0,y,w,1,[colors.fire[4],paper,ice][i])
   }
   const bob=Math.round(1.25*Math.sin(time*.076))
-  portrait(g,'police',0,high+bob,scale)
-  portrait(g,'fire',w,high-bob,scale)
+  const y=narrow?123:107
+  for(const dir of [-1,1]){
+    for(let i=0;i<8;i++){
+      const u=cx+dir*(34+i*10),v=y+35-Math.round(i*i*.5)
+      poly(g,ink,u-6,v,u+6,v,u,v+11)
+      poly(g,[paper,'#f13930','#42b6ff'][i%3],u-5,v,u+5,v,u,v+8)
+    }
+  }
+  tower(g,cx,y)
+  g.save()
+  g.beginPath()
+  g.rect(0,0,w,narrow?250:205)
+  g.clip()
+  portrait(g,'police',0,high+bob,scale,blue)
+  portrait(g,'fire',w,high-bob,scale,red)
+  g.restore()
   if(narrow)rect(g,cx-74,0,148,25,ink)
   crest(g,cx,narrow?12:8)
   logo(g,cx,narrow?29:22)
   const line=narrow?105:96
   strip(g,cx-70,line-4,140,16,ink)
   shadow(g,'CHARITY FIGHT NIGHT',cx,line,1,paper)
-  const mid=narrow?179:153
+  const mid=narrow?202:167
+  g.save()
+  g.translate(cx,mid)
+  g.scale(.73,.72)
+  g.translate(-cx,-mid)
   poly(g,ink,cx-17,mid-38,cx+28,mid-38,cx+10,mid-9,cx+27,mid-9,cx-19,mid+41,cx-11,mid+12,cx-34,mid+12)
   poly(g,'#ef5225',cx-12,mid-33,cx+21,mid-33,cx+4,mid-5,cx+20,mid-5,cx-13,mid+31,cx-5,mid+8,cx-27,mid+8)
   poly(g,sun,cx-9,mid-33,cx+14,mid-33,cx-3,mid-2,cx+11,mid-2,cx-10,mid+24,cx-2,mid+5,cx-23,mid+5)
   for(let i=-2;i<=2;i++)for(const j of [-2,0,2,4])text(g,'VS',cx+i,mid-14+j,4,ink,'center',2,1)
   text(g,'VS',cx,mid-14,4,paper,'center',2,1)
+  g.restore()
 }
-export function ribbon(g,x,y,w,team,selected){
-  const m=colors[team],name=team==='fire'?'HANK FLINT':'DASH MERCER',cx=Math.round(x+w*.5)
+export function ribbon(g,x,y,w,team,selected,f=null){
+  const m=colors[team],name=f?.name??(team==='fire'?'HANK FLINT':'DASH MERCER'),cx=Math.round(x+w*.5)
   strip(g,x-2,y-2,w+4,44,ink,11)
   strip(g,x,y,w,39,selected?sun:m[3],11)
   strip(g,x+3,y+2,w-6,35,m[0],10)
@@ -188,10 +232,11 @@ export function ribbon(g,x,y,w,team,selected){
   strip(g,x+3,y+17,w-10,7,m[1],2)
   shadow(g,team.toUpperCase(),cx+2,y+5,2,paper,'center',1,.5)
   text(g,name,cx-3,y+27,1,paper)
+  if(f)badge(g,f.patch,x+20,y+24,w<150?20:24)
   if(selected){
     strip(g,cx-23,y-12,48,13,sun)
     text(g,'1P',cx,y-9,1,ink)
-    for(const i of [-1,1])star(g,cx+i*(team==='fire'?36:47)+3,y+13,sun)
+    for(const i of [-1,1])star(g,cx+i*(team==='fire'?32:44)+3,y+13,sun)
   }
 }
 function meter(g,x,y,w,h,amount,color,reverse=false){
@@ -230,10 +275,20 @@ function hud(g,b,w){
 }
 export function action(g,b,w,h,time,fx,touch,input){
   const cx=w/2
-  backdrop(g,w,h,false,time)
+  backdrop(g,w,h,false,time,b.cpu.id)
+  badge(g,'EMS',cx+(w>390?134:100),149,11)
   const shake=fx?.type==='power'?Math.round(Math.sin(fx.life*1.4)*fx.life*.23):0
-  fighter(g,b.cpu,cx+shake,109,false,time,1.33)
-  fighter(g,b.player,cx-8,199,true,time,1.44)
+  // Paint the canvas logo under the fighters, clear of the touch controls.
+  if(!touch&&w>380){
+    badge(g,'EMS',77,222,60)
+    strip(g,w-123,209,93,30,'#2a7998')
+    text(g,'DISTRICT',w-76,213,1,'#bcffff')
+    text(g,'39',w-76,222,2,paper,'center',1,.7)
+  }
+  const intro=b.phase==='intro'
+  const out=b.phase==='count'&&b.cpu.pose==='down'
+  fighter(g,intro?{...b.cpu,robe:true}:b.cpu,cx+shake,113,false,time,1.33)
+  fighter(g,intro?{...b.player,robe:true}:b.player,cx-8+(out?Math.min(65,b.phaseAge*3):0),199,true,time,1.44)
   if(fx&&['hit','power','counter','guard'].includes(fx.type)){
     const x=cx+fx.side*16,y=(fx.target==='head'?94:159)+(fx.who==='cpu'?84:0)
     for(let i=0;i<9;i++){
@@ -246,14 +301,22 @@ export function action(g,b,w,h,time,fx,touch,input){
   }
   hud(g,b,w)
   const cue=(s,c,y=57,k=2)=>{
-    const wid=(s.length*6-1)*k+24
+    const wid=(String(s).length*6-1)*k+24
     strip(g,cx-wid/2,y-4,wid,7*k+9,ink)
     shadow(g,s,cx,y,k,c,'center',k>1?1:0)
   }
   if(b.phase==='fight'&&b.ko===100&&b.hint)label(g,cx,222,'KO READY!',sun)
+  if(b.phase==='fight'&&b.combo>=2){
+    const x=w>380&&!touch?74:48,y=touch&&w>380?132:180
+    label(g,x,y,b.combo+' HITS  X'+b.multiplier,sun)
+    rect(g,x-36,y+9,72,3,ink)
+    rect(g,x-36,y+9,72*b.comboTimer/210,2,mint)
+  }
+  if(b.special)label(g,cx,136,b.special,'#ff9661')
   if(b.phase==='intro'){
-    cue('ROUND '+b.round,sun,122,3)
-    cue('3 X 90 SECONDS',paper,153,1)
+    cue('ROUND '+b.round,sun,158,3)
+    cue(b.cpu.agency,paper,189,1)
+    cue(b.cpu.weakness,ice,208,1)
   }else if(b.phase==='break'){
     cue('TIME!',sun,98,3)
     cue('POINTS  '+b.player.points+' - '+b.cpu.points,paper,131,2)
@@ -265,15 +328,17 @@ export function action(g,b,w,h,time,fx,touch,input){
       meter(g,cx-72,169,144,10,100*b.mash/b.needed,mint)
     }else if(b.down)cue('MEDIC COUNT',paper,146,1)
   }else if(b.hint){
-    cue(b.hint==='DUCK'?'↓↓ DUCK':b.hint==='DODGE LEFT'?'← DODGE LEFT':'DODGE RIGHT →',sun)
+    cue(b.hint==='DUCK'?'↓↓ DUCK':b.hint==='DODGE LEFT'?'← DODGE LEFT':'DODGE RIGHT →',sun,56,w>380?2:1)
     const ratio=b.cpu.pose==='tell'?1-b.cpu.age/b.cpu.duration:0
-    rect(g,cx-58,77,116,3,ink)
-    rect(g,cx-57,78,114*ratio,1,sun)
+    const y=w>380?76:69
+    rect(g,cx-58,y,116,4,ink)
+    rect(g,cx-57,y+1,114*ratio,2,sun)
   }else if(b.counter){
     cue('COUNTER!',mint)
-    rect(g,cx-48,76,96*b.counter/66,3,mint)
+    rect(g,cx-48,76,96*b.counter/b.counterMax,3,mint)
   }else if(fx?.type==='tired')cue('REST',sun)
   else if(b.ko===100)cue('KO READY!',sun)
+  else if(b.phaseAge<80)cue('FIGHT!',sun)
   else if(b.cpu.guard)cue(b.cpu.guard==='head'?'AIM BODY':'AIM HEAD',paper,58,1)
   if(b.phase==='fight'){
     if(b.player.pose==='block'||b.player.pose==='duck')label(g,cx,221,b.player.pose.toUpperCase(),ice)

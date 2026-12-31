@@ -1,14 +1,66 @@
-// Original Web Audio effects. The ring, gloves and audience all use the same
-// short noise buffer, shaped differently for each part of the sound.
+import broadcast from './ring.mp3'
+import {calls} from './calls.mjs'
+
+// Local voice and crowd clips share a Web Audio bus with the bell and gloves.
 export function createAudio() {
-  let ctx, bus, noise, crowd;
+  let ctx, bus, noise, crowd, tape, mic, pending
+  let nextCall = 0, nextCheer = 0
+  function crowdNoise() {
+    if (!tape || !crowd || crowd.people) return
+    const [at, duration] = calls.crowd
+    const people = ctx.createBufferSource(), level = ctx.createGain()
+    people.buffer = tape
+    people.loop = true
+    people.loopStart = at
+    people.loopEnd = at + duration
+    people.connect(level).connect(crowd.gain)
+    level.gain.value = 3.8
+    track(people)
+    people.start(ctx.currentTime, at)
+    crowd.people = people
+  }
+  function cheer() {
+    if (!tape || ctx.currentTime < nextCheer) return
+    const src = ctx.createBufferSource(), level = ctx.createGain()
+    src.buffer = tape
+    src.connect(level).connect(bus)
+    level.gain.value = .35
+    track(src)
+    src.start(ctx.currentTime, ...calls.cheer)
+    nextCheer = ctx.currentTime + 4.5
+  }
+  function silence() {
+    if (mic) mic.stop()
+    mic = pending = null
+    nextCall = 0
+  }
+  // Priority calls replace the current voice. Never stack overlapping calls.
+  function announce(name, priority = false) {
+    if (!ctx || !active || disposed || !calls[name]) return
+    if (!priority && ctx.currentTime < nextCall) return
+    if (priority) silence()
+    if (!tape) { pending = name; return }
+    const [offset, length] = calls[name]
+    const src = ctx.createBufferSource(), level = ctx.createGain()
+    src.buffer = tape
+    level.gain.value = .91
+    src.connect(level).connect(bus)
+    mic = src
+    track(src)
+    const rate = name.startsWith('fighter') ? 1.09 : 1
+    src.playbackRate.value = rate
+    src.start(ctx.currentTime, offset, length)
+    nextCall = ctx.currentTime + length/rate + 1.7
+  }
   let active = true, playing = false, disposed = false;
   const voices = new Set();
 
   function stop() {
+    silence()
     for (const voice of voices) voice.stop();
     voices.clear();
     crowd = null;
+    nextCheer = 0
     if (bus) bus.gain.value = 0;
   }
 
@@ -24,6 +76,7 @@ export function createAudio() {
     if (!playing) {
       crowd.gain.gain.setTargetAtTime(0, t, .045);
       crowd.roar.stop(t + .25);
+      crowd.people?.stop(t + .25)
       crowd.swell.stop(t + .25);
       crowd = null;
       return;
@@ -47,6 +100,7 @@ export function createAudio() {
     roar.start();
     swell.start();
     crowd = { roar, swell, gain };
+    crowdNoise()
   }
 
   function unlock() {
@@ -63,6 +117,13 @@ export function createAudio() {
         const values = noise.getChannelData(0);
         for (let i = 0; i < values.length; i++) values[i] = Math.random() * 2 - 1;
         ctx.onstatechange = audience;
+        const bytes = Uint8Array.from(atob(broadcast), c => c.charCodeAt(0))
+        ctx.decodeAudioData(bytes.buffer).then(buffer => {
+          if (disposed) return
+          tape = buffer
+          crowdNoise()
+          if (pending) announce(pending, true)
+        }).catch(() => {})
       }
       if (ctx.state !== 'running') ctx.resume().catch(() => {});
       audience();
@@ -108,6 +169,7 @@ export function createAudio() {
 
   function play(type) {
     if (!active || disposed || !ctx || ctx.state !== 'running') return;
+    if (['power', 'down', 'cheer', 'end'].includes(type)) cheer()
     switch (type) {
       case 'bell':
         // The detuned pair gives the brass ring a beating, wavering tail.
@@ -156,5 +218,5 @@ export function createAudio() {
     }
     ctx = bus = noise = null;
   }
-  return { unlock, sync, play, destroy };
+  return { unlock, sync, play, announce, silence, destroy };
 }

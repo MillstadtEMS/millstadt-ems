@@ -72,13 +72,13 @@ export default function GamesPage() {
       </a>
       <a href="/games/code-3-knockout/index.html" data-snow-own-click="" aria-label="Play Code 3 Knockout" className={styles.scene}>
         <Image src="/games/code-3-knockout/cover.webp" width={1536} height={864}
-          alt="Millstadt Police and Fire boxers face off at charity fight night"
+          alt="Police and Fire boxers face off beneath the Millstadt water tower"
           sizes="(max-width: 719px) 100vw, 426px" unoptimized className="h-full w-full object-contain" />
         <div>
           <h2>Code 3 Knockout</h2>
-          <p>Choose Police or Fire for a charity boxing match. Read your opponent’s windup, dodge and land a counter to charge your KO punch.</p>
+          <p>Box for Police or Fire, from Firemen’s Park to the title bout under Millstadt’s water tower. Dodge, counter and charge your signature punch.</p>
           <span><Play size={19} aria-hidden /> Play Code 3 Knockout</span>
-          <small>One-player exhibition. Use touch, a keyboard, a controller or an arcade stick.</small>
+          <small>Choose from 12 fighters or try the 40-second Mitt Rush challenge. Play with touch, keyboard, controller or arcade stick.</small>
         </div>
       </a>
       <a href="/games/germ-invaders/index.html" data-snow-own-click="" aria-label="Play Germ Invaders: Ambulance Defense" className={styles.scene}>
