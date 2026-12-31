@@ -124,10 +124,6 @@
 .facts > div > div:first-child { font-size: clamp(1.4rem,2.35vw,2.25rem); color: var(--paper); letter-spacing: -.04em; font-weight: 760; }
 .facts > div > div:last-child { font-size: .74rem; font-weight: 650; color: var(--muted); letter-spacing: .11em; text-transform: uppercase; margin-top: 5px; }
 .facts [role="button"] > div:first-child { color: var(--accent); text-decoration: underline; text-underline-offset: .14em; text-decoration-thickness: 1px; }
-.reporting { display:grid; grid-template-columns: repeat(auto-fit,minmax(min(100%, 490px),1fr)); align-items:center; gap: 1rem; margin-top: clamp(20px,4vw,56px); }
-.reporting > div { min-width: 0; padding: 18px 0; }
-.reporting > section { background: transparent; min-width: 0; }
-.reporting > section > div { padding-inline: 4px; }
 .spread, .support { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: clamp(30px,6vw,90px); align-items: center; padding-block:var(--spacing-section); }
 .portrait { position: relative; aspect-ratio: 1.35; overflow: hidden; border-radius: var(--radius-panel); }
 .portrait img { object-fit: cover; }

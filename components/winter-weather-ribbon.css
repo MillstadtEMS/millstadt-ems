@@ -1,6 +1,6 @@
 @media screen {
   html[data-mems-season="winter"] .mems-main-pad {
-    padding-top: var(--winter-public-header-end, 144px) !important;
+    padding-top: var(--winter-public-header-end, 98px) !important;
   }
   html[data-mems-season="winter"] .mems-nav-content {
     /* Reserve space below Lounge and Menu for the peppermint edge and roof cable. */

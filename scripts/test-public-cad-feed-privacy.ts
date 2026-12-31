@@ -1,6 +1,6 @@
 /**
- * Public boundary for call data: the public gets the time and the chief
- * complaint. Call notes must never leave the server, in any public feed.
+ * Public visitors can see only released monthly totals. Detailed feeds require
+ * ticker access and still remove staff notes and internal identifiers.
  * No network or database is used.
  */
 import assert from "node:assert/strict";
@@ -58,7 +58,7 @@ test("real ticker lines lose the note and keep the complaint", () => {
   for (const [stored, expected] of cases) assert.equal(publicNatureText(stored), expected, stored);
 });
 
-test("whatever is typed in the notes box, the public line equals the line with no note", () => {
+test("whatever is typed in the notes box, the display line equals the line with no note", () => {
   const shapes: CallStructured[] = [
     base,
     { ...base, units: ["M3925", "M3935"], category: "Accident w/ Injuries", classification: "trauma" },
@@ -149,7 +149,7 @@ const stored = {
   editedAt: "2026-11-28T19:00:00.000Z",
 };
 
-test("a public call never carries notes or internal ids, under any settings", () => {
+test("a redacted staff call never carries notes or internal ids, under any settings", () => {
   const everyOn = { ...DEFAULT_HOVER_SETTINGS, notes: true };
   for (const settings of [DEFAULT_HOVER_SETTINGS, STRICTEST_PUBLIC_SETTINGS, everyOn]) {
     const shown = toPublicCall(stored, settings);
@@ -205,14 +205,48 @@ test("if settings cannot be read the feed still answers, showing the least", asy
   resetPublicFeedSettingsCache();
 });
 
-test("the public lists match the editor's lists", () => {
+test("the display lists match the editor's lists", () => {
   assert.deepEqual([...PUBLIC_MUTUAL_AID_AGENCIES], [...MUTUAL_AID_AGENCIES]);
   assert.deepEqual([...PUBLIC_ASSIST_TARGETS], [...ASSIST_TARGETS]);
 });
 
-test("every public call feed goes through the boundary", () => {
-  const root = resolve(__dirname, "..");
-  const read = (path: string) => readFileSync(resolve(root, path), "utf8");
+const read = (path: string) => readFileSync(resolve(__dirname, "..", path), "utf8");
+
+test("every detailed CAD reader checks ticker access before reading data and forbids caching", () => {
+  for (const endpoint of ["latest", "log", "stats", "top-categories", "hover-settings"]) {
+    const source = read("app/api/cad/" + endpoint + "/route.ts");
+    assert.match(source, /export async function GET\([^)]*\)\s*\{\s*const denied = await requireTickerEditor\(\);\s*if \(denied\) return denied;/, endpoint);
+    assert.match(source, /"Cache-Control": "private, no-store"/, endpoint);
+    assert.doesNotMatch(source, /readPublicDevelopmentFeed/, endpoint);
+  }
+});
+
+test("monthly totals come exclusively from released snapshots and expose only the month and count", () => {
+  const route = read("app/api/cad/monthly/route.ts");
+  assert.match(route, /SELECT period,\s*total FROM cad_monthly_releases\s+WHERE withdrawn_at IS NULL/i);
+  assert.match(route, /totals\.map\(r => \(\{ period: r\.period, total: r\.total \}\)\)/);
+  assert.doesNotMatch(route, /cad_calls|dispatch_|chiefComplaint|released_by|raw_snippet|SELECT\s+\*/i);
+  assert.match(route, /"Cache-Control": "no-store"/);
+  assert.match(route, /NextResponse\.json\(\[\], \{ status: 503/);
+  const controls = read("app/api/admin/calls/monthly/route.ts");
+  for (const method of ["GET", "POST"]) {
+    const handler = controls.split("export async function " + method + "(")[1];
+    assert.match(handler, /^[^)]*\)\s*\{\s*const admin = await currentAdmin\(\);\s*if \(!admin \|\| !await tickerAccessFor\(admin\)\) return error\([^;]+,\s*403\);/, method);
+  }
+});
+
+test("public pages and offline navigation do not serve the previous statistics dashboard", () => {
+  const home = read("app/page.tsx");
+  assert.match(home, /<ReleasedMonthlyCalls\b/);
+  assert.doesNotMatch(home, /CallVolumeCounter|TopCallCategories|PublicStatsSummary|CallStatsExtras|CallTicker/);
+  const redirect = read("app/statistics/page.tsx");
+  assert.match(redirect, /redirect\("\/#monthly-runs"\)/);
+  assert.match(redirect, /index: false/);
+  assert.doesNotMatch(redirect, /StaffStats|\/api\/cad/);
+  assert.doesNotMatch(read("public/sw.js"), /\/statistics/);
+});
+
+test("the private ticker feeds still apply the display redaction boundary", () => {
 
   for (const path of ["app/api/cad/latest/route.ts", "app/api/cad/log/route.ts"]) {
     const source = read(path);
@@ -224,7 +258,7 @@ test("every public call feed goes through the boundary", () => {
   assert.doesNotMatch(stats, /nature: r\.dispatch_nature/);
   assert.doesNotMatch(stats, /SELECT[^`]*\bnotes\b/, "the stats feed must not select notes");
 
-  // The ticker component itself is unchanged by this work: it simply receives no notes.
+  // Preserve the existing staff display window.
   const ticker = read("components/cad/CallTicker.tsx");
   assert.match(ticker, /const ACTIVE_MINUTES = 120;/);
 });

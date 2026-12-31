@@ -4,6 +4,7 @@ const { test, after } = require("node:test");
 const assert = require("node:assert/strict");
 const { JSDOM } = require("jsdom");
 const { window } = new JSDOM('<div id="root"></div>', { url: "https://localhost/", pretendToBeVisual: true });
+const firstPageShow = new Promise(resolve => window.addEventListener("pageshow", resolve, {once:true}));
 Object.assign(globalThis, { window, self: window, document: window.document, IS_REACT_ACT_ENVIRONMENT: true });
 for (const key of ["Node", "Element", "HTMLElement", "requestAnimationFrame", "cancelAnimationFrame"]) globalThis[key] = window[key];
 window.matchMedia = () => ({ matches: false, addEventListener() {}, removeEventListener() {} });
@@ -11,7 +12,8 @@ globalThis.ResizeObserver = class { observe() {} disconnect() {} };
 require.extensions[".css"] = mod => { mod.exports = {}; };
 const { act, createElement: h } = require("react");
 const { createRoot } = require("react-dom/client");
-const Statistics = require("../app/statistics/page.tsx").default;
+const Statistics = require("../app/lounge/ticker-control/statistics/StaffStats.tsx").default;
+const ReleasedMonthlyCalls = require("../components/cad/ReleasedMonthlyCalls.tsx").default;
 const { useNavWeather } = require("../components/nav/useNavWeather.ts");
 const WeatherDisclosure = require("../components/nav/WeatherDisclosure.tsx").default;
 const originalFetch = globalThis.fetch;
@@ -19,6 +21,8 @@ globalThis.fetch = async () => { throw Error("No network"); };
 after(() => { globalThis.fetch = originalFetch; window.close(); });
 
 async function mount(t, Component, results) {
+  // Finish JSDOM's initial navigation before registering refresh listeners.
+  await firstPageShow;
   const root = createRoot(document.getElementById("root"));
   const requests = [];
   t.after(() => act(() => root.unmount()));
@@ -32,6 +36,28 @@ async function mount(t, Component, results) {
 }
 const text = () => document.getElementById("root").textContent;
 const byLabel = label => [...document.querySelectorAll("button")].find(btn => btn.textContent.includes(label));
+
+test("the public summary uses only released monthly totals and removes withdrawn months on refresh", async t => {
+  const requests = await mount(t, ReleasedMonthlyCalls, [[
+    {period:"2026-12", total:88, notes:"Synthetic exercise"},
+    {period:"2026-11", total:0},
+    {period:"2026-13", total:555},
+    {period:"2026-10", total:-12},
+  ], []]);
+  assert.deepEqual([...document.querySelectorAll("dt")].map(el => el.textContent), ["December 2026", "November 2026"]);
+  assert.deepEqual([...document.querySelectorAll("dd")].map(el => el.textContent), ["88", "0"]);
+  assert.doesNotMatch(text(), /Synthetic exercise|555|-12/);
+  await act(async () => window.dispatchEvent(new window.Event("focus")));
+  assert.equal(text(), "");
+  assert.deepEqual(requests, ["/api/cad/monthly", "/api/cad/monthly"]);
+});
+
+test("a monthly release outage never substitutes a live count or zero", async t => {
+  const requests = await mount(t, ReleasedMonthlyCalls, [503]);
+  assert.deepEqual(requests, ["/api/cad/monthly"]);
+  assert.equal(text(), "");
+});
+
 const empty = {count:0, pct:0};
 const group = {...empty, categories:[]};
 const allClear = {
@@ -40,7 +66,7 @@ const allClear = {
   cardiac:{...empty, medical:0, trauma:0}, months:[], calls:[]
 };
 
-test("a stats outage does not claim zero calls, and one retry recovers", async t => {
+test("a staff stats outage does not claim zero calls, and one retry recovers", async t => {
   const requests = await mount(t, Statistics, [503, allClear]);
   assert.match(text(), /unavailable/i);
   assert.doesNotMatch(text(), /No calls recorded/i);

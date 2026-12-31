@@ -7,10 +7,8 @@ import styles from "./home.module.css";
 import HolidayOverlay from "@/components/HolidayOverlay";
 import SeasonalVillage, { SeasonalShorts } from "@/components/SeasonalVillage";
 import HeroCarousel from "@/components/HeroCarousel";
-import CallVolumeCounter from "@/components/CallVolumeCounter";
-import TopCallCategories from "@/components/TopCallCategories";
+import ReleasedMonthlyCalls from "@/components/cad/ReleasedMonthlyCalls";
 import DistrictMapStat from "@/components/DistrictMapStat";
-import PublicStatsSummary from "@/components/PublicStatsSummary";
 import SectionDivider from "@/components/SectionDivider";
 import SerenityPrayer from "@/components/SerenityPrayer";
 import { getContent } from "@/lib/db";
@@ -120,7 +118,7 @@ export default async function Home({
 
       <SeasonalShorts />
 
-      <section aria-label="Millstadt EMS at a glance" className={styles.numbers}>
+      <section id="monthly-runs" aria-label="Millstadt EMS at a glance" className={styles.numbers}>
         <div className={`wrap hero-bottom ${styles.facts}`}>
           {[
             { num: stat0Num, label: stat0Label },
@@ -131,13 +129,7 @@ export default async function Home({
           ))}
           <DistrictMapStat num={stat3Num} label={stat3Label} />
         </div>
-        <div className={`wrap ${styles.reporting}`}>
-          <div className="hero-middle">
-            <CallVolumeCounter />
-            <TopCallCategories />
-          </div>
-          <PublicStatsSummary />
-        </div>
+        <ReleasedMonthlyCalls />
       </section>
 
       <SeasonalVillage />

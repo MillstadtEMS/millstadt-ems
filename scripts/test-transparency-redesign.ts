@@ -14,9 +14,9 @@ test("library navigation and search exclude retired election promotions and keep
   assert.match(library,/Follow Millstadt EMS/);
   for(const category of ["All documents","Operational"]){
     for(const query of ["voter","ready to vote","referendum results"]){
-      assert.deepEqual(searchReportSections(query,category,null).sectionMatches,[]);
+      assert.deepEqual(searchReportSections(query,category).sectionMatches,[]);
     }
-    const {sectionMatches}=searchReportSections("certified ambulance tax extension",category,null);
+    const {sectionMatches}=searchReportSections("certified ambulance tax extension",category);
     assert.ok(sectionMatches.some(section=>section.id==="district-support"));
   }
 });
@@ -158,10 +158,12 @@ test("crash reporting is deduplicated, bounded and mocked; no real email",async(
   assert.equal((await notifyCrash({browserClass:"Other"},{...dependencies,reserve:async()=>{throw Error("no db");}})).status,"unavailable");
   assert.equal((await notifyCrash({browserClass:"Other"},{...dependencies,reserve:async()=>true,send:async()=>{throw Error("mail failure");}})).status,"unavailable");
 });
-test("original live endpoint and 60-second refresh are preserved",()=>{
-  const source=readFileSync("app/financials-information-hub/AnnualCallSummary.tsx","utf8");
-  assert.match(source,/fetch\("\/api\/cad\/log", \{ cache: "no-store" \}\)/);
-  assert.match(source,/setInterval\(loadCurrentCalls, 60_000\)/);
-  assert.match(source,/setCurrentCalls\(calls.length\)/);
-  assert.ok(!source.includes("599"));
+test("visitors cannot obtain the live ledger from the financial library or its search index",()=>{
+  const library=readFileSync("app/financials-information-hub/PublicDocumentLibrary.tsx","utf8");
+  assert.doesNotMatch(library,/AnnualCallSummary|liveCalls|\/api\/cad\//);
+  for(const category of ["Operational","All documents"]){
+    for(const query of ["Annual 911 call volume","annual-call-volume"]){
+      assert.deepEqual(searchReportSections(query,category).sectionMatches,[]);
+    }
+  }
 });

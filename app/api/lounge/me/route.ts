@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { currentEmployeeForPasswordChange } from "@/lib/lounge/auth";
+import { tickerAccessFor } from "@/lib/lounge/ticker-access";
 import { getEmployee } from "@/lib/lounge/employees";
 
 export async function GET() {
@@ -8,7 +9,10 @@ export async function GET() {
     return NextResponse.json({ employee: null }, { status: 401 });
   }
   // Pull the extended record so the client can show photo + cert.
-  const full = await getEmployee(emp.id);
+  const [full, canEditTicker] = await Promise.all([
+    getEmployee(emp.id),
+    tickerAccessFor(emp).catch(() => false),
+  ]);
   return NextResponse.json({
     employee: {
       id: emp.id,
@@ -16,6 +20,7 @@ export async function GET() {
       firstName: emp.firstName,
       lastName: emp.lastName,
       isAdmin: emp.isAdmin,
+      canEditTicker,
       mustChangePassword: emp.mustChangePassword,
       photoUrl: full?.photoUrl ?? null,
       certification: full?.certification ?? null,

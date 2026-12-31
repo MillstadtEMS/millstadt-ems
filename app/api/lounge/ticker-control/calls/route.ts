@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { currentEmployee } from "@/lib/lounge/auth";
-import { canEditTicker } from "@/lib/admin/auth";
+import { tickerAccessFor } from "@/lib/lounge/ticker-access";
 import { sql } from "@/lib/neon";
 import {
   canonicalCategory,
@@ -176,18 +176,13 @@ function rowToCall(row: CadCallRow) {
   };
 }
 
-/**
- * Gate every method in this route on the same can_edit_ticker
- * permission used by /lounge/ticker-control's page-level check.
- * Without this they diverged: page lets Dylan in, API doesn't, so the
- * client got 403 on its first poll and reload-looped forever.
- */
+// The mobile client and all four methods share the same employee check.
 async function gate() {
   const me = await currentEmployee();
   if (!me) {
     return { response: NextResponse.json({ error: "Unauthorized" }, { status: 401 }) };
   }
-  if (!(await canEditTicker())) {
+  if (!(await tickerAccessFor(me))) {
     return { response: NextResponse.json({ error: "Forbidden" }, { status: 403 }) };
   }
   return { me };

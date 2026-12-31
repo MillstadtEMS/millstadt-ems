@@ -201,13 +201,14 @@ test("all top-level disclosure groups are inside Document Library in alphabetica
 
 test("operational summaries follow document filters and empty-result searches", () => {
   const none = { sectionMatches: [], showBilling: false, showDebt: false, showExpenses: false };
-  assert.deepEqual(searchReportSections("no matching expense phrase", "All documents", null), none);
-  assert.deepEqual(searchReportSections("2025", "990", null), none);
-  assert.deepEqual(searchReportSections("", "990", null), none);
-  const match = searchReportSections("Stericycle", "Operational", null);
+  assert.deepEqual(searchReportSections("no matching expense phrase", "All documents"), none);
+  assert.deepEqual(searchReportSections("2025", "990"), none);
+  assert.deepEqual(searchReportSections("", "990"), none);
+  const match = searchReportSections("Stericycle", "Operational");
   assert.deepEqual(match.sectionMatches.map(section => section.id), [OPERATIONS_ID]);
   assert.ok(match.showExpenses && !match.showBilling && !match.showDebt);
-  assert.equal(searchReportSections("1,234,567", "All documents", 1234567).sectionMatches[0].id, "annual-call-volume");
+  assert.deepEqual(searchReportSections("1,234,567", "All documents"), none);
+  assert.ok(!SECTION_SEARCH.some(section => section.id === "annual-call-volume"));
 });
 
 test("search excerpts keep the entire matching amount without dumping the index", () => {

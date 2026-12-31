@@ -1,11 +1,5 @@
-/**
- * GET /api/cad/top-categories?year=YYYY
- *
- * Public-readable rollup of categories for the homepage tile. No
- * employee identity is exposed — only categorical counts. Defaults to
- * the current Chicago-year (YTD) so the tile reflects everything
- * dispatched so far this calendar year.
- */
+// Internal Lounge data only. The public count comes from approved monthly releases.
+import { requireTickerEditor } from "@/lib/admin/auth";
 import { NextRequest, NextResponse } from "next/server";
 import { sql } from "@/lib/neon";
 import { PREALERT_NATURE_PATTERN } from "@/lib/cad/prealert";
@@ -15,6 +9,7 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 export async function GET(req: NextRequest) {
+  const denied = await requireTickerEditor(); if (denied) return denied;
   await ensureCadStructuredSchema();
   const q = req.nextUrl.searchParams;
   const now = new Date(new Date().toLocaleString("en-US", { timeZone: "America/Chicago" }));
@@ -49,5 +44,5 @@ export async function GET(req: NextRequest) {
       count: r.n,
       pct: total > 0 ? (r.n / total) * 100 : 0,
     })),
-  });
+  }, { headers: { "Cache-Control": "private, no-store" } });
 }

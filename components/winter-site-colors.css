@@ -150,7 +150,7 @@
   html[data-mems-season="winter"] section[aria-labelledby="financial-library-title"] [aria-label="Official external resources"] a:is(:hover,:focus-visible) {
     background: #b2112d;
   }
-  html[data-mems-season="winter"] .mems-main-pad :is(#personnel, #document-library, #annual-call-volume) {
+  html[data-mems-season="winter"] .mems-main-pad :is(#personnel, #document-library) {
     background: #fffbed;
     border-color: #ebd18a;
   }

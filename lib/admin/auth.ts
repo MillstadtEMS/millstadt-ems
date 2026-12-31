@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { currentEmployee } from "@/lib/lounge/auth";
+import { tickerAccessFor } from "@/lib/lounge/ticker-access";
 
 /**
  * Administrator access is provided only through a named, active Lounge
@@ -20,26 +21,16 @@ export async function requireAdmin(): Promise<NextResponse | null> {
   return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 }
 
-/**
- * Ticker editing remains a separate least-privilege role. This function is
- * deliberately preserved so the security pass does not require global admin
- * rights for employees who are authorized only to curate the ticker.
- */
+/** The ticker is a private workspace even for a general administrator. */
 export async function canEditTicker(): Promise<boolean> {
-  const employee = await currentEmployee();
-  if (!employee?.isActive) return false;
-  if (employee.isAdmin) return true;
-  const { sql } = await import("@/lib/lounge/db");
-  const rows = (await sql()`
-    SELECT COALESCE(can_edit_ticker, FALSE) AS can_edit_ticker
-    FROM lounge_employees WHERE id = ${employee.id} LIMIT 1
-  `) as unknown as { can_edit_ticker: boolean }[];
-  return rows[0]?.can_edit_ticker ?? false;
+  return tickerAccessFor(await currentEmployee());
 }
 
 export async function requireTickerEditor(): Promise<NextResponse | null> {
-  if (await canEditTicker()) return null;
-  return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const employee = await currentEmployee();
+  if (!employee) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!(await tickerAccessFor(employee))) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  return null;
 }
 
 export async function tickerEditorName(): Promise<string> {

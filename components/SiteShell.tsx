@@ -43,8 +43,8 @@ export default function SiteShell({
 
   // Routes that render their own full chrome (their own header/sidebar) and
   // must NOT also get the public site header. /admin uses the same LoungeShell
-  // as /lounge, so it belongs here too — otherwise the global CAD ticker +
-  // weather nav stacks on top of the lounge sidebar and overlaps page content.
+  // as /lounge, so it belongs here too — otherwise the public
+  // navigation stacks on top of the lounge sidebar and overlaps page content.
   const standalone =
     pathname.startsWith("/truckcheck") ||
     pathname.startsWith("/inventory") ||
@@ -61,7 +61,7 @@ export default function SiteShell({
   }
 
   // The station TV (/station) is one hands-free screen that composes its own scene (the lights, the
-  // living room, the village, the snowball fight and the drive-by): no ticker, header, footer, Time
+  // living room, the village, the snowball fight and the drive-by): no header, footer, Time
   // Out sign, page surprises or trinkets.
   if (pathname === "/station" || pathname.startsWith("/station/")) {
     return <main className="mems-station flex-1 w-full">{children}</main>;
@@ -96,7 +96,7 @@ export default function SiteShell({
       <main
         id="main-content" tabIndex={-1}
         className="flex-1 w-full overflow-x-hidden mems-main-pad"
-        style={{ paddingTop: "var(--public-header-height, 132px)" }}
+        style={{ paddingTop: "var(--public-header-height, 86px)" }}
       >
         {winter && <WinterLivingRoom />}
         {children}

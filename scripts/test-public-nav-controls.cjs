@@ -76,7 +76,7 @@ const click = el => act(async () => el.click());
 const key = (el, keys) => act(async () => { el.focus(); await user.keyboard(keys); });
 const frame = () => act(async () => new Promise(resolve => w.requestAnimationFrame(() => resolve())));
 const known = {
-  "about-us": ["/about", "/statistics", "/leadership", "/fleet", "/medical-control", "/community-education",
+  "about-us": ["/about", "/leadership", "/fleet", "/medical-control", "/community-education",
     "/ecg-challenge", "/testimonials", "/careers", "/gallery"],
   "what-s-happening": ["/events", "/games", "/epi-route", "/kids-club", "/kids-club/games", "/senior-center",
     "/commercial-club", "/bulletin", "/news", "/board-minutes"],
@@ -124,6 +124,7 @@ async function group(slug) {
   return document.getElementById(button.getAttribute("aria-controls"));
 }
 async function testLinks() {
+  verify(!one('a[href="/statistics"]'), "No public link to staff call statistics");
   const direct = w.innerWidth >= 768
     ? [[".mems-nav-bar", ["/", "/games"]]]
     : [["[data-menu-tabs]", ["/", "/weather", "/whats-happening", "/games"]]];

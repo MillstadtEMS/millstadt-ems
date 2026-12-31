@@ -1,14 +1,10 @@
 /**
- * POST /api/cad/poll
- *
- * Triggered by Vercel Cron every 5 minutes (see vercel.json).
- * Also callable manually with the correct secret for testing.
- *
- * Security: requires Authorization: Bearer <CAD_POLL_SECRET> header,
- * OR the request must come from Vercel Cron (which sends the CRON_SECRET header
- * automatically in production).
+ * Scheduled county closeouts from January 2027. The existing external scheduler
+ * and the authenticated nightly backup share the same Central date cursor.
  */
-
+import { hasValidBearerSecret } from "@/lib/security/operational";
+import { closeoutMode } from "@/lib/cad/ticker-calendar";
+import { syncNightly } from "@/lib/cad/closeout-sync";
 import { NextRequest, NextResponse } from "next/server";
 import { fetchUnreadDispatchEmails, markAsRead } from "@/lib/cad/gmail";
 import { parseDispatchEmail, isCloseoutEmail, isStatusUpdateEmail, parseCloseoutEmail } from "@/lib/cad/parser";
@@ -17,7 +13,8 @@ import { transcribeAudio, extractNatureFromTranscript } from "@/lib/cad/whisper"
 import { sendSms, shouldSendNatureSms } from "@/lib/sms";
 import { createSmsPending } from "@/lib/db";
 
-export const runtime = "nodejs"; // needs fs access
+export const runtime = "nodejs";
+export const maxDuration = 60;
 
 export async function GET(req: NextRequest) {
   return handlePoll(req);
@@ -27,11 +24,25 @@ export async function POST(req: NextRequest) {
 }
 
 async function handlePoll(req: NextRequest): Promise<NextResponse> {
-  // ── Auth ─────────────────────────────────────────────────────────────────
-  if (!isAuthorized(req)) {
+  const scheduled = hasValidBearerSecret(req.headers.get("authorization"), process.env.CRON_SECRET);
+  if (!scheduled && !isAuthorized(req)) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
+  if (closeoutMode(Date.now())) {
+    if (process.env.VERCEL_ENV && process.env.VERCEL_ENV !== "production") {
+      return NextResponse.json({ error: "Nightly imports run in production only" }, { status: 403 });
+    }
+    try {
+      return NextResponse.json({ ok: true, mode: "nightly", ...await syncNightly() });
+    } catch {
+      // Do not return or log Gmail payloads, credentials or incident details.
+      console.error("County ticker import incomplete. Cursor retained for retry.");
+      return NextResponse.json({ error: "Nightly closeout import incomplete" }, { status: 503 });
+    }
+  }
+  if (scheduled) return NextResponse.json({ ok: true, mode: "scheduled", processed: 0 });
 
+  // Preserve the pre-2027 path for the remainder of the current year only.
   const results = {
     processed: 0,
     duplicates: 0,
@@ -44,6 +55,7 @@ async function handlePoll(req: NextRequest): Promise<NextResponse> {
     const emails = await fetchUnreadDispatchEmails();
 
     for (const email of emails) {
+      if (closeoutMode(Date.now())) break;
       try {
         // ── Deduplication ────────────────────────────────────────────────
         if (await isDuplicate(email.id)) {
@@ -167,13 +179,7 @@ function isAuthorized(req: NextRequest): boolean {
   const secret = process.env.CAD_POLL_SECRET;
   if (!secret) return false; // refuse if secret not set
 
-  // Vercel Cron sends this header automatically
-  const cronSecret = req.headers.get("x-vercel-cron-signature");
-  if (cronSecret) return true; // Vercel cron is always trusted
-
-  // Manual trigger with bearer token
-  const auth = req.headers.get("authorization") ?? "";
-  if (auth === `Bearer ${secret}`) return true;
+  if (hasValidBearerSecret(req.headers.get("authorization"), secret)) return true;
 
   // Query parameter auth (for cron-job.org which supports URL params)
   const qsSecret = req.nextUrl.searchParams.get("secret");

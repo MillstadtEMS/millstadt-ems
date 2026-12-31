@@ -7,7 +7,6 @@ import "./agency.css";
 import "./forms-ui.css";
 import Nav from "@/components/Nav";
 import Footer from "@/components/Footer";
-import CallTicker from "@/components/cad/CallTicker";
 import AmboScroll from "@/components/AmboScroll";
 import SiteShell from "@/components/SiteShell";
 import PwaRegistration from "@/components/PwaRegistration";
@@ -68,12 +67,7 @@ export default async function RootLayout({
           <SeasonalThemeController config={seasonalTheme} />
         </Suspense>
         <SiteShell
-          header={
-            <>
-              <CallTicker />
-              <Nav />
-            </>
-          }
+          header={<Nav />}
           footer={
             <>
               <AmboScroll enabled={process.env.ENABLE_PUBLIC_AMBULANCE_DRIVE_BY !== "false"} />

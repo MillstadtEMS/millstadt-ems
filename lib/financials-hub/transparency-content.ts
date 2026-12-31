@@ -143,7 +143,6 @@ export const COLLECTIONS_SNAPSHOT_SECTION = {
   id: COLLECTIONS_SNAPSHOT.id, title: COLLECTIONS_SNAPSHOT.title,
   text: `${COLLECTIONS_SNAPSHOT.period} Actual collections Prorated collection target Amount above target ${COLLECTIONS_ABOVE_TARGET} ${[COLLECTIONS_TOTALS, ...COLLECTIONS_SNAPSHOT.months].map(row => [formatBillingMoney(row.actual, false), formatBillingMoney(row.target, false), formatBillingMoney(row.actual - row.target, false)].join(" ")).join(" · ")} ${COLLECTIONS_SNAPSHOT.months.map(row => `${row.label} ${row.month}`).join(" · ")}`,
 };
-export const CALENDAR_EXPLANATION = "911 call volumes are reported by calendar year, January 1 through December 31.";
 export const PAY_RATE_GROUPS = [
   { position: "EMT", rates: [
     { type: "Regular", amount: "$16.00" },
@@ -440,7 +439,6 @@ export const SECTION_SEARCH = [
   { id: "personnel", title: "Number of personnel", text: "18 EMTs 9 Paramedics 1 Pre-Hospital Registered Nurse 2 Advanced Practice Prehospital Registered Nurse Practitioners Total personnel 30" },
   { id: "district-support", title: "2025 Certified Ambulance Tax Extension", text: "$278,363.25" },
   { id: "pay-transparency", title: "Pay Transparency", text: `${PAY_RATE_GROUPS.flatMap(group => group.rates.map(rate => `${group.position} ${rate.type} ${rate.amount}/hour`)).join(" · ")} · Transfer-call stipend ${TRANSFER_CALL_STIPEND} · PHRN / APHRN regular ${NURSING_REGULAR_RATE}` },
-  { id: "annual-call-volume", title: "Annual 911 call volume", text: `${CALENDAR_EXPLANATION} 2022 618 2023 734 2024 748 2025 880 2026 through current Live` },
   ...BILLING_SECTIONS,
   DEBT_LIABILITIES_SECTION,
   ...EXPENSE_SECTIONS,
@@ -454,14 +452,12 @@ export function matchesSearch(text: string, query: string) {
 }
 // Search summaries and documents separately. Form 990 results should never
 // include unrelated operational tables, even on a matching year or amount.
-export function searchReportSections(query: string, category: string, liveCalls: number | null) {
+export function searchReportSections(query: string, category: string) {
   const needle = normalizeSearch(query);
   const operational = category !== "990";
-  const sectionMatches = operational && needle ? SECTION_SEARCH.filter(section => {
-    const count = section.id === "annual-call-volume" && liveCalls !== null
-      ? ` ${liveCalls} ${liveCalls.toLocaleString("en-US")}` : "";
-    return matchesSearch(`${section.title} ${section.text}${count}`, query);
-  }) : [];
+  const sectionMatches = operational && needle ? SECTION_SEARCH.filter(section =>
+    matchesSearch(`${section.title} ${section.text}`, query),
+  ) : [];
   const showAll = operational && !needle;
   return {
     sectionMatches,

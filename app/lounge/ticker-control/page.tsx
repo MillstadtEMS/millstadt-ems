@@ -1,6 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { currentEmployee } from "@/lib/lounge/auth";
-import { canEditTicker } from "@/lib/admin/auth";
+import { tickerAccessFor } from "@/lib/lounge/ticker-access";
 import { listCredentialsForEmployee } from "@/lib/lounge/webauthn";
 import TickerControlClient, {
   TickerControlDenied,
@@ -35,10 +35,7 @@ export const viewport: Viewport = {
 export default async function TickerControlPage() {
   const me = await currentEmployee();
   if (!me) return <TickerControlLogin />;
-  // Gate: admins always pass; non-admin employees pass if their
-  // can_edit_ticker flag is TRUE. Lets specific crew members curate
-  // the ticker without needing global admin rights.
-  if (!(await canEditTicker())) return <TickerControlDenied />;
+  if (!(await tickerAccessFor(me))) return <TickerControlDenied />;
   const passkeys = await listCredentialsForEmployee(me.id);
   return <TickerControlClient firstName={me.firstName} hasPasskey={passkeys.length > 0} />;
 }

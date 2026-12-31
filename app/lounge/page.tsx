@@ -3,6 +3,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import type { ReactNode } from "react";
 import { currentEmployeeForPasswordChange } from "@/lib/lounge/auth";
+import { tickerAccessFor } from "@/lib/lounge/ticker-access";
 import { getEmployee } from "@/lib/lounge/employees";
 import { expiringCertsForEmployee, type EmployeeCert } from "@/lib/lounge/certs";
 import { listAcksForViewer, type Ack } from "@/lib/lounge/acks";
@@ -33,11 +34,12 @@ export default async function LoungeHome() {
   if (!session) redirect("/lounge/login");
   if (session.mustChangePassword) redirect("/lounge/change-password");
 
-  const [emp, expiring, acks, birthdays] = await Promise.all([
+  const [emp, expiring, acks, birthdays, canEditTicker] = await Promise.all([
     getEmployee(session.id),
     expiringCertsForEmployee(session.id),
     listAcksForViewer(session.id),
     listTodaysBirthdays(),
+    tickerAccessFor(session).catch(() => false),
   ]);
 
   const me = {
@@ -46,6 +48,7 @@ export default async function LoungeHome() {
     certification: emp?.certification ?? null,
     photoUrl: emp?.photoUrl ?? null,
     isAdmin: session.isAdmin,
+    canEditTicker,
   };
 
   const pendingAcks = acks.filter((ack) => ack.requiresAcknowledgment && !ack.acknowledgedAt);
@@ -83,6 +86,12 @@ export default async function LoungeHome() {
           <Link href="/lounge/certs"><LoungeIcon name="certificate" /> Credentials</Link>
           <a href="#station-wall"><LoungeIcon name="newspaper" /> Station Wall</a>
           <a href="#station-today"><LoungeIcon name="calendar" /> Today &amp; polls</a>
+          {canEditTicker && <>
+            <Link href="/lounge/ticker-control"><LoungeIcon name="ticker" /> Ticker control</Link>
+            <Link href="/admin/calls"><LoungeIcon name="folder" /> Full editor</Link>
+            <Link href="/lounge/ticker-control/reports"><LoungeIcon name="newspaper" /> Call reports</Link>
+            <Link href="/lounge/ticker-control/statistics"><LoungeIcon name="chart" /> Call statistics</Link>
+          </>}
         </nav>
         {blockingCerts.length > 0 && <CertAlertsBanner certs={expiring} />}
         <PendingFormsWidget />
@@ -233,7 +242,6 @@ function AdminQuickCard() {
   return (
     <RailCard title="Admin">
       <div className="mas-rail-admin">
-        <Link href="/admin/calls">Ticker editor</Link>
         <Link href="/lounge/acks">Post a notice</Link>
         <Link href="/admin/employees">Employee records</Link>
         <Link href="/admin/polls">Polls &amp; surveys</Link>

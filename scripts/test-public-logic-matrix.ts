@@ -22,7 +22,7 @@ function distinct() {
   };
 }
 
-test("32,768 public-call cases: all hover preferences, unit prefixes and staff-note formats", () => {
+test("32,768 staff display redaction cases: all hover preferences, unit prefixes and staff-note formats", () => {
   const inputs = distinct();
   const controls = ["closed","totalTime","units","disposition","emsMutualAid","complaint","category","notes"];
   const variants = [
@@ -134,7 +134,7 @@ test("32,400 synthetic calculator cases: 3 districts, 3 entry modes, 3,600 value
 test("2,064 navigation pairs: 43 destinations against 48 current pages", () => {
   const inputs = distinct();
   const destinations = [
-    "/", "/about", "/statistics", "/leadership", "/fleet", "/medical-control", "/community-education",
+    "/", "/about", "/ems-tax-calculator", "/leadership", "/fleet", "/medical-control", "/community-education",
     "/ecg-challenge", "/testimonials", "/careers", "/gallery", "/events", "/games", "/epi-route",
     "/kids-club", "/kids-club/games", "/senior-center", "/commercial-club", "/bulletin", "/news",
     "/weather", "/traffic", "/health-alerts", "/donate", "/billing", "/financials-information-hub",

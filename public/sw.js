@@ -9,8 +9,8 @@ const workerUrl = new URL(self.location.href);
 const revision = (workerUrl.searchParams.get("revision") || "production")
   .replace(/[^a-zA-Z0-9._-]/g, "")
   .slice(0, 64) || "production";
-const PUBLIC_CACHE = `${CACHE_PREFIX}pages-${revision}`;
-const ASSET_CACHE = `${CACHE_PREFIX}assets-${revision}`;
+const PUBLIC_CACHE = `${CACHE_PREFIX}pages-v2-${revision}`;
+const ASSET_CACHE = `${CACHE_PREFIX}assets-v2-${revision}`;
 const IS_LOOPBACK = ["localhost", "127.0.0.1", "::1"].includes(workerUrl.hostname) || workerUrl.hostname.endsWith(".localhost");
 const PUBLIC_ROUTES = new Set([
   "/",
@@ -19,7 +19,6 @@ const PUBLIC_ROUTES = new Set([
   "/leadership",
   "/fleet",
   "/medical-control",
-  "/statistics",
   "/careers",
   "/community-education",
   "/ecg-challenge",

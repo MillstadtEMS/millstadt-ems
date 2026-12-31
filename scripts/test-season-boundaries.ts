@@ -108,7 +108,7 @@ test("public entry points have no eager imports of the winter scenes, game, artw
     "app/about/MissionVisionValues.tsx", "app/about/SeasonalMonument.tsx",
     "app/about/page.tsx", "app/kids-club/page.tsx", "app/election-information/ElectionNightIllustration.tsx",
     ...["Nav", "Footer", "SiteShell", "SeasonalThemeController", "SeasonalVillage", "AmboScroll",
-      "PublicStatsSummary", "PeakActivity", "HolidayOverlay", "LeadershipBoard"].map(file => `components/${file}.tsx`),
+      "cad/ReleasedMonthlyCalls", "PeakActivity", "HolidayOverlay", "LeadershipBoard"].map(file => `components/${file}.tsx`),
   ];
   for (const file of files) {
     const source = readFileSync(file, "utf8");

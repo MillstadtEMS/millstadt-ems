@@ -1,11 +1,5 @@
-/**
- * GET /api/cad/stats  (public)
- *
- * Year-to-date call statistics for the public stats page + homepage
- * summary. Aggregate counts/percentages only — no patient detail, no
- * age bands (those stay back-office). Use the same grouping as staff reports,
- * excluding tagged prealerts from public totals and percentages.
- */
+// Internal Lounge data only. The public count comes from approved monthly releases.
+import { requireTickerEditor } from "@/lib/admin/auth";
 import { NextResponse } from "next/server";
 import { sql } from "@/lib/neon";
 import { PREALERT_NATURE_PATTERN } from "@/lib/cad/prealert";
@@ -30,6 +24,7 @@ function currentChicagoYear(): number {
 }
 
 export async function GET() {
+  const denied = await requireTickerEditor(); if (denied) return denied;
   await ensureCadStructuredSchema();
   const db = sql();
   const year = currentChicagoYear();
@@ -98,5 +93,5 @@ export async function GET() {
       classification: classOf(r),
       fireType: isFire(r.category) ? fireType(r.category) : null,
     })),
-  });
+  }, { headers: { "Cache-Control": "private, no-store" } });
 }
