@@ -14,7 +14,7 @@ import { fullTitle, title } from "@/lib/games/medic-munch/copy";
 
 export const metadata = {
   title: "Games",
-  description: "Play District 39: Emergency Response, Rig Vault, Find the Rig, Chief on Duty, Germ Invaders: Ambulance Defense, Rescue Roll, Station Bowl, First Responder Pinball, Medics vs Nurses, " + clearTitle + ", Millstadt Kart Rush, First Response Cup, Redline EMS, Escape the Ambulance, Code 3 Jam, Code 3 Ice, Code 3 Blitz, Code 3 SlugFest, Metro East First Responder Golf, Code 3 Rush, Code Yellow: Millstadt Medic, Siren Run, " + GAME_NAME + ", " + titles["stand-clear"] + ", " + titles["scene-safe"] + " and " + fullTitle + ", try the Lead II by Ten Eight cardiac monitor simulator or visit Kids Club for 68 family games.",
+  description: "Play District 39: Emergency Response, Rig Vault, Find the Rig, Chief on Duty, Code 3 Knockout, Germ Invaders: Ambulance Defense, Rescue Roll, Station Bowl, First Responder Pinball, Medics vs Nurses, " + clearTitle + ", Millstadt Kart Rush, First Response Cup, Redline EMS, Escape the Ambulance, Code 3 Jam, Code 3 Ice, Code 3 Blitz, Code 3 SlugFest, Metro East First Responder Golf, Code 3 Rush, Code Yellow: Millstadt Medic, Siren Run, " + GAME_NAME + ", " + titles["stand-clear"] + ", " + titles["scene-safe"] + " and " + fullTitle + ", try the Lead II by Ten Eight cardiac monitor simulator or visit Kids Club for 68 family games.",
 };
 
 export default function GamesPage() {
@@ -68,6 +68,17 @@ export default function GamesPage() {
           <p>Roam the Millstadt base as the Chief or the kid. Play together on Wi-Fi, call Biscuit for backup or race toy Medic 3935 to the Tin Man water tower.</p>
           <span><Play size={19} aria-hidden /> Play Chief on Duty</span>
           <small>Play solo or with 2–4 players on the same Wi-Fi. Everyone picks Chief or Kid.</small>
+        </div>
+      </a>
+      <a href="/games/code-3-knockout/index.html" data-snow-own-click="" aria-label="Play Code 3 Knockout" className={styles.scene}>
+        <Image src="/games/code-3-knockout/cover.webp" width={1536} height={864}
+          alt="Police and Fire boxers face off beneath the Millstadt water tower"
+          sizes="(max-width: 719px) 100vw, 426px" unoptimized className="h-full w-full object-contain" />
+        <div>
+          <h2>Code 3 Knockout</h2>
+          <p>Box for Police or Fire, from Firemen’s Park to the title bout under Millstadt’s water tower. Dodge, counter and charge your signature punch.</p>
+          <span><Play size={19} aria-hidden /> Play Code 3 Knockout</span>
+          <small>Choose from 12 fighters or try the 40-second Mitt Rush challenge. Play with touch, keyboard, controller or arcade stick.</small>
         </div>
       </a>
       <a href="/games/germ-invaders/index.html" data-snow-own-click="" aria-label="Play Germ Invaders: Ambulance Defense" className={styles.scene}>
