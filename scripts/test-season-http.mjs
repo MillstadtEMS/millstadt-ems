@@ -98,6 +98,12 @@ test("initial HTML, social images and styles switch without rebuilding", async t
           headers: { "x-forwarded-proto": "https", "user-agent": "Twitterbot/1.0" },
           redirect: "error", signal: AbortSignal.timeout(15000),
         });
+        if (route === "/financials-information-hub") {
+          // No database setting in this disconnected fixture. The public library is off.
+          assert.equal(response.status, 404);
+          assert.doesNotMatch(await response.text(), /share-financial-transparency|financial-transparency\/audits\//);
+          continue;
+        }
         assert.equal(response.status, 200, route);
         checkFirstResponse(await response.text(), route, season);
       }

@@ -293,15 +293,15 @@ try {
   pass("analytics source excludes fingerprinting and precise-location collection and unlinks document events");
 
   const hubPage = await fetch(`${ORIGIN}/financials-information-hub`);
-  assert.equal(hubPage.status, 200);
+  assert.equal(hubPage.status, 404, "Unpublished library requires an administrator");
   // Next's development renderer intentionally replaces page cache headers with
   // `no-cache, must-revalidate`; the production smoke test verifies `no-store`.
   assert.match(hubPage.headers.get("cache-control") ?? "", /no-cache|no-store/);
   assert.match(hubPage.headers.get("content-security-policy") ?? "", /frame-ancestors 'none'/);
   assert.equal(hubPage.headers.get("x-frame-options"), "DENY");
   assert.equal(hubPage.headers.get("x-content-type-options"), "nosniff");
-  assert.match(await hubPage.text(), /Financial &amp; Information Transparency/);
-  pass("development hub is available with scoped security headers");
+  assert.doesNotMatch(await hubPage.text(), /financial-transparency\/audits\/|public documents|share-financial-transparency/);
+  pass("unpublished hub excludes records and retains scoped security headers");
 
   const requestTermsSource = await readFile(
     path.join(cwd, "lib/financials-hub/types.ts"),

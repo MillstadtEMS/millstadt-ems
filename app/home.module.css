@@ -242,7 +242,7 @@
   .actions a { padding-inline: 7px; font-size: .875rem; }
 }
 
-/* Keep the game menu and the Lead II shortcut separate on every screen. */
+/* Center the arcade shortcut in its own column. */
 .gameLinks {
   display: flex;
   align-items: stretch;
@@ -275,12 +275,6 @@
   line-height: 1.2;
 }
 .shortcuts .gamesTab img { width: 42px; height: auto; flex: none; }
-.shortcuts .gameLinks .leadTab {
-  color: #c7eafe;
-  border-color: #5885aa;
-  box-shadow: inset 0 -3px #203c5a, 0 3px #03121e;
-}
-.shortcuts .leadTab svg:first-child { color: #83faca; }
 .shortcuts .gameLinks a:is(:focus-visible,:hover) {border-color: #ffe287; background: #102f47;}
 .shortcuts .gameLinks a:active {box-shadow: inset 0 -1px #11584f;}
 @media (prefers-reduced-motion: no-preference) {
@@ -382,7 +376,6 @@
   color: var(--paper);
 }
 :global(html[data-mems-season="normal"]) .shortcuts .gameLinks a:hover { border-color: var(--accent); color: var(--accent); }
-:global(html[data-mems-season="normal"]) .shortcuts .leadTab svg:first-child { color: var(--accent); }
 :global(html[data-mems-season="normal"]) .numbers { padding-top:clamp(30px,3.1vw,56px); }
 :global(html[data-mems-season="normal"]) .facts > div { text-align: left; padding-inline: clamp(14px, 3vw, 60px); }
 :global(html[data-mems-season="normal"]) .facts > div:first-child { padding-left: 0; }

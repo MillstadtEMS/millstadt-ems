@@ -65,7 +65,7 @@ const Nav = require("tsx/cjs/api").require(path.join(__dirname, "../components/N
 const Footer = require("tsx/cjs/api").require(path.join(__dirname, "../components/Footer.tsx"), __filename).default;
 modules._load = loadModule;
 
-const publicShell = () => h(React.Fragment, null, h(Nav), h(Footer));
+const publicShell = props => h(React.Fragment, null, h(Nav, props), h(Footer, props));
 const one = (selector, base = document) => base.querySelector(selector);
 const all = (selector, base = document) => Array.from(base.querySelectorAll(selector));
 const panel = () => one("#site-navigation-panel");
@@ -88,14 +88,14 @@ function verify(ok, task, target = "") {
   results.push(row);
   if (!ok) throw new Error(JSON.stringify(row));
 }
-async function mount(width, pathname, published = true, feed = "active") {
+async function mount(width, pathname, published = true, feed = "active", shellProps) {
   if (root) await act(async () => root.unmount());
   w.innerWidth = width;
   route = pathname;
   minutes = published;
   weather = feed;
   root = createRoot(one("#root"));
-  await act(async () => root.render(publicShell()));
+  await act(async () => root.render(publicShell(shellProps)));
   await frame();
 }
 const open = async () => {
@@ -231,7 +231,7 @@ async function testKeyboard() {
   }
   await open();
   route = "/about";
-  await act(async () => root.render(publicShell()));
+  await act(async () => root.render(publicShell({ showTransparency: true })));
   await frame();
   verify(panel().hidden, "Route change closes panel");
 }
@@ -261,6 +261,30 @@ async function testUnavailable(published, feed) {
   const text = one(".mems-nav-weather").textContent;
   verify(feed === "clear" ? text.includes("NO ACTIVE WEATHER ALERTS") : text.includes("Weather alerts unavailable"),
     "Weather distinguishes " + feed + " feed");
+}
+
+async function testTransparency(width) {
+  await mount(width, "/", true, "clear", {});
+  const destination = 'a[href="/financials-information-hub"]';
+  await click(one('footer button[aria-controls="footer-details"]'));
+  const footer = one("#footer-details");
+  verify(!footer.hidden, "Footer is expanded for transparency checks");
+  await open();
+  for (const [name, props] of [["default", {}], ["enabled", {showTransparency:true}], ["disabled", {showTransparency:false}]]) {
+    await act(async () => root.render(publicShell(props)));
+    const expected = props.showTransparency ? 1 : 0;
+    const directory = await group("help-resources");
+    verify(all(destination, footer).length === expected && !!one('a[href="/billing"]', footer),
+      "Footer respects transparency setting / " + name);
+    verify(!directory.hidden && all(destination, directory).length === expected && !!one('a[href="/billing"]', directory),
+      "Help and resources respects transparency setting / " + name);
+    for (const query of ["budget", "financial transparency"]) {
+      await search(query);
+      verify(all(".mems-menu-results " + destination).length === expected,
+        "Menu search respects transparency setting / " + name, query);
+    }
+    await search("");
+  }
 }
 
 async function testCommunityHeader() {
@@ -293,7 +317,8 @@ async function testCommunityHeader() {
 (async () => {
   await testCommunityHeader();
   for (const width of [1440, 768, 390]) {
-    await mount(width, "/kids-club/games");
+    await testTransparency(width);
+    await mount(width, "/kids-club/games", true, "active", { showTransparency: true });
     await testLinks();
     await testKeyboard();
     await testWeather();

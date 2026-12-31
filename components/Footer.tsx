@@ -31,7 +31,7 @@ const footerNav = {
   ],
 };
 
-export default function Footer() {
+export default function Footer({ showTransparency = false }: { showTransparency?: boolean }) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
 
@@ -112,7 +112,9 @@ export default function Footer() {
         >
           <nav aria-label="Footer">
             <ul className="grid grid-cols-2 gap-x-4 sm:grid-cols-3 xl:grid-cols-4">
-              {[...footerNav.agency, ...footerNav.resources].map((link) => (
+              {[...footerNav.agency, ...footerNav.resources]
+                .filter(link => showTransparency || link.href !== "/financials-information-hub")
+                .map((link) => (
                 <li key={link.href} className="border-b border-white/10">
                   <Link
                     href={link.href}

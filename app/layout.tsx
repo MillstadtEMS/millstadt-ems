@@ -5,6 +5,7 @@ import { siteSans } from "./fonts";
 import "./globals.css";
 import "./agency.css";
 import "./forms-ui.css";
+import { showFinancialLinks } from "@/lib/financial-visibility";
 import Nav from "@/components/Nav";
 import Footer from "@/components/Footer";
 import AmboScroll from "@/components/AmboScroll";
@@ -48,6 +49,7 @@ export default async function RootLayout({
   // The server and the first client snapshot must agree even across a deployment season.
   await connection();
   const seasonalTheme = getSeasonalThemePublicConfig();
+  const showTransparency = await showFinancialLinks();
 
   return (
     <html
@@ -67,11 +69,11 @@ export default async function RootLayout({
           <SeasonalThemeController config={seasonalTheme} />
         </Suspense>
         <SiteShell
-          header={<Nav />}
+          header={<Nav showTransparency={showTransparency} />}
           footer={
             <>
               <AmboScroll enabled={process.env.ENABLE_PUBLIC_AMBULANCE_DRIVE_BY !== "false"} />
-              <Footer />
+              <Footer showTransparency={showTransparency} />
             </>
           }
         >

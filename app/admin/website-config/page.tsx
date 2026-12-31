@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import FinancialVisibility from "./FinancialVisibility";
 import Link from "next/link";
 import { currentEmployee } from "@/lib/lounge/auth";
 
@@ -7,7 +8,7 @@ export const dynamic = "force-dynamic";
 const SECTIONS = [
   { href: "/admin/classes",      label: "Employee Classes / Roles", description: "BLS, ALS, Critical Care, Board of Directors, etc. Drives which certifications each class must hold." },
   { href: "/admin/cert-types",   label: "Certification Types",      description: "Built-in + custom certs with alert thresholds. Tie to classes to make them mandatory." },
-  { href: "/admin/calls",        label: "Call Log Editor",          description: "Edit the CAD call ticker entries on the homepage." },
+  { href: "/admin/calls",        label: "Call Log Editor",          description: "Manage the private log and approve monthly totals." },
   { href: "/admin/applicants",   label: "Applicants",               description: "Hiring pipeline + workflow." },
   { href: "/admin/submissions",  label: "Form Submissions",         description: "Contact forms, scholarships, applications." },
   { href: "/admin/visual-editor",label: "Visual Editor",            description: "Edit headings, hero copy, leadership titles, etc." },
@@ -29,9 +30,11 @@ export default async function WebsiteConfigPage() {
         </div>
         <h1 style={{ margin: "4px 0 0", fontSize: "1.85rem", fontWeight: 900, letterSpacing: "-0.015em" }}>Website Configuration</h1>
         <p style={{ color: "#ababab", fontSize: "0.92rem", marginTop: 4 }}>
-          Manage classes, certs, the public call ticker, applicants, and visual content.
+          Manage public links, classes, certifications, call records and applications.
         </p>
       </header>
+
+      <FinancialVisibility />
 
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))", gap: 14 }}>
         {SECTIONS.map((s) => (

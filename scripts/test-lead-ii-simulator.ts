@@ -33,9 +33,12 @@ import "./lead-ii/scoredView";
 
 import { readFileSync } from "node:fs";
 
-test("homepage links to guest practice only and the staff gate still protects all lounge scores", () => {
+test("guest practice stays in All games and the staff gate still protects all lounge scores", () => {
   const homepage = readFileSync("app/page.tsx","utf8");
-  assert.match(homepage,/href="\/games\/lead-ii" prefetch=\{false\}/);
+  const games = readFileSync("app/games/page.tsx","utf8");
+  assert.match(homepage,/href="\/games" prefetch=\{false\}/);
+  assert.doesNotMatch(homepage,/href="\/games\/lead-ii"/);
+  assert.match(games,/href="\/games\/lead-ii" prefetch=\{false\}/);
   assert.doesNotMatch(homepage,/href="\/lounge\/games"/);
   assert.doesNotMatch(homepage,/LeadIIApp|\/api\/lounge\/games/);
   const gate = readFileSync("app/lounge/games/page.tsx","utf8");

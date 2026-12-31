@@ -132,8 +132,7 @@ test("the phone header and homepage offer the games menu independently of Lead I
   assert.doesNotMatch(menu.split(">")[0], /\bhidden\b/);
   assert.match(bottom, /href: "\/games", label: "Games"/);
   assert.match(home, /<Link [^>]*href="\/games"[^>]*>[\s\S]*?<span>All games<\/span>\s*<\/Link>/);
-  assert.match(home, /<Link [^>]*href="\/games\/lead-ii"[^>]*aria-label="Play Lead II"/);
-  assert.doesNotMatch(home, /Games · Play Lead II/);
+  assert.doesNotMatch(home, /\/games\/lead-ii|Lead II|styles\.leadTab/);
 });
 
 test("the public Games page preserves its games and keeps winter taps out of the snowball fight", () => {

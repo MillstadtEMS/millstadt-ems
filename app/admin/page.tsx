@@ -38,6 +38,7 @@ const directories = [
   {
     title: "Website and community",
     links: [
+      ["Financial Transparency", "/admin/website-config#financial-transparency", "Choose whether to show the page and its public links"],
       ["Announcements", "/admin/announcements", "Banners shown across the public site"],
       ["Bulletin Board", "/admin/bulletin", "Review community posts"],
       ["Testimonials", "/admin/testimonials", "Review or hide community feedback"],
