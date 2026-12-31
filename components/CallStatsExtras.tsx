@@ -475,7 +475,7 @@ function Stat({
   }, [isOpen]);
 
   const tileStyle: React.CSSProperties = {
-    background: "rgba(7,20,40,0.55)",
+    background: "var(--stat-surface, rgba(7,20,40,0.55))",
     border: `1px solid ${isOpen ? accentColor(accent) : "rgba(255,255,255,0.08)"}`,
     borderRadius: 14,
     padding: "16px clamp(3px, 3vw - 8px, 12px) 14px",
@@ -649,7 +649,7 @@ function Stat({
                 minWidth: 240,
                 maxHeight: "calc(100vh - 80px)",
                 overflowY: "auto",
-                background: "#020912",
+                background: "var(--color-navy-950, #020912)",
                 border: `1px solid ${accentColor(accent)}40`,
                 borderRadius: 12,
                 boxShadow: "0 18px 40px rgba(0,0,0,0.65)",

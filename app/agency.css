@@ -97,6 +97,7 @@
       & > section:is([class*="bg-[var(--color-navy-950)]"],[class*="bg-[#020912]"]) { background: var(--color-navy-950) !important; }
       /* Older public pages still use literal Tailwind colors for their panels. */
       & :is([class~="bg-[#040d1a]"], [class~="bg-[#071428]"], [class~="bg-[#020912]"],
+            [class~="bg-[#0A0A0A]"], [class~="bg-[#0d0d0d]"], [class~="bg-[#020912]/75"],
             [class~="bg-[#0a0f1f]"], [class~="bg-[#101c27]"], [class~="bg-[#0b1728]"]) {
         background-color: var(--color-navy-950);
       }

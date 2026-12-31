@@ -24,3 +24,15 @@
 .success { padding:.7rem .8rem; border-left:3px solid #147543; background:#eaf8f0; color:#14532d; font-size:.85rem; }
 @media(max-width:480px) { .dialog { padding:1rem; } .actions { display:grid; grid-template-columns:1fr; } }
 @media print { .trigger,.dialog { display:none!important; } }
+
+@media screen and (forced-colors: none) {
+  :global(html[data-mems-season="normal"]) :is(.dialog, .dialog textarea, .close, .trigger) {
+    background: var(--color-navy-950);
+    border-color: #777;
+    color: var(--color-paper);
+  }
+  :global(html[data-mems-season="normal"]) .dialog {
+    & :is(.context, .privacy, label span) { color: var(--color-secondary-ink); }
+    & .send { color: #000; background: var(--color-ems-gold); border-color: transparent; }
+  }
+}

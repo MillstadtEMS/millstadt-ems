@@ -120,7 +120,7 @@
   border: 1px solid rgba(96, 165, 250, 0.25);
   border-left: 3px solid #2563eb;
   border-radius: 6px;
-  background: #07172d;
+  background: var(--color-navy-900);
 }
 
 .contact {
@@ -161,7 +161,7 @@
   padding: 20px;
   border: 1px solid rgba(148, 163, 184, 0.2);
   border-radius: 6px;
-  background: #07172d;
+  background: var(--color-navy-900);
 }
 
 .survey label {

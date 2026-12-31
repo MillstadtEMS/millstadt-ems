@@ -251,3 +251,42 @@
     border-color: #a67e3e;
   }
 }
+
+/* Use the public site's palette on screen while retaining light printouts. */
+@media screen and (forced-colors: none) {
+  :global(html[data-mems-season="normal"]) .page {
+    color-scheme: dark;
+    --paper: var(--color-navy-950);
+    --ink: var(--color-paper);
+    --muted: var(--color-secondary-ink);
+    --blue: var(--color-focus);
+    --blue-dark: var(--gold);
+
+    & .hero::before { content: none; }
+    & :is(.overviewSection, .callsSection, .billingSection, .debtSection, .repairsSection,
+          .paySection, .library, .disclosure, .disclosureButton, .taxDetails, .sectionResults,
+          .billingTable tr, .billingTable th, .tripTable thead th, .tripTable tfoot,
+          .mediclaimsTable thead th, .pendingBadge) {
+      background: var(--paper);
+      border-color: var(--color-rule);
+    }
+    & :is(.heroActions a, .clearButton, .filterField, .searchField, .documentActions a, .actionStatus button) {
+      color: var(--ink);
+      background: var(--paper);
+      border-color: #777;
+    }
+    & :is(.supportMetric p, .personnelGrid dd, .payRateGroup h3, .callTotal, .callYear,
+          .tripTable td, .mediclaimsTable td, .nonBillableLine strong) { color: var(--ink); }
+    & :is(.eyebrow, .pendingBadge, .personnelTotal dd, .recordType, .notice > svg) { color: var(--gold); }
+    & :is(.documentNote, .reportAction, .clearButton:disabled),
+    & .searchField input::placeholder { color: var(--muted); }
+    & :is(.callStatus, .actionStatus) { color: #ffb89a; }
+    & .callTrack { background: var(--color-rule); }
+    & .emptyState button { color: var(--paper); }
+    & :is(.disclosureButton, .taxSummary button, .documentActions a, .heroActions a):hover {
+      background: #1c1c1c;
+      color: var(--gold);
+    }
+    & :is(.searchField, .filterField):focus-within { outline-color: var(--gold); }
+  }
+}

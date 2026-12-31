@@ -1,5 +1,5 @@
 /* Chain of Command: a real, responsive HTML/CSS org chart.
-   Normal season: navy panels with gold connectors. Winter: ornament-capped nodes hung on tinsel,
+   Normal season: black panels with gold connectors. Winter: ornament-capped nodes hung on tinsel,
    a candy-cane line for medical oversight and a garland of lights over the field providers. */
 
 .section {
@@ -16,6 +16,11 @@
   background:
     radial-gradient(50% 40% at 15% 0%, rgb(37 99 235 / 0.1), transparent 70%),
     radial-gradient(45% 40% at 85% 100%, rgb(240 180 41 / 0.06), transparent 70%);
+}
+
+:global(html[data-mems-season="normal"]) .section::before { content: none; }
+:global(html[data-mems-season="normal"]) :is(.node, .providersBar) {
+  background: var(--color-navy-900);
 }
 
 .head {
@@ -292,7 +297,7 @@
   place-items: center;
   min-height: 5.4rem;
   padding: 1rem 0.8rem;
-  background: #0b1830;
+  background: var(--color-navy-900);
   color: #e2e8f0;
   font-size: clamp(0.88rem, 1.25vw, 1rem);
   font-weight: 700;

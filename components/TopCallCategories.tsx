@@ -183,7 +183,7 @@ export default function TopCallCategories() {
             transform: "translateX(-50%)",
             zIndex: 9999, width: Math.min(460, Math.max(320, coords.width + 40)),
             maxHeight: "calc(100vh - 80px)", overflowY: "auto",
-            background: "var(--stat-surface, #020912)", border: "1px solid rgba(240,180,41,0.40)",
+            background: "var(--color-navy-950, #020912)", border: "1px solid rgba(240,180,41,0.40)",
             borderRadius: 12, boxShadow: "0 18px 40px rgba(0,0,0,0.65)",
             padding: 14, textAlign: "left",
           }}
