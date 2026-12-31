@@ -25,10 +25,14 @@ export default function ReleasedMonthlyCalls() {
     }
     void refresh();
     const restore = (e: PageTransitionEvent) => { if (e.persisted) void refresh(); };
+    // Returning from another window need not trigger a visibility change.
+    // Recheck the approved snapshot on focus, coalescing simultaneous requests.
+    window.addEventListener("focus", refresh);
     window.addEventListener("pageshow", restore);
     document.addEventListener("visibilitychange", refresh);
     return () => {
       controller.abort();
+      window.removeEventListener("focus", refresh);
       window.removeEventListener("pageshow", restore);
       document.removeEventListener("visibilitychange", refresh);
     };
