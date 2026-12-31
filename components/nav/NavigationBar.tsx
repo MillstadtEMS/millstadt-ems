@@ -52,13 +52,7 @@ export default function NavigationBar({ menuButtonRef, open, toggleMenu, activeH
                 className="h-14 w-auto object-contain group-hover:opacity-80 motion-safe:transition-opacity"
               />
             </Link>
-            <CommunityAlertTicker placement="left" emptyState={!winter && (
-              <div className="mems-quick-nav">
-                <Link href="/about" aria-current={isActive("/about") ? "page" : undefined}>About</Link>
-                <Link href="/forms" aria-current={isActive("/forms") ? "page" : undefined}>Forms</Link>
-                <Link href="/contact" aria-current={isActive("/contact") ? "page" : undefined}>Contact</Link>
-              </div>
-            )} />
+            <CommunityAlertTicker placement="left" />
           </div>
 
           <div className="mems-nav-weather flex-1 flex items-center justify-center min-w-0">

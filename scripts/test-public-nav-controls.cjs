@@ -125,7 +125,7 @@ async function group(slug) {
 }
 async function testLinks() {
   const direct = w.innerWidth >= 768
-    ? [[".mems-nav-bar", ["/", "/about", "/forms", "/contact", "/games"]]]
+    ? [[".mems-nav-bar", ["/", "/games"]]]
     : [["[data-menu-tabs]", ["/", "/weather", "/whats-happening", "/games"]]];
   for (const [selector, destinations] of direct) {
     const links = all(selector + " a");
@@ -267,7 +267,7 @@ async function testCommunityHeader() {
   const pending = new Promise(resolve => { release = resolve; });
   communityFeed = () => pending;
   await mount(1440, "/");
-  const shortcuts = () => all(".mems-quick-nav a").map(link => link.getAttribute("href")).join(",");
+  const shortcuts = () => one('.mems-nav-bar :is(a[href="/about"], a[href="/forms"], a[href="/contact"])');
   const logos = () => all(".community-team-alert-button");
   verify(!shortcuts() && !logos().length, "Pending feed reserves the header without flashing links");
   const alerts = ["belleville-west", "blues"].map(brand => ({
@@ -286,7 +286,7 @@ async function testCommunityHeader() {
   verify(!shortcuts() && !logos().length, "Failed request does not claim the feed is empty");
   communityFeed = () => Response.json({ alerts: [] });
   await mount(1440, "/");
-  verify(shortcuts() === "/about,/forms,/contact" && !logos().length, "Empty feed restores all desktop shortcuts");
+  verify(!shortcuts() && !logos().length, "Empty feed keeps the header clear of shortcut links");
 }
 
 (async () => {

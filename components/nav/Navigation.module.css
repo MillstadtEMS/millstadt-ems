@@ -1,5 +1,4 @@
 .bar [data-mems-brand="home"],
-.bar :global(.mems-quick-nav) a,
 .bar :global(.community-team-alerts) button,
 .bar :global(.mems-nav-actions) > :is(a, button) {
   min-width: 44px;

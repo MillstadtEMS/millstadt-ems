@@ -136,8 +136,6 @@ function groupItemLabel(kind: CommunityAlertKind, index: number) {
 }
 
 export function CommunityAlertProvider({ children }: { children: ReactNode }) {
-  // The server and first client render have no feed yet. Only a successful
-  // response can tell us that the space is available for the desktop links.
   const [alerts, setAlerts] = useState<CommunityAlert[] | null>(null);
   const [dismissed, setDismissed] = useState<string[]>([]);
 
@@ -206,10 +204,7 @@ export function CommunityAlertProvider({ children }: { children: ReactNode }) {
   );
 }
 
-export default function CommunityAlertTicker({ placement, emptyState = null }: {
-  placement: "left" | "right";
-  emptyState?: ReactNode;
-}) {
+export default function CommunityAlertTicker({ placement }: { placement: "left" | "right" }) {
   const context = useContext(CommunityAlertContext);
   const [openGroup, setOpenGroup] = useState<string | null>(null);
   const [visibleLimit, setVisibleLimit] = useState(0);
@@ -261,9 +256,7 @@ export default function CommunityAlertTicker({ placement, emptyState = null }: {
   const overflowGroups = placedGroups.slice(visibleLimit);
   const overflowOpen = openGroup === "overflow" && overflowGroups.length > 0;
 
-  if (context?.alerts == null) return null;
-  if (placedGroups.length === 0) return emptyState;
-  if (visibleLimit === 0) return null;
+  if (placedGroups.length === 0 || visibleLimit === 0) return null;
 
   return (
     <div
@@ -318,7 +311,7 @@ export default function CommunityAlertTicker({ placement, emptyState = null }: {
               <div
                 role="dialog"
                 aria-label={`${style.label} details`}
-                className="fixed left-3 right-3 top-[124px] z-[90] overflow-hidden rounded-lg border border-white/12 bg-[#06101f]/[0.98] text-left shadow-2xl shadow-black/65 backdrop-blur-xl sm:absolute sm:left-0 sm:right-auto sm:top-[calc(100%+9px)] sm:w-[420px]"
+                className="fixed left-3 right-3 top-[124px] z-[90] overflow-hidden rounded-lg border border-white/12 bg-[var(--color-navy-900)] text-left shadow-2xl shadow-black/65 backdrop-blur-xl sm:absolute sm:left-0 sm:right-auto sm:top-[calc(100%+9px)] sm:w-[420px]"
                 style={{ borderTopColor: style.primary, borderTopWidth: 3 }}
               >
                 <div className="flex items-center gap-3 border-b border-white/10 px-4 py-3">
@@ -414,7 +407,7 @@ export default function CommunityAlertTicker({ placement, emptyState = null }: {
             <div
               role="dialog"
               aria-label="More community alert details"
-              className={`fixed left-3 right-3 top-[124px] z-[90] max-h-[70vh] overflow-y-auto rounded-lg border border-white/12 border-t-2 border-t-slate-300 bg-[#06101f]/[0.98] text-left shadow-2xl shadow-black/65 backdrop-blur-xl sm:absolute sm:left-auto sm:right-0 sm:top-[calc(100%+9px)] sm:w-[420px] ${placement === "left" ? "sm:left-0 sm:right-auto" : ""}`}
+              className={`fixed left-3 right-3 top-[124px] z-[90] max-h-[70vh] overflow-y-auto rounded-lg border border-white/12 border-t-2 border-t-slate-300 bg-[var(--color-navy-900)] text-left shadow-2xl shadow-black/65 backdrop-blur-xl sm:absolute sm:left-auto sm:right-0 sm:top-[calc(100%+9px)] sm:w-[420px] ${placement === "left" ? "sm:left-0 sm:right-auto" : ""}`}
             >
               <div className="border-b border-white/10 px-4 py-3">
                 <h2 className="text-sm font-black text-white">More community alerts</h2>

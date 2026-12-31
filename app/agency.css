@@ -28,6 +28,15 @@
     & :where(button:not(:disabled), summary, select) { cursor: pointer; }
     & :where(table, time, output) { font-variant-numeric: tabular-nums; }
 
+    /* Match the public panels to the page without changing standalone tools. */
+    & :is(.mems-site-nav, .mems-main-pad, .mems-footer) {
+      --color-navy-900: var(--color-navy-950);
+      --color-navy-800: var(--color-navy-950);
+      --mems-glass: var(--color-navy-950);
+      --mems-panel: var(--color-navy-950);
+      --mems-panel-2: var(--color-navy-950);
+      --stat-surface: var(--color-navy-950);
+    }
     & .mems-site-nav :is(.mems-nav-bar, .mems-nav-panel), & .mems-footer, & [data-menu-tabs] > div {
       background: var(--color-navy-900) !important;
       box-shadow: none;
@@ -48,7 +57,6 @@
     }
     & .mems-site-nav .mems-nav-bar { background: #000 !important; border-color: var(--color-rule); }
     & .mems-nav-content { min-height: 72px; padding-block: 7px; }
-    & .mems-quick-nav { margin-inline: 26px 12px; }
     & .mems-nav-actions { gap: clamp(.75rem, 1.4vw, 1.5rem); }
     & .mems-nav-actions > :is(a,button) {
       justify-content: center;
@@ -87,6 +95,11 @@
       &::after { content: none; }
       & > section:first-child:not(.kc-hero):not(.kids-activities-page):not([data-agency-cover])::before { content: none; }
       & > section:is([class*="bg-[var(--color-navy-950)]"],[class*="bg-[#020912]"]) { background: var(--color-navy-950) !important; }
+      /* Older public pages still use literal Tailwind colors for their panels. */
+      & :is([class~="bg-[#040d1a]"], [class~="bg-[#071428]"], [class~="bg-[#020912]"],
+            [class~="bg-[#0a0f1f]"], [class~="bg-[#101c27]"], [class~="bg-[#0b1728]"]) {
+        background-color: var(--color-navy-950);
+      }
       & h1 { text-shadow: none; }
       & [class*="rounded-"][class*="bg-[var(--color-navy-9"] {
         background: var(--color-navy-900) !important;

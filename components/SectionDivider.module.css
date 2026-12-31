@@ -1,6 +1,6 @@
 .divider {
-  --first: #040d1a;
-  --second: #071428;
+  --first: var(--color-navy-950);
+  --second: var(--color-navy-900);
   --metal: 240 180 41;
   position: relative;
   overflow: hidden;

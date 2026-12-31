@@ -6,7 +6,7 @@ export default function SerenityPrayer() {
     <section
       id="serenity-prayer"
       aria-labelledby="serenity-prayer-heading"
-      className="relative isolate flex min-h-[680px] items-center justify-center overflow-hidden bg-[#071428] px-6 py-20 sm:min-h-[740px] sm:py-24 lg:min-h-[780px]"
+      className="relative isolate flex min-h-[680px] items-center justify-center overflow-hidden bg-black px-6 py-20 sm:min-h-[740px] sm:py-24 lg:min-h-[780px]"
     >
       <Image
         src="/images/millstadt-ems/serenity-star-of-life-cross.png"
@@ -16,20 +16,11 @@ export default function SerenityPrayer() {
         height={1600}
         loading="eager"
         sizes="(max-width: 640px) 280px, 620px"
-        className="pointer-events-none absolute left-1/2 top-1/2 z-0 h-auto max-w-none -translate-x-1/2 -translate-y-1/2 object-contain opacity-[0.54] sm:opacity-[0.5]"
+        className="pointer-events-none absolute left-1/2 top-1/2 z-0 h-auto max-w-none -translate-x-1/2 -translate-y-1/2 object-contain opacity-40"
         style={{ width: "clamp(280px, 64vw, 620px)" }}
       />
 
-      <div
-        aria-hidden="true"
-        className="absolute inset-0 z-10"
-        style={{
-          background:
-            "linear-gradient(180deg, rgba(7,20,40,0) 0%, rgba(7,20,40,0.08) 48%, rgba(4,13,26,0.24) 100%), radial-gradient(ellipse at center, rgba(7,20,40,0.08) 0%, rgba(7,20,40,0.28) 62%, rgba(7,20,40,0.56) 100%)",
-        }}
-      />
-
-      <div className="relative z-20 mx-auto flex max-w-5xl flex-col items-center text-center">
+      <div className="relative z-10 mx-auto flex max-w-5xl flex-col items-center text-center">
         <div className="mb-10 flex w-full items-center justify-center gap-5 sm:mb-12" aria-hidden="true">
           <span className="h-px w-full max-w-36 bg-gradient-to-r from-transparent to-[#f0b429]/70" />
           <span className="h-3 w-3 rotate-45 border border-[#f0b429]/80" />
@@ -46,7 +37,7 @@ export default function SerenityPrayer() {
             className={`${serenityScript.className} mx-auto max-w-5xl text-balance text-[clamp(1.85rem,8vw,3.5rem)] font-bold leading-[1.04] text-[#fff7df] sm:text-[clamp(2.2rem,4.9vw,4.85rem)] sm:leading-[1.08]`}
             style={{
               textShadow:
-                "0 2px 8px rgba(4,13,26,0.98), 0 0 22px rgba(4,13,26,0.9)",
+                "0 2px 8px rgba(0,0,0,0.98), 0 0 22px rgba(0,0,0,0.9)",
             }}
           >
             <span aria-hidden="true" className="block">God, grant me the serenity</span>
@@ -66,7 +57,7 @@ export default function SerenityPrayer() {
           <span className="h-px flex-1 bg-gradient-to-r from-transparent to-[#f0b429]/60" aria-hidden="true" />
           <p
             className="shrink-0 text-center text-[clamp(1.5rem,4vw,2.25rem)] font-black uppercase leading-none text-[#fff7df]"
-            style={{ textShadow: "0 2px 8px rgba(4,13,26,0.98)" }}
+            style={{ textShadow: "0 2px 8px rgba(0,0,0,0.98)" }}
           >
             In God We Trust
           </p>
