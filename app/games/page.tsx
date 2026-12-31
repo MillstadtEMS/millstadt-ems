@@ -67,7 +67,7 @@ export default function GamesPage() {
           <h2>Chief on Duty</h2>
           <p>Roam the Millstadt base as the Chief or the kid. Play together on Wi-Fi, call Biscuit for backup or race toy Medic 3935 to the Tin Man water tower.</p>
           <span><Play size={19} aria-hidden /> Play Chief on Duty</span>
-          <small>Play solo or pair two devices on the same Wi-Fi. Use touch, a mouse or a keyboard.</small>
+          <small>Play solo or with 2–4 players on the same Wi-Fi. Everyone picks Chief or Kid.</small>
         </div>
       </a>
       <a href="/games/germ-invaders/index.html" data-snow-own-click="" aria-label="Play Germ Invaders: Ambulance Defense" className={styles.scene}>
