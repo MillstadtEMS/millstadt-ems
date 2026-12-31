@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import * as z from "zod/mini";
 import { chicagoDateTimeKey } from "@/lib/seasonal/themes";
+import { visibleRefresh } from "@/components/admin/visibleRefresh";
 import styles from "./Statistics.module.css";
 import PeakActivity from "@/components/PeakActivity";
 import { PLATFORM_ORIGIN_DISCLAIMER } from "@/lib/cad/disclaimers";
@@ -61,15 +62,14 @@ export default function StatisticsPage() {
         pending = false;
       }
     }
-    void load();
-    // Recheck the Chicago day even across DST changes and laptop sleep. A failed
-    // request retries in a minute rather than leaving an empty page for a day.
-    const timer = window.setInterval(load, 60_000);
-    document.addEventListener("visibilitychange", load);
+    // Keep the daily check local. On return verify access and include manual edits.
+    const stop = visibleRefresh(reason => {
+      if (reason === "resume") verifiedDay = "";
+      void load();
+    }, 300_000);
     return () => {
       controller.abort();
-      window.clearInterval(timer);
-      document.removeEventListener("visibilitychange", load);
+      stop();
     };
   }, [attempt]);
 

@@ -417,7 +417,7 @@ export default function TickerControlClient({
           <div className="ticker-metrics" aria-label="Ticker summary">
             <Metric label="Open" value={failed || loading ? "—" : active.length} tone="red" />
             <Metric label="Year" value={failed || loading ? "—" : calls.length} tone="gold" />
-            <Metric label="Refresh" value="15s" tone="cyan" />
+            <Metric label="Refresh" value="5 min" tone="cyan" />
           </div>
         </header>
 

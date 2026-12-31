@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { visibleRefresh } from "./visibleRefresh";
 
 type Endpoint = "/api/admin/calls" | "/api/lounge/ticker-control/calls";
 
@@ -21,8 +22,9 @@ export function useCallLog<T extends { dispatchNature: string }>(path: Endpoint)
         cache: "no-store", signal: AbortSignal.any([controller.signal, AbortSignal.timeout(20000)]),
       });
       if (controller.signal.aborted) return;
-      if (crew && (response.status === 401 || response.status === 403)) {
+      if (response.status === 401 || response.status === 403) {
         setCalls([]);
+        setFailed(true);
         window.location.reload();
         return;
       }
@@ -44,11 +46,11 @@ export function useCallLog<T extends { dispatchNature: string }>(path: Endpoint)
   }, [crew, path]);
 
   useEffect(() => {
-    void load();
-    const timer = crew ? window.setInterval(() => {
-      if (!pending.current) void load({ quiet: true });
-    }, 15000) : undefined;
-    return () => { window.clearInterval(timer); pending.current?.abort(); };
+    const stop = visibleRefresh(reason => {
+      if (reason === "timer" && pending.current) return;
+      void load({ quiet: reason !== "initial" });
+    }, crew ? 300_000 : undefined);
+    return () => { stop(); pending.current?.abort(); };
   }, [crew, load]);
   return { calls, loading, failed, load };
 }

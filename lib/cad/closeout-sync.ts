@@ -59,7 +59,7 @@ export async function syncNightly(now = Date.now(), messages = countyMessages, d
   const counts = { processed: 0, duplicates: 0, failed: 0, reviewed: 0, ignored: 0 };
   // Never inspect 2026 mail. The first eligible day ends January 2 at midnight Central.
   if (cutoff <= CLOSEOUTS_FROM) return counts;
-  // A single expiring claim covers retries, the existing minute timer, and the daily cron.
+  // A single expiring claim covers retries, manual recovery and the nightly schedule.
   // Advance the cursor only after the whole inbox window succeeds.
   const token = randomUUID();
   const claim = await db`

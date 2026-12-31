@@ -27,6 +27,8 @@ const pages = {
   reports: require("../app/admin/calls/reports/page.tsx").default,
   ticker: require("../app/lounge/ticker-control/TickerControlClient.tsx").default,
 };
+const { MonthlyReleaseAccess } = require("../components/cad/MonthlyReleasePanel.tsx");
+pages.adminCalls = () => h(MonthlyReleaseAccess, {admin:true}, h(pages.calls));
 const query = selector => document.querySelector(selector);
 const all = selector => [...document.querySelectorAll(selector)];
 const text = () => document.body.textContent;
@@ -92,6 +94,88 @@ test("reports end the loading state when the report request fails", async t => {
   assert.doesNotMatch(text(),/Crunching/);
   await click(button("Try again"));
   assert.equal(reads,2);
+});
+
+function visibility(t) {
+  let hidden = false;
+  Object.defineProperty(document, "hidden", { configurable:true, get:() => hidden });
+  t.after(() => { delete document.hidden; });
+  return value => act(async () => {
+    hidden = value;
+    document.dispatchEvent(new window.Event("visibilitychange"));
+  });
+}
+
+for (const [name,path] of [["ticker","/api/lounge/ticker-control/calls"], ["reports","/api/admin/calls/reports?"], ["calls","/api/admin/cad-poll"]]) {
+  test(name + " pauses five-minute reads in hidden tabs and refreshes once on return", async t => {
+    const hide = visibility(t);
+    const active = new Map();
+    let next = 0;
+    t.mock.method(window, "setInterval", (fn, ms) => { active.set(++next,{fn,ms}); return next; });
+    t.mock.method(window, "clearInterval", id => active.delete(id));
+    await hide(true);
+    const {requests} = await mount(t, name, url => {
+      if (url === "/api/admin/calls") return json([]);
+      if (url.includes("/reports?")) return failure();
+      return json({calls:[],categories:[],nightly:false});
+    });
+    const count = () => requests.filter(([url]) => url.startsWith(path)).length;
+    assert.equal(requests.length,0);
+    await hide(false);
+    assert.equal(count(),1);
+    assert.deepEqual([...active.values()].map(item=>item.ms),[300000]);
+    const poll = [...active.values()][0].fn;
+    await act(async () => poll());
+    assert.equal(count(),2);
+    await hide(true);
+    assert.equal(active.size,0);
+    await act(async () => poll());
+    assert.equal(count(),2);
+    await hide(false);
+    assert.equal(count(),3);
+    if (name === "calls") {
+      assert.equal(requests.filter(([url])=>url==="/api/admin/calls").length,2);
+      assert.equal(query("#monthly-release"), null);
+    }
+  });
+}
+test("phone editor reloads immediately after a successful change", async t => {
+  const call = {id:"sample",dispatchDate:"01/05/2027",dispatchTime:"12:00",dispatchNature:"Exercise",completedAt:null};
+  const {requests} = await mount(t,"ticker",(_url,init)=>init.method==="PATCH" ? json({ok:true}) : json({calls:[call]}));
+  await click(button("Close call"));
+  assert.deepEqual(requests.map(([,method])=>method),["GET","PATCH","GET"]);
+});
+
+test("monthly review is lazy, follows the anchor and clears approval when returning", async t => {
+  const hide = visibility(t);
+  t.after(() => window.history.replaceState(null,"","/"));
+  const {requests} = await mount(t,"adminCalls",url=>{
+    if (url === "/api/admin/calls") return json([]);
+    if (url === "/api/admin/cad-poll") return json({nightly:false});
+    return json({ period:new URL(url,window.location.href).searchParams.get("period"),total:0,entries:[],released:null,unchanged:false });
+  });
+  const reads = () => requests.filter(([url])=>url.startsWith("/api/admin/calls/monthly?")).length;
+  const panel = query("#monthly-release");
+  assert.equal(panel.open,false);
+  assert.equal(reads(),0);
+  await act(async () => {
+    window.history.replaceState(null,"","#monthly-release");
+    window.dispatchEvent(new window.Event("hashchange"));
+  });
+  assert.equal(panel.open,true);
+  assert.equal(reads(),1);
+  await click(query("#monthly-release input[type=checkbox]"));
+  assert.equal(button("Release monthly total").disabled,false);
+  await hide(true);
+  assert.equal(reads(),1);
+  await hide(false);
+  assert.equal(reads(),2);
+  assert.equal(button("Release monthly total").disabled,true);
+  await act(async () => { panel.open=false; panel.dispatchEvent(new window.Event("toggle")); });
+  await hide(true);
+  await hide(false);
+  assert.equal(reads(),2);
+  assert.ok(requests.every(([,method])=>method==="GET"));
 });
 test("a failed status save leaves the applicant stage intact with feedback and allows one retry", async t => {
   let saves=0;
