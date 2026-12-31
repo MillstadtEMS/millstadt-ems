@@ -2953,12 +2953,6 @@ html:not([data-mems-season="normal"]) .mems-nav-bar {
 }
 .mems-skip { position:fixed; top:8px; left:12px; z-index:var(--z-index-skip); padding:12px 20px; background:#fff; color:var(--color-navy-900); font-weight:750; border-radius:6px; transform:translateY(-150%); }
 .mems-skip:focus { transform:none; }
-.mems-quick-nav { display:none; }
-@media (min-width: 1024px) {
-  .mems-quick-nav { display:flex; gap:clamp(15px,1.8vw,30px); align-items:center; margin:0 18px; }
-  .mems-quick-nav a { display:grid; place-items:center; min-height:44px; font-weight:620; font-size: .94rem; color:#e7f0ff; }
-  .mems-quick-nav a:hover,.mems-quick-nav a[aria-current] { color:#ffca54; }
-}
 .mems-menu-search {
   margin: 12px;
   display:flex;

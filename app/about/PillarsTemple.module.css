@@ -1,4 +1,4 @@
-/* Normal-season look: a marble "Pillars of Excellence" temple on the site's navy. */
+/* Normal-season look: a marble "Pillars of Excellence" temple on the page background. */
 
 .scene {
   --marble: #ece7dd;
@@ -14,10 +14,7 @@
   isolation: isolate;
   overflow: hidden;
   padding: clamp(40px, 5.5vw, 84px) 0 clamp(36px, 4.5vw, 72px);
-  background:
-    radial-gradient(ellipse min(1100px, 95vw) 520px at 50% 300px, #12305a8c, #0b1d3a3d 55%, transparent 78%),
-    radial-gradient(ellipse min(900px, 90vw) 160px at 50% 100%, #f0b42914, transparent 70%),
-    linear-gradient(180deg, #040d1a, #071428 55%, #040d1a);
+  background: var(--color-navy-950);
 }
 
 .defs {
@@ -153,9 +150,7 @@
   position: relative;
   margin: 0 -6px;
   padding: clamp(16px, 2vw, 24px) clamp(16px, 3vw, 44px);
-  background:
-    radial-gradient(ellipse 46% 140% at 50% 50%, #1b3f73, transparent 72%),
-    linear-gradient(180deg, #11294d, #0a1b36);
+  background: var(--color-navy-900);
   box-shadow:
     inset 0 2px 0 var(--gold),
     inset 0 5px 0 #0a1b36,
@@ -236,9 +231,7 @@
   --col-gap: 30px;
   position: relative;
   padding: 0 clamp(14px, 2.6vw, 38px);
-  background:
-    radial-gradient(ellipse 60% 55% at 50% 108%, #f0b42924, transparent 72%),
-    linear-gradient(180deg, #040c19 0, #0a1a33 24%, #0d2140 100%);
+  background: var(--color-navy-950);
   box-shadow:
     inset 10px 0 18px -12px #000000b3,
     inset -10px 0 18px -12px #000000b3;

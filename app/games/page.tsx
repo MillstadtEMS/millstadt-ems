@@ -320,7 +320,7 @@ export default function GamesPage() {
         </div>
       </Link>
       <Link data-snow-own-click="" href="/games/medic-munch" aria-label={"Play " + title}
-        className="group grid items-center overflow-hidden rounded-3xl border border-sky-300/20 bg-[#07132a] shadow-xl outline-offset-4 transition-colors hover:border-amber-300 focus-visible:outline-amber-300 sm:grid-cols-[44%_1fr]">
+        className="group grid items-center overflow-hidden rounded-3xl border border-neutral-600 bg-black shadow-xl outline-offset-4 transition-colors hover:border-amber-300 focus-visible:outline-amber-300 sm:grid-cols-[44%_1fr]">
         <Image src="/games/medic-munch-icon.png" alt={fullTitle} width={720} height={720} priority unoptimized
           className="mx-auto w-full max-w-[min(33svh,300px)] [image-rendering:pixelated] sm:max-w-none" />
         <div className="flex flex-col items-center px-6 pb-7 pt-1 text-center sm:items-start sm:p-8 sm:text-left lg:p-12">
@@ -335,7 +335,7 @@ export default function GamesPage() {
         </div>
       </Link>
       <Link data-snow-own-click="" href="/games/lead-ii" prefetch={false} aria-label="Play Lead II by Ten Eight"
-        className="group mt-6 grid items-center overflow-hidden rounded-3xl border border-emerald-300/25 bg-[#031513] shadow-xl outline-offset-4 transition-colors hover:border-emerald-300 focus-visible:outline-emerald-300 sm:grid-cols-[44%_1fr]">
+        className="group mt-6 grid items-center overflow-hidden rounded-3xl border border-neutral-600 bg-black shadow-xl outline-offset-4 transition-colors hover:border-emerald-300 focus-visible:outline-emerald-300 sm:grid-cols-[44%_1fr]">
         <Image src="/lounge/games/lead-ii-pads.png" alt="Lead II by Ten Eight · Millstadt EMS" width={1536} height={1024}
           sizes="(min-width: 1024px) 424px, (min-width: 640px) 44vw, 100vw"
           className="mx-auto w-full bg-black object-contain sm:h-full" />
@@ -350,12 +350,12 @@ export default function GamesPage() {
           <p className="mt-4 text-sm text-slate-300">Adult training simulation only. Draft: awaiting clinical review.</p>
         </div>
       </Link>
-      <Link data-snow-own-click="" href="/kids-club" className="mt-8 flex flex-col items-center gap-5 rounded-3xl border-2 border-sky-300 bg-sky-100 p-5 text-center text-[#122957] hover:bg-sky-200 sm:flex-row sm:gap-9 sm:p-8 sm:text-left">
+      <Link data-snow-own-click="" href="/kids-club" className="mt-8 flex flex-col items-center gap-5 rounded-3xl border border-neutral-600 bg-black p-5 text-center text-white hover:border-amber-300 focus-visible:outline-amber-300 sm:flex-row sm:gap-9 sm:p-8 sm:text-left">
         <Image src="/kids-club/rescue-crew.webp" alt="" width={312} height={208} sizes="(min-width:640px) 240px, 205px" className="w-[205px] sm:w-[240px]" />
         <div>
           <h2 className="text-3xl font-black">Millstadt EMS Kids Club</h2>
           <p className="mt-2 text-lg font-semibold">Play 68 games with Patch. Meet the EMS crew, solve picture puzzles or give ambulance 3935 a new paint job.</p>
-          <span className="mt-4 inline-flex min-h-12 items-center gap-2 rounded-xl bg-[#122957] px-5 font-black text-white"><Play size={17} aria-hidden fill="currentColor" /> Visit Kids Club</span>
+          <span className="mt-4 inline-flex min-h-12 items-center gap-2 rounded-xl bg-sky-200 px-5 font-black text-slate-950"><Play size={17} aria-hidden fill="currentColor" /> Visit Kids Club</span>
         </div>
       </Link>
     </div>
