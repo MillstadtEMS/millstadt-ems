@@ -11,12 +11,14 @@ import nextTs from "eslint-config-next/typescript";
 // and shader strings. Check their exact bytes and JavaScript syntax here.
 // Both PDF.js revisions are pinned during the site and game transition.
 // First-party source, the service worker and new files still go through ESLint.
-function verifyGameScript(path, digests) {
+function verifyGameScript(path, digests, { esModule = false } = {}) {
   const bytes = readFileSync(new URL(path, import.meta.url));
   if (!digests.includes(createHash("sha256").update(bytes).digest("hex"))) {
     throw new Error("Unreviewed game library change in " + path);
   }
-  if (path.endsWith(".mjs")) {
+  if (esModule) {
+    execFileSync(process.execPath, ["--input-type=module", "--check"], { input: bytes });
+  } else if (path.endsWith(".mjs")) {
     execFileSync(process.execPath, ["--check", fileURLToPath(new URL(path, import.meta.url))]);
   } else {
     new Script(bytes.toString("utf8"), { filename: path });
@@ -118,6 +120,8 @@ const eslintConfig = defineConfig([
   // Override default ignores of eslint-config-next.
   globalIgnores([
     ...district39Exports,
+    // The airway simulator embeds the Three.js renderer and exports an ES module.
+    verifyGameScript("public/games/street-shift/airway-field.js", ["9a08e3f89fd7a261286ba139ec266098fddb638dc36add80d6554e1fccd2f4a2"], { esModule: true }),
     ...packagedGameLibraries,
     ...tvBundles,
     ...bowlingLibraries,
