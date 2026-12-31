@@ -166,7 +166,7 @@ export default function GamesPage() {
           sizes="(max-width: 719px) 100vw, 426px" unoptimized className="h-full w-full object-cover object-center" />
         <div>
           <h2>Millstadt Backroads</h2>
-          <p>Race three rivals through two laps of Turnrow Circuit, chase a freestyle medal or ride solo. Land tricks to earn boost on the Banshee 350.</p>
+          <p>Choose a sport quad, a utility ATV or a dirt bike. Explore 22 jumps in Free Ride, race three rivals at Turnrow or chase a freestyle medal.</p>
           <span><Play size={19} aria-hidden /> Play Millstadt Backroads</span>
           <small>Ride with touch, a keyboard or a controller.</small>
         </div>

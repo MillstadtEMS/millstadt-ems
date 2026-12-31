@@ -142,7 +142,7 @@ button:disabled {
 }
 h1,
 h2,
-.model,
+.fleet button,
 #mph,
 #callout,
 .go {
@@ -228,13 +228,50 @@ h1 {
   text-align: right;
   text-shadow: 1px 2px 4px #10111a;
 }
-.model {
-  font-size: clamp(25px, min(3.1vw, 5.6vh), 62px);
+.fleet {
+  display: flex;
+  gap: 3px;
   transform: skewX(-8deg);
+  background: #07131dc9;
 }
-.model strong {
-  color: #ff753a;
+.fleet button {
+  display: block;
+  position: relative;
+  min-height: 46px;
+  padding: 0.39em 0.61em 0.5em;
+  font-size: clamp(14px, min(1.85vw, 3.15vh), 32px);
+  border-top: 2px solid #ffffff49;
+  white-space: nowrap;
+  line-height: 1.18;
+}
+.fleet button small {
+  display: block;
+  font: clamp(9px, 0.8vw, 15px) Pit;
+  letter-spacing: 0.105em;
+  color: #f9d4a8;
+  margin-top: 0.19em;
+}
+.fleet strong {
   font-weight: 400;
+  color: #ff8852;
+}
+.fleet button[aria-pressed='true'] {
+  background: #fff6db;
+  color: #0b151f;
+  border-color: var(--orange);
+}
+.fleet button[aria-pressed='true'] strong {
+  color: #c1390a;
+}
+.fleet button[aria-pressed='true'] small {
+  color: #3b4550;
+}
+.fleet button:hover {
+  border-color: #ff581d;
+}
+.paint .trim {
+  text-transform: uppercase;
+  text-shadow: 1px 2px 2px black;
 }
 .trim {
   font-size: clamp(9px, 1vw, 17px);
@@ -634,8 +671,25 @@ h2 {
     justify-content: space-between;
     align-items: center;
   }
-  .model {
-    font-size: 6vw;
+  .paint {
+    flex-direction: column;
+    gap: 1.55vh;
+  }
+  .fleet {
+    width: 100%;
+  }
+  .fleet button {
+    font-size: min(4.65vw, 2.95vh);
+    flex: 1;
+    padding: 0.32em 0.2em;
+    min-height: 40px;
+  }
+  .fleet button small {
+    font-size: min(2.3vw, 1.35vh);
+  }
+  .paint .swatch {
+    height: min(2.5vh, 5vw);
+    width: 12vw;
   }
   .trim {
     display: none;
@@ -1003,7 +1057,7 @@ body[data-sky='2'] .sunIcon {
     font-size: min(2.5vw, 1.6vh);
   }
   .paint {
-    bottom: calc(max(1vh, env(safe-area-inset-bottom)) + 19.6vh + 32px);
+    bottom: calc(max(1vh, env(safe-area-inset-bottom)) + 18.7vh + 33px);
   }
   #weather {
     top: 2vh;
@@ -1063,6 +1117,28 @@ body[data-sky='2'] .sunIcon {
     bottom: 16.5vh;
     font-size: min(9vw, 6vh);
   }
+}
+#mapButton {
+  display: contents;
+}
+#mapButton:disabled #map {
+  pointer-events: none;
+}
+#mapButton:not(:disabled) #map {
+  cursor: pointer;
+  border-radius: 6px;
+  border: 1px solid #fff6;
+  pointer-events: auto;
+}
+#mapButton.large #map {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: min(96vw, 108vh);
+  height: auto;
+  background: #071119ce;
+  z-index: 6;
 }
 
 /*

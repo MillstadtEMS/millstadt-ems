@@ -1,0 +1,38 @@
+// Ratios relative to the twin. Both the circuit and free terrain use these values.
+export const machines = [
+  {
+    name: 'Banshee',
+    cc: 350,
+    trim: 'Sport ATV   /   twin two-stroke',
+    speed: 1,
+    acceleration: 1,
+    grip: 1,
+    weight: 1,
+    suspension: 1,
+  },
+  {
+    name: 'Timber',
+    cc: 700,
+    trim: 'Utility ATV   /   four-stroke',
+    speed: 0.74,
+    acceleration: 1.06,
+    grip: 1.26,
+    weight: 1.36,
+    suspension: 1.06,
+    radius: 0.71,
+    axle: 0.4,
+  },
+  {
+    name: 'Ridge',
+    cc: 250,
+    trim: 'Dirt bike   /   two-stroke',
+    speed: 0.9,
+    acceleration: 0.96,
+    grip: 1.08,
+    weight: 0.71,
+    suspension: 0.96,
+    radius: 0.35,
+    axle: 0.51,
+    bike: true,
+  },
+];

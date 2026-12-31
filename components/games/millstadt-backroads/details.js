@@ -1,5 +1,6 @@
 import * as T from 'three';
-import { at, unit } from './ride.js';
+import { unit } from './ride.js';
+import { contactAt } from './fields.js';
 
 let seed = 193522;
 function rand() {
@@ -174,7 +175,7 @@ export function wheelTracks(scene) {
       [2, b, 1],
       [3, b, -1],
     ]) {
-      let p = at(r.s - 0.67, r.d + off + s * 0.103);
+      let p = contactAt(r, -0.67, off + s * 0.103);
       pts.setXYZ(4 * k + j, p.x, p.z + 0.012, p.y);
     }
     k = (k + 1) % slots;
@@ -182,7 +183,7 @@ export function wheelTracks(scene) {
   }
   return (r, dt, gas, live) => {
     stone.visible = treads.visible = live;
-    if (!live || (!r.speed && r.s === 0)) {
+    if (!live || (!r.speed && !r.s && !r.odometer)) {
       if (prev || k) {
         verts.fill(0);
         k = 0;
@@ -194,16 +195,20 @@ export function wheelTracks(scene) {
       return;
     }
     if (r.grounded && r.speed > 2) {
-      if (prev && r.s > prev.s && r.s - prev.s < 3.7) {
-        mark(prev, r, -0.41);
-        mark(prev, r, 0.41);
+      const distance = r.roam ? r.odometer : r.s;
+      if (prev && distance > prev.distance && distance - prev.distance < 3.7) {
+        if (r.profile?.bike) mark(prev, r, 0);
+        else {
+          mark(prev, r, -0.41);
+          mark(prev, r, 0.41);
+        }
       }
-      prev = { s: r.s, d: r.d };
+      prev = { s: r.s, d: r.d, roam: r.roam, x: r.x, y: r.y, angle: r.angle, distance };
     } else prev = null;
     if (r.grounded && r.speed > 5 && (gas > 0.25 || Math.abs(r.steer) > 0.25)) {
       for (let j = 0; j < 3; j++) {
         const side = rand() > 0.5 ? 1 : -1,
-          p = at(r.s - 0.87, r.d + side * 0.43),
+          p = contactAt(r, -0.87, r.profile?.bike ? 0 : side * 0.43),
           v = rand() * 4 + 1.2;
         const q = rocks[next++ % count];
         Object.assign(q, {

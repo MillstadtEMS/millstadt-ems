@@ -177,3 +177,32 @@ export function racerFactory(T, rig, createPose, enamel) {
     return { quad, pose, setLivery };
   };
 }
+
+// The two extra vehicles store only vehicle geometry. The player keeps
+// their original articulated race kit. Position, normal and index buffers
+// stay shared, and independent color buffers make garage previews reversible.
+export function fitRider(T, original, vehicle) {
+  const layers = [];
+  for (const i of [7, 8, 10, 11, 12, 13, 15, 16, 17, 18]) {
+    for (const child of original.parts[i].children) {
+      if (!child.isMesh) continue;
+      const geometry = new T.BufferGeometry();
+      const src = child.geometry.attributes;
+      const { mask } = original.surfaces.get(src.color);
+      const attr = new T.BufferAttribute(src.color.array.slice(), 3, true);
+      geometry.setAttribute('position', src.position);
+      geometry.setAttribute('normal', src.normal);
+      geometry.setAttribute('color', attr);
+      geometry.setIndex(child.geometry.index);
+      const mesh = new T.Mesh(geometry, child.material);
+      mesh.castShadow = mesh.receiveShadow = true;
+      vehicle.parts[i].add(mesh);
+      layers.push({ attr, mask });
+    }
+  }
+  const applyKit = paintController(layers, original.palette, 0);
+  return function setLivery(index) {
+    vehicle.setLivery(index);
+    applyKit(index);
+  };
+}

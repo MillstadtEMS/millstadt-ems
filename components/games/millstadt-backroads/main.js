@@ -1,3 +1,7 @@
+import { machines } from './rides.js';
+import { Roam } from './roam.js';
+import { fieldMap, ahead } from './fields.js';
+import { ramps } from './range.js';
 import { readPad, direction, trickName } from './tricks.js';
 import { createScene } from './scene.js';
 import { Ride, dt, length, at, jumps, clip, curvature } from './ride.js';
@@ -15,7 +19,8 @@ const prefs = {
   music: true,
   assist: true,
   wide: false,
-  kind: 0,
+  kind: 3,
+  machine: 0,
   weather: 0,
   record: 0,
   top: 0,
@@ -24,7 +29,9 @@ try {
   const old = JSON.parse(localStorage.getItem(key) || '{}');
   for (const name of ['mute', 'music', 'assist', 'wide'])
     if (typeof old[name] === 'boolean') prefs[name] = old[name];
-  for (const name of ['kind', 'weather'])
+  if (Number.isInteger(old.kind) && old.kind >= 0 && old.kind < events.length && 'machine' in old)
+    prefs.kind = old.kind;
+  for (const name of ['machine', 'weather'])
     if (Number.isInteger(old[name]) && old[name] >= 0 && old[name] < 3) prefs[name] = old[name];
   for (const name of ['record', 'top'])
     if (Number.isFinite(old[name]) && old[name] > 0) prefs[name] = old[name];
@@ -36,8 +43,11 @@ function save() {
     localStorage.setItem(key, JSON.stringify(prefs));
   } catch {}
 }
-const r = new Ride(prefs.best),
-  engine = new Motor(),
+let r = new Ride(prefs.best),
+  overview = false,
+  takingOff = null;
+const found = new Set();
+const engine = new Motor(),
   keys = new Set(),
   touches = new Map();
 let mode = 'home',
@@ -59,6 +69,8 @@ let musicURL,
 let round;
 function setup() {
   const [title, format, start] = events[prefs.kind];
+  $('zone').textContent = prefs.kind === 3 ? 'TURNROW FIELDS' : 'TURNROW CIRCUIT';
+  $('distance').textContent = prefs.kind === 3 ? '1.25 SQ MI' : '0.91 MI';
   $('discipline').textContent = title;
   $('format').textContent = format;
   $('skyName').textContent = weatherNames[prefs.weather];
@@ -71,6 +83,47 @@ function choose(delta) {
   setup();
   save();
 }
+const fleet = [...document.querySelectorAll('[data-machine]')];
+function machineInfo(index) {
+  fleet.forEach((button, i) => button.setAttribute('aria-pressed', String(index === i)));
+  $('trim').textContent = machines[index].trim;
+  engine.select(index);
+  r.profile = machines[index];
+}
+async function selectMachine(index) {
+  if (!ready || mode !== 'home' || prefs.machine === index) return;
+  ready = false;
+  $('ride').disabled = true;
+  $('ride').firstElementChild.textContent = 'Loading ride';
+  try {
+    await scene.selectRide(index);
+    if (disposed) return;
+    prefs.machine = index;
+    machineInfo(index);
+    scene.setLivery(prefs.paint);
+    save();
+  } catch (e) {
+    console.error(e);
+    fail('This ride could not load. Reopen the game to try again.');
+    return;
+  }
+  $('ride').disabled = false;
+  ready = true;
+  setup();
+}
+function cycleMachine(step) {
+  selectMachine((prefs.machine + step + machines.length) % machines.length);
+}
+fleet.forEach((button, i) => (button.onclick = () => selectMachine(i)));
+function mapView(expand) {
+  overview = expand && !!r.roam;
+  $('mapButton').classList.toggle('large', overview);
+  $('map').width = overview ? 1200 : 400;
+  $('map').height = overview ? 858 : 286;
+  if (overview) release();
+  $('mapButton').disabled = !r.roam;
+}
+$('mapButton').onclick = () => mapView(!overview);
 function weather() {
   prefs.weather = (prefs.weather + 1) % weatherNames.length;
   setup();
@@ -157,7 +210,8 @@ function setMode(next) {
   document.activeElement?.blur();
   if (mode === 'home') {
     round = null;
-    r.reset();
+    r = new Ride(prefs.best);
+    r.profile = machines[prefs.machine];
     started = false;
   }
   if (mode !== 'ride') engine.tick(0.016, 1600, 0, 0, true, 0, 0, false, true);
@@ -165,7 +219,16 @@ function setMode(next) {
 }
 function ride() {
   if (!ready || disposed) return;
-  r.reset();
+  const profile = machines[prefs.machine];
+  r =
+    prefs.kind === 3
+      ? new Roam({ obstacles: scene.initRoam(), profile, best: prefs.best })
+      : new Ride(prefs.best);
+  r.profile = profile;
+  takingOff = null;
+  found.clear();
+  mapView(false);
+  show($('line'), !r.roam);
   started = false;
   round = new Round(r, prefs.kind, prefs.weather);
   scene.reset();
@@ -174,6 +237,10 @@ function ride() {
   hud();
 }
 function pause() {
+  if (mode === 'ride' && overview) {
+    mapView(false);
+    return;
+  }
   if (mode === 'finish') setMode('home');
   else if (mode === 'ride') setMode('pause');
   else if (mode === 'pause') {
@@ -212,6 +279,7 @@ $('help').onclick = () => setMode('help');
 $('garage').onclick = () => setMode('home');
 $('resume').onclick = $('pause').onclick = pause;
 function sleep() {
+  if (overview) mapView(false);
   if (mode === 'ride') pause();
   release();
   was = [];
@@ -239,6 +307,7 @@ const codes = [
   'BracketRight',
   'KeyT',
   'KeyC',
+  'KeyM',
   'KeyA',
   'KeyD',
   'KeyW',
@@ -280,11 +349,13 @@ addEventListener('keydown', (e) => {
   if (mode === 'home') {
     if (e.code === 'BracketLeft' || e.code === 'BracketRight') choose(e.code === 'BracketLeft' ? -1 : 1);
     if (e.code === 'KeyT') weather();
+    if (e.code === 'KeyA' || e.code === 'KeyD') cycleMachine(e.code === 'KeyA' ? -1 : 1);
     if (e.code === 'ArrowRight' || e.code === 'ArrowLeft')
       livery((prefs.paint + (e.code === 'ArrowLeft' ? 3 : 1)) % 4);
     if (e.code === 'Enter' || e.code === 'Space' || e.code === 'KeyW' || e.code === 'ArrowUp') ride();
   } else if (mode === 'finish' && (e.code === 'Enter' || e.code === 'KeyR')) ride();
   else if (mode === 'ride' && e.code === 'KeyC') camera();
+  else if (mode === 'ride' && e.code === 'KeyM' && r.roam) mapView(!overview);
   else if (mode === 'ride' && e.code === 'KeyR') ride();
   else if ((mode === 'pause' || mode === 'help') && e.code === 'Enter') pause();
   keys.add(e.code);
@@ -336,7 +407,10 @@ function input() {
   const padState = readPad(pad),
     held = padState.held,
     tap = (i) => held[i] && !was[i];
-  if (connected && !pad && lastControl === 'pad' && mode === 'ride') pause();
+  if (connected && !pad && lastControl === 'pad' && mode === 'ride') {
+    if (overview) mapView(false);
+    pause();
+  }
   if (pad && (!connected || held.some(Boolean) || padState.move || Math.abs(padState.steer) > 0.1))
     lastControl = 'pad';
   if (connected !== !!pad) {
@@ -346,6 +420,7 @@ function input() {
   if (mode === 'home') {
     if (tap(4) || tap(5)) choose(tap(4) ? -1 : 1);
     if (tap(3)) weather();
+    if (tap(12) || tap(13)) cycleMachine(tap(12) ? -1 : 1);
     if (tap(14) || tap(15)) livery((prefs.paint + (tap(14) ? 3 : 1)) % 4);
     if (tap(0) || tap(9)) ride();
     else if (tap(2)) setMode('help');
@@ -354,6 +429,7 @@ function input() {
     if (tap(0) || tap(9)) ride();
     else if (tap(1)) setMode('home');
   } else if (mode === 'ride' && tap(11)) camera();
+  else if (mode === 'ride' && r.roam && tap(10)) mapView(!overview);
   else if (tap(9) || ((mode === 'pause' || mode === 'help') && (tap(0) || tap(1)))) pause();
   else if (mode === 'pause' && tap(3)) setMode('home');
   else if (mode === 'ride' && tap(3)) ride();
@@ -409,37 +485,48 @@ for (let s = 0; s < length; s += 3) {
 }
 circuit.closePath();
 function hud() {
+  c.setTransform(overview ? 3 : 1, 0, 0, overview ? 3 : 1, 0, 0);
   c.clearRect(0, 0, 400, 286);
-  c.lineJoin = 'round';
-  c.lineWidth = 18;
-  c.strokeStyle = '#041322b0';
-  c.stroke(circuit);
-  c.lineWidth = 7;
-  c.strokeStyle = '#fff6de';
-  c.stroke(circuit);
-  for (const [s] of jumps) {
-    let p = at(s);
-    c.fillStyle = '#ff6d26';
-    c.fillRect(194 + p.x * 0.727, 138 + p.y * 0.727, 12, 12);
-  }
   const race = round.race,
     freestyle = round.kind === 1;
-  if (race)
-    race.bots.forEach((bot, i) => {
-      if (bot.retired) return;
-      const p = at(bot.s, bot.d);
-      c.beginPath();
-      c.arc(200 + p.x * 0.727, 144 + p.y * 0.727, 9, 0, Math.PI * 2);
-      c.fillStyle = colors[(prefs.paint + i + 1) % 4];
-      c.fill();
-      c.lineWidth = 3;
-      c.strokeStyle = '#07121b';
-      c.stroke();
-    });
-  const p = at(r.s);
+  c.lineJoin = 'round';
+  if (r.roam) fieldMap(c, r, found, overview);
+  else {
+    c.lineWidth = 18;
+    c.strokeStyle = '#041322b0';
+    c.stroke(circuit);
+    c.lineWidth = 7;
+    c.strokeStyle = '#fff6de';
+    c.stroke(circuit);
+    for (const [s] of jumps) {
+      let p = at(s);
+      c.fillStyle = '#ff6d26';
+      c.fillRect(194 + p.x * 0.727, 138 + p.y * 0.727, 12, 12);
+    }
+
+    if (race)
+      race.bots.forEach((bot, i) => {
+        if (bot.retired) return;
+        const p = at(bot.s, bot.d);
+        c.beginPath();
+        c.arc(200 + p.x * 0.727, 144 + p.y * 0.727, 9, 0, Math.PI * 2);
+        c.fillStyle = colors[(prefs.paint + i + 1) % 4];
+        c.fill();
+        c.lineWidth = 3;
+        c.strokeStyle = '#07121b';
+        c.stroke();
+      });
+  }
   c.save();
-  c.translate(200 + p.x * 0.727, 144 + p.y * 0.727);
-  c.rotate(Math.atan2(p.fy, p.fx) + r.yaw);
+  if (r.roam) {
+    c.translate(200 + (overview ? r.x * 0.15 : 0), 143 + (overview ? r.y * 0.15 : 0));
+    c.rotate(overview ? r.angle : -Math.PI / 2);
+    if (overview) c.scale(0.37, 0.37);
+  } else {
+    const p = at(r.s, r.d);
+    c.translate(200 + p.x * 0.727, 144 + p.y * 0.727);
+    c.rotate(Math.atan2(p.fy, p.fx) + r.yaw);
+  }
   c.beginPath();
   c.moveTo(21, 0);
   c.lineTo(-14, -13);
@@ -452,17 +539,23 @@ function hud() {
   c.fillStyle = '#ffed70';
   c.fill();
   c.restore();
-  $('lap').textContent = race
-    ? ordinal[race.place] + ' / 4'
-    : freestyle
-      ? 'STYLE'
-      : 'LAP ' + String(r.laps + 1).padStart(2, '0');
-  $('time').textContent = watch(race ? race.elapsed : freestyle ? round.remaining : r.timer);
-  $('best').textContent = race
-    ? 'LAP  ' + Math.min(2, r.laps + 1) + ' / 2'
-    : freestyle
-      ? 'BEST  ' + prefs.top
-      : 'BEST  ' + (r.best ? watch(r.best) : '—');
+  if (r.roam) {
+    $('lap').textContent = 'FREE RIDE';
+    $('time').textContent = (r.odometer / 1609.344).toFixed(2) + ' MI';
+    $('best').textContent = r.surface.toUpperCase() + '  ·  ' + found.size + '/' + ramps.length;
+  } else {
+    $('lap').textContent = race
+      ? ordinal[race.place] + ' / 4'
+      : freestyle
+        ? 'STYLE'
+        : 'LAP ' + String(r.laps + 1).padStart(2, '0');
+    $('time').textContent = watch(race ? race.elapsed : freestyle ? round.remaining : r.timer);
+    $('best').textContent = race
+      ? 'LAP  ' + Math.min(2, r.laps + 1) + ' / 2'
+      : freestyle
+        ? 'BEST  ' + prefs.top
+        : 'BEST  ' + (r.best ? watch(r.best) : '—');
+  }
   $('score').textContent = r.score
     ? r.score + ' PTS' + (r.chain > 1 ? '   ×' + r.chain : '')
     : race && started
@@ -488,12 +581,13 @@ function hud() {
     $('countdown').textContent = round.count || 'GO!';
     $('countInfo').textContent = round.count ? 'HOLD THE THROTTLE' : 'TURNROW CIRCUIT';
   }
-  $('gear').textContent = r.gear;
+  $('gear').textContent = r.reverse ? 'R' : r.gear;
   $('mph').textContent = Math.round(r.speed * 2.23694);
   $('tach').firstElementChild.style.width = r.rpm / 112 + '%';
   $('meter').style.width = 100 * (r.preload || r.boost) + '%';
   $('boostLabel').textContent = r.preload ? 'PRELOAD' : r.boosting ? 'BOOSTING' : 'BOOST';
-  const near = jumps.find((j) => j[0] > r.s && j[0] - r.s < 43);
+  const approach = r.roam && r.grounded ? ahead(r) : null;
+  const near = !r.roam && jumps.find((j) => j[0] > r.s && j[0] - r.s < 43);
   let call = '',
     hint = '';
   if (!started)
@@ -501,6 +595,7 @@ function hud() {
       lastControl === 'pad'
         ? 'RT GAS   •   LT BRAKE   •   A PRELOAD   •   RIGHT STICK TRICKS'
         : 'W / ↑  GAS     •     A / D  STEER     •     SPACE  PRELOAD     •     X  TRICK';
+  if (approach) call = approach.ramp.type.toUpperCase() + '   ' + Math.ceil(approach.d) + ' M';
   if (near && r.grounded) call = jumpsNames[jumps.indexOf(near)] + '   ' + Math.ceil(near[0] - r.s) + ' M';
   if (r.lapNotice > 0) call = (r.last === r.best ? 'BEST LAP   ' : 'LAP   ') + watch(r.last);
   else if (!r.grounded)
@@ -511,10 +606,10 @@ function hud() {
       : (r.awarded ? trickName(r) + '  ×' + r.chain : r.clean ? 'CLEAN LANDING' : 'LANDED') +
         '   +' +
         r.bonus;
-  else if (r.speed > 19 && Math.abs(curvature(r.s + 21)) > 0.023)
+  else if (!r.roam && r.speed > 19 && Math.abs(curvature(r.s + 21)) > 0.023)
     call = 'BRAKE   ' + (curvature(r.s + 21) > 0 ? '››' : '‹‹');
-  if (near && r.preload > 0.4 && near[0] - r.s < r.speed * 0.23) call = 'RELEASE!';
-  if (r.s > 5 && r.s < 85)
+  if (r.preload > 0.4 && (near ? near[0] - r.s : approach?.d) < r.speed * 0.23) call = 'RELEASE!';
+  if (approach || (r.s > 5 && r.s < 85))
     hint =
       lastControl === 'pad'
         ? 'HOLD A AND RELEASE AT THE LIP'
@@ -526,6 +621,12 @@ function hud() {
         : 'X OR 1–5 FOR TRICKS   •   F BACKFLIP   •   Q / E SPIN';
   else if (r.boost > 0.1 && r.result > 0)
     hint = lastControl === 'pad' ? 'HOLD B FOR BOOST' : 'HOLD SHIFT FOR BOOST';
+  if (!started && r.roam)
+    hint =
+      lastControl === 'pad'
+        ? 'RT GAS    •    LT REVERSE    •    LEFT STICK CLICK MAP'
+        : 'W GAS    •    S REVERSE    •    A / D STEER    •    M MAP';
+  if (r.roam && started && Math.max(Math.abs(r.x), Math.abs(r.y)) > 833) call = 'FIELD EDGE   •   TURN BACK';
   if (!started && race)
     hint =
       lastControl === 'pad'
@@ -538,7 +639,7 @@ function hud() {
         : 'W TO START    •    1–5 TRICKS    •    F BACKFLIP';
   if (round.drift > 4) call = 'POWERSLIDE   ' + Math.round(round.drift * 3.28084) + ' FT';
   $('callout').textContent = grid ? '' : call;
-  $('hint').textContent = hint;
+  $('hint').textContent = overview ? 'PAUSED   •   TAP MAP OR PRESS M TO RETURN' : hint;
   document.querySelector('.nitro').textContent = r.grounded ? 'BOOST' : 'SPIN  ↕';
   document.querySelector('.load').textContent = r.grounded ? 'PRELOAD' : 'TRICK  ↔';
 }
@@ -550,10 +651,15 @@ function frame(now) {
   last = now;
   const u = input();
   if (mode === 'pause' || mode === 'help' || mode === 'finish') return;
+  if (mode === 'ride' && overview) {
+    engine.tick(delta, 1600, 0, 0, true, 0, 0, false, true);
+    hud();
+    return;
+  }
   if (mode === 'ride') {
     gas = u.gas;
     impact = 0;
-    if (!started && u.gas > 0.05) {
+    if (!started && (u.gas > 0.05 || (r.roam && u.brake > 0.05))) {
       started = true;
       if (round.race) engine.signal();
     }
@@ -562,7 +668,17 @@ function frame(now) {
     while (clock >= dt) {
       const lap = r.laps;
       const count = round.count;
+      const grounded = r.grounded;
       round.step(u, prefs.assist);
+      if (r.roam && grounded !== r.grounded) {
+        if (!r.grounded) {
+          takingOff = ramps.find((a) => Math.hypot(r.x - a.x, r.y - a.y) < a.width * 0.46);
+        } else if (takingOff && !r.dirty && r.airDist > 5 && !found.has(takingOff)) {
+          found.add(takingOff);
+          round.note(takingOff.type.toUpperCase() + '   ' + found.size + ' / ' + ramps.length);
+          r.boost = clip(r.boost + 0.15, 0, 1);
+        }
+      }
       if (round.count !== count) engine.signal(!round.count);
       impact = Math.max(impact, r.impact);
       clock -= dt;
@@ -657,12 +773,15 @@ setup();
 assistance();
 sound();
 createScene($('view'), resources)
-  .then((s) => {
+  .then(async (s) => {
     scene = s;
     if (disposed) {
       s.dispose();
       return;
     }
+    await s.selectRide(prefs.machine);
+    if (disposed) return;
+    machineInfo(prefs.machine);
     ready = true;
     scene.setLivery(prefs.paint);
     $('ride').disabled = false;

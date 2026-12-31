@@ -7,20 +7,20 @@
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<canvas id="view" aria-label="Turnrow Circuit, a 3D quad racing game"></canvas>
+<canvas id="view" aria-label="Millstadt Backroads, a 3D off-road riding game"></canvas>
 <div id="home" class="screen">
  <div id="shade"></div>
  <div class="brand"><b class="mount"></b> DISTRICT 39 <i></i> MOTORSPORTS</div>
- <div id="controller" hidden>CONTROLLER &nbsp; / &nbsp; A TO START &nbsp; · &nbsp; LB / RB EVENT &nbsp; · &nbsp; Y WEATHER</div>
+ <div id="controller" hidden>CONTROLLER &nbsp; / &nbsp; A START &nbsp; · &nbsp; D-PAD ↕ RIDE &nbsp; · &nbsp; LB / RB EVENT</div>
  <div class="titles">
   <div class="town"><span>MILLSTADT</span></div>
   <h1>BACKROADS</h1>
-  <div class="track"><b class="check"></b> TURNROW CIRCUIT <em>0.91 MI</em></div>
+  <div class="track"><b class="check"></b> <span id="zone">TURNROW FIELDS</span> <em id="distance">1.25 SQ MI</em></div>
  </div>
  <button id="weather" title="Change weather (T or Y)"><span class="sunIcon"></span><span id="skyName">Golden hour</span></button>
  <div id="actions">
   <div id="selector"><button id="prev" aria-label="Previous event">‹</button>
-   <button id="event" aria-label="Change event"><span id="discipline">Circuit race</span><small id="format">2 laps · 4 riders</small></button>
+   <button id="event" aria-label="Change event"><span id="discipline">Free ride</span><small id="format">Open fields · 22 jumps</small></button>
    <button id="next" aria-label="Next event">›</button>
   </div>
   <button class="go" id="ride" disabled><span>Loading track</span><b>»</b></button>
@@ -28,8 +28,12 @@
   <button class="sub" id="exit">Exit to arcade</button>
  </div>
  <div class="paint">
-  <div class="model">BANSHEE <strong>350</strong></div>
-  <div class="trim">TWIN TWO-STROKE &nbsp; / &nbsp; 6-SPEED</div>
+  <div class="fleet" role="group" aria-label="Choose your ride">
+   <button data-machine="0" aria-pressed="true">Banshee <strong>350</strong><small>Sport ATV</small></button>
+   <button data-machine="1">Timber <strong>700</strong><small>Utility ATV</small></button>
+   <button data-machine="2">Ridge <strong>250</strong><small>Dirt bike</small></button>
+  </div>
+  <div class="trim" id="trim">SPORT ATV / TWIN TWO-STROKE</div>
   <div class="options" aria-label="Paint">
    <button class="swatch blue" aria-label="Blue and orange"></button>
    <button class="swatch red" aria-label="Red and white"></button>
@@ -45,7 +49,7 @@
  <div id="middle" hidden><b id="countdown"></b><span id="countInfo"></span></div>
  <div id="boostFx"></div>
  <div id="ticker"></div>
- <canvas id="map" width="400" height="286"></canvas>
+ <button id="mapButton" aria-label="Toggle full map" title="Toggle map (M)"><canvas id="map" width="400" height="286"></canvas></button>
  <div id="dial">
   <div id="tach"><i></i></div><span id="gear">1</span><span id="mph">0</span><b>MPH</b>
   <div class="boost"><span id="meter"></span><div id="boostLabel">BOOST</div></div>
@@ -86,7 +90,7 @@
    <div><b>Pitch in air</b><span>I / K</span><span>Left stick</span></div>
    <div><b>Boost</b><span>Shift</span><span>B</span></div>
   </div>
-  <p>Release preload at the lip. Hold a trick, then let go before touchdown. Use the right stick or X + left stick. Swipe Trick for grabs or Spin for flips and 360s. Hold both pedals while turning to drift. Tap the camera or press C to change views. In the garage use LB / RB or [ ] for events and Y or T for weather.</p>
+  <p>Release preload at the lip. Hold a trick, then let go before touchdown. Use the right stick or X + left stick. Swipe Trick for grabs or Spin for flips and 360s. Hold both pedals while turning to drift. Tap the camera or press C to change views. In Free Ride hold brake to reverse. Tap the map, press M or click the left stick for a full view. Land jumps to turn the orange arrows green. In the garage press D-pad ↑ ↓ or A / D for vehicles, LB / RB or [ ] for events, and Y or T for weather.</p>
   <div class="row"><button id="assist">Steering assist on</button><button id="music">Music on</button></div>
   <div class="row"><button class="go" id="resume">Back</button><button id="restart">Restart</button><button id="garage">Garage</button></div>
  </div>

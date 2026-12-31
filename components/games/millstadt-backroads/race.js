@@ -154,7 +154,7 @@ function rub(a, b) {
 
 export class Race {
   constructor(playerRide) {
-    this.bots = grid.slice(1).map(() => new Ride());
+    this.bots = grid.slice(1).map(() => Object.assign(new Ride(), { profile: playerRide.profile }));
     this.racers = [playerRide, ...this.bots].map((ride, id) => entry(id, ride));
     this.standings = this.racers.slice();
     this.frame = 0;

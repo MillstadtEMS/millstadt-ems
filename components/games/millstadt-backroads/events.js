@@ -4,7 +4,8 @@ import { dt, clip, assist, length } from './ride.js';
 export const events = [
   ['Circuit race', '2 laps · 4 riders', 'Start race'],
   ['Freestyle', '90 seconds', 'Start run'],
-  ['Solo ride', 'Open laps', 'Start ride'],
+  ['Time trial', 'Solo laps', 'Start laps'],
+  ['Free ride', 'Open fields · 22 jumps', 'Free ride'],
 ];
 export const weatherNames = ['Golden hour', 'High noon', 'Rain'];
 export const ordinal = ['', '1ST', '2ND', '3RD', '4TH'];
@@ -65,10 +66,10 @@ export class Round {
     this.flash = Math.max(0, this.flash - dt);
     const wasAir = !r.grounded,
       startScrapes = r.scrapes;
-    const steer = assist(r, input.steer, assisted ? 0.81 : 0);
+    const steer = r.roam ? input.steer : assist(r, input.steer, assisted ? 0.81 : 0);
     // Give countersteering more bite while sliding and ease lateral slip on release.
     const drift = input.drift && r.grounded && r.speed > 8;
-    const catchSlide = drift ? clip((r.yaw - r.travel) * 0.67, -0.34, 0.34) : 0;
+    const catchSlide = drift && !r.roam ? clip((r.yaw - r.travel) * 0.67, -0.34, 0.34) : 0;
     const command = { ...input, steer: clip(steer - catchSlide, -1, 1), drift, wet: this.wet };
     r.step(command);
     if (this.race) {
@@ -83,7 +84,7 @@ export class Round {
     }
     if (r.scrapes !== startScrapes) {
       this.drift = this.driftTime = 0;
-      this.note('WIDE!  GET BACK ON LINE');
+      this.note(r.roam ? 'HOLD BRAKE TO REVERSE' : 'WIDE!  GET BACK ON LINE');
     } else if (drift && Math.abs(r.yaw - r.travel) > 0.115) {
       this.drift += r.speed * dt;
       this.driftTime += dt;

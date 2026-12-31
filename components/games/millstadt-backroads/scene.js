@@ -1,3 +1,6 @@
+import { freeland } from './freeland.js';
+import { contactAt, fieldDetails } from './fields.js';
+import { water } from './range.js';
 import { woodland, wheelTracks } from './details.js';
 import * as T from 'three';
 import { atmosphere } from './atmosphere.js';
@@ -60,13 +63,18 @@ function particles(scene, camera) {
       delay = 0.026;
       for (const side of [-1, 1]) {
         const a = dust[i++ % dust.length],
-          p = at(r.s - 0.68, r.d + side * 0.44);
+          p = contactAt(r, -0.68, r.profile?.bike ? 0 : side * 0.44),
+          splash = r.surface === 'creek';
         a.t = 0.65;
         a.sprite.visible = true;
-        a.sprite.material.color.setHex(wet ? 0x744934 : 0xffebcb);
-        a.sprite.position.set(p.x, p.z + 0.16, p.y);
+        a.sprite.material.color.setHex(splash ? 0xacffff : wet || r.surface === 'mud' ? 0x744934 : 0xffebcb);
+        a.sprite.position.set(p.x, splash ? Math.max(water, p.z) + 0.16 : p.z + 0.16, p.y);
         a.strength = (0.32 + gas * 0.4 + Math.abs(r.steer) * 0.24) * unit(r.speed / 10);
-        a.v.set(-p.fx * 3 + side * 2 * p.fy, 1 + Math.random() * 1.1, -p.fy * 3 - side * 2 * p.fx);
+        a.v.set(
+          -p.fx * 3 + side * 2 * p.fy,
+          (splash ? 3 : 1) + Math.random() * 1.1,
+          -p.fy * 3 - side * 2 * p.fx,
+        );
       }
     }
     for (const a of dust) {
@@ -110,7 +118,8 @@ export async function createScene(view, resources) {
   sun.shadow.mapSize.setScalar(mobile ? 1024 : 2048);
   sun.shadow.bias = -0.00014;
   sun.shadow.normalBias = 0.027;
-  const {
+  let {
+    loadRide,
     world,
     quad,
     pose,
@@ -159,10 +168,10 @@ export async function createScene(view, resources) {
       MeshBasicMaterial: T.MeshBasicMaterial,
       SRGBColorSpace: T.SRGBColorSpace,
     },
-    scene,
+    world,
     mobile,
   );
-  raceway(scene);
+  raceway(world);
   const marks = wheelTracks(scene);
   const env = lightBox();
   quad.traverse((m) => {
@@ -173,6 +182,33 @@ export async function createScene(view, resources) {
     }
   });
 
+  const fields = new T.Group(),
+    garage = new T.Group();
+  fields.visible = garage.visible = false;
+  scene.add(fields, garage);
+  let sandbox, animateRiver;
+  function initRoam() {
+    if (!sandbox) {
+      sandbox = freeland(null, fields, mobile);
+      animateRiver = fieldDetails(fields, env);
+    }
+    sandbox.wet(weather === 2 ? 1 : 0);
+    return sandbox.obstacles;
+  }
+  async function selectRide(index) {
+    const machine = await loadRide(index);
+    if (quad === machine.quad) return;
+    garage.add(quad);
+    ({ quad, pose, setLivery: paintQuad } = machine);
+    pivot.add(quad);
+    quad.position.y = -0.67;
+    quad.traverse((m) => {
+      if (!m.isMesh) return;
+      m.material.envMap = env;
+      m.material.envMapIntensity = 0.86;
+      m.castShadow = true;
+    });
+  }
   const dust = particles(scene, camera);
   const contact = new T.Mesh(
     new T.PlaneGeometry(2.75, 1.74),
@@ -305,7 +341,15 @@ export async function createScene(view, resources) {
   function render(r, dt, mode, gas, bots, impact = 0, wide = false) {
     const home = mode === 'home',
       vertical = camera.aspect < 0.8;
-    const p = at(home ? 154 : r.s, r.d),
+    const roam = !!r.roam && !home;
+    world.visible = !roam;
+    fields.visible = roam;
+    if (roam) {
+      sandbox.update(r.x, r.y);
+      animateRiver(time);
+    }
+    const ahead = (dist) => (home ? at(154 + dist, r.d) : contactAt(r, dist));
+    const p = ahead(0),
       angle = Math.atan2(p.fy, p.fx),
       heading = angle + r.yaw;
     const snap = lastMode !== mode;
@@ -333,10 +377,9 @@ export async function createScene(view, resources) {
       air: r.grounded ? 0 : r.air,
       boost: r.boosting,
     });
-    const grad = Math.atan(
-      (at((home ? 154 : r.s) + 0.45, r.d).z - at((home ? 154 : r.s) - 0.45, r.d).z) / 0.9,
-    );
+    const grad = Math.atan((ahead(0.45).z - ahead(-0.45).z) / 0.9);
     if (home) pivot.rotation.z = grad;
+    contact.scale.y = r.profile?.bike ? 0.42 : 1;
     contact.position.set(p.x, p.z + 0.033, p.y);
     contact.rotation.set(0, -heading, grad, 'YZX');
     contact.material.opacity = 0.92 * unit(1 - (level - p.z) * 0.35);
@@ -346,7 +389,7 @@ export async function createScene(view, resources) {
 
     if (home) {
       const a = angle - 1.05 + 0.12 * Math.sin(time * 0.32);
-      const radius = vertical ? 4.08 : 4.22;
+      const radius = vertical ? 4.24 : 4.55;
       camera.fov = vertical ? 64 : clip(56 / camera.aspect, 30, 53);
       desired.set(
         pos.x + Math.cos(a) * radius,
@@ -354,7 +397,7 @@ export async function createScene(view, resources) {
         pos.z + Math.sin(a) * radius,
       );
       let shift = vertical ? 0 : Math.min(0.88, 0.54 * camera.aspect);
-      target.set(pos.x - Math.sin(a) * shift, pos.y + (vertical ? 0.73 : 0.77), pos.z + Math.cos(a) * shift);
+      target.set(pos.x - Math.sin(a) * shift, pos.y + (vertical ? 0.68 : 0.72), pos.z + Math.cos(a) * shift);
     } else {
       const k = unit(r.speed / 36);
       camTurn = snap ? r.travel : camTurn + (r.travel - camTurn) * (1 - Math.exp(-8 * dt));
@@ -372,10 +415,10 @@ export async function createScene(view, resources) {
       camera.fov = (vertical ? 72 : 51) + k * 9 + 6.5 * boostEase;
       desired.set(
         pos.x - Math.cos(a) * back,
-        Math.max(at(r.s - back, r.d).z + 1.3, pos.y + h - rise),
+        Math.max(ahead(-back).z + 1.3, pos.y + h - rise),
         pos.z - Math.sin(a) * back,
       );
-      let future = at(r.s + 6, r.d);
+      let future = ahead(6);
       target.set(
         pos.x + (future.x - pos.x) * (0.32 - 0.24 * trickView),
         pos.y + 1.05 + clip((future.z - p.z) * 0.22, -0.6, 0.8) + rise * 0.42,
@@ -420,7 +463,7 @@ export async function createScene(view, resources) {
     landing = 0;
     trail(0, null, weather);
   }
-  return { render, setLivery, setLight, reset, dispose };
+  return { render, setLivery, setLight, reset, dispose, initRoam, selectRide };
 }
 // Shared quad billboards let the entire pack kick up a single batch of dust.
 function roost(scene, mobile, camera) {
