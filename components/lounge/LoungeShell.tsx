@@ -17,6 +17,7 @@ export interface SidebarMe {
   photoUrl: string | null;
   isAdmin: boolean;
   canViewAnalytics?: boolean;
+  canEditTicker?: boolean;
 }
 
 interface NavItem {
@@ -27,6 +28,7 @@ interface NavItem {
   external?: boolean; // routes outside /lounge that need SSO
   adminOnly?: boolean;
   supervisorOnly?: boolean;
+  tickerOnly?: boolean;
 }
 
 interface ShellBadges {
@@ -73,9 +75,13 @@ const NAV: NavItem[] = [
   { href: "/api/lounge/sso/inventory",  label: "Inventory",   icon: "box", external: true },
   { href: "/lounge/recalls",       label: "FDA Recall Reports", icon: "shield" },
   { href: "/lounge/games",        label: "Games",           icon: "gamepad" },
+  { href: "/lounge/ticker-control",            label: "Ticker Control",  icon: "ticker", tickerOnly: true },
+  { href: "/lounge/ticker-control/editor",     label: "Full Editor",     icon: "folder", tickerOnly: true },
+  { href: "/lounge/ticker-control/reports",    label: "Call Reports",    icon: "newspaper", tickerOnly: true },
+  { href: "/lounge/ticker-control/statistics", label: "Call Statistics", icon: "chart", tickerOnly: true },
   // Admin section — collapsed under "Admin Tools" group in the sidebar.
   { href: "/admin",                      label: "Dashboard",             icon: "chart", adminOnly: true },
-  { href: "/admin/calls",                 label: "Ticker Editor",         icon: "ticker", adminOnly: true },
+  { href: "/admin/calls",                 label: "Ticker Editor",         icon: "ticker", adminOnly: true, tickerOnly: true },
   { href: "/admin/employees",             label: "Employee Records",      icon: "users", adminOnly: true },
   { href: "/admin/filing-cabinet",        label: "Filing Cabinet",        icon: "archive", adminOnly: true },
   { href: "/admin/website-config",        label: "Website Configuration", icon: "gear", adminOnly: true },
@@ -112,6 +118,10 @@ const CREW_NAV_SECTIONS = [
     hrefs: ["/lounge/forms", "/lounge/incidents", "/lounge/maintenance", "/lounge/truckwash"],
   },
   {
+    title: "Private call log",
+    hrefs: ["/lounge/ticker-control", "/lounge/ticker-control/editor", "/lounge/ticker-control/reports", "/lounge/ticker-control/statistics"],
+  },
+  {
     title: "Station Tools",
     hrefs: ["/lounge/hospitals", "/lounge/policies", "/api/lounge/sso/truckcheck", "/lounge/m3935", "/api/lounge/sso/inventory", "/lounge/recalls", "/lounge/games"],
   },
@@ -146,6 +156,8 @@ export default function LoungeShell({
   const pathname = usePathname() || "/lounge";
   const router = useRouter();
 
+  const [tickerAccess, setTickerAccess] = useState(me.canEditTicker === true);
+
   // First-login password lockdown: new employees use their username once
   // and must replace it before they can
   // use the lounge. /api/lounge/me carries the must_change_password flag
@@ -159,6 +171,7 @@ export default function LoungeShell({
     fetch("/api/lounge/me", { cache: "no-store" }).then(async (r) => {
       if (!r.ok) return;
       const d = await r.json().catch(() => null);
+      if (!cancelled) setTickerAccess(d?.employee?.canEditTicker === true);
       if (!cancelled && d?.employee?.mustChangePassword === true) {
         router.replace("/lounge/change-password");
       }
@@ -303,7 +316,7 @@ export default function LoungeShell({
   useEffect(() => { setDrawerOpen(false); }, [pathname]);
 
   const items = NAV.filter(
-    (item) => (!item.adminOnly || me.isAdmin) && (!item.supervisorOnly || me.canViewAnalytics) &&
+    (item) => (!item.tickerOnly || tickerAccess) && (!item.adminOnly || me.isAdmin) && (!item.supervisorOnly || me.canViewAnalytics) &&
       // proxy.ts deliberately returns 404 for this development-only screen in production.
       (item.href !== "/admin/dev-tools" || process.env.NODE_ENV !== "production"),
   );

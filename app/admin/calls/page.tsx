@@ -11,7 +11,7 @@ import StructuredCallForm, {
   previewDispatchNature,
   type StructuredValue,
 } from "@/components/admin/StructuredCallForm";
-import { DEFAULT_HOVER_SETTINGS, HOVER_FIELDS, type HoverFieldSettings } from "@/lib/cad/hoverSettings";
+import MonthlyReleasePanel from "@/components/cad/MonthlyReleasePanel";
 
 interface Call {
   id: string; dispatchDate: string; dispatchTime: string;
@@ -80,7 +80,7 @@ function CallRow({
               Cancel
             </button>
           </div>
-          <p className="text-slate-600 text-xs">Updates the live ticker on the site within 30 seconds.</p>
+          <p className="text-slate-600 text-xs">Saves to the private call log.</p>
         </div>
       ) : (
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-4">
@@ -116,10 +116,10 @@ function CallRow({
             <button
               onClick={() => onToggleActive(c)}
               disabled={toggling}
-              title={highlight ? "Mark as completed (remove from ticker)" : "Mark as active (show on ticker)"}
+              title={highlight ? "Mark as completed" : "Mark as active"}
               className={`flex-1 sm:flex-none min-h-[36px] sm:min-w-[100px] text-[10px] font-semibold uppercase tracking-widest px-3 py-1.5 rounded border transition-colors disabled:opacity-50 ${highlight ? "text-red-300 bg-red-400/10 border-red-400/25 hover:bg-red-400/20" : "text-slate-400 bg-white/3 border-white/8 hover:text-[#f5bf46] hover:border-[#f5bf46]/40"}`}
             >
-              {toggling ? "…" : highlight ? "On ticker" : "Show ticker"}
+              {toggling ? "…" : highlight ? "Active" : "Reopen"}
             </button>
             <button onClick={() => onEdit(c)} title="Edit call description" aria-label="Edit"
               className="text-slate-500 hover:text-[#f5bf46] transition-colors min-h-[36px] min-w-[36px] flex items-center justify-center rounded-lg hover:bg-white/[0.03] shrink-0">
@@ -241,8 +241,8 @@ export default function CallsAdmin() {
     return once(async () => {
       const nextActive = !!c.completedAt; // if currently completed, we want to reactivate
       const confirmMsg = nextActive
-        ? "Mark this call as ACTIVE? It will appear on the live ticker."
-        : "Mark this call as completed? It will be removed from the live ticker.";
+        ? "Mark this call as active in the private log?"
+        : "Mark this call as completed?";
       if (!confirm(confirmMsg)) return;
       setTogglingId(c.id);
       setWriteError("");
@@ -322,15 +322,17 @@ export default function CallsAdmin() {
         </div>
         <div className="flex flex-col gap-4 xl:flex-row xl:items-end xl:justify-between">
           <div>
-            <h1 className="text-2xl sm:text-[1.7rem] font-semibold tracking-[-0.02em] text-white leading-tight">Live Call Ticker Editor</h1>
+            <h1 className="text-2xl sm:text-[1.7rem] font-semibold tracking-[-0.02em] text-white leading-tight">Call Ticker Editor</h1>
             <p className="text-slate-400 text-sm mt-1.5 leading-relaxed">
-              {new Intl.DateTimeFormat("en-US", { timeZone: "America/Chicago", year: "numeric" }).format(new Date())} — {failed || loading ? "Call count unavailable" : `${calls.length} calls`}. Active calls show on the public top ticker; edits update within 30 seconds.
+              {new Intl.DateTimeFormat("en-US", { timeZone: "America/Chicago", year: "numeric" }).format(new Date())} — {failed || loading ? "Call count unavailable" : `${calls.length} calls`}. Edits update within 30 seconds. Starting January 1, 2027, county closeouts update nightly.
             </p>
+            <CloseoutReview />
           </div>
           <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center xl:justify-end">
+            <Link href="/lounge/ticker-control/statistics" className="px-3 py-3 text-sm font-semibold text-amber-300">Private statistics</Link>
             <PhoneEditorButton />
             <ForcePollButton onAfter={() => load()} />
-            <Link href="/admin/calls/reports"
+            <Link href="/lounge/ticker-control/reports"
               className="flex items-center justify-center gap-2 bg-sky-500/10 hover:bg-sky-500/20 border border-sky-500/25 text-sky-300 font-semibold text-sm px-4 py-3 sm:py-2.5 rounded-xl transition-colors">
               <svg viewBox="0 0 24 24" className="w-4 h-4 fill-current" aria-hidden><path d="M4 19V5h2v14H4zm4 0v-8h2v8H8zm4 0V9h2v10h-2zm4 0v-6h2v6h-2z"/></svg>
               Reports
@@ -348,24 +350,23 @@ export default function CallsAdmin() {
 
       <div className="grid grid-cols-3 gap-2 sm:gap-3 mb-6 sm:mb-8">
         <div className="rounded-xl sm:rounded-2xl border border-red-400/20 bg-red-400/5 p-3 sm:p-4">
-          <span className="text-red-300 text-[9px] sm:text-[10px] font-semibold uppercase tracking-[0.16em] sm:tracking-[0.2em] leading-tight block">Live ticker</span>
+          <span className="text-red-300 text-[9px] sm:text-[10px] font-semibold uppercase tracking-[0.16em] sm:tracking-[0.2em] leading-tight block">Active calls</span>
           <strong className="block text-white text-xl sm:text-2xl mt-1 tabular-nums">{active.length}</strong>
-          <p className="text-slate-500 text-[10px] sm:text-xs mt-1 leading-tight hidden sm:block">Showing on the public top strip now.</p>
+          <p className="text-slate-500 text-[10px] sm:text-xs mt-1 leading-tight hidden sm:block">Open entries in the private log.</p>
         </div>
         <div className="rounded-xl sm:rounded-2xl border border-white/10 bg-white/[0.03] p-3 sm:p-4">
           <span className="text-slate-400 text-[9px] sm:text-[10px] font-semibold uppercase tracking-[0.16em] sm:tracking-[0.2em] leading-tight block">Completed</span>
           <strong className="block text-white text-xl sm:text-2xl mt-1 tabular-nums">{complete.length}</strong>
-          <p className="text-slate-500 text-[10px] sm:text-xs mt-1 leading-tight hidden sm:block">Stored history, not on the ticker.</p>
+          <p className="text-slate-500 text-[10px] sm:text-xs mt-1 leading-tight hidden sm:block">Closed entries in the private log.</p>
         </div>
         <div className="rounded-xl sm:rounded-2xl border border-[#f5bf46]/20 bg-[#f5bf46]/5 p-3 sm:p-4">
           <span className="text-[#f5bf46] text-[9px] sm:text-[10px] font-semibold uppercase tracking-[0.16em] sm:tracking-[0.2em] leading-tight block">Refresh</span>
           <strong className="block text-white text-xl sm:text-2xl mt-1 tabular-nums">30s</strong>
-          <p className="text-slate-500 text-[10px] sm:text-xs mt-1 leading-tight hidden sm:block">Ticker refresh window after edits.</p>
+          <p className="text-slate-500 text-[10px] sm:text-xs mt-1 leading-tight hidden sm:block">Private log refresh interval.</p>
         </div>
       </div>
 
-      {/* Public hover-box field visibility */}
-      <HoverFieldsPanel />
+      <MonthlyReleasePanel />
 
       {/* Search across the whole year's log */}
       {!loading && calls.length > 0 && (
@@ -391,7 +392,7 @@ export default function CallsAdmin() {
         <div className="bg-[#101010] border border-[#f5bf46]/20 rounded-2xl p-4 sm:p-6 mb-6 sm:mb-8">
           <h2 className="text-white font-semibold text-base mb-2">Add ticker / log item</h2>
           <p className="text-slate-400 text-sm mb-5">
-            Build the entry from the structured fields below — the public ticker line is generated automatically so the format stays consistent. Gmail polling and cron jobs are unchanged.
+            Save the call in the private log. Only an administrator can release a monthly count.
           </p>
           <div className="grid sm:grid-cols-3 gap-4 mb-4">
             <div>
@@ -416,7 +417,7 @@ export default function CallsAdmin() {
               className="mt-1 h-4 w-4 accent-[#f5bf46]"
             />
             <span>
-              <span className="block text-white text-sm font-semibold">Show on live ticker immediately</span>
+              <span className="block text-white text-sm font-semibold">Mark as active</span>
               <span className="block text-slate-500 text-xs mt-1">
                 Leave off to save it as completed log history only.
               </span>
@@ -434,7 +435,7 @@ export default function CallsAdmin() {
             </button>
             <button onClick={addCall} disabled={adding}
               className="bg-[#f5bf46] hover:bg-[#f5c842] disabled:opacity-40 text-[#000000] font-semibold px-6 py-3 sm:py-2.5 rounded-xl text-sm transition-colors">
-              {adding ? "Adding…" : addForm.active ? "Add to live ticker" : "Add to log"}
+              {adding ? "Adding…" : addForm.active ? "Add active call" : "Add to log"}
             </button>
           </div>
         </div>
@@ -452,19 +453,19 @@ export default function CallsAdmin() {
                   <span className="absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75 animate-ping" />
                   <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-red-400" />
                 </span>
-                <span className="text-red-300 text-[13px] font-semibold tracking-[0.06em] uppercase">{active.length} on live ticker</span>
+                <span className="text-red-300 text-[13px] font-semibold tracking-[0.06em] uppercase">{active.length} active</span>
               </div>
               <div className="space-y-2">
                 {active.map(c => <CallRow key={c.id} c={c} highlight={true} isEditing={editingId === c.id} toggling={togglingId === c.id} {...rowProps} />)}
               </div>
-              <p className="text-slate-600 text-xs mt-3">These are the items currently feeding the public call ticker.</p>
+              <p className="text-slate-600 text-xs mt-3">Only authorized staff see these calls.</p>
             </div>
           )}
           {complete.length > 0 && (
             <div>
               <div className="flex items-center gap-3 mb-4">
                 <span className="h-px w-6 bg-slate-700" />
-                <span className="text-slate-500 text-xs font-semibold uppercase tracking-widest">{complete.length} completed / not on ticker</span>
+                <span className="text-slate-500 text-xs font-semibold uppercase tracking-widest">{complete.length} completed</span>
               </div>
               <div className="space-y-2">
                 {complete.map(c => <CallRow key={c.id} c={c} highlight={false} isEditing={editingId === c.id} toggling={togglingId === c.id} {...rowProps} />)}
@@ -473,7 +474,7 @@ export default function CallsAdmin() {
           )}
         </div>
       )}
-      <p className="text-slate-700 text-xs mt-8">This editor only changes the display records in the call log table. CAD polling, the call ticker component, and cron behavior are untouched.</p>
+      <p className="text-slate-700 text-xs mt-8">Editing this log does not change an already released public total. Review the month again to publish a correction.</p>
 
       {/* Structured edit modal — opens when the pencil on a row is clicked. */}
       {structEditCall && (
@@ -536,7 +537,7 @@ export default function CallsAdmin() {
                     )}
                   </div>
                   <div style={{ color: "#9c9c9c", fontSize: 11, marginTop: 6, lineHeight: 1.45 }}>
-                    Sets the public &ldquo;call closed&rdquo; time + total call time. Clearing it re-opens the call.
+                    Sets the close time and duration in the staff log. Clearing the time reopens the call.
                   </div>
                 </div>
               </>
@@ -565,6 +566,46 @@ export default function CallsAdmin() {
   );
 }
 
+type CloseoutStatus = {
+  nightly: boolean; behind: boolean; through: number | null;
+  holds: { at: string; reason: string }[];
+};
+
+function CloseoutReview() {
+  const [status, setStatus] = useState<CloseoutStatus | null>(null);
+  const [unavailable, setUnavailable] = useState(false);
+  useEffect(() => {
+    const controller = new AbortController();
+    async function check() {
+      try {
+        const res = await fetch("/api/admin/cad-poll", { cache: "no-store", signal: controller.signal });
+        if (!res.ok) throw Error();
+        setStatus(await res.json());
+        setUnavailable(false);
+      } catch { if (!controller.signal.aborted) setUnavailable(true); }
+    }
+    void check();
+    const id = setInterval(check, 300000);
+    return () => { clearInterval(id); controller.abort(); };
+  }, []);
+  if (unavailable) return <p className="text-amber-300">Closeout status unavailable.</p>;
+  if (!status?.nightly) return null;
+  const format = (t: string | number, time = false) => new Date(t).toLocaleString("en-US", {
+    timeZone: "America/Chicago", dateStyle: "medium", ...(time ? { timeStyle: "short" } : {}),
+  });
+  return (
+    <div className="mt-4 text-sm text-slate-300">
+      {status.through ? "County inbox checked through " + format(status.through) + "." : "First nightly check is January 2 at 12:05 a.m. Central."}
+      {status.behind && <strong className="text-amber-300"> The latest overnight check is incomplete.</strong>}
+      {!!status.holds.length && <details className="mt-2">
+        <summary className="cursor-pointer text-amber-300">Reports held for review in the last 30 days ({status.holds.length})</summary>
+        <p className="my-2">Times show when the CAD inbox received each report. Check for a matching entry before adding a call. A report stays in this list after manual review.</p>
+        {status.holds.map((h, i) => <p key={i}>{format(h.at, true)} CT · {h.reason}</p>)}
+      </details>}
+    </div>
+  );
+}
+
 function ForcePollButton({ onAfter }: { onAfter: () => void }) {
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
@@ -578,7 +619,9 @@ function ForcePollButton({ onAfter }: { onAfter: () => void }) {
         setMsg(d.error || `Poll failed (${r.status})`);
       } else {
         setMsg(
-          d.processed === 0
+          d.mode === "nightly"
+            ? `Nightly closeouts through yesterday · ${d.processed} processed · ${d.reviewed ?? 0} held for review`
+            : d.processed === 0
             ? "Polled Gmail — no new dispatch emails."
             : `Polled Gmail — processed ${d.processed}, dupes ${d.duplicates ?? 0}, failed ${d.failed ?? 0}.`,
         );
@@ -599,7 +642,7 @@ function ForcePollButton({ onAfter }: { onAfter: () => void }) {
         className="flex items-center justify-center gap-2 bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/30 text-emerald-300 font-semibold text-sm px-4 py-3 sm:py-2.5 rounded-xl transition-colors disabled:opacity-50"
       >
         <svg viewBox="0 0 24 24" className="w-4 h-4 fill-current" aria-hidden><path d="M17.65 6.35A7.95 7.95 0 0 0 12 4a8 8 0 1 0 7.74 9.99h-2.07A6 6 0 1 1 12 6a5.85 5.85 0 0 1 4.22 1.78L13 11h7V4l-2.35 2.35z"/></svg>
-        {busy ? "Polling…" : "Poll Gmail now"}
+        {busy ? "Checking…" : "Check CAD inbox"}
       </button>
       {msg && <span className="text-slate-300 text-xs leading-relaxed">{msg}</span>}
     </div>
@@ -658,84 +701,5 @@ function PhoneEditorButton() {
         </div>
       )}
     </>
-  );
-}
-
-// ── Public hover-box field visibility ────────────────────────────────────
-function HoverFieldsPanel() {
-  const [cfg, setCfg] = useState<HoverFieldSettings | null>(null);
-  const [open, setOpen] = useState(false);
-  const [saving, setSaving] = useState(false);
-  const [saved, setSaved] = useState(false);
-  const [err, setErr] = useState<string | null>(null);
-
-  useEffect(() => {
-    fetch("/api/admin/calls/hover-settings", { cache: "no-store" })
-      .then(r => r.ok ? r.json() : null)
-      .then(s => setCfg(s ? { ...DEFAULT_HOVER_SETTINGS, ...s } : { ...DEFAULT_HOVER_SETTINGS }))
-      .catch(() => setCfg({ ...DEFAULT_HOVER_SETTINGS }));
-  }, []);
-
-  function toggle(k: keyof HoverFieldSettings) {
-    setCfg(c => (c ? { ...c, [k]: !c[k] } : c));
-    setSaved(false);
-    setErr(null);
-  }
-  async function save() {
-    if (!cfg) return;
-    setSaving(true);
-    setErr(null);
-    try {
-      const res = await fetch("/api/admin/calls/hover-settings", {
-        method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(cfg),
-      });
-      if (!res.ok) { setErr(`Save failed (${res.status}) — not saved. Try again.`); return; }
-      // Confirm what the server actually stored so the UI can't claim success
-      // on a no-op.
-      const data = await res.json().catch(() => null);
-      if (data?.ok !== true || !data.settings) { setErr("Could not confirm the visibility settings. Try again."); return; }
-      setCfg({ ...DEFAULT_HOVER_SETTINGS, ...data.settings });
-      setSaved(true);
-    } catch {
-      setErr("Save failed — network error. Not saved.");
-    } finally { setSaving(false); }
-  }
-
-  return (
-    <div className="bg-white/[0.03] border border-white/10 rounded-2xl mb-6 sm:mb-8 overflow-hidden">
-      <button onClick={() => setOpen(o => !o)} className="w-full flex items-center justify-between gap-3 px-4 py-3.5 text-left">
-        <span>
-          <span className="block text-white font-semibold text-sm">Public hover box — visible fields</span>
-          <span className="block text-slate-400 text-xs mt-0.5">Choose what shows when someone taps a call. Date &amp; disclaimers always show.</span>
-        </span>
-        <svg viewBox="0 0 24 24" className={`w-4 h-4 fill-current text-slate-400 shrink-0 transition-transform ${open ? "rotate-180" : ""}`} aria-hidden><path d="M7 10l5 5 5-5H7z" /></svg>
-      </button>
-      {open && cfg && (
-        <div className="px-4 pb-4">
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-            {HOVER_FIELDS.map(f => {
-              const on = cfg[f.key];
-              return (
-                <button key={f.key} type="button" onClick={() => toggle(f.key)}
-                  className={`flex items-center gap-2.5 px-3 py-2.5 rounded-xl border text-left text-sm transition-colors ${on ? "bg-[#f5bf46]/10 border-[#f5bf46]/35 text-white" : "bg-white/[0.02] border-white/10 text-slate-400"}`}>
-                  <span className={`w-4 h-4 rounded shrink-0 flex items-center justify-center border ${on ? "bg-[#f5bf46] border-[#f5bf46]" : "border-white/25"}`}>
-                    {on && <svg viewBox="0 0 24 24" className="w-3 h-3 fill-[#000000]"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg>}
-                  </span>
-                  {f.label}
-                </button>
-              );
-            })}
-          </div>
-          <div className="flex items-center gap-3 mt-3">
-            <button onClick={save} disabled={saving}
-              className="bg-[#f5bf46] text-[#000000] font-semibold text-sm px-5 py-2.5 rounded-xl disabled:opacity-60">
-              {saving ? "Saving…" : "Save visibility"}
-            </button>
-            {saved && !err && <span className="text-emerald-400 text-xs font-semibold">Saved — live on the ticker within 30s</span>}
-            {err && <span className="text-red-400 text-xs font-semibold">{err}</span>}
-          </div>
-        </div>
-      )}
-    </div>
   );
 }

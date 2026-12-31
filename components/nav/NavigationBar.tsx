@@ -2,7 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import GamesController from "../GamesController";
 import { Menu, X } from "lucide-react";
-import { useEffect, useState, type MouseEventHandler, type ReactNode, type Ref } from "react";
+import type { MouseEventHandler, ReactNode, Ref } from "react";
 import CommunityAlertTicker, { CommunityAlertProvider } from "../CommunityAlertTicker";
 import brandStyles from "../BrandPlacement.module.css";
 import type { SeasonalNavigation } from "./useNavigation";
@@ -19,22 +19,7 @@ type Props = {
 };
 
 export default function NavigationBar({ menuButtonRef, open, toggleMenu, activeHref, winter, showRoofline, children }: Props) {
-  const [dispatchFlash, setDispatchFlash] = useState(false);
   const isActive = (href: string) => activeHref === href;
-
-  useEffect(() => {
-    let timer: number;
-    function onNewDispatch() {
-      setDispatchFlash(true);
-      window.clearTimeout(timer);
-      timer = window.setTimeout(() => setDispatchFlash(false), 5000);
-    }
-    window.addEventListener("new-dispatch", onNewDispatch);
-    return () => {
-      window.clearTimeout(timer);
-      window.removeEventListener("new-dispatch", onNewDispatch);
-    };
-  }, []);
 
   return (
     <CommunityAlertProvider>
@@ -75,9 +60,9 @@ export default function NavigationBar({ menuButtonRef, open, toggleMenu, activeH
               aria-expanded={open}
               aria-controls="site-navigation-panel"
             >
-              {!winter && !dispatchFlash && (open ? <X aria-hidden size={21} /> : <Menu aria-hidden size={21} />)}
-              <span data-mems-brand="menu" data-dispatch={dispatchFlash}
-                className={`${brandStyles.menu} ambo-menu-img ${open || dispatchFlash ? "ambo-img-active" : ""}`}>
+              {!winter && (open ? <X aria-hidden size={21} /> : <Menu aria-hidden size={21} />)}
+              <span data-mems-brand="menu"
+                className={`${brandStyles.menu} ambo-menu-img ${open ? "ambo-img-active" : ""}`}>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src="/images/millstadt-ems/cartoon-ambo.png" alt="" />
               </span>

@@ -18,7 +18,6 @@ const MENU_GROUPS: MenuGroup[] = [
     description: "Our agency, people, capabilities, and service.",
     links: [
       { href: "/about",               label: "Who We Are" },
-      { href: "/statistics",          label: "Call Statistics" },
       { href: "/leadership",          label: "Leadership" },
       { href: "/fleet",               label: "Our Fleet" },
       { href: "/medical-control",     label: "Medical Control" },
@@ -81,7 +80,7 @@ export default function Nav() {
   }
 
   return (
-    <header ref={navRef} className="mems-site-nav fixed top-[46px] left-0 right-0 z-50">
+    <header ref={navRef} className="mems-site-nav fixed top-0 left-0 right-0 z-50">
       {open && <div data-menu-shade="" aria-hidden="true" onClick={() => close(true)} className={styles.shade} />}
       <NavigationBar menuButtonRef={menuButtonRef} open={open} toggleMenu={toggleMenu}
         activeHref={activeHref} winter={winter} showRoofline={pathname !== "/games"}>

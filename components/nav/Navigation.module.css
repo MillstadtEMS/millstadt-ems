@@ -49,7 +49,7 @@
   text-transform: uppercase;
 }
 
-/* Keep the CAD strip, weather, and bottom tabs in view while a category grows. */
+/* Keep weather and bottom tabs in view while a category grows. */
 .shade {
   position: fixed;
   inset: var(--mems-nav-end, 8rem) 0 var(--mems-tabs-height, 0px);

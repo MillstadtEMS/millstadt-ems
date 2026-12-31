@@ -14,7 +14,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { LoadError, useAdminAccess } from "@/components/admin/AdminData";
+import { LoadError } from "@/components/admin/AdminData";
 import { chicagoDateTimeKey } from "@/lib/seasonal/themes";
 import PeakActivity, { type MonthPeak } from "@/components/PeakActivity";
 import { PLATFORM_ORIGIN_DISCLAIMER } from "@/lib/cad/disclaimers";
@@ -90,8 +90,7 @@ function presetRange(mode: "ytd" | "thisMonth" | "thisQuarter" | "last30"): { fr
 }
 
 export default function CallReportsPage() {
-  const access = useAdminAccess();
-  const me = access.allowed;
+  // The route and APIs check ticker access, including authorized non-admin staff.
   const today = chicagoDateTimeKey().slice(0, 10);
   const thisYear = Number(today.slice(0, 4));
   const [mode, setMode] = useState<Mode>("ytd");
@@ -145,6 +144,12 @@ export default function CallReportsPage() {
       const response = await fetch(`/api/admin/calls/reports?${p.toString()}`, {
         cache: "no-store", signal: AbortSignal.any([controller.signal, AbortSignal.timeout(20000)]),
       });
+      if (response.status === 401 || response.status === 403) {
+        setData(null);
+        setDrill(null);
+        window.location.replace("/lounge");
+        return;
+      }
       if (!response.ok) throw Error("Report unavailable");
       const result = await response.json();
       if (!result?.totals || !Array.isArray(result.calls)) throw Error("Invalid report");
@@ -163,24 +168,22 @@ export default function CallReportsPage() {
   }, [mode, year, month, from, to, unit, agency, category, maStatus, hemsStatus, invalidRange]);
 
   useEffect(() => {
-    if (me) void load();
+    void load();
     return () => pending.current?.abort();
-  }, [me, load]);
+  }, [load]);
   // Keep the report live as calls are added/edited.
   useEffect(() => {
-    if (!me) return;
     const id = setInterval(() => load({ quiet: true }), 60_000);
     return () => clearInterval(id);
-  }, [me, load]);
+  }, [load]);
   useEffect(() => {
-    if (!me) return;
     const controller = new AbortController();
     fetch("/api/admin/calls/categories", { signal: controller.signal })
       .then(r => r.ok ? r.json() : null)
       .then(data => { if (!controller.signal.aborted && Array.isArray(data?.categories)) setCategories(data.categories); })
       .catch(() => { /* Optional filter suggestions. The main report is independent. */ });
     return () => controller.abort();
-  }, [me]);
+  }, []);
 
   const headline = useMemo(() => {
     if (mode === "year") return `${year}`;
@@ -196,24 +199,25 @@ export default function CallReportsPage() {
     ? (data.totals.hemsHandoff / data.totals.hemsRequested) * 100
     : null;
 
-  if (access.failed) return <LoadError subject="your session" retry={access.retry} />;
-  if (!me) return <p style={{ color: "#ababab", padding: 22 }}>Loading…</p>;
 
   return (
     <div>
       <header style={{ marginBottom: 14, display: "flex", justifyContent: "space-between", flexWrap: "wrap", gap: 12, alignItems: "flex-end" }}>
         <div>
           <div style={{ color: "#7dd3fc", fontSize: 11, fontWeight: 900, letterSpacing: "0.22em", textTransform: "uppercase" }}>
-            Admin · Calls
+            Employee Lounge · Private
           </div>
           <h1 style={{ margin: "4px 0 0", fontSize: "1.85rem", fontWeight: 900, letterSpacing: "-0.015em" }}>
             Call Ticker Reports
           </h1>
           <p style={{ color: "#ababab", fontSize: 12.5, marginTop: 4, lineHeight: 1.5, maxWidth: 760 }}>
-            Live aggregations over the structured ticker data. Percentages are <code style={code}>count ÷ total × 100</code> against the filtered window total, never the absolute year — so every column adds up cleanly.
+            Percentages use all calls in the selected period and filters. A call can involve more than one truck.
           </p>
         </div>
-        <Link href="/admin/calls" style={ghostBtn}>← Ticker editor</Link>
+        <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+          <Link href="/admin/calls" style={ghostBtn}>← Ticker editor</Link>
+          <Link href="/lounge/ticker-control/statistics" style={ghostBtn}>Statistics</Link>
+        </div>
       </header>
 
       {/* ── Range + filters ───────────────────────────────────────────── */}
@@ -625,8 +629,4 @@ const ghostBtn: React.CSSProperties = {
   borderRadius: 6, fontWeight: 800, fontSize: 12,
   letterSpacing: "0.10em", textTransform: "uppercase",
   textDecoration: "none",
-};
-const code: React.CSSProperties = {
-  background: "rgba(255,255,255,0.06)", padding: "1px 5px", borderRadius: 4,
-  fontFamily: "ui-monospace, SFMono-Regular, Menlo, Monaco, monospace", fontSize: 11.5,
 };

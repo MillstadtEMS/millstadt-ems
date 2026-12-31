@@ -87,8 +87,7 @@
       border-radius: 4px;
     }
     & .mems-nav-actions > .ambo-menu-btn:hover { background: #252525; border-color: var(--color-ems-gold); }
-    & .mems-nav-actions :is([data-mems-brand="lounge"],[data-dispatch="false"]) { display: none; }
-    & .mems-nav-actions [data-dispatch="true"] img { height: 24px; }
+    & .mems-nav-actions :is([data-mems-brand="lounge"],[data-mems-brand="menu"]) { display: none; }
     & .mems-nav-weather > [role="status"] { max-width: 12rem; }
     & .mems-footer { border-top: 1px solid var(--color-rule); }
     & .mems-footer :where(a,button) { min-height: 44px; }

@@ -18,8 +18,8 @@
 .heroActions { grid-column:1/-1; display:flex; flex-wrap:wrap; justify-content:flex-end; gap:.65rem; }
 .heroActions a { display:inline-flex; gap:.6rem; align-items:center; justify-content:center; min-height:44px; padding:.7rem 1rem; border:1px solid #7289ab; border-radius:6px; background:#102949; color:white; font-size:.8rem; font-weight:750; transition:background var(--motion-fast) var(--ease-out); }
 .heroActions a:hover { background:#204c83; border-color:#f0b429; }
-.overviewSection,.callsSection,.billingSection,.debtSection,.repairsSection { padding:clamp(2.2rem,4vw,3.4rem) 0; border-bottom:1px solid #dbe3ec; background:white; }
-.overviewHeading,.callsHeading { display:flex; align-items:end; justify-content:space-between; gap:2rem; margin-bottom:1.6rem; }
+.overviewSection,.billingSection,.debtSection,.repairsSection { padding:clamp(2.2rem,4vw,3.4rem) 0; border-bottom:1px solid #dbe3ec; background:white; }
+.overviewHeading { display:flex; align-items:end; justify-content:space-between; gap:2rem; margin-bottom:1.6rem; }
 .page h2 { margin:0; font-size:clamp(1.65rem,3vw,2.45rem); letter-spacing:-.035em; line-height:1.15; font-weight:750; }
 .supportMetric { border-left:3px solid var(--gold); padding-left:1.2rem; }
 .supportMetric h3 { margin:0 0 .45rem; font-size:.8rem; font-weight:650; color:var(--muted); }
@@ -47,15 +47,6 @@
 .transferStipend { display:flex; flex-wrap:wrap; align-items:baseline; gap:.5rem 1rem; }
 .transferStipend span { font-weight:650; }
 .payBand .nursingRate { color:var(--muted); font-size:.78rem; }
-.callExplanation { max-width:32rem; font-size:.83rem; line-height:1.6; color:var(--muted); }
-.callExplanation p { margin:.4rem 0 0; }
-.callChart { display:grid; gap:.8rem; max-width:960px; }
-.callRow { display:grid; grid-template-columns:11.5rem minmax(0,1fr) 4rem; gap:1rem; align-items:center; }
-.callYear { color:#334155; font-size:.82rem; font-weight:750; }
-.callTrack { height:.72rem; overflow:hidden; border-radius:99px; background:#e7edf5; }
-.callBar { display:block; height:100%; border-radius:inherit; background:linear-gradient(90deg,#1d4ed8,#3b82f6 70%,#f0b429); transition:width var(--motion-base) var(--ease-out); }
-.callTotal { color:#102b55; font-size:.9rem; text-align:right; font-variant-numeric:tabular-nums; }
-.callStatus { color:#85400f; font-size:.8rem; margin:1rem 0 0; }
 .billingSection,.repairsSection { background:#f7f9fc; }
 .sectionExplanation { color:var(--muted); max-width:52rem; line-height:1.6; margin:1rem 0 1.8rem; font-size:.9rem; }
 .billingTable { width:100%; table-layout:fixed; border-collapse:collapse; font-variant-numeric:tabular-nums; font-size:.92rem; }
@@ -178,10 +169,6 @@
   .personnelTotal { grid-column:1/-1; }
   .payRateGroups { grid-template-columns:1fr; gap:1.25rem; }
   .payExtras { align-items:flex-start; flex-direction:column; }
-  .callsHeading { display:block; }
-  .callExplanation { margin-top:1rem; }
-  .callRow { grid-template-columns:8.3rem minmax(0,1fr) 3rem; gap:.6rem; }
-  .callYear { font-size:.73rem; }
   .billingTable,.billingTable tbody { display:block; }
   .billingTable thead { position:absolute; clip:rect(0,0,0,0); width:1px; height:1px; overflow:hidden; }
   .billingTable tbody tr { display:block; margin-top:1rem; border:1px solid #ccd8e7; border-radius:6px; overflow:hidden; background:white; }
@@ -263,7 +250,7 @@
     --blue-dark: var(--gold);
 
     & .hero::before { content: none; }
-    & :is(.overviewSection, .callsSection, .billingSection, .debtSection, .repairsSection,
+    & :is(.overviewSection, .billingSection, .debtSection, .repairsSection,
           .paySection, .library, .disclosure, .disclosureButton, .taxDetails, .sectionResults,
           .billingTable tr, .billingTable th, .tripTable thead th, .tripTable tfoot,
           .mediclaimsTable thead th, .pendingBadge) {
@@ -275,13 +262,12 @@
       background: var(--paper);
       border-color: #777;
     }
-    & :is(.supportMetric p, .personnelGrid dd, .payRateGroup h3, .callTotal, .callYear,
+    & :is(.supportMetric p, .personnelGrid dd, .payRateGroup h3,
           .tripTable td, .mediclaimsTable td, .nonBillableLine strong) { color: var(--ink); }
     & :is(.eyebrow, .pendingBadge, .personnelTotal dd, .recordType, .notice > svg) { color: var(--gold); }
     & :is(.documentNote, .reportAction, .clearButton:disabled),
     & .searchField input::placeholder { color: var(--muted); }
-    & :is(.callStatus, .actionStatus) { color: #ffb89a; }
-    & .callTrack { background: var(--color-rule); }
+    & .actionStatus { color: #ffb89a; }
     & .emptyState button { color: var(--paper); }
     & :is(.disclosureButton, .taxSummary button, .documentActions a, .heroActions a):hover {
       background: #1c1c1c;

@@ -199,8 +199,19 @@ export async function proxy(req: NextRequest) {
   if (protectedAdminPage || protectedAdminApi) {
     const loungeToken = req.cookies.get("mas_lounge")?.value;
     const employee = loungeToken ? await verifyLoungeToken(loungeToken) : null;
+    // Keep the administrator layout and all unrelated admin routes admin-only.
+    // Signed-in crew visiting either editor bookmark go through the gated
+    // Lounge page. Both pages and every ticker API check the same named role.
+    if (employee?.isActive && !employee.isAdmin &&
+        (pathname === "/admin/calls" || pathname === "/admin/calls/reports")) {
+      const url = req.nextUrl.clone();
+      url.pathname = pathname === "/admin/calls"
+        ? "/lounge/ticker-control/editor" : "/lounge/ticker-control/reports";
+      return withSecurityHeaders(NextResponse.redirect(url), pathname);
+    }
     const tickerEditorApi =
-      pathname.startsWith("/api/admin/calls") || pathname.startsWith("/api/admin/cad-poll");
+      pathname === "/api/admin/calls" || pathname.startsWith("/api/admin/calls/") ||
+      pathname === "/api/admin/cad-poll";
     const authorized = tickerEditorApi ? Boolean(employee?.isActive) : Boolean(employee?.isActive && employee.isAdmin);
     if (!authorized) {
       if (protectedAdminApi) {

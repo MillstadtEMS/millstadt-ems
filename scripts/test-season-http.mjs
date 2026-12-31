@@ -7,7 +7,7 @@ import { createServer } from "node:http";
 import { test } from "node:test";
 
 const paths = [
-  "/", "/about", "/leadership", "/financials-information-hub", "/statistics",
+  "/", "/about", "/leadership", "/financials-information-hub", "/fleet",
   "/kids-club", "/donate", "/forms", "/offline", "/station/login", "/board/login", "/lounge/login",
 ];
 const cases = [

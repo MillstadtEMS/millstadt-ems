@@ -2948,7 +2948,7 @@ html:not([data-mems-season="normal"]) .mems-nav-bar {
   box-shadow: var(--shadow-focus);
 }
 .mems-main-pad :is(a,button,input,textarea,select,[id]) {
-  scroll-margin-top: calc(var(--public-header-height, 132px) + 14px);
+  scroll-margin-top: calc(var(--public-header-height, 86px) + 14px);
   scroll-margin-bottom: calc(75px + env(safe-area-inset-bottom));
 }
 .mems-skip { position:fixed; top:8px; left:12px; z-index:var(--z-index-skip); padding:12px 20px; background:#fff; color:var(--color-navy-900); font-weight:750; border-radius:6px; transform:translateY(-150%); }

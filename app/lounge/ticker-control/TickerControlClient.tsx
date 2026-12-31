@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { LoadError, usePendingWrite } from "@/components/admin/AdminData";
 import { useCallLog, writeCall } from "@/components/admin/useCallLog";
 import { chicagoDateTimeKey } from "@/lib/seasonal/themes";
@@ -180,9 +181,9 @@ export function TickerControlLogin() {
       <section className="ticker-login-card">
         <BrandMark />
         <span className="ticker-kicker">Ticker Editor</span>
-        <h1>Live Ticker Control</h1>
+        <h1>Ticker Control</h1>
         <p>
-          Save this page to your home screen for quick updates to the live call ticker without opening the full Lounge.
+          Use your Employee Lounge sign-in to manage the private call log. You can save this page to your home screen.
         </p>
         <button className="ticker-primary-button" type="button" onClick={signIn} disabled={!supported || busy}>
           <LockIcon />
@@ -269,7 +270,7 @@ export function TickerControlDenied() {
         <BrandMark />
         <span className="ticker-kicker">Restricted</span>
         <h1>This account doesn&apos;t have ticker access.</h1>
-        <p>Ticker editing is granted per-employee by an administrator. Ask leadership to flip the <code>can_edit_ticker</code> flag on your account.</p>
+        <p>Only designated staff can view and edit this call log.</p>
         <a className="ticker-primary-link" href="/lounge">Back to Lounge</a>
       </section>
     </main>
@@ -293,7 +294,7 @@ export default function TickerControlClient({
     dispatchDate: todayLocal(),
     dispatchTime: nowTimeLocal(),
     eventNumber: "",
-    active: true,
+    active: false,
   });
   const [addStructured, setAddStructured] = useState<StructuredValue>({ ...EMPTY_STRUCTURED });
 
@@ -347,7 +348,7 @@ export default function TickerControlClient({
       setEditingCall(null);
       setEditStructured({ ...EMPTY_STRUCTURED });
       setEditEventNumber("");
-      setStatus("Saved. Public ticker will pick it up on its next refresh.");
+      setStatus("Saved to the private call log.");
       await load({ quiet: true });
     });
   }
@@ -359,7 +360,7 @@ export default function TickerControlClient({
       const failure = await writeCall("/api/lounge/ticker-control/calls", "PATCH", { id: call.id, active: activeNext });
       setBusyId(null);
       if (failure) { setStatus(failure); return; }
-      setStatus(activeNext ? "Showing on the live ticker." : "Removed from the live ticker.");
+      setStatus(activeNext ? "Call reopened." : "Call marked complete.");
       await load({ quiet: true });
     });
   }
@@ -383,9 +384,9 @@ export default function TickerControlClient({
       setAdding(false);
       if (failure) { setStatus(failure); return; }
       setShowAdd(false);
-      setAddMeta({ dispatchDate: todayLocal(), dispatchTime: nowTimeLocal(), eventNumber: "", active: true });
+      setAddMeta({ dispatchDate: todayLocal(), dispatchTime: nowTimeLocal(), eventNumber: "", active: false });
       setAddStructured({ ...EMPTY_STRUCTURED });
-      setStatus("Added. Public ticker will pick it up on its next refresh.");
+      setStatus("Added to the private call log.");
       await load({ quiet: true });
     });
   }
@@ -409,16 +410,23 @@ export default function TickerControlClient({
       <section className="ticker-control-shell">
         <header className="ticker-hero">
           <div className="ticker-hero-copy">
-            <span className="ticker-kicker">Live command shortcut</span>
+            <span className="ticker-kicker">Employee Lounge · Private</span>
             <h1>Ticker Control</h1>
-            <p>Hey {firstName}. Change only the call-log record that feeds the public ticker. The ticker component and CAD polling stay untouched.</p>
+            <p>{firstName}, use this log to review completed calls or enter a missing call.</p>
           </div>
           <div className="ticker-metrics" aria-label="Ticker summary">
-            <Metric label="Live" value={failed || loading ? "—" : active.length} tone="red" />
+            <Metric label="Open" value={failed || loading ? "—" : active.length} tone="red" />
             <Metric label="Year" value={failed || loading ? "—" : calls.length} tone="gold" />
-            <Metric label="Sync" value="30s" tone="cyan" />
+            <Metric label="Refresh" value="15s" tone="cyan" />
           </div>
         </header>
+
+        <nav className="ticker-workspace-links" aria-label="Private call tools">
+          <Link href="/admin/calls" className="ticker-ghost-button">Full editor</Link>
+          <Link href="/lounge/ticker-control/reports" className="ticker-ghost-button">Reports</Link>
+          <Link href="/lounge/ticker-control/statistics" className="ticker-ghost-button">Statistics</Link>
+          <Link href="/lounge" className="ticker-ghost-button">Lounge</Link>
+        </nav>
 
         <TickerBiometricSetup hasPasskey={hasPasskey} />
 
@@ -468,7 +476,7 @@ export default function TickerControlClient({
             </div>
             <label className="ticker-check">
               <input type="checkbox" checked={addMeta.active} onChange={(e) => setAddMeta((f) => ({ ...f, active: e.target.checked }))} />
-              <span>Show on the public ticker immediately</span>
+              <span>Leave this call open</span>
             </label>
             <button className="ticker-primary-button" type="button" onClick={addCall} disabled={adding || !previewDispatchNature(addStructured).trim()}>
               {adding ? "Saving..." : "Save item"}
@@ -479,12 +487,12 @@ export default function TickerControlClient({
         <section className="ticker-section">
           <div className="ticker-section-head">
             <span className="ticker-live-dot" aria-hidden />
-            <h2>Showing now</h2>
+            <h2>Open calls</h2>
           </div>
           {failed && !loading ? <LoadError subject="the ticker" retry={() => void load()} /> : loading ? (
             <div className="ticker-empty">Loading ticker records...</div>
           ) : active.length === 0 ? (
-            <div className="ticker-empty">Nothing is currently marked live.</div>
+            <div className="ticker-empty">No calls are marked open.</div>
           ) : (
             <div className="ticker-card-list">
               {active.map((call) => (
@@ -585,23 +593,23 @@ function TickerCard({
   return (
     <article className={`ticker-call-card ${live ? "is-live" : ""}`}>
       <div className="ticker-call-top">
-        <span className={`ticker-state ${live ? "live" : ""}`}>{live ? "Live" : "Log"}</span>
+        <span className={`ticker-state ${live ? "live" : ""}`}>{live ? "Open" : "Closed"}</span>
         <span className="ticker-time">{shortDate(call.dispatchDate)} {call.dispatchTime}</span>
       </div>
       <h3>{call.dispatchNature}</h3>
       <div className="ticker-call-meta">
         {call.eventNumber && <span>{call.eventNumber}</span>}
-        <span>{live ? "Showing on ticker" : `Completed ${timeAgo(call.completedAt)}`}</span>
+        <span>{live ? "Marked open" : `Completed ${timeAgo(call.completedAt)}`}</span>
       </div>
       <div className="ticker-card-actions">
         <button className="ticker-ghost-button" type="button" onClick={onEdit}>Edit</button>
         {live ? (
           <button className="ticker-warn-button" type="button" onClick={onHide} disabled={busy}>
-            {busy ? "..." : "Remove live"}
+            {busy ? "..." : "Close call"}
           </button>
         ) : (
           <button className="ticker-primary-button" type="button" onClick={onShow} disabled={busy}>
-            {busy ? "..." : "Show live"}
+            {busy ? "..." : "Reopen"}
           </button>
         )}
         <button className="ticker-danger-button" type="button" onClick={onDelete} disabled={busy}>Delete</button>
@@ -717,6 +725,8 @@ const TICKER_CONTROL_CSS = `
   font-size: 1rem;
   line-height: 1.55;
 }
+.ticker-workspace-links { display:grid; grid-template-columns:repeat(auto-fit,minmax(134px,1fr)); gap:8px; }
+.ticker-workspace-links a { text-decoration:none; }
 .ticker-primary-button,
 .ticker-primary-link,
 .ticker-ghost-button,

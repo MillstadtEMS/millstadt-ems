@@ -388,9 +388,9 @@ export default function StructuredCallForm({
     <div style={{ display: "grid", gap: 13 }}>
       {/* ── Reassurance banner ─────────────────────────────────────────── */}
       <div style={{ background: "rgba(45,212,191,0.07)", border: "1px solid rgba(45,212,191,0.30)", borderRadius: 6, padding: "11px 14px" }}>
-        <div style={{ color: "#5eead4", fontSize: 12.5, fontWeight: 800, letterSpacing: "0.01em" }}>Safe to edit — nothing goes public until you press Save</div>
+        <div style={{ color: "#5eead4", fontSize: 12.5, fontWeight: 800, letterSpacing: "0.01em" }}>Private call record</div>
         <div style={{ color: "#ababab", fontSize: 11.5, marginTop: 3, lineHeight: 1.5 }}>
-          Only the one-line <strong style={{ color: "#d6d6d6" }}>Live preview</strong> at the bottom shows on the scrolling ticker. Everything else fills the tap-to-view detail box, except Notes, which stay with staff and are never public.
+          Saving updates the staff log. An administrator can separately release a monthly total. Call details stay private.
         </div>
       </div>
 
@@ -563,7 +563,7 @@ export default function StructuredCallForm({
       {/* ── Other responding agencies (hover box only) ────────────────── */}
       <Section
         title="Other responding agencies"
-        hint="Logged for the public hover info box only — these never appear in the scrolling ticker line."
+        hint="Saved with the call for staff review."
       >
         <div style={{ display: "grid", gap: 10 }}>
           {/* Fire */}
@@ -656,7 +656,7 @@ export default function StructuredCallForm({
                 style={fieldInput}
               />
               <div style={{ color: "#ababab", fontSize: 11.5, marginTop: 6 }}>
-                Shows on the ticker as{" "}
+                Appears in the staff log as{" "}
                 <span style={{ color: "#f5bf46", fontFamily: "ui-monospace, SFMono-Regular, Menlo, Monaco, monospace" }}>
                   Standby at {value.notes.trim() || "…"}
                 </span>
@@ -676,7 +676,7 @@ export default function StructuredCallForm({
                 {ASSIST_TARGETS.map((t) => <option key={t} value={t}>{t}</option>)}
               </select>
               <div style={{ color: "#ababab", fontSize: 11.5, marginTop: 6 }}>
-                Shows on the ticker as{" "}
+                Appears in the staff log as{" "}
                 <span style={{ color: "#f5bf46", fontFamily: "ui-monospace, SFMono-Regular, Menlo, Monaco, monospace" }}>
                   {formatAssist("", value.notes) || "Assist"}
                 </span>
@@ -822,7 +822,7 @@ export default function StructuredCallForm({
                 ))}
               </div>
               <p style={{ color: "#9c9c9c", fontSize: 11, marginTop: 8 }}>
-                Editing this list only changes the dropdown choices. It never alters what any saved call already shows on the ticker.
+                Editing this list only changes the dropdown choices. It never alters what any saved call already shows in the staff log.
               </p>
             </div>
           )}
@@ -835,7 +835,7 @@ export default function StructuredCallForm({
           standby location via the field under the category dropdown. */}
       {value.category.toLowerCase() !== STANDBY_CATEGORY.toLowerCase()
         && value.category.toLowerCase() !== ASSIST_CATEGORY.toLowerCase() && (
-        <Section title="Notes (optional, staff only)" hint="Never shown to the public: not on the ticker, the website, or the statistics page. Staff reports only. Do not enter names or addresses.">
+        <Section title="Notes (optional, staff only)" hint="For staff reports only. Do not enter names or addresses.">
           <textarea
             rows={2}
             value={value.notes}
@@ -847,7 +847,7 @@ export default function StructuredCallForm({
       )}
 
       {/* ── Live preview ──────────────────────────────────────────────── */}
-      <Section title="Live preview" hint="This is exactly what will appear on the public ticker.">
+      <Section title="Live preview" hint="This is the short description in the staff log.">
         <div style={previewBox}>
           {preview || <span style={{ color: "#475569" }}>Pick a unit and a category to see the preview.</span>}
         </div>

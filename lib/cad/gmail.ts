@@ -18,7 +18,7 @@ import { stripHtml } from "./parser";
 
 // ── OAuth2 client ──────────────────────────────────────────────────────────
 
-function getOAuthClient() {
+export function getOAuthClient() {
   const { GMAIL_CLIENT_ID, GMAIL_CLIENT_SECRET, GMAIL_REFRESH_TOKEN } = process.env;
 
   if (!GMAIL_CLIENT_ID || !GMAIL_CLIENT_SECRET || !GMAIL_REFRESH_TOKEN) {

@@ -7,7 +7,6 @@ import type { PublicLibraryDocument } from "@/lib/financials-hub/public-library"
 import { PENDING_ANNUAL_AUDITS } from "@/lib/financials-hub/annual-audits";
 import { filingYearGroups, matchesLibraryCategory, payReportsForYear } from "@/lib/financials-hub/fiscal-year-documents";
 import { documentSearchText, matchesSearch, normalizeSearch, PENDING_COPY, PENDING_SEARCH, PENDING_TITLE, reportExcerpt, searchReportSections, FACEBOOK_URL } from "@/lib/financials-hub/transparency-content";
-import AnnualCallSummary from "./AnnualCallSummary";
 import AnnualAudits from "./AnnualAudits";
 import DebtLiabilities from "./DebtLiabilities";
 import ExpenseRecords from "./ExpenseRecords";
@@ -19,7 +18,6 @@ import styles from "./PublicDocumentLibrary.module.css";
 export default function PublicDocumentLibrary({documents}:{documents:PublicLibraryDocument[]}) {
   const [query,setQuery]=useState("");
   const [category,setCategory]=useState("All documents");
-  const [liveCalls,setLiveCalls]=useState<number|null>(null);
   const needle=normalizeSearch(query);
   const matching=useMemo(()=>documents.filter(d=>matchesLibraryCategory(d,category)&&matchesSearch(documentSearchText(d),query)),[documents,category,query]);
   const audits=matching.filter(d=>d.kind==="annual_audit");
@@ -38,7 +36,7 @@ export default function PublicDocumentLibrary({documents}:{documents:PublicLibra
   const hasCurrentFiling=documents.some(d=>d.kind==="form_990"&&d.filingYear===2026&&!d.attachmentOf);
   const pendingMatches=!hasCurrentFiling && category!=="Operational" && matchesSearch(PENDING_SEARCH,query);
   const showPending=pendingMatches || (!hasCurrentFiling && category!=="Operational" && matching.some(d=>d.kind==="management_pay"&&d.filingYear===2026));
-  const { sectionMatches, showBilling, showDebt, showExpenses } = searchReportSections(query, category, liveCalls);
+  const { sectionMatches, showBilling, showDebt, showExpenses } = searchReportSections(query, category);
   const resultCount=matching.length+pendingAudits.length+Number(pendingMatches)+sectionMatches.length;
   const yearGroups=filingYearGroups(documents,matching,category,hasCurrentFiling?undefined:2026);
   const reset=()=>{setQuery("");setCategory("All documents");};
@@ -53,7 +51,6 @@ export default function PublicDocumentLibrary({documents}:{documents:PublicLibra
       </div>
     </section>
     <PersonnelAndPay/>
-    <AnnualCallSummary onCurrentCalls={setLiveCalls}/>
     <section id="document-library" aria-labelledby="library-heading" className={styles.library}>
       <div className={styles.shell}>
         <div className={styles.libraryHeading}><p className={styles.eyebrow}>Open access</p><h2 id="library-heading">Document library</h2><p>Explore filings, official records, and approved public reports.</p></div>
