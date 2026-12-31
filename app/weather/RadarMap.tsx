@@ -81,18 +81,18 @@ export default function RadarMap() {
 
       // The base map: CARTO's free dark tiles now need an API key (every tile came back as an "API
       // KEY REQUIRED" picture), so the radar sits on a dark night map drawn from the Iowa
-      // Environmental Mesonet's county and state lines (already allowed by the site's image policy),
+      // Environmental Mesonet's county and state lines via our cached boundary route,
       // turned light on dark, with the area's towns labelled.
       const lines = map.createPane("lines");
       lines.style.zIndex = "250";
       lines.style.filter = "invert(1)";
       lines.style.pointerEvents = "none";
       const counties = L.tileLayer(
-        "https://mesonet.agron.iastate.edu/c/tile.py/1.0.0/uscounties/{z}/{x}/{y}.png",
+        "/weather/boundaries/uscounties/{z}/{x}/{y}.png",
         { pane: "lines", opacity: 0.22, maxZoom: 12, attribution: "Boundaries: Iowa Environmental Mesonet" }
       );
       const states = L.tileLayer(
-        "https://mesonet.agron.iastate.edu/c/tile.py/1.0.0/usstates/{z}/{x}/{y}.png",
+        "/weather/boundaries/usstates/{z}/{x}/{y}.png",
         { pane: "lines", opacity: 0.55, maxZoom: 12 }
       );
       boundaries.current = [counties, states];
