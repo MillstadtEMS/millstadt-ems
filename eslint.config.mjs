@@ -99,7 +99,7 @@ const eslintConfig = defineConfig([
     // Golf also generates local preview and cabinet copies beside the editable source.
     "components/games/metro-east-golf/preview/**",
     verifyGameScript("public/games/metro-east-golf/play.js", ["4b12b7329df25e0b9feb3c094b89d45634dd2725ef990974415686f0d6f46a3f"]),
-    verifyGameScript("public/games/millstadt-backroads/game.js", ["4cc568d76abfde9e509bf522b5c323a5b580f8dd8fa1b23ed100c475fdb4f3fb"]),
+    verifyGameScript("public/games/millstadt-backroads/game.js", ["6143fda90ae7e868ac6ed39ae5211e66acd11c6d68e702aff7fc1b6407ff8bdd"]),
     // Default ignores of eslint-config-next:
     ".next/**",
     ".next-*/**",

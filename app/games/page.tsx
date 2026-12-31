@@ -162,11 +162,11 @@ export default function GamesPage() {
       </Link>
       <a href="/games/millstadt-backroads/index.html" data-snow-own-click="" aria-label="Play Millstadt Backroads" className={styles.scene}>
         <Image src="/games/millstadt-backroads/cover.webp" width={1440} height={810}
-          alt="A blue Banshee 350 and its rider on the Turnrow dirt circuit"
+          alt="Four quad riders lined up at the Turnrow Circuit starting gate"
           sizes="(max-width: 719px) 100vw, 426px" unoptimized className="h-full w-full object-cover object-center" />
         <div>
           <h2>Millstadt Backroads</h2>
-          <p>Take the Banshee 350 around Turnrow Circuit. Hit seven jumps, land a no-hander for boost and chase your best lap through the fields.</p>
+          <p>Race three rivals through two laps of Turnrow Circuit, chase a freestyle medal or ride solo. Land tricks to earn boost on the Banshee 350.</p>
           <span><Play size={19} aria-hidden /> Play Millstadt Backroads</span>
           <small>Ride with touch, a keyboard or a controller.</small>
         </div>

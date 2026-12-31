@@ -193,7 +193,11 @@ export class Ride {
       );
       if (!u.gas && this.speed < 0.1) this.speed = 0;
       this.yaw += this.steer * this.turnRate() * (u.drift ? 1.34 : 1) * dt;
-      this.travel = ease(this.travel, this.yaw, u.drift ? 3.2 : 10.5 - 3.2 * band * unit(this.speed / 39));
+      this.travel = ease(
+        this.travel,
+        this.yaw,
+        (u.drift ? 3.2 : 10.5 - 3.2 * band * unit(this.speed / 39)) * (u.wet || this.wet ? 0.81 : 1),
+      );
       this.pitch = ease(this.pitch, atan(grad) + 0.028 * u.gas - 0.105 * u.brake, 17);
       this.roll = ease(this.roll, this.steer * unit(this.speed / 16) * 0.115, 10);
       if (u.tuck) {

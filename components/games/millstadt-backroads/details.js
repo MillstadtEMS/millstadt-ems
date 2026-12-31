@@ -182,9 +182,12 @@ export function wheelTracks(scene) {
   }
   return (r, dt, gas, live) => {
     stone.visible = treads.visible = live;
-    if (!live) {
-      if (prev) {
+    if (!live || (!r.speed && r.s === 0)) {
+      if (prev || k) {
         verts.fill(0);
+        k = 0;
+        for (const q of rocks) q.ttl = 0;
+        stone.count = 0;
         pts.needsUpdate = true;
       }
       prev = null;
@@ -231,60 +234,4 @@ export function wheelTracks(scene) {
     stone.count = num;
     stone.instanceMatrix.needsUpdate = true;
   };
-}
-
-// Paired roadside grass clusters are batched by 75 m sectors, so the driver
-// never submits an entire lap of fine vegetation in one draw call.
-export function verge(group, length) {
-  const mat = new T.MeshLambertMaterial({ side: T.DoubleSide, vertexColors: true });
-  for (let start = 0; start < length; start += 75) {
-    const pos = [],
-      rgb = [];
-    for (let j = 0; j < 665; j++) {
-      const s = start + rand() * Math.min(length - start, 75),
-        d = (rand() > 0.5 ? -1 : 1) * (7.88 + rand() * rand() * 4.8);
-      const p = at(s, d),
-        h = 0.08 + rand() * 0.25,
-        red = 0.07 + 0.22 * rand(),
-        green = 0.15 + 0.17 * rand();
-      const shade = rand() * 0.6 + 0.55;
-      for (let k = 0; k < 4; k++) {
-        const x = p.x + rand() * 0.36 - 0.18,
-          z = p.y + rand() * 0.36 - 0.18;
-        const y = p.z - 0.063;
-        const a = rand() * 6.28,
-          dx = 0.027 * Math.cos(a),
-          dz = 0.027 * Math.sin(a);
-        pos.push(
-          x - dx,
-          y,
-          z - dz,
-          x + dx,
-          y,
-          z + dz,
-          x + 0.18 * rand() - 0.045,
-          y + h * (0.6 + rand() * 0.85),
-          z + rand() * 0.22 - 0.11,
-        );
-        rgb.push(
-          red * 0.36,
-          green * 0.48,
-          0.02,
-          red * 0.48,
-          green * 0.63,
-          0.025,
-          red * shade * 1.6,
-          green * shade * 1.46,
-          0.061,
-        );
-      }
-    }
-    const g = new T.BufferGeometry();
-    g.setAttribute('position', new T.Float32BufferAttribute(pos, 3));
-    g.setAttribute('color', new T.Float32BufferAttribute(rgb, 3));
-    g.computeVertexNormals();
-    const m = new T.Mesh(g, mat);
-    m.receiveShadow = true;
-    group.add(m);
-  }
 }

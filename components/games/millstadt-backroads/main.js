@@ -1,16 +1,33 @@
 import { readPad, direction, trickName } from './tricks.js';
 import { createScene } from './scene.js';
-import { Ride, dt, length, at, jumps, clip, assist, curvature } from './ride.js';
+import { Ride, dt, length, at, jumps, clip, curvature } from './ride.js';
 import { Motor } from './motor.js';
 import resources from './assets.js';
+import { Round, events, ordinal, colors, medal, weatherNames, jumpsNames, freestyleGoals } from './events.js';
 
 const $ = (id) => document.getElementById(id),
   show = (el, on) => (el.hidden = !on);
 const key = 'millstadt-backroads-v1';
-const prefs = { best: 0, paint: 0, mute: false, music: true, assist: true };
+const prefs = {
+  best: 0,
+  paint: 0,
+  mute: false,
+  music: true,
+  assist: true,
+  wide: false,
+  kind: 0,
+  weather: 0,
+  record: 0,
+  top: 0,
+};
 try {
   const old = JSON.parse(localStorage.getItem(key) || '{}');
-  for (const name of ['mute', 'music', 'assist']) if (typeof old[name] === 'boolean') prefs[name] = old[name];
+  for (const name of ['mute', 'music', 'assist', 'wide'])
+    if (typeof old[name] === 'boolean') prefs[name] = old[name];
+  for (const name of ['kind', 'weather'])
+    if (Number.isInteger(old[name]) && old[name] >= 0 && old[name] < 3) prefs[name] = old[name];
+  for (const name of ['record', 'top'])
+    if (Number.isFinite(old[name]) && old[name] > 0) prefs[name] = old[name];
   if (Number.isInteger(old.paint) && old.paint >= 0 && old.paint < 4) prefs.paint = old.paint;
   if (Number.isFinite(old.best) && old.best > 0) prefs.best = old.best;
 } catch {}
@@ -39,6 +56,35 @@ let musicURL,
   was = [],
   connected = false,
   lastControl = 'keys';
+let round;
+function setup() {
+  const [title, format, start] = events[prefs.kind];
+  $('discipline').textContent = title;
+  $('format').textContent = format;
+  $('skyName').textContent = weatherNames[prefs.weather];
+  document.body.dataset.sky = prefs.weather;
+  if (ready) $('ride').firstElementChild.textContent = start;
+  scene?.setLight(prefs.weather);
+}
+function choose(delta) {
+  prefs.kind = (prefs.kind + delta + events.length) % events.length;
+  setup();
+  save();
+}
+function weather() {
+  prefs.weather = (prefs.weather + 1) % weatherNames.length;
+  setup();
+  save();
+}
+function camera() {
+  prefs.wide = !prefs.wide;
+  save();
+  round?.note(prefs.wide ? 'WIDE CAMERA' : 'CHASE CAMERA');
+}
+$('next').onclick = $('event').onclick = () => choose(1);
+$('prev').onclick = () => choose(-1);
+$('weather').onclick = weather;
+$('camera').onclick = camera;
 const swatches = [...document.querySelectorAll('.swatch')];
 function livery(index) {
   prefs.paint = index;
@@ -100,6 +146,7 @@ function setMode(next) {
   clock = 0;
   last = 0;
   show($('home'), mode === 'home');
+  show($('finish'), mode === 'finish');
   show($('hud'), mode === 'ride');
   show($('overlay'), mode === 'pause' || mode === 'help');
   show($('restart'), mode === 'pause');
@@ -109,6 +156,7 @@ function setMode(next) {
   document.body.dataset.mode = mode;
   document.activeElement?.blur();
   if (mode === 'home') {
+    round = null;
     r.reset();
     started = false;
   }
@@ -119,12 +167,15 @@ function ride() {
   if (!ready || disposed) return;
   r.reset();
   started = false;
+  round = new Round(r, prefs.kind, prefs.weather);
+  scene.reset();
   setMode('ride');
   unlock();
   hud();
 }
 function pause() {
-  if (mode === 'ride') setMode('pause');
+  if (mode === 'finish') setMode('home');
+  else if (mode === 'ride') setMode('pause');
   else if (mode === 'pause') {
     setMode('ride');
     unlock();
@@ -153,6 +204,8 @@ window.district39Back = () => {
   else pause();
   return true;
 };
+$('again').onclick = ride;
+$('done').onclick = () => setMode('home');
 $('exit').onclick = $('noGLexit').onclick = exit;
 $('ride').onclick = $('restart').onclick = ride;
 $('help').onclick = () => setMode('help');
@@ -182,6 +235,10 @@ document.addEventListener('visibilitychange', () => {
   else sound();
 });
 const codes = [
+  'BracketLeft',
+  'BracketRight',
+  'KeyT',
+  'KeyC',
   'KeyA',
   'KeyD',
   'KeyW',
@@ -221,10 +278,14 @@ addEventListener('keydown', (e) => {
     return;
   }
   if (mode === 'home') {
+    if (e.code === 'BracketLeft' || e.code === 'BracketRight') choose(e.code === 'BracketLeft' ? -1 : 1);
+    if (e.code === 'KeyT') weather();
     if (e.code === 'ArrowRight' || e.code === 'ArrowLeft')
       livery((prefs.paint + (e.code === 'ArrowLeft' ? 3 : 1)) % 4);
     if (e.code === 'Enter' || e.code === 'Space' || e.code === 'KeyW' || e.code === 'ArrowUp') ride();
-  } else if (mode === 'ride' && e.code === 'KeyR') ride();
+  } else if (mode === 'finish' && (e.code === 'Enter' || e.code === 'KeyR')) ride();
+  else if (mode === 'ride' && e.code === 'KeyC') camera();
+  else if (mode === 'ride' && e.code === 'KeyR') ride();
   else if ((mode === 'pause' || mode === 'help') && e.code === 'Enter') pause();
   keys.add(e.code);
 });
@@ -237,7 +298,12 @@ for (const b of document.querySelectorAll('[data-key]')) {
     b.setPointerCapture(e.pointerId);
     b.classList.add('down');
     touches.set(e.pointerId, {
-      key: b.dataset.key === 'Space' && !r.grounded ? 'KeyX' : b.dataset.key,
+      key:
+        !r.grounded && b.dataset.key === 'ShiftLeft'
+          ? 'Spin'
+          : b.dataset.key === 'Space' && !r.grounded
+            ? 'KeyX'
+            : b.dataset.key,
       x: e.clientX,
       y: e.clientY,
       move: '',
@@ -245,6 +311,10 @@ for (const b of document.querySelectorAll('[data-key]')) {
   };
   b.onpointermove = (e) => {
     const t = touches.get(e.pointerId);
+    if (t?.key === 'Spin') {
+      const way = direction((e.clientX - t.x) / 48, (e.clientY - t.y) / 48);
+      t.spin = { heel: 'backflip', superman: 'frontflip', can: 'left360', onehand: 'right360' }[way] || '';
+    }
     if (t?.key === 'KeyX') t.move = direction((e.clientX - t.x) / 48, (e.clientY - t.y) / 48);
   };
   b.onlostpointercapture =
@@ -274,11 +344,17 @@ function input() {
     show($('controller'), connected);
   }
   if (mode === 'home') {
+    if (tap(4) || tap(5)) choose(tap(4) ? -1 : 1);
+    if (tap(3)) weather();
     if (tap(14) || tap(15)) livery((prefs.paint + (tap(14) ? 3 : 1)) % 4);
     if (tap(0) || tap(9)) ride();
     else if (tap(2)) setMode('help');
     else if (tap(1)) exit();
-  } else if (tap(9) || ((mode === 'pause' || mode === 'help') && (tap(0) || tap(1)))) pause();
+  } else if (mode === 'finish') {
+    if (tap(0) || tap(9)) ride();
+    else if (tap(1)) setMode('home');
+  } else if (mode === 'ride' && tap(11)) camera();
+  else if (tap(9) || ((mode === 'pause' || mode === 'help') && (tap(0) || tap(1)))) pause();
   else if (mode === 'pause' && tap(3)) setMode('home');
   else if (mode === 'ride' && tap(3)) ride();
   was = held;
@@ -292,6 +368,7 @@ function input() {
     (down('KeyX') ? direction(dx, +down('ArrowDown') - +down('ArrowUp')) || 'nohander' : '');
   const spin =
     padState.spin ||
+    [...touches.values()].find((t) => t.spin)?.spin ||
     (down('KeyQ')
       ? 'left360'
       : down('KeyE')
@@ -304,14 +381,14 @@ function input() {
   const posing = !r.grounded && (held[2] || held[4] || down('KeyX'));
   return {
     gas: Math.max(+forward, padState.gas),
-    brake: Math.max(+braking, padState.brake),
+    brake: Math.max(lastControl === 'touch' && braking && forward && dx !== 0 ? 0 : +braking, padState.brake),
     steer: posing ? 0 : clip(padState.steer + dx, -1, 1),
     pitch: posing ? 0 : clip(padState.pitch + down('KeyK') - down('KeyI'), -1, 1),
     move,
     spin,
     tuck: down('Space') || held[0],
     boost: down('ShiftLeft') || held[1],
-    drift: down('ControlLeft') || held[5],
+    drift: down('ControlLeft') || held[5] || (lastControl === 'touch' && braking && forward && dx !== 0),
   };
 }
 function watch(t) {
@@ -345,6 +422,20 @@ function hud() {
     c.fillStyle = '#ff6d26';
     c.fillRect(194 + p.x * 0.727, 138 + p.y * 0.727, 12, 12);
   }
+  const race = round.race,
+    freestyle = round.kind === 1;
+  if (race)
+    race.bots.forEach((bot, i) => {
+      if (bot.retired) return;
+      const p = at(bot.s, bot.d);
+      c.beginPath();
+      c.arc(200 + p.x * 0.727, 144 + p.y * 0.727, 9, 0, Math.PI * 2);
+      c.fillStyle = colors[(prefs.paint + i + 1) % 4];
+      c.fill();
+      c.lineWidth = 3;
+      c.strokeStyle = '#07121b';
+      c.stroke();
+    });
   const p = at(r.s);
   c.save();
   c.translate(200 + p.x * 0.727, 144 + p.y * 0.727);
@@ -361,11 +452,42 @@ function hud() {
   c.fillStyle = '#ffed70';
   c.fill();
   c.restore();
-  $('lap').textContent = 'LAP ' + String(r.laps + 1).padStart(2, '0');
-  $('time').textContent = watch(r.timer);
-  $('best').textContent = 'BEST  ' + (r.best ? watch(r.best) : '—');
-  $('score').textContent = r.score ? r.score + ' PTS' : '';
-  $('progress').style.width = (r.s / length) * 100 + '%';
+  $('lap').textContent = race
+    ? ordinal[race.place] + ' / 4'
+    : freestyle
+      ? 'STYLE'
+      : 'LAP ' + String(r.laps + 1).padStart(2, '0');
+  $('time').textContent = watch(race ? race.elapsed : freestyle ? round.remaining : r.timer);
+  $('best').textContent = race
+    ? 'LAP  ' + Math.min(2, r.laps + 1) + ' / 2'
+    : freestyle
+      ? 'BEST  ' + prefs.top
+      : 'BEST  ' + (r.best ? watch(r.best) : '—');
+  $('score').textContent = r.score
+    ? r.score + ' PTS' + (r.chain > 1 ? '   ×' + r.chain : '')
+    : race && started
+      ? round.gap
+      : '';
+  const target = freestyleGoals.find((n) => n > r.score);
+  $('ticker').textContent =
+    round.flash > 0
+      ? round.message
+      : freestyle
+        ? target
+          ? 'NEXT   ' + target + ' PTS'
+          : 'GOLD'
+        : race && r.score
+          ? round.gap
+          : '';
+  $('progress').style.width =
+    (freestyle ? round.remaining / 90 : race ? (r.laps + r.s / length) * 0.5 : r.s / length) * 100 + '%';
+  $('boostFx').classList.toggle('on', r.boosting);
+  const grid = race && started && round.elapsed < 0.64;
+  show($('middle'), !!grid);
+  if (grid) {
+    $('countdown').textContent = round.count || 'GO!';
+    $('countInfo').textContent = round.count ? 'HOLD THE THROTTLE' : 'TURNROW CIRCUIT';
+  }
   $('gear').textContent = r.gear;
   $('mph').textContent = Math.round(r.speed * 2.23694);
   $('tach').firstElementChild.style.width = r.rpm / 112 + '%';
@@ -379,8 +501,7 @@ function hud() {
       lastControl === 'pad'
         ? 'RT GAS   •   LT BRAKE   •   A PRELOAD   •   RIGHT STICK TRICKS'
         : 'W / ↑  GAS     •     A / D  STEER     •     SPACE  PRELOAD     •     X  TRICK';
-  if (near && r.grounded)
-    call = (near[0] === 223 ? 'THE SILO LAUNCH' : 'JUMP') + '   ' + Math.ceil(near[0] - r.s) + ' M';
+  if (near && r.grounded) call = jumpsNames[jumps.indexOf(near)] + '   ' + Math.ceil(near[0] - r.s) + ' M';
   if (r.lapNotice > 0) call = (r.last === r.best ? 'BEST LAP   ' : 'LAP   ') + watch(r.last);
   else if (!r.grounded)
     call = (trickName(r) ? trickName(r) + '   ' : '') + Math.floor(r.airDist * 3.28084) + ' FT';
@@ -405,8 +526,20 @@ function hud() {
         : 'X OR 1–5 FOR TRICKS   •   F BACKFLIP   •   Q / E SPIN';
   else if (r.boost > 0.1 && r.result > 0)
     hint = lastControl === 'pad' ? 'HOLD B FOR BOOST' : 'HOLD SHIFT FOR BOOST';
-  $('callout').textContent = call;
+  if (!started && race)
+    hint =
+      lastControl === 'pad'
+        ? 'HOLD RT TO START    •    A PRELOAD    •    B BOOST'
+        : 'HOLD W OR ↑ TO START    •    SPACE PRELOAD    •    X TRICK';
+  if (!started && freestyle)
+    hint =
+      lastControl === 'pad'
+        ? 'RT TO START    •    RIGHT STICK TRICKS'
+        : 'W TO START    •    1–5 TRICKS    •    F BACKFLIP';
+  if (round.drift > 4) call = 'POWERSLIDE   ' + Math.round(round.drift * 3.28084) + ' FT';
+  $('callout').textContent = grid ? '' : call;
   $('hint').textContent = hint;
+  document.querySelector('.nitro').textContent = r.grounded ? 'BOOST' : 'SPIN  ↕';
   document.querySelector('.load').textContent = r.grounded ? 'PRELOAD' : 'TRICK  ↔';
 }
 function frame(now) {
@@ -416,24 +549,33 @@ function frame(now) {
   const delta = last ? Math.min(0.1, (now - last) / 1000) : 0;
   last = now;
   const u = input();
-  if (mode === 'pause' || mode === 'help') return;
+  if (mode === 'pause' || mode === 'help' || mode === 'finish') return;
   if (mode === 'ride') {
     gas = u.gas;
     impact = 0;
-    if (u.gas > 0.05) started = true;
+    if (!started && u.gas > 0.05) {
+      started = true;
+      if (round.race) engine.signal();
+    }
     if (started) clock += delta;
-    const turn = u.steer;
+
     while (clock >= dt) {
       const lap = r.laps;
-      u.steer = assist(r, turn, prefs.assist ? 0.81 : 0);
-      r.step(u);
+      const count = round.count;
+      round.step(u, prefs.assist);
+      if (round.count !== count) engine.signal(!round.count);
       impact = Math.max(impact, r.impact);
       clock -= dt;
+      if (round.finished) {
+        results();
+        return;
+      }
       if (r.laps > lap) {
         prefs.best = r.best;
         save();
       }
     }
+    engine.field(r, round.race?.bots, prefs.weather === 2, length);
     engine.tick(
       delta,
       r.rpm,
@@ -447,7 +589,57 @@ function frame(now) {
     );
     hud();
   }
-  scene.render(r, delta, mode, gas);
+  scene.render(r, delta, mode, gas, round?.race?.bots, impact, prefs.wide);
+}
+function results() {
+  const race = round.race;
+  prefs.best = r.best;
+  const record = race ? !prefs.record || race.elapsed < prefs.record : r.score > prefs.top;
+  if (record) {
+    if (race) prefs.record = race.elapsed;
+    else prefs.top = r.score;
+  }
+  save();
+  $('resultType').textContent = (race ? 'CIRCUIT RACE' : 'FREESTYLE') + '   /   TURNROW';
+  $('headline').textContent = race
+    ? race.place === 1
+      ? 'Race won'
+      : ordinal[race.place] + ' place'
+    : medal(r.score);
+  $('finishDetail').textContent =
+    (race ? watch(race.elapsed) : r.score + ' PTS') +
+    '    /    ' +
+    (record ? 'PERSONAL BEST' : 'BEST  ' + (race ? watch(prefs.record) : prefs.top + ' PTS'));
+  const table = $('order');
+  table.replaceChildren();
+  if (race)
+    for (const driver of race.standings) {
+      const li = document.createElement('li');
+      if (driver.isPlayer) li.className = 'player';
+      const gap =
+        driver.time == null ? Math.ceil(length * 2 - driver.progress) + ' m back' : watch(driver.time);
+      for (const text of [driver.place, '#' + driver.number + '  ' + driver.name.toUpperCase(), gap]) {
+        const el = document.createElement(text === gap ? 'strong' : 'span');
+        el.textContent = text;
+        li.appendChild(el);
+      }
+      table.appendChild(li);
+    }
+  const stats = $('stats');
+  stats.replaceChildren();
+  for (const [value, label] of [
+    [Math.round(round.maxSpeed * 2.23694) + ' mph', 'TOP SPEED'],
+    [Math.round(round.longest * 3.28084) + ' ft', 'LONGEST JUMP'],
+    [r.landed, 'TRICK JUMPS'],
+  ]) {
+    const div = document.createElement('div'),
+      sub = document.createElement('small');
+    div.textContent = value;
+    sub.textContent = label;
+    div.appendChild(sub);
+    stats.appendChild(div);
+  }
+  setMode('finish');
 }
 function fail(message) {
   show($('failure'), true);
@@ -461,6 +653,7 @@ $('view').addEventListener('webglcontextlost', () => {
   }
 });
 livery(prefs.paint);
+setup();
 assistance();
 sound();
 createScene($('view'), resources)
@@ -473,7 +666,7 @@ createScene($('view'), resources)
     ready = true;
     scene.setLivery(prefs.paint);
     $('ride').disabled = false;
-    $('ride').firstElementChild.textContent = 'Start ride';
+    setup();
     scene.render(r, 0.016, 'home', 0);
     raf = requestAnimationFrame(frame);
   })
