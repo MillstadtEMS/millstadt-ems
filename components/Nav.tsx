@@ -61,12 +61,15 @@ const MENU_GROUPS: MenuGroup[] = [
   },
 ];
 
-export default function Nav() {
+export default function Nav({ showTransparency = false }: { showTransparency?: boolean }) {
   const pathname = usePathname();
   const winter = useSeasonalNavigation();
   const { navRef, menuButtonRef, open, toggle, close } = useNavigation(pathname, Boolean(winter));
   const [expandedGroup, setExpandedGroup] = useState<string | null>(null);
-  const groups = useMenuGroups(MENU_GROUPS);
+  const allGroups = useMenuGroups(MENU_GROUPS);
+  const groups = showTransparency ? allGroups : allGroups.map(group => ({
+    ...group, links: group.links.filter(link => link.href !== "/financials-information-hub"),
+  }));
   // Mount the feed once, even when the ribbon moves its readout above the bar.
   const weather = useNavWeather();
   // On nested pages, only the most specific match is current.

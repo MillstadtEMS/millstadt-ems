@@ -1,3 +1,7 @@
+import { cache } from "react";
+import { notFound } from "next/navigation";
+import { currentAdmin } from "@/lib/admin/auth";
+import { readFinancialVisibility } from "@/lib/financial-visibility";
 import type { Metadata } from "next";
 import { withWinterShareCard } from "@/lib/seasonal/share-metadata";
 import { HUB_TITLE } from "@/lib/financials-hub/types";
@@ -41,11 +45,22 @@ const normalMetadata: Metadata = {
   robots: { index: true, follow: true },
 };
 
-export function generateMetadata(): Metadata {
+// Check the authoritative flag on every direct visit. Hidden pages do not
+// expose the document listing or financial preview metadata to visitors.
+const published = cache(async () => {
+  try { return await readFinancialVisibility(); } catch { return false; }
+});
+
+export async function generateMetadata(): Promise<Metadata> {
+  if (!await published()) return { title: "Millstadt EMS", robots: { index: false, follow: false, noarchive: true } };
   return withWinterShareCard(normalMetadata, "financial");
 }
 
-export default function FinancialsInformationHubPage() {
+export default async function FinancialsInformationHubPage() {
+  if (!await published()) {
+    const admin = await currentAdmin();
+    if (!admin || admin.mustChangePassword) notFound();
+  }
   return (
     <PublicDocumentLibrary
       documents={publicFinancialDocumentLibrary()}

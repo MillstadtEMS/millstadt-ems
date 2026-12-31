@@ -1,7 +1,8 @@
 import { canPreviewDrafts } from "@/lib/admin/preview-access";
 import Image from "next/image";
 import Link from "next/link";
-import { Activity, ArrowRight, ArrowUpRight, Ambulance, CalendarDays, GraduationCap, Heart, FileText, CreditCard, MapPin, UsersRound } from "lucide-react";
+import { showFinancialLinks } from "@/lib/financial-visibility";
+import { ArrowRight, ArrowUpRight, Ambulance, CalendarDays, GraduationCap, Heart, FileText, CreditCard, MapPin, UsersRound } from "lucide-react";
 import GamesController from "@/components/GamesController";
 import styles from "./home.module.css";
 import HolidayOverlay from "@/components/HolidayOverlay";
@@ -25,7 +26,7 @@ export default async function Home({
   const isPreview = await canPreviewDrafts(params?.preview);
 
   const [
-    eyebrow,
+    showTransparency, eyebrow,
     titleLine1, titleLine2, titleLine3,
     subtitle, subtitle2,
     primaryBtnText, primaryBtnHref,
@@ -35,6 +36,7 @@ export default async function Home({
     stat2Num, stat2Label,
     stat3Num, stat3Label,
   ] = await Promise.all([
+    showFinancialLinks(),
     getContent("homepage.hero.eyebrow",          "Millstadt, Illinois · Est. 1980",             isPreview),
     getContent("homepage.hero.title.line1",       "Millstadt",                                   isPreview),
     getContent("homepage.hero.title.line2",       "Ambulance",                                   isPreview),
@@ -78,7 +80,7 @@ export default async function Home({
               </a>
               <Link href={secondaryBtnHref}><Heart size={18} aria-hidden />{secondaryBtnText}</Link>
             </div>
-            <div className={styles.transparency}>
+            {showTransparency && <div className={styles.transparency}>
               <Link
               href="/financials-information-hub"
               className="group mt-5 flex items-center justify-center rounded-2xl px-2 py-1 transition-transform hover:-translate-y-1 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#f0b429]"
@@ -93,7 +95,7 @@ export default async function Home({
               />
             </Link>
               <span aria-hidden="true">Financial Transparency <ArrowRight size={17} /></span>
-            </div>
+            </div>}
           </div>
         </div>
       </section>
@@ -107,10 +109,6 @@ export default async function Home({
             <Link className={styles.gamesTab} href="/games" prefetch={false}>
               <GamesController />
               <span>All games</span>
-            </Link>
-            <Link className={styles.leadTab} href="/games/lead-ii" prefetch={false} aria-label="Play Lead II" title="Lead II by Ten Eight">
-              <Activity size={21} aria-hidden />
-              <span>Lead II</span>
             </Link>
           </div>
         </div>
