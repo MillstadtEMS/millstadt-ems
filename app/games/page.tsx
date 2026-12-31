@@ -14,7 +14,7 @@ import { fullTitle, title } from "@/lib/games/medic-munch/copy";
 
 export const metadata = {
   title: "Games",
-  description: "Play District 39: Emergency Response, Rig Vault, Find the Rig, Chief on Duty, Code 3 Knockout, Germ Invaders: Ambulance Defense, Rescue Roll, Station Bowl, First Responder Pinball, Medics vs Nurses, " + clearTitle + ", Millstadt Kart Rush, First Response Cup, Redline EMS, Escape the Ambulance, Code 3 Jam, Code 3 Ice, Code 3 Blitz, Code 3 SlugFest, Metro East First Responder Golf, Code 3 Rush, Code Yellow: Millstadt Medic, Siren Run, " + GAME_NAME + ", " + titles["stand-clear"] + ", " + titles["scene-safe"] + " and " + fullTitle + ", try the Lead II by Ten Eight cardiac monitor simulator or visit Kids Club for 68 family games.",
+  description: "Play District 39: Emergency Response, Millstadt Backroads, Rig Vault, Find the Rig, Chief on Duty, Code 3 Knockout, Germ Invaders: Ambulance Defense, Rescue Roll, Station Bowl, First Responder Pinball, Medics vs Nurses, " + clearTitle + ", Millstadt Kart Rush, First Response Cup, Redline EMS, Escape the Ambulance, Code 3 Jam, Code 3 Ice, Code 3 Blitz, Code 3 SlugFest, Metro East First Responder Golf, Code 3 Rush, Code Yellow: Millstadt Medic, Siren Run, " + GAME_NAME + ", " + titles["stand-clear"] + ", " + titles["scene-safe"] + " and " + fullTitle + ", try the Lead II by Ten Eight cardiac monitor simulator or visit Kids Club for 68 family games.",
 };
 
 export default function GamesPage() {
@@ -149,6 +149,17 @@ export default function GamesPage() {
           <small>{clearMenu.controls}</small>
         </div>
       </Link>
+      <a href="/games/millstadt-backroads/index.html" data-snow-own-click="" aria-label="Play Millstadt Backroads" className={styles.scene}>
+        <Image src="/games/millstadt-backroads/cover.webp" width={1440} height={810}
+          alt="A blue Banshee 350 and its rider on the Turnrow dirt circuit"
+          sizes="(max-width: 719px) 100vw, 426px" unoptimized className="h-full w-full object-cover object-center" />
+        <div>
+          <h2>Millstadt Backroads</h2>
+          <p>Take the Banshee 350 around Turnrow Circuit. Hit seven jumps, land a no-hander for boost and chase your best lap through the fields.</p>
+          <span><Play size={19} aria-hidden /> Play Millstadt Backroads</span>
+          <small>Ride with touch, a keyboard or a controller.</small>
+        </div>
+      </a>
       <Link href="/games/kart-rush" data-snow-own-click="" prefetch={false} aria-label="Play Millstadt Kart Rush"
         className={styles.scene}>
         <Image src="/games/kart-rush/assets/cover.webp" width={1672} height={941}

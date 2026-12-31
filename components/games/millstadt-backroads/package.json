@@ -1,0 +1,15 @@
+{
+  "name": "millstadt-backroads",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "node --test ride.test.mjs"
+  },
+  "dependencies": {
+    "three": "0.180.0",
+    "@fontsource/anton": "6.0.2",
+    "@fontsource/barlow": "6.0.2",
+    "esbuild": "0.28.2"
+  }
+}
