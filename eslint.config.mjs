@@ -100,6 +100,8 @@ const eslintConfig = defineConfig([
     "components/games/metro-east-golf/preview/**",
     verifyGameScript("public/games/metro-east-golf/play.js", ["4b12b7329df25e0b9feb3c094b89d45634dd2725ef990974415686f0d6f46a3f"]),
     verifyGameScript("public/games/millstadt-backroads/game.js", ["1b15a531f6d3c1b32bf2709e580789ca654066099247e6cd93aa74d438a4075c"]),
+    // Verify the compiled Drone Simulator export without building a lint AST for its embedded Three.js and map data.
+    verifyGameScript("public/games/drone-simulator/game.js", ["cdc772b279867692975222047b5e7beea432cf1762d58a371167790e82661b43"]),
     // Default ignores of eslint-config-next:
     ".next/**",
     ".next-*/**",
