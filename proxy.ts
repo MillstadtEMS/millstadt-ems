@@ -122,9 +122,12 @@ function withSecurityHeaders(res: NextResponse, pathname = ""): NextResponse {
 export async function proxy(req: NextRequest) {
   const { pathname } = req.nextUrl;
 
+  const tickerEditorApi =
+    pathname === "/api/admin/calls" || pathname.startsWith("/api/admin/calls/") ||
+    pathname === "/api/admin/cad-poll";
   const isProtectedBrowserMutation =
     ["POST", "PUT", "PATCH", "DELETE"].includes(req.method) &&
-    (pathname.startsWith("/api/lounge/") || pathname.startsWith("/api/board/"));
+    (pathname.startsWith("/api/lounge/") || pathname.startsWith("/api/board/") || tickerEditorApi);
   if (isProtectedBrowserMutation && !isSameOriginRequest(req)) {
     return withSecurityHeaders(
       NextResponse.json({ error: "Invalid request origin." }, { status: 403 }),
@@ -209,9 +212,6 @@ export async function proxy(req: NextRequest) {
         ? "/lounge/ticker-control/editor" : "/lounge/ticker-control/reports";
       return withSecurityHeaders(NextResponse.redirect(url), pathname);
     }
-    const tickerEditorApi =
-      pathname === "/api/admin/calls" || pathname.startsWith("/api/admin/calls/") ||
-      pathname === "/api/admin/cad-poll";
     const authorized = tickerEditorApi ? Boolean(employee?.isActive) : Boolean(employee?.isActive && employee.isAdmin);
     if (!authorized) {
       if (protectedAdminApi) {

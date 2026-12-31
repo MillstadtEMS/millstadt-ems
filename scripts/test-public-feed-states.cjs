@@ -4,6 +4,7 @@ const { test, after } = require("node:test");
 const assert = require("node:assert/strict");
 const { JSDOM } = require("jsdom");
 const { window } = new JSDOM('<div id="root"></div>', { url: "https://localhost/", pretendToBeVisual: true });
+const firstPageShow = new Promise(resolve => window.addEventListener("pageshow", resolve, {once:true}));
 Object.assign(globalThis, { window, self: window, document: window.document, IS_REACT_ACT_ENVIRONMENT: true });
 for (const key of ["Node", "Element", "HTMLElement", "requestAnimationFrame", "cancelAnimationFrame"]) globalThis[key] = window[key];
 window.matchMedia = () => ({ matches: false, addEventListener() {}, removeEventListener() {} });
@@ -20,6 +21,8 @@ globalThis.fetch = async () => { throw Error("No network"); };
 after(() => { globalThis.fetch = originalFetch; window.close(); });
 
 async function mount(t, Component, results) {
+  // Finish JSDOM's initial navigation before registering refresh listeners.
+  await firstPageShow;
   const root = createRoot(document.getElementById("root"));
   const requests = [];
   t.after(() => act(() => root.unmount()));

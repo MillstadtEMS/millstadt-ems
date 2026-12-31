@@ -1,13 +1,15 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { currentEmployee } from "@/lib/lounge/auth";
+import type { LoungeEmployee } from "@/lib/lounge/auth";
 import { getEmployee } from "@/lib/lounge/employees";
 import { tickerAccessFor } from "@/lib/lounge/ticker-access";
 import LoungeShell from "./LoungeShell";
 
 /** Same editor and reports as the console, without granting admin access. */
-export default async function TickerWorkspace({ children }: { children: React.ReactNode }) {
-  const session = await currentEmployee();
+export default async function TickerWorkspace({ session, children }: {
+  session: Pick<LoungeEmployee, "id" | "firstName" | "lastName" | "isActive" | "isAdmin" | "mustChangePassword"> | null;
+  children: React.ReactNode;
+}) {
   if (!session) redirect("/lounge/login?next=/lounge/ticker-control");
   if (!(await tickerAccessFor(session))) redirect("/lounge");
   const profile = await getEmployee(session.id);
