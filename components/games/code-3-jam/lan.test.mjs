@@ -6,6 +6,7 @@ import { setTimeout as delay } from 'node:timers/promises';
 import { WebSocket } from 'ws';
 import { startLan } from './lan.mjs';
 import { looks, defaultLooks } from './looks.js';
+import { defaultCourt } from './courts.js';
 
 const legacy = { teams: [1, 0], kits: [2, 1], big: true, court: 2 };
 const settings = { ...legacy, looks: [15, 8, 8, 0] };
@@ -156,6 +157,7 @@ test('Four hot seats, CPU replacement on disconnect, host handoff and empty-room
   assert.deepEqual(reset.seats, [false, true, false, false]);
   assert.equal(reset.settings.big, false);
   assert.deepEqual(reset.settings.looks, defaultLooks);
+  assert.equal(reset.settings.court, defaultCourt);
 });
 test('Only the host changes the lineup. Late joiners inherit all four looks, including CPU slots.', async (t) => {
   const { connect } = await serveTestGame(t);
@@ -221,4 +223,31 @@ test('Invalid profile arrays are rejected. Legacy starts restore the original de
   const started = await guest.receive('room');
   assert.equal(started.phase, 'play');
   assert.deepEqual(started.settings, { ...legacy, looks: defaultLooks });
+});
+
+test('LAN mirrors every gym from lobby through tip-off and rejects invalid court IDs', async (t) => {
+  const { connect } = await serveTestGame(t);
+  const host = await connect();
+  const guest = await connect();
+  assert.equal((await host.join(0)).settings.court, defaultCourt);
+  assert.equal((await guest.join(1)).settings.court, defaultCourt);
+  for (const court of [-1, 6, 3.5, '4', null]) {
+    for (const type of ['settings', 'start']) {
+      host.send(type, { settings: { ...settings, court } });
+      assert.match((await host.receive('error')).message, /court/);
+    }
+  }
+  for (const court of [4, 5, 3]) {
+    const next = { ...settings, court };
+    host.send('settings', { settings: next });
+    assert.deepEqual((await guest.receive('room')).settings, next);
+    host.send('start', { settings: next });
+    const playing = await guest.receive('room');
+    assert.equal(playing.phase, 'play');
+    assert.deepEqual(playing.settings, next);
+    host.send('lobby');
+    const lobby = await guest.receive('room');
+    assert.equal(lobby.phase, 'lobby');
+    assert.deepEqual(lobby.settings, next);
+  }
 });

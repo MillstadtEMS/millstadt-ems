@@ -250,3 +250,14 @@ test('Xbox Y opens and closes the lineup, X rotates, and the same buttons work a
   assert.equal(read().oop, true);
   assert.deepEqual(events, ['players', 'rotate', 'players']);
 });
+
+test('Xbox gym tour can cycle rooms, switch camera, select, accept with Start or return', () => {
+  const { pad, events, scan } = rig();
+  for (const i of [15, 14, 2, 0, 9, 1]) {
+    pad.buttons[i].pressed = true;
+    scan('tour');
+    pad.buttons[i].pressed = false;
+    scan('tour');
+  }
+  assert.deepEqual(events, ['Right', 'Left', 'rotate', 'ok', 'tip', 'back']);
+});

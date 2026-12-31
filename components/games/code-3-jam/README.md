@@ -1,8 +1,14 @@
 # Code 3 Jam
 
-The EMS Arcade entry opens [Code 3 Jam](/games/code-3-jam/index.html). The checked-in page runs directly in a WebGL 2 browser. Quick play starts Millstadt EMS versus Millstadt Fire. Set up game offers agency, uniform, player, court and big-head choices.
+The EMS Arcade entry opens [Code 3 Jam](/games/code-3-jam/index.html). The checked-in page runs directly in a WebGL 2 browser. Quick play starts Millstadt EMS versus Millstadt Fire at Millstadt Panthers. Set up game offers agency, uniform, player, court and big-head choices.
 
 **Set up game → Players** opens four rotating previews. Pick from 16 fictional players independently for each spot, including CPU slots, or use **Shuffle** for four different players. On Xbox press Y in setup to open the lineup. Move up or down to change slots and left or right to choose a player. Press X to turn the models and Y to return. Numbers stay with their slots. Appearance never changes stats or abilities. The LAN host selects the lineup and all clients see the same choices. No personal profiles are saved.
+
+## Local gyms
+
+Open **Gyms** from the title or **View gyms** in local setup. Use the arrows or D-pad to switch gyms. **Change view** or controller X cycles through the two ends and the sidelines. **Use court** takes the selection to setup. All three gyms are unlocked immediately. LAN hosts choose the gym under **Court**. Station 39 and the two secret courts keep their original IDs and unlock rules.
+
+See [the reference notes](GYMS.md) for school photographs and the limits of the reconstruction.
 
 ## Play
 

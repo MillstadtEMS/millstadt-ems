@@ -1,10 +1,12 @@
 import * as T from 'three';
 import { texture, hardwood, crowd } from './art.js';
+import { isGym } from './courts.js';
+import { makeGym } from './gyms.js';
 import { makePlayer } from './players.js';
 const TAU = Math.PI * 2;
 export const markers = ['#ffdb34', '#64faff', '#ff6149', '#bcff63'];
 const flat = (color) => new T.MeshBasicMaterial({ color });
-function hoop(scene, side) {
+function hoop(scene, side, suspended) {
   const group = new T.Group();
   scene.add(group);
   group.position.x = side * 12.4;
@@ -20,10 +22,12 @@ function hoop(scene, side) {
   }
   const base = 0x212b4c,
     wire = 0xf5ffff;
-  box(2.71, 1.36, 0, 0.47, 2.72, 0.78, base);
-  box(2.71, 0.18, 0, 1.43, 0.36, 1.25, base);
-  box(2.48, 1.17, 0, 0.09, 1.87, 0.81, 0xe03f22);
-  box(1.77, 2.92, 0, 2.37, 0.23, 0.24, base).rotation.z = -0.46;
+  if (!suspended) {
+    box(2.71, 1.36, 0, 0.47, 2.72, 0.78, base);
+    box(2.71, 0.18, 0, 1.43, 0.36, 1.25, base);
+    box(2.48, 1.17, 0, 0.09, 1.87, 0.81, 0xe03f22);
+    box(1.77, 2.92, 0, 2.37, 0.23, 0.24, base).rotation.z = -0.46;
+  }
   const board = new T.Group();
   group.add(board);
   box(
@@ -123,16 +127,7 @@ export function stage(canvas, kits, bigHead, court, appearances) {
   });
   const scene = new T.Scene(),
     cam = new T.PerspectiveCamera(35, 1, 0.25, 155);
-  scene.background = new T.Color(0x080e1a);
-  scene.add(new T.HemisphereLight(0xfffaf1, 0xf2c3b2, 1.88));
-  const key = new T.DirectionalLight(0xfffbeb, 2.05);
-  key.position.set(-4, 9, 5);
-  scene.add(key);
-  const back = new T.DirectionalLight(0xa1d8ff, 1.15);
-  back.position.set(2, 4, -8);
-  scene.add(back);
-  scene.add(hardwood(kits[0], court), crowd(court));
-  const hoops = [hoop(scene, 1), hoop(scene, -1)];
+  const { gym, hoops } = courtScene(scene, kits[0], court);
   const ball = basketball();
   scene.add(ball);
   const shade = new T.MeshBasicMaterial({
@@ -165,6 +160,7 @@ export function stage(canvas, kits, bigHead, court, appearances) {
     zoom = 1;
   function draw(s, delta, labels, humans) {
     const { players, ball: b, time: t } = s;
+    gym?.update(s, reduceMotion);
     if (canvas.clientWidth !== sw || canvas.clientHeight !== sh) {
       sw = canvas.clientWidth;
       sh = canvas.clientHeight;
@@ -201,7 +197,9 @@ export function stage(canvas, kits, bigHead, court, appearances) {
     hoops.forEach(({ board, net }, i) => {
       board.visible = side !== i || fx > 1.35;
       net.scale.y =
-        b.mode === 'net' && s.event.team === i ? 1 + Math.sin(Math.min(1, b.t * 3) * Math.PI) * 0.65 : 1;
+        b.mode === 'net' && s.event.team === i
+          ? 1 + Math.sin(Math.min(1, b.t * 3) * Math.PI) * 0.65
+          : 1;
     });
     speed(
       players.some((p) => Math.hypot(p.vx, p.vz) > 7.1) &&
@@ -254,7 +252,13 @@ export function stage(canvas, kits, bigHead, court, appearances) {
     offset += (T.MathUtils.clamp(follow, center - slack, center + slack) - offset) * easing;
     cz += (b.z * 0.22 - cz) * easing;
     const shake = reduceMotion ? 0 : Math.max(0, 0.32 - fx) * 0.45;
-    cam.position.set(offset * 0.85, 15.6 * scale + shake * Math.sin(107 * t), 18.9 * scale + cz);
+    // Tilt down on narrow screens so the painted floor fills more of the frame.
+    const pitch = gym ? 0.507 + T.MathUtils.clamp(1.12 - aspect, 0, 0.83) * 0.62 : 0;
+    cam.position.set(
+      offset * 0.85,
+      (gym ? 24.5 * Math.sin(pitch) : 15.6) * scale + shake * Math.sin(107 * t),
+      (gym ? 24.5 * Math.cos(pitch) : 18.9) * scale + cz,
+    );
     cam.lookAt(offset, 1.03 + Math.max(0, b.y - 4) * 0.33, cz);
     cam.updateMatrixWorld();
     ball.position.set(b.x, b.y, b.z);
@@ -285,19 +289,98 @@ export function stage(canvas, kits, bigHead, court, appearances) {
   return {
     draw,
     dispose() {
-      const materials = new Set(),
-        geometries = new Set();
-      scene.traverse((o) => {
-        if (o.material) materials.add(o.material);
-        if (o.geometry) geometries.add(o.geometry);
-        if (o.isInstancedMesh) o.dispose();
-      });
-      for (const m of materials) {
-        m.map?.dispose();
-        m.dispose();
-      }
-      for (const g of geometries) g.dispose();
+      disposeScene(scene);
       gl.dispose();
+    },
+  };
+}
+
+function disposeScene(scene) {
+  const materials = new Set(),
+    geometries = new Set();
+  scene.traverse((o) => {
+    if (o.material) materials.add(o.material);
+    if (o.geometry) geometries.add(o.geometry);
+    if (o.isInstancedMesh) o.dispose();
+  });
+  for (const m of materials) {
+    m.map?.dispose();
+    m.dispose();
+  }
+  for (const g of geometries) g.dispose();
+
+  scene.clear();
+}
+
+function courtScene(scene, kit, court, tour = false) {
+  scene.background = new T.Color(0x080e1a);
+  scene.add(new T.HemisphereLight(0xfffaf1, 0xf2c3b2, 1.88));
+  const key = new T.DirectionalLight(0xfffbeb, 2.05);
+  key.position.set(-4, 9, 5);
+  scene.add(key);
+  const back = new T.DirectionalLight(0xa1d8ff, 1.15);
+  back.position.set(2, 4, -8);
+  scene.add(back);
+
+  const gym = isGym(court) ? makeGym(kit, court, tour) : null;
+  if (gym) scene.add(gym.root);
+  else scene.add(hardwood(kit, court), crowd(court));
+  return { gym, hoops: [hoop(scene, 1, gym), hoop(scene, -1, gym)] };
+}
+
+// One context for the entire tour. Repaint only when the camera or viewport changes.
+export function gymTour(canvas, kit) {
+  const gl = new T.WebGLRenderer({ canvas, antialias: true, alpha: false });
+  const scene = new T.Scene(),
+    cam = new T.PerspectiveCamera(50, 1, 0.08, 100);
+  let view = 0,
+    sw = 0,
+    sh = 0,
+    dirty = true;
+  function show(index) {
+    disposeScene(scene);
+    courtScene(scene, kit, index, true);
+    dirty = true;
+  }
+  function flip() {
+    view = (view + 1) % 3;
+    dirty = true;
+  }
+  function draw() {
+    const w = canvas.clientWidth,
+      h = canvas.clientHeight;
+    if (!w || !h || (!dirty && sw === w && sh === h)) return;
+    sw = w;
+    sh = h;
+    gl.setPixelRatio(Math.min(window.devicePixelRatio, 2, 2100 / w, 2100 / h));
+    gl.setSize(w, h, false);
+    cam.aspect = w / h;
+    const portrait = w / h < 0.93;
+    cam.fov = portrait
+      ? Math.min(96, 64 / Math.sqrt(w / h))
+      : view === 1
+        ? 63
+        : Math.max(49, 71 - 13 * cam.aspect);
+    if (view === 1) {
+      cam.position.set(-1, 4.65, 8.24);
+      cam.lookAt(0.2, 1.05, -3.1);
+    } else {
+      const side = view === 0 ? 1 : -1;
+      cam.position.set(-side * (portrait ? 4.5 : 6.35), 3.84, portrait ? 3.1 : 6.94);
+      cam.lookAt(side * (portrait ? 12 : 6.95), 1.67, portrait ? 0 : -0.35);
+    }
+    cam.updateProjectionMatrix();
+    gl.render(scene, cam);
+    dirty = false;
+  }
+  return {
+    show,
+    flip,
+    draw,
+    dispose() {
+      disposeScene(scene);
+      gl.dispose();
+      kit.logo?.dispose();
     },
   };
 }

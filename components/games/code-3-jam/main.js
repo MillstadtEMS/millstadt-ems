@@ -2,8 +2,8 @@ import { defaultLooks, shuffleLooks } from './looks.js';
 import { teams } from './teams.js';
 import { gameKit } from './kits.js';
 import { newMatch, step } from './sim.js';
-import { stage, markers } from './arena.js';
-import { courts } from './art.js';
+import { stage, markers, gymTour } from './arena.js';
+import { courts, defaultCourt, unlockedCourts, isGym } from './courts.js';
 import { pads, activePad, poll, listen, sample, sampled, clearInputs } from './input.js';
 import {
   buttons,
@@ -27,13 +27,13 @@ const fresh = () => ({
   teams: [0, 1],
   kits: [0, 0],
   big: false,
-  court: 0,
+  court: defaultCourt,
 });
 let config = fresh(),
   assign = [1, 0, 0, 0],
   quick = false,
   mode = 'menu',
-  unlocked = [true, false, false],
+  unlocked = unlockedCourts(),
   audio = true;
 let match,
   arena,
@@ -125,7 +125,7 @@ const labels = markers.map((color, i) => {
 });
 try {
   const data = JSON.parse(localStorage.getItem('mems.jam.v1') || '{}');
-  unlocked = [true, data.dunk === true, data.fire === true];
+  unlocked = unlockedCourts(data);
   audio = data.audio !== false;
   for (const [k, v] of Object.entries(data.mix || {})) sound.volume(k, v);
 } catch {
@@ -169,6 +169,7 @@ function panel(next, html, focus, compact = false) {
   if (next !== 'setup' && next !== 'roster') closePreview();
   const keepScroll = (mode === 'setup' || mode === 'roster') && next === mode ? sheet.scrollTop : 0;
   mode = next;
+  sheet.classList.toggle('touring', next === 'tour');
   sheet.hidden = false;
   sheet.innerHTML = '<div class="panel' + (compact ? ' compact' : '') + '">' + html + '</div>';
   menu.inert = true;
@@ -177,6 +178,7 @@ function panel(next, html, focus, compact = false) {
   if (focus) el(focus)?.focus({ preventScroll: true });
 }
 function hideSheet() {
+  sheet.classList.remove('touring');
   sheet.hidden = true;
   sheet.replaceChildren();
   menu.inert = false;
@@ -291,6 +293,73 @@ function selectPlayers(focus = 'look0') {
     sendSettings();
   };
 }
+async function tourGyms(fromTitle) {
+  const id = ++revision;
+  menu.hidden = true;
+  let current = isGym(config.court) ? config.court : defaultCourt;
+  panel('loading', '<h2>Opening the gym…</h2>', null, true);
+  const leave = (choose) => {
+    closePreview();
+    canvas.hidden = true;
+    if (choose) config.court = current;
+    if (fromTitle) {
+      if (choose) el('custom').click();
+      else {
+        home();
+        el('schools').focus();
+      }
+    } else setup('viewGyms');
+  };
+  try {
+    const kit = await gameKit(teams[config.teams[0]], config.kits[0]);
+    await document.fonts?.load?.('36px Fast');
+    if (disposed || id !== revision) return;
+    const view = gymTour(canvas, kit);
+    panel(
+      'tour',
+      `
+      <div class="gymTop"><button id="cancel">‹ Back</button><button id="viewAngle">Change view</button></div>
+      <div class="gymBottom"><button id="prevGym" aria-label="Previous gym">‹</button>
+      <div class="gymName" aria-live="polite"><span id="gymLocation"></span><h2 id="gymTitle"></h2></div>
+      <button id="nextGym" aria-label="Next gym">›</button>
+      <button class="primary" id="useGym">Use court »</button></div>`,
+      'useGym',
+    );
+    preview = view;
+    canvas.hidden = false;
+    function change(delta) {
+      current = defaultCourt + ((current - defaultCourt + delta + 3) % 3);
+      el('gymTitle').textContent = courts[current];
+      el('gymLocation').textContent =
+        '0' +
+        (current - defaultCourt + 1) +
+        ' / 03  ·  ' +
+        ['Millstadt, IL', 'Trojans  ·  Millstadt, IL', 'Maroons  ·  Belleville, IL'][
+          current - defaultCourt
+        ];
+      view.show(current);
+      view.draw();
+    }
+    el('prevGym').onclick = () => change(-1);
+    el('nextGym').onclick = () => change(1);
+    el('viewAngle').onclick = view.flip;
+    el('useGym').onclick = () => leave(true);
+    el('cancel').onclick = () => leave(false);
+    change(0);
+  } catch (error) {
+    console.error(error);
+    closePreview();
+    canvas.hidden = true;
+    panel(
+      'error',
+      '<h2>Gym preview unavailable</h2><p>Check WebGL 2 support on this device.</p>' +
+        buttons(['cancel', 'Back', 'primary']),
+      'cancel',
+      true,
+    );
+    el('cancel').onclick = () => leave(false);
+  }
+}
 function setup(focus) {
   menu.hidden = true;
   const host = !room || isHost();
@@ -302,6 +371,7 @@ function setup(focus) {
   el('players').onclick = () => selectPlayers();
   el('cancel').onclick = home;
   el('guide').onclick = () => help(() => setup('guide'));
+  if (!room) el('viewGyms').onclick = () => tourGyms(false);
   if (!host) return;
   const choose = (id, change) => {
     el(id).onchange = (e) => {
@@ -403,7 +473,7 @@ function lan(error = '') {
         if (room.phase === 'lobby') {
           if (last?.phase === 'play') stop();
           if (!last || last.phase === 'play' || !isHost()) config = room.settings;
-          if (!unlocked[config.court] && isHost()) config.court = 0;
+          if (!unlocked[config.court] && isHost()) config.court = defaultCourt;
           if (mode === 'roster') {
             if (!isHost() || last?.host !== room.host) selectPlayers();
           } else if (mode !== 'help') setup(isHost() ? 'start' : 'cancel');
@@ -592,7 +662,7 @@ function draw(now) {
   const hardware = pads();
   if (!playing()) syncPad(hardware);
   poll(hardware, playing(), padNavigate, back, mode);
-  if ((mode === 'setup' || mode === 'roster') && preview) {
+  if ((mode === 'setup' || mode === 'roster' || mode === 'tour') && preview) {
     try {
       preview.draw(now);
     } catch {
@@ -643,6 +713,10 @@ function back() {
 }
 function navigate(direction) {
   if (playing()) return;
+  if (mode === 'tour' && ['Left', 'Right', 'tip'].includes(direction)) {
+    el(direction === 'Left' ? 'prevGym' : direction === 'Right' ? 'nextGym' : 'useGym').click();
+    return;
+  }
   if (direction === 'players') {
     if (mode === 'roster') el('cancel').click();
     else if (mode === 'setup') selectPlayers();
@@ -700,11 +774,12 @@ el('quick').onclick = () => {
   launch();
 };
 el('custom').onclick = () => {
-  if (!unlocked[config.court]) config.court = 0;
+  if (!unlocked[config.court]) config.court = defaultCourt;
   const i = activePad(pads());
   if (!manualSlots) assign[0] = i >= 0 && i < 4 ? i + 3 : 1;
   setup('team0');
 };
+el('schools').onclick = () => tourGyms(true);
 el('help').onclick = () => help();
 el('audio').onclick = toggle;
 el('leave').onclick = () => window.leaveJam();
