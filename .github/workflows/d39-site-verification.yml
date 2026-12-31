@@ -1,0 +1,34 @@
+name: Verify the District 39 game routes and promotion rules
+on:
+  push:
+    branches: ['qa/d39-site-3c71cf56']
+    paths: ['.github/workflows/d39-site-verification.yml']
+permissions:
+  contents: read
+jobs:
+  verify:
+    name: Test game launch, channel verification and promotion
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      NEXT_TELEMETRY_DISABLED: '1'
+      PUBLIC_CONTENT_DATABASE_DISABLED: 'true'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: '3c71cf56979a13605a2793619e9b9f0fa1436c28'
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: 22
+          package-manager-cache: false
+      - name: Verify the website revision
+        run: |
+          test "$(git rev-parse HEAD)" = "3c71cf56979a13605a2793619e9b9f0fa1436c28"
+          echo "Testing $(git rev-parse HEAD)"
+      - run: npm ci --ignore-scripts
+      - run: node --test scripts/test-promote-street-shift.mjs
+      - run: node --import tsx --test scripts/test-street-shift-channel.mjs
+        if: success() || failure()
+      - run: node --test scripts/test-street-shift-web.mjs
+        if: success() || failure()
