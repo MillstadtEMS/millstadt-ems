@@ -43,7 +43,7 @@ export default function GamesPage() {
           sizes="(max-width: 719px) 100vw, 426px" unoptimized className="h-full w-full object-contain" />
         <div>
           <h2>Rig Vault</h2>
-          <p>Collect ambulances, fire trucks, police cars and BearCats from around the world. Open a free box, trade duplicates for game credits and hunt for all four Legendary Millstadt rigs.</p>
+          <p>Swipe to open a free box. Collect 5,048 trading cards, explore real fleet photos and find all 42 Millstadt Legends across EMS, Fire and Police.</p>
           <span><Play size={19} aria-hidden /> Play Rig Vault</span>
           <small>Your garage saves on this device. No purchases or cash value.</small>
         </div>
