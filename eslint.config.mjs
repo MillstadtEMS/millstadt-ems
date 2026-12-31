@@ -29,7 +29,6 @@ function verifyGameScript(path, digests) {
 // exports. New scripts, the service worker and editable game code stay in ESLint.
 const district39Exports = [
   ["activities-0973b69504a21d77.js", ["0973b69504a21d77f297d6a3f345e0d2c24a54e1d99acaf7de411e4e1e01b9f4"]],
-  ["airway-field.js", ["9a08e3f89fd7a261286ba139ec266098fddb638dc36add80d6554e1fccd2f4a2"]],
   ["catalog-1950-2026-631386ad1a3ee373.js", ["631386ad1a3ee3732633f38749af445f436d03551d51b2de656694ad195b8959"]],
   ["classroom-1d0fee59f44968f7.js", ["1d0fee59f44968f7c6c8b9a9de0091d50355d0915145cc7901fe3957e88fba56"]],
   ["community/arcade/chief-on-duty.js", ["d3c4d2920f4ab22d5867f7123946270a25bbdc2da5d3bb7d08bdee6e804a59ed"]],
