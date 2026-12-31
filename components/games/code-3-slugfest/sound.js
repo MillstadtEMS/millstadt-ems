@@ -28,11 +28,13 @@ function optionsFor(s, event) {
     else options.winner = teams[s.score[0] > s.score[1] ? visitor : home].name
   }
   if (s.phase === 'pitch') options.detail = 'pitch'
+  if (s.phase === 'flight' && event.event === 'ground') options.detail = 'drive'
   if (s.phase === 'result') {
     if (!s.play) {
       options.detail = s.call === 'Strikeout' ? 'strikeout' : 'strike'
       if (options.detail === 'strike' && s.swing == null) options.looking = true
-    } else if (s.play.caught) options.detail = s.play.type === 'wall' ? 'robbery' : 'out'
+    } else if (s.play.fieldOut) options.detail = 'out'
+    else if (s.play.caught) options.detail = s.play.type === 'wall' ? 'robbery' : 'out'
     else options.detail = s.play.earned === 4 ? 'homer' : 'basehit'
   }
   return options
@@ -139,12 +141,42 @@ export function booth(arena) {
       impact(1950, .23, .98)
       impact(480, .29, 1.26)
     }
-    if (s.phase === 'result' && (!s.play || s.play.caught)) impact(285, .22, .77)
+    if (s.phase === 'result' && (!s.play || (s.play.caught && !s.play.fieldOut))) impact(285, .22, .77)
     if (event) arena.cue(event.cue, optionsFor(s, event))
     return text
   }
+  // A LAN snapshot replaces the play object and can revise a throw time.
+  // Track each sound by its role in this play, never by object identity.
+  const stages = ['pickup', 'release', 'arrive', 'relay', 'finish']
+  const heard = new Set()
+  let runSerial = -1
   function mix(s) {
-    if (playing && enabled && !disposed) arena.mix(atmosphere(s))
+    if (disposed) return
+    const audible = playing && enabled
+    if (audible) arena.mix(atmosphere(s))
+    const race = s.play?.race
+    if (!race || s.derby) {
+      runSerial = -1
+      return
+    }
+    if (s.phase !== 'run' && s.phase !== 'result') return
+    if (s.phase === 'run' && runSerial !== s.serial) {
+      runSerial = s.serial
+      heard.clear()
+    }
+    // A short final frame can move directly from a throw to the result.
+    const at = s.phase === 'run' ? s.t : race.finish
+    if (!Number.isFinite(at)) return
+    for (const stage of stages) {
+      const when = race[stage]
+      if (!Number.isFinite(when) || when > at || heard.has(stage)) continue
+      heard.add(stage)
+      if (!audible || at - when > .15) continue
+      if (stage === 'arrive' && when === race.finish) continue
+      if (stage === 'release' || stage === 'relay') impact(1410, .14, .17, .036)
+      else if (stage === 'pickup') impact(370, .115, .41)
+      else impact(285, .17, .66)
+    }
   }
   function dispose() {
     if (disposed) return

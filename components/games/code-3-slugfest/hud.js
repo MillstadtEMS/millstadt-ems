@@ -1,4 +1,5 @@
 import {arsenal,pitchKeys} from './pitches.js'
+import {position as glove,strong} from './defense.js'
 import {derbyHUD} from './derby-ui.js'
 import {inning,batting,roles,pitches,flightTime} from './sim.js'
 import {teams} from './teams.js'
@@ -62,19 +63,34 @@ export function scoreboard(s,localSeat,usingPad,logos,caption=''){
     if(derby&&phase==='pitch')radius=78*.184/s.speed
     button(bat,0,'Swing')
   }else if(!derby&&phase==='flight'){
-    const ability=p.type==='wall'?'Climb':p.type==='dive'?'Dive':''
+    const plan=p.defense
+    const ability=p.type==='wall'?'Climb':p.type==='dive'?'Dive':p.type==='ground'?(plan.turn?'Turn two':plan.bag===2?'Force':'Throw'):''
+    const fielder=glove[plan.lead]
     const frac=s.t/flightTime(p.type)
-    text=ability?(who(field)+' · '+ability+' in gold'):p.type==='blast'?'Deep drive!':p.type==='pop'?'High fly ball':'Into the gap'
+    text=ability?(who(field)+' '+fielder+' · '+ability+' in gold'):p.type==='blast'?'Deep drive!':p.type==='pop'?'High fly ball':'Into the gap'
     if(ability){
       position=100*(p.attempt??frac);middle=80;radius=16
-      button(field,0,p.attempt==null?ability:'Locked')
+      button(field,0,p.attempt==null?ability:p.attempt>=.64&&p.attempt<=.96?'On time':'Missed')
     }
     if(p.n<4&&p.type!=='pop')button(run,1,p.turbo?'Boosted':'Turbo')
-    cue=clubs[d].name+'  ·  '+who(field)+' fielding'
+    cue=clubs[d].name+'  ·  '+fielder+' fielding'
   }else if(!derby&&phase==='run'){
-    text=who(run)+' running · '+who(field)+' covering'
-    if(s.t<.84&&!p.turbo)button(run,1,'Turbo')
-    cue=p.turbo?'Turbo · Extra base':'Race to the bag'
+    const r=p.race,{bag,cover,thrower,cut}=p.defense,ground=p.type==='ground'
+    const last=r.pivot?1:bag
+    const play=[thrower,cut??cover[bag]]
+    if(r.relay!=null)play.push(cover[last])
+    const route=play.map(i=>glove[i]).join(' → ')
+    const base=['','first','second','third'][last]
+    const throwing=!ground&&s.t<.92
+    const outcome=r.pivot?'Turn two':(p.turbo&&!ground?'Tag at ':'Throw to ')+base
+    text=route+' · '+outcome
+    if(throwing){
+      text=who(field)+' '+glove[thrower]+' · Throw in gold'
+      middle=51.5;radius=21.5;position=100*(p.throwAt??s.t)
+      button(field,1,p.throwAt==null?'Throw':strong(p)?'On time':'Missed')
+    }
+    if(s.t<(ground?.32:.84)&&!p.turbo)button(run,1,'Turbo')
+    cue=p.turbo?(ground?'Turbo · Beat the throw':'Turbo · Extra base'):s.t<r.release?'Race to the bag':route
   }else if(!derby&&phase==='result'){
     big=s.call;summary=caption||s.lineText;cue=''
     if(s.strikes)text=s.lineText

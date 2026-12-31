@@ -95,7 +95,7 @@ const eslintConfig = defineConfig([
     verifyGameScript("public/games/code-3-jam/play.js", ["fd2cf84c26295c54262bfe04438968f6f3ecf3fb68a7f8fb2da3d85a01533d86"]),
     verifyGameScript("public/games/code-3-ice/game.js", ["ae2d3e68a44dbba4f181c8876161fa506b1d92cdca0653bd4b9334a5273be4b5"]),
     verifyGameScript("public/games/code-3-blitz/play.js", ["911065954bbc5bc430fab88f72773dde5b53b4643554f0482ff15f5eeab30d0b"]),
-    verifyGameScript("public/games/code-3-slugfest/play.js", ["1a47307d861b0a306ce3dda326b1c01cee01282b6d4e9b6ba3eeabaa100050d8"]),
+    verifyGameScript("public/games/code-3-slugfest/play.js", ["f3266ab8e0068165ce0388c9866967772b7becc91aadb6ae7e58b5ded7019320"]),
     // Golf also generates local preview and cabinet copies beside the editable source.
     "components/games/metro-east-golf/preview/**",
     verifyGameScript("public/games/metro-east-golf/play.js", ["58c4f8bfcf1661cde91d3b8ff25c5a7fc2e429bc12e384512a49ba41dcb382d5"]),
