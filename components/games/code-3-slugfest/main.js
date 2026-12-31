@@ -1,5 +1,5 @@
 import { newGame,tick,action,roles } from './sim.js'
-import { graphics,stadium } from './scene.js'
+import { graphics,stadium,parkViews } from './scene.js'
 import { locker } from './locker.js'
 import { teams } from './teams.js'
 import { controls,labels } from './controls.js'
@@ -27,12 +27,22 @@ const row=(...items)=>'<div class="row">'+items.join('')+'</div>'
 const audioBtn=()=>btn('audio','Sound '+(audioOn?'on':'off'),'audio')
 function show(name,html){
   returnCanvas()
+  overlay.classList.toggle('tour',name==='tour')
   panel.classList.toggle('match',name==='setup')
   screen=name;overlay.hidden=false;title.inert=true;el("game").inert=true
   panel.innerHTML=html
   const first=(panel.querySelector('button.primary')||panel.querySelector('button,input'))
   first?.focus({preventScroll:true})
   overlay.scrollTop=0
+}
+let angle=0,parkStart=0
+function tour(index=0){
+  if(!boot())return
+  angle=(index+parkViews.length)%parkViews.length
+  parkStart=performance.now()
+  title.hidden=true
+  show('tour','<div class="vista"><span>Tuffy Mueth Field　/　Millstadt, IL</span><h2>'+parkViews[angle][0]+'</h2></div>'+
+    '<div class="viewNav">'+btn('prevAngle','Previous')+btn('nextAngle','Next view','primary')+btn('menu','Back')+'</div>')
 }
 function menu(){
   returnCanvas()
@@ -140,8 +150,9 @@ panel.onchange=e=>{
 }
 function help(){
   show('help','<h2>How to play</h2><table><thead><tr><th>Player</th><th>A · Swing</th><th>B · Turbo</th><th>X · Changeup</th></tr></thead><tbody>'+labels.map((l,i)=>'<tr><td>P'+(i+1)+'</td>'+l.map(v=>'<td>'+v+'</td>').join('')+'</tr>').join('')+'</tbody></table>'+
-    '<p><b>Batting</b>　Press A when the needle reaches white. Gold is contact. Tap B before the bag for an extra base.</p>'+
-    '<p><b>Pitching</b>　Press 1–9 or tap a pitch. A, B and X throw the first row. Hold LB or up for the second row, RB or down for the third. All pitches cross the zone. Press A inside the gold zone to dive or climb. One try per catch.</p>'+
+    '<p><b>Batting</b>　Press A when the needle reaches white. Gold is contact. B sprints on grounders or risks an extra base on hits.</p>'+
+    '<p><b>Pitching</b>　Press 1–9 or tap a pitch. A, B and X throw the first row. Hold LB or up for the second row, RB or down for the third. All pitches cross the zone.</p>'+
+    '<p><b>Fielding</b>　Time A in gold to dive, climb or turn a grounder into an out. On outfield hits, time B in gold to cut down runners taking an extra base. One try per throw.</p>'+
     '<p><b>Pitch menu</b>　1 Four-seam · 2 Curve · 3 Changeup<br>4 Slider · 5 Slurve · 6 Sweeper<br>7 Two-seam · 8 12–6 curve · 9 Circle change</p>'+
     '<p><b>Teams</b>　P1 and P3 play away. P2 and P4 play home. Partners switch after each batter. The other partner controls the runners or fielders. Each LAN screen uses P1 keys. Pads and USB arcade sticks use the first three buttons. Start or Esc pauses locally.</p>'+
     '<p><b>Five innings</b>　Three consecutive hits or strikeouts heat up your side. A 10-run lead wins after three innings with equal chances. Ties go to extras.</p>'+row(btn('levels','Volume'),btn(game?'pause':'menu','Back','primary')))
@@ -247,8 +258,9 @@ function pitchSeat(){
   if(!game.humans[pitch])return -1
   return room?(pitch===room.seat?0:-1):pitch
 }
+el('mainMenu').firstElementChild.focus({preventScroll:true})
 const input=controls({pitchSeat,inGame:()=>screen==='play',send,pause,back,activate,menuRoot:()=>overlay.hidden?title:panel})
-const commands={play,levels,sample:sound.preview,closeLevels,derby,startDerby,againDerby:startDerby,hostDerby:()=>connect(true,derbyConfig(4)),setup,turn,help,exit,pause,menu,resume,lan:()=>network(),create:()=>connect(true),join:()=>connect(false),audio:()=>{
+const commands={play,tour,prevAngle:()=>tour(angle-1),nextAngle:()=>tour(angle+1),levels,sample:sound.preview,closeLevels,derby,startDerby,againDerby:startDerby,hostDerby:()=>connect(true,derbyConfig(4)),setup,turn,help,exit,pause,menu,resume,lan:()=>network(),create:()=>connect(true),join:()=>connect(false),audio:()=>{
   audioOn=sound.toggle()
   const sample=panel.querySelector('[data-do="sample"]')
   if(sample)sample.disabled=!audioOn
@@ -301,6 +313,10 @@ function loop(now){
   const dt=Math.min(.09,Math.max(0,(now-last)/1000));last=now
   if(!active)return
   input.poll()
+  if(screen==='tour'){
+    world.render({phase:'tour',config:cfg,t:(now-parkStart)/1000,angle,half:0,hot:[0,0],heatK:[0,0],lineup:[0,0]},now/1000,logos)
+    return
+  }
   if(screen==='setup'){preview.render(cfg,logos,showBack,now);return}
   if(screen!=='play')return
   if(!room)tick(game,dt)

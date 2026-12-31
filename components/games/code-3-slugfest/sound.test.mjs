@@ -164,6 +164,103 @@ test('grand slams, lead changes, strikeout streaks, pressure and extra innings t
   }
 })
 
+test('ground balls reserve the out call for the completed throw and keep the actual result caption', () => {
+  const { sound, calls } = mixer()
+  sound.start()
+  const s = { ...newGame(), serial: 4, pitchCount: 1, phase: 'flight', play: { type: 'ground', from: 1 } }
+  assert.ok(lines.ground.includes(sound.cue(s)))
+  assert.deepEqual(calls.pop(), { key: 'drive', away: true, detail: 'drive', play: 'ground' })
+  const ground = recordings.filter(([key]) => key === 'ground')
+  assert.ok(new Set(ground.map(clip => clip[2])).size >= 10)
+  for (const [, , words] of ground) assert.doesNotMatch(words, /deep|wall|fence|fly|air|gone/i)
+  s.phase = 'run'
+  assert.equal(sound.cue(s), '')
+  assert.equal(calls.length, 0)
+  s.phase = 'result'
+  const outs = recordings.filter(([key]) => key === 'fieldOut')
+  assert.ok(new Set(outs.map(clip => clip[2])).size >= 10)
+  for (const [, , words] of outs) assert.doesNotMatch(words, /catch|caught|fly|strike|air|safe/i)
+  for (const [type, fieldOut, earned, line] of [
+    ['ground', 1, 0, 'The throw beats the runner at first.'],
+    ['ground', 1, 0, 'A force at second!'],
+    ['ground', 2, 0, 'They turn two!'],
+    ['gap', 1, 2, 'Tagged trying to stretch the double!'],
+    ['ground', 0, 1, 'Safe by a stride!'],
+  ]) {
+    s.play = { type, fieldOut, earned, from: 1 }
+    s.lineText = line
+    for (const half of [0, 1]) {
+      s.half = half
+      assert.equal(sound.cue(publicState(s)), line)
+      const out = !!fieldOut
+      assert.deepEqual(calls.pop(), {
+        key: out ? 'block' : 'hit', away: out ? half === 1 : half === 0,
+        detail: out ? 'out' : 'basehit', play: out ? 'fieldOut' : 'single',
+      })
+    }
+    assert.equal(sound.cue({ ...s, phase: 'replay' }), '')
+    assert.equal(calls.length, 0)
+  }
+})
+
+test('field effects follow pickup, throw, relay and final catch once even across LAN frames', t => {
+  const hits = [], { sound } = mixer()
+  const param = () => ({ setValueAtTime() {}, exponentialRampToValueAtTime() {} })
+  const connect = node => node
+  globalThis.AudioContext = class {
+    sampleRate = 64
+    destination = {}
+    currentTime = 0
+    createGain() { return { gain: param(), connect } }
+    createBuffer() { return { getChannelData: () => new Float32Array(64) } }
+    createBiquadFilter() { return { frequency: {}, Q: {}, connect } }
+    createBufferSource() {
+      return {
+        connect(filter) { this.filter = filter; return filter },
+        start() { hits.push(this.filter.frequency.value) },
+        stop() { this.onended() },
+      }
+    }
+    async suspend() { this.state = 'suspended' }
+    async resume() { this.state = 'running' }
+    async close() {}
+  }
+  t.after(() => { delete globalThis.AudioContext })
+  sound.unlock()
+  sound.start()
+  const race = { pickup: .1, release: .4, arrive: .75, relay: .96, finish: 1.25 }
+  const s = { ...newGame(), serial: 5, phase: 'run', play: { type: 'ground', race } }
+  const frame = at => sound.mix(structuredClone({ ...s, t: at }))
+  frame(.099)
+  assert.deepEqual(hits, [])
+  frame(.1); frame(.12); frame(.07); frame(.11)
+  assert.equal(hits.length, 1)
+  frame(.43); frame(.74)
+  assert.equal(hits.length, 2)
+  frame(.76); frame(.97); frame(1.25)
+  const [pickup, release, receive, relay, finish] = hits
+  assert.equal(hits.length, 5)
+  assert.equal(release, relay)
+  assert.equal(receive, finish)
+  assert.notEqual(pickup, release)
+  assert.notEqual(release, receive)
+  s.phase = 'result'; frame(0)
+  s.phase = 'replay'; frame(.97); frame(1.25)
+  assert.equal(hits.length, 5)
+  s.phase = 'run'; s.serial = 13
+  s.play.race = { pickup: 0, release: .24, arrive: .74, finish: .74 }
+  hits.length = 0
+  frame(0); frame(.25); frame(.74); frame(.74)
+  assert.deepEqual(hits, [pickup, release, receive])
+  s.serial++
+  hits.length = 0
+  frame(0)
+  sound.toggle(); frame(.24); sound.toggle(); frame(.26)
+  s.phase = 'result'; frame(0); frame(.08)
+  assert.deepEqual(hits, [pickup, receive], 'muted toss is never queued and a short last frame still catches')
+  sound.dispose()
+})
+
 test('session levels, trusted unlock, mute, pause, captions and teardown are independent', t => {
   const { sound, events, calls, volumes } = mixer()
   const game = newGame()

@@ -1,6 +1,9 @@
 import * as T from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import {bags,local,mound,fence,lights} from './field.js'
+import {neighborhood} from './neighborhood.js'
+import {grove as shadeTrees} from './grove.js'
+import {grandstand} from './stands.js'
 import trees from './trees.webp'
 import clay from './clay.webp'
 export {bags}
@@ -123,18 +126,21 @@ export function ballpark(scene){
   const crown=grove.attributes.position
   for(let i=0;i<crown.count;i++){
     const x=crown.getX(i),z=crown.getZ(i),a=Math.atan2(x,z)
-    const radius=143+4*Math.sin(a*7)+3*Math.cos(a*9+.29)
-    const h=17+.95*Math.sin(a*15)+2*Math.cos(a*6+.6)+3.4*Math.sin(a*11)
+    // Leave the surveyed campus and the rocket (184 m from the plate)
+    // in front of the tree belt. The close trees remain on the Gooding side.
+    const radius=144+112*Math.min(1,Math.max(0,.95-z/86))+4*Math.sin(a*7)+3*Math.cos(a*9+.29)
+    const h=radius/155*14+.95*Math.sin(a*15)+2*Math.cos(a*6+.6)+3.4*Math.sin(a*11)
     crown.setXYZ(i,x*radius/143,crown.getY(i)>0?h:-.36,z*radius/143)
   }
   const leaves=new T.MeshBasicMaterial({side:T.BackSide,transparent:true,depthWrite:false,color:0xdef1ce})
   const belt=add(grove,leaves,0,0,-12);belt.visible=false
   const sky=loader.load(trees,t=>{
+    loadCrowns(t.image)
     leaves.map=canopy(t.image);leaves.needsUpdate=true;belt.visible=true
   })
   sky.colorSpace=T.SRGBColorSpace;sky.wrapS=T.MirroredRepeatWrapping;sky.repeat.x=4;sky.offset.x=.55
-  const panorama=new T.CylinderGeometry(182,182,104,128,1,true)
-  add(panorama,new T.MeshBasicMaterial({map:sky,side:T.BackSide,color:0xfffcf6,fog:false}),0,38,-12)
+  const panorama=new T.CylinderGeometry(354,354,207,160,1,true)
+  add(panorama,new T.MeshBasicMaterial({map:sky,side:T.BackSide,color:0xfffcf6,fog:false}),0,77,-12)
   scene.background=new T.Color('#407da6')
   scene.fog=new T.FogExp2('#d4dfdc',.0019)
   const sun=new T.DirectionalLight(0xffe0ae,2.9)
@@ -173,9 +179,19 @@ export function ballpark(scene){
       g.attributes.uv.setXY(i,x/410,z/410)
     }
     g.setAttribute('color',new T.Float32BufferAttribute(colors,3))
-    add(g,grassMat).receiveShadow=true
+    const mat=infield?grassMat.clone():grassMat
+    surface(g,mat,infield?-9:-10)
   }
-  turf(new T.PlaneGeometry(410,410,170,170).rotateX(-Math.PI/2),false)
+  // Draw the flat turf and clay in order before the 3D scene. At aerial
+  // distances, small ground offsets can collapse to the same depth value.
+  // Keep depth writes for the poles, mound, players and projected shadows.
+  function surface(g,mat,order,y=0){
+    mat.depthFunc=T.AlwaysDepth
+    const mesh=add(g,mat,0,y,0)
+    mesh.renderOrder=order
+    mesh.receiveShadow=true
+  }
+  turf(new T.PlaneGeometry(590,590,188,188).rotateX(-Math.PI/2),false)
   const sand=repeat(loader.load(clay),1)
   sand.colorSpace=T.SRGBColorSpace;sand.anisotropy=8
   const dirt=new T.MeshLambertMaterial({map:sand,color:0xf0e0d1})
@@ -183,7 +199,8 @@ export function ballpark(scene){
     const g=new T.ShapeGeometry(new T.Shape(points.map(([x,z])=>new T.Vector2(x,-z)))).rotateX(-Math.PI/2)
     const v=g.attributes.position
     for(let i=0;i<v.count;i++)g.attributes.uv.setXY(i,v.getX(i)/4.6,v.getZ(i)/4.6)
-    add(g,material,0,y,0).receiveShadow=true
+    if(material===dirt)surface(g,material,-8,y)
+    else add(g,material,0,y,0).receiveShadow=true
   }
   function circle(x,z,r){return Array.from({length:80},(_,i)=>[x+Math.sin(i*Math.PI/40)*r,z+Math.cos(i*Math.PI/40)*r])}
   const chalk=new T.MeshLambertMaterial({color:0xfdf9ef,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1})
@@ -197,7 +214,9 @@ export function ballpark(scene){
     const a=(i/80-.5)*2.63
     skin.push([mound[0]+27.8*Math.sin(a),mound[1]-27.8*Math.cos(a)])
   }
-  skin.push(local(1.12,22.13),local(1.12,1.23),local(22.02,1.23))
+  // Follow the two inner edges of the turf instead of laying a clay
+  // polygon underneath it. A long shot must never see both surfaces.
+  skin.push(local(1.12,22.13),local(22.12,22.13),local(22.12,1.23))
   patch(skin,.005)
   // Preserve the central grass quadrilateral, including the sod in front of the rubber.
   turf(new T.PlaneGeometry(20.90,20.90,56,56).rotateX(-Math.PI/2)
@@ -211,7 +230,7 @@ export function ballpark(scene){
     hill.attributes.uv.setXY(i,pos.getX(i)/4.6,pos.getZ(i)/4.6)
   }
   hill.computeVertexNormals()
-  add(hill,dirt,mound[0],.133,mound[1]).receiveShadow=true
+  add(hill,new T.MeshLambertMaterial({map:sand,color:0xf0e0d1}),mound[0],.133,mound[1]).receiveShadow=true
   strip([mound[0]-.31,mound[1]],[mound[0]+.31,mound[1]],.15,.257,chalk)
   for(const sign of [-1,1]){
     const t=sign>0?bags[1]:bags[3]
@@ -308,72 +327,10 @@ export function ballpark(scene){
       beam(pt(k,15.92,.14),pt(k,15.91,.17),.43,.42,0xfffce9)
     }
   }
-  const inner=[[.14,-11.56],[-7.39,-11.56],[-12.36,-6.55],[-12.36,1.05]],outer=[[.14,-18.05],[-10.13,-18.05],[-18.89,-9.29],[-18.89,1.05]]
-  for(let i=0;i<4;i++){
-    post(inner[i],5.36,.14,iron);post(outer[i],4.68,.14,iron)
-    if(!i)continue
-    const edge=(t,u)=>mix(mix(inner[i-1],inner[i],u),mix(outer[i-1],outer[i],u),t)
-    // Tapered sheet-metal bays bridge the widening fan of support columns.
-    const corners=[P(edge(0,0),5.36),P(edge(0,1),5.36),P(edge(1,1),4.68),P(edge(1,0),4.68)]
-    const roof=new T.BufferGeometry()
-    roof.setAttribute('position',new T.Float32BufferAttribute([0,1,2,0,2,3,0,2,1,0,3,2].flatMap(n=>corners[n]),3))
-    roof.setAttribute('uv',new T.BufferAttribute(new Float32Array(24),2))
-    roof.computeVertexNormals()
-    piece(roof,0x8d867c)
-    for(let j=0;j<=19;j++)beam(P(edge(0,j/19),5.36),P(edge(1,j/19),4.68),.047,.062,0x685e56)
-    rail(inner[i-1],inner[i],5.27,.19,0x645149)
-    rail(outer[i-1],outer[i],4.61,.19,0x645149)
-    for(const end of [0,1])beam(P(edge(0,end),5.24),P(edge(1,end),4.56),.14,.2,iron)
-    for(let j=0;j<8;j++){
-      let t=.16+.096*j
-      const seat=.34+.238*j
-      beam(P(edge(t,0),seat),P(edge(t,1),seat),.34,.082,0x99836a)
-      beam(P(edge(t,0),seat-.26),P(edge(t,1),seat-.26),.82,.095,0x6b655c)
-      // Small groups along the real seating rows. Leave both aisles open.
-      for(let k=1;k<=9;k++){
-        if(rnd()>.29||j===7)continue
-        const scale=.84+.22*rnd(),lean=rnd()*.17,offset=(rnd()-.5)*.03
-        const point=(u,h,s=0)=>P(edge(t+(u-lean*h)/7,k/10+s/8+offset),seat+scale*h)
-        const shirt=[0x862526,0x1f3657,0xf5ece0,0xeb9237,0x305743,0x35496b][Math.floor(rnd()*6)]
-        const face=[0x8a573d,0xda9067,0xc4885c,0xf2c59b][Math.floor(rnd()*4)]
-        const oval=(pt,x,y,z,c)=>piece(new T.SphereGeometry(1,7,5).scale(x,y,z).translate(...pt),c)
-        oval(point(0,.345),.21,.358,.2,shirt)
-        oval(point(-.05,.793),.137,.166,.14,face)
-        oval(point(-.04,.89),.15,.09,.15,[0x352d2a,0x623c24,0x181c20,0xc18954][Math.floor(rnd()*4)])
-        if(rnd()>.54)oval(point(-.065,.923),.165,.073,.172,shirt)
-        const cheering=rnd()<.23
-        for(const sign of [-1,1]){
-          const m=sign*.114
-          beam(point(0,.105,m),point(-.4,.063,m),.16,.159,0x263345)
-          beam(point(-.4,.09,m),point(-.425,-.271,m),.132,.144,0x25324a)
-          beam(point(-.425,-.29,m),point(-.59,-.29,m),.15,.097,0xe8e0cd)
-          const elbow=cheering?point(-.1,.71,m*2.3):point(-.14,.234,m*2)
-          const hand=cheering?point(-.09,.98,m*2.5):point(-.37,.206,m)
-          beam(point(-.015,.53,m*1.6),elbow,.124,.138,shirt)
-          beam(elbow,hand,.094,.092,face)
-        }
-      }
-    }
-    beam(P(outer[i-1],1.39),P(outer[i],1.39),.118,2.78,0xc6b69b)
-    patch([inner[i-1],inner[i],outer[i],outer[i-1]].map(p=>local(...p)),.016,new T.MeshLambertMaterial({color:0xaa9e8a}))
-    for(let j=1;j<=3;j++)post(edge(1,j/4),4.69,.103,iron)
-    for(const h of [2.79,4.24])rail(outer[i-1],outer[i],h,.085,iron)
-  }
-  for(const [u,v,s] of [[-15.55,22.27,1],[7.8,-9.27,0]]){
-    const pt=(x,z)=>s?[u+z,v+x]:[u+x,v+z]
-    for(const j of [-1,1])for(const k of [-1,1])post(pt(4.15*j,.68*k),2.8,.11,iron)
-    for(let j=-5;j<=5;j++)rail(pt(-4.35,j*.181),pt(4.35,j*.181),2.8,.19,0x999995)
-    rail(pt(-4.35,0),pt(4.35,0),.46,.34,0xa49983)
-    for(const x of [-4,4])post(pt(x,0),.45,.13,iron)
-    const bleacher=s?[ -14.96,14.12 ]:[10.2,-13.77]
-    const edge=(x,z)=>s?[bleacher[0]-z,bleacher[1]+x]:[bleacher[0]+x,bleacher[1]-z]
-    for(let i=0;i<4;i++){
-      const ledge=.4+i*.23,z=i*.53
-      beam(P(edge(-3.25,z),ledge),P(edge(3.25,z),ledge),.32,.077,0xbec0bd)
-      for(const x of [-3,0,3])post(edge(x,z),ledge,.064,iron)
-    }
-    patch([edge(-3.6,-.95),edge(3.6,-.95),edge(3.6,2.5),edge(-3.6,2.5)].map(pt=>local(...pt)),.008,new T.MeshLambertMaterial({color:0xa99e89}))
-  }
+  const tools={P,post,rail,chain,beam,piece,patch,mix,rnd,gray,iron,yellow,add}
+  const animate=grandstand(tools)
+  const loadCrowns=shadeTrees(tools,canvasMap)
+  neighborhood(tools)
   // Green and rust lanes beyond the stand, with overhead cables and netting.
   for(const [start,color] of [[-28.91,0x38563a],[-33.51,0x99513c]]){
     patch([local(.52,start),local(-17.72,start),local(-17.72,start-4.6),local(.52,start-4.6)],.013,new T.MeshLambertMaterial({color}))
@@ -389,4 +346,16 @@ export function ballpark(scene){
   const structure=add(mergeGeometries(batch),new T.MeshLambertMaterial({vertexColors:true}))
   structure.receiveShadow=structure.castShadow=true
   for(const g of [...batch,...nets])g.dispose()
+  return (time,intensity,at,extent=17)=>{
+    animate(time,intensity)
+    if(!at)at=[0,0,-9]
+    const x=at[0],z=at[2]
+    sun.target.position.set(x,0,z)
+    sun.position.set(x+1.48*extent,1.36*extent,z+.63*extent)
+    const shadow=sun.shadow.camera
+    if(shadow.right!==extent){
+      Object.assign(shadow,{left:-extent,right:extent,top:extent,bottom:-extent,far:extent*4.3})
+      shadow.updateProjectionMatrix()
+    }
+  }
 }

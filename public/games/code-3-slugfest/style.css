@@ -278,3 +278,18 @@ th,td:last-child{color:var(--gold)}
   .bottomline button{letter-spacing:.035em}
   .row:has([data-do="levels"]) button{padding-inline:5px;font-size:15px}
 }
+
+button.venue{background:transparent;padding:0;min-height:1.6em}
+.venue b{color:var(--gold);font-weight:400;border-bottom:1px solid;letter-spacing:.03em}
+#overlay.tour{background:transparent;align-items:end}
+#overlay.tour #panel{margin:auto auto 0;width:min(1130px,100%);background:transparent;padding:0;border:none;grid-template-columns:auto auto;align-items:end;justify-content:space-between;gap:8px}
+.vista{background:var(--ink);padding:11px 20px;border-left:6px solid var(--gold);width:fit-content}
+.vista span{font-size:clamp(12px,1.45vw,17px);letter-spacing:.07em}
+#panel .vista h2{font-size:clamp(19px,2.7vw,39px);margin-top:.18em}
+.viewNav{display:flex;gap:6px;font-size:clamp(14px,1.7vw,19px)}
+.viewNav button{flex:1 0 auto}
+@media(max-width:755px){
+  #overlay.tour #panel{display:flex;flex-direction:column;align-items:stretch}
+  .viewNav button{padding:6px 10px}
+  .vista{padding:7px 11px}
+}

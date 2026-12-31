@@ -4,7 +4,8 @@ import {balls,pitchFor,initDerby,round,switchHitter,derbyHit,settle} from './der
 import {wallDistance} from './field.js'
 import {arsenal,pitchKeys,pickPitch} from './pitches.js'
 export {pitches} from './pitches.js'
-export const flightTime=type=>({blast:2.52,wall:2.08,dive:1.64,gap:1.56,pop:1.53})[type]
+import {defense,race,flightTime,gold} from './defense.js'
+export {flightTime}
 export const clamp=n=>Math.max(0,Math.min(1,n))
 export const inning=s=>Math.floor(s.half/2)+1
 export const batting=s=>s.half%2
@@ -81,14 +82,16 @@ function contact(s){
     }else result(s,'Strike '+s.strikes,s.swing==null?'Caught looking. Swing when the needle hits white.':off<0?'Too early. Let it come to you.':'Too late. Start a little sooner.')
     return
   }
-  const type=err<.029?'blast':err<.057?'wall':err<.099?'gap':err<.153?'dive':'pop'
+  const type=err<.029?'blast':err<.057?'wall':err<.085?'gap':err<.114?'ground':err<.134?'dive':err<.153?'ground':'pop'
   const angle=Math.sign(off)*(.035+Math.random()*.21+err*2.48)
   const wall=wallDistance(angle)
-  const distance=type==='blast'?wall+12+Math.round(18*(1-err/.029)):type==='wall'?wall:type==='gap'?wall*.77:type==='pop'?28:38+Math.random()*10
+  const distance=type==='blast'?wall+12+Math.round(18*(1-err/.029)):type==='wall'?wall:type==='gap'?wall*.77:type==='pop'?28:type==='ground'?(Math.abs(angle)>.51?22:29):37+Math.random()*6
   s.play={type,angle,distance,wall,from:s.bases,n:type==='blast'||type==='wall'?4:type==='gap'?2:1,
     swing:s.swing,attempt:null,turbo:0,caught:false,batNum:s.lineup[a],pitNum:s.lineup[d]}
+  s.play.defense=defense(s.play,s.outs)
   s.cpu.catch=Math.random()<(type==='wall'?.27:.42)
   s.cpu.rush=Math.random()<.41
+  s.cpu.throw=Math.random()<.53?.56:.79
   phase(s,'flight')
 }
 export function action(s,seat,key,at=s.t){
@@ -109,9 +112,14 @@ export function action(s,seat,key,at=s.t){
   }else if(s.phase==='pitch'&&seat===bat&&key==='a'&&s.swing==null)s.swing=at
   else if(s.phase==='flight'){
     if(seat===field&&key==='a'&&p.attempt==null)p.attempt=at/flightTime(p.type)
-    if(seat===run&&key==='b')p.turbo=1
+    if(seat===run&&key==='b'&&p.n<4&&p.type!=='pop'&&!p.turbo){p.turbo=1;p.boost=at-flightTime(p.type)}
   }else if(s.phase==='run'){
-    if(seat===run&&key==='b'&&at<.84)p.turbo=1
+    if(seat===run&&key==='b'&&!p.turbo&&at<(p.type==='ground'?.32:.84)){
+      p.turbo=1;p.boost=at;p.race=race(p)
+    }
+    if(seat===field&&key==='b'&&p.type!=='ground'&&p.throwAt==null&&at<.92){
+      p.throwAt=at;p.race=race(p)
+    }
   }else if(s.phase==='replay'&&key==='a')finishPlay(s)
   else if(s.phase==='change'&&key==='a')phase(s,'set')
 }
@@ -126,7 +134,7 @@ function complete(s,n,caption,phrase,highlight){
 function land(s){
   if(s.derby){settle(s);return phase(s,'result')}
   const p=s.play
-  p.caught=p.type==='pop'||(['wall','dive'].includes(p.type)&&p.attempt>=.64&&p.attempt<=.96)
+  p.caught=p.type==='pop'||(['wall','dive'].includes(p.type)&&gold(p))
   if(p.caught){
     if(p.type==='pop')complete(s,0,'Fly out','Glove first. Autographs later.',null)
     else if(p.type==='wall')complete(s,0,'Robbed!','He brought a ladder in his back pocket!','flight')
@@ -134,10 +142,34 @@ function land(s){
   }else if(p.n===4){
     complete(s,4,((p.from===7?'Grand slam':'Home run')+' · '+Math.round(3.281*(p.distance+(p.type==='wall'?3:0)))+' ft'),
       p.type==='wall'?'That one shaved the fence!':'Somebody check the next ZIP code!','flight')
-  }else phase(s,'run')
+  }else {p.race=race(p);phase(s,'run')}
 }
 function atBag(s){
   const p=s.play
+  const {bag}=p.defense,r=p.race
+  if(p.type==='ground'){
+    const force=bag===2&&r.arrive<r.leadRunner
+    const first=(bag===1||r.pivot)&&r.finish<r.runner
+    if(!force&&!first)return complete(s,1,'Infield single','Beats the throw by a step!',null)
+    record(s,0)
+    p.earned=0;p.fieldOut=force&&first?2:1
+    if(p.fieldOut===2)s.outs++
+    // The runner from first is erased on the force. Other runners can
+    // advance but a third out on a force or at first cancels every run.
+    s.bases=((p.from<<1)&4)|(first?0:1)
+    if((p.from&4)&&s.outs<3){s.score[batting(s)]++;s.line[batting(s)][inning(s)-1]++}
+    if(p.fieldOut===2){s.highlight='run';return result(s,'Double play','One at second, two at first!')}
+    if(force)return result(s,'Force at second','Out at second!')
+    return result(s,'Ground out','The throw beats the runner!')
+  }
+  if(p.turbo&&r.tag<r.runner){
+    // A hit still counts when the batter is tagged trying to stretch it.
+    // Lead runners have crossed before the tag. Do not strand a ghost runner.
+    p.fieldOut=1;p.earned=p.n
+    record(s,p.n+1);s.bases&=~(1<<p.n);s.outs++
+    s.highlight='run'
+    return result(s,p.n===1?'Out at second':'Out at third','The tag is down in time!')
+  }
   if(p.turbo)complete(s,p.n+1,p.n===1?'Turbo double':'Turbo triple','Those cleats need a speed limit!',null)
   else complete(s,p.n,p.n===1?'Single':'Double',p.n===1?'A line drive with a delivery receipt!':'Split the gap, take two!',null)
 }
@@ -176,12 +208,15 @@ export function tick(s,dt){
     case 'flight':{
       const frac=s.t/flightTime(p.type)
       if(!s.derby&&!s.humans[field]&&frac>.78&&p.attempt==null)p.attempt=s.cpu.catch?.78:.98
-      if(!s.derby&&!s.humans[run]&&s.cpu.rush&&frac>.55)p.turbo=1
+      if(!s.derby&&!s.humans[run]&&s.cpu.rush&&frac>.55&&!p.turbo&&p.n<4&&p.type!=='pop'){p.turbo=1;p.boost=-.45*flightTime(p.type)}
       if(frac>=1)land(s)
       break
     }
     case 'run':
-      if(s.t>=1.24)atBag(s)
+      if(!s.humans[field]&&p.type!=='ground'&&p.throwAt==null&&s.t>=s.cpu.throw){
+        p.throwAt=s.cpu.throw;p.race=race(p)
+      }
+      if(s.t>=p.race.end)atBag(s)
       break
     case 'result':
       if(s.t>=(s.highlight?1.34:1.08)){

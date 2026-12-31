@@ -10,6 +10,18 @@ export const lines = {
   loaded: special.loaded,
   twoOut: special.twoOut,
   gap: special.gap,
+  ground: [
+    'Ground ball on the infield!',
+    'A chopper off the bat!',
+    'On the ground, here we go!',
+    'Time to get the gloves down!',
+    'That one’s bouncing through the dirt!',
+    'The infield springs to life!',
+    'Grounder! Watch the throw!',
+    'Who gets to this one first?',
+    'A chance for the infield!',
+    'Keep that glove low!',
+  ],
   looking: special.looking,
   miss: special.miss,
   turboDouble: special.turboDouble,
@@ -351,6 +363,7 @@ export const lines = {
 export function callDeck(random = Math.random) {
   const decks = new Map()
   return (event, state) => {
+    if (event === 'fieldOut' || (state.phase === 'result' && state.play?.type === 'ground')) return state.lineText
     let deck = decks.get(event)
     if (!deck) {
       deck = { remaining: [] }
@@ -412,11 +425,15 @@ export function playCall(s, previous) {
   if(s.phase==='flight'){
     if(p.type==='blast'||p.type==='wall')return 'drive'
     if(p.type==='gap')return 'gap'
+    if(p.type==='ground')return 'ground'
   }
   if(s.phase!=='result')return ''
   if(s.call==='Strikeout')return s.heatK[d]===3?'armFire':'strikeout'
   if(s.strikes)return s.pitchCount%3===0?'strike':s.swing==null?'looking':'miss'
   if(!p)return ''
+  // A runner can be tagged stretching a hit. The live play ends with an
+  // out even when the batter has already earned a base or driven in a run.
+  if(p.fieldOut)return 'fieldOut'
   if(p.caught)return p.type==='pop'?'flyOut':p.type
   const scored=s.score[a]>previous[a]
   if(scored && a && s.half>=9 && s.score[a]>s.score[d])return 'walkoff'
@@ -434,6 +451,7 @@ export function playCall(s, previous) {
 const mapped = {
   loaded: ['loaded', 'drive'], twoOut: ['twoOut', 'last'], late: ['last', 'last'],
   drive: ['deep', 'drive'], gap: ['gap', 'drive'], overtime: ['extra', 'overtime'],
+  ground: ['ground', 'drive'], fieldOut: ['fieldOut', 'block'],
   strike: ['strike', 'miss'], looking: ['looking', 'miss'], miss: ['miss', 'miss'],
   strikeout: ['strikeout', 'block'], armFire: ['hotArm', 'fire'],
   wall: ['robbed', 'save'], dive: ['dive', 'save'], flyOut: ['fly', 'block'],
@@ -462,7 +480,7 @@ export function eventFor(s) {
   if (!key) return null
   if (key === 'comeback' && s.score[0] === s.score[1]) return call('tied', 'score')
   const [event, cue] = mapped[key]
-  return call(event, cue, ['wall','dive','flyOut','armFire','strikeout'].includes(key) ? 1 - a : a)
+  return call(event, cue, ['wall','dive','flyOut','fieldOut','armFire','strikeout'].includes(key) ? 1 - a : a)
 }
 
 export function atmosphere(s) {

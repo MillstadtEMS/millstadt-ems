@@ -33,6 +33,136 @@ function sampleSwing(p, target) {
   }
 }
 
+// The ball touches the pocket, not the wrist. The two root-local contact
+// points let the camera and the simulation use the same catch and release.
+const pocket = new T.Vector3(0,.092,.176);
+const fingertips = new T.Vector3(0,.044,.067);
+// Each row describes the hips (xyz, pitch/yaw/roll and head pitch), planted
+// feet (xyz, pitch/yaw), throwing fingertips and glove pocket (xyz + angles).
+// Keeping the soles and the contact points fixed while the hips move lets
+// the same two-bone solver handle a ground ball and a stretch at first.
+const ready = [
+    0,1,0,.42,0,0,.05,   -.38,.15,-.06,0,-.28, .38,.15,.06,0,.26,
+    -.32,1.04,.58,         .24,.84,.79,.37,.02,2.69
+];
+const gather = [
+    0,1.07,.04,.22,-.13,0,.03,  -.26,.15,-.18,0,-.43, .23,.15,.22,0,.24,
+    -.01,1.53,.58,                .11,1.54,.63,.05,-.51,.76
+];
+const stretched = [
+    .04,.78,.23,.72,-.24,-.01,.06,  -.20,.15,-.46,0,-.67, .20,.15,.92,0,.03,
+    -.52,1.15,.02,                    .17,1.27,1.43,.05,0,.27
+];
+const down = [
+    0,.49,.076,1.50,0,.065,.22,  -.27,.46,-.97,1.4,-.11, .21,.64,-.96,1.44,.08,
+    -.42,.16,1.09,                .22,.57,1.59,.88,.06,.23
+];
+const crouch = [
+    0,.54,-.12,.34,.05,0,-.04,  -.44,.15,0,0,-.63, .45,.15,.09,0,.64,
+    -.49,.60,-.29,               .034,1.05,.78,-.09,-.12,.49
+];
+const fieldClips = {
+  scoop: [
+    [0,ready],
+    [.58,[.02,.71,.03,.99,-.08,.01,.48, -.42,.15,-.21,0,-.42, .38,.15,.27,0,.28,
+      -.095,.46,.75, .06,.14,.90,.31,-.04,2.86]],
+    [.77,[0,.83,.09,.74,-.06,.05,.3, -.42,.15,-.21,0,-.42, .38,.15,.27,0,.28,
+      -.07,.82,.82, .04,.78,.84,.1,-.21,2.28]],
+    [1,gather]
+  ],
+  throw: [
+    [0,gather],
+    // Separate the hands, load over the back foot and plant the lead cleat.
+    [.31,[-.08,1.12,-.05,-.09,-1.12,.15,-.03, -.21,.15,-.31,0,-1.19, .14,.36,.32,-.18,.28,
+      -.52,1.54,-.79, -.13,1.72,.91,-.1,-.21,.47]],
+    [.48,[0,1.015,.07,.04,-.85,.12,-.04, -.21,.15,-.31,0,-1.19, .14,.15,.78,0,.1,
+      -.68,2.11,-.60, -.04,1.63,.85,.04,.05,.32]],
+    [.575,[.015,1.08,.22,.17,-.37,.05,0, -.21,.183,-.31,.19,-.89, .14,.15,.78,0,.1,
+      -.61,2.43,.01, .14,1.47,.72,.19,-.48,.92]],
+    [.64,[.06,1.075,.302,.34,.18,-.1,.08, -.21,.24,-.31,.41,-.62, .14,.15,.78,0,.1,
+      -.36,2.25,1.07, .4,1.37,.58,.42,-.93,1.12]],
+    [.78,[.095,.997,.48,.69,.84,-.06,.12, -.25,.54,-.32,.91,-.35, .14,.15,.78,0,.1,
+      .31,1.17,1.34, .74,1.31,.34,.36,.38,2.21]],
+    [1,[.09,1.03,.505,.39,.54,.03,.06, -.24,.15,.22,0,-.22, .14,.15,.78,0,.1,
+      .04,1.04,.91, .59,1.13,.49,.34,.12,2.54]]
+  ],
+  receive: [
+    [0,ready],
+    [.34,[.02,.94,-.025,.51,-.28,0,.08, -.20,.15,-.46,0,-.67, .26,.28,.45,-.25,.16,
+      -.48,1.12,.31, .16,1.23,1.01,.07,-.05,.55]],
+    [.65,stretched],[.75,stretched],[1,gather]
+  ],
+  tag: [
+    [0,gather],
+    [.33,[.15,.85,.19,.6,-.05,-.11,.37, -.38,.15,-.28,0,-.66, .38,.15,.57,0,.36,
+      -.61,1.18,.03, .73,.89,1.04,.27,-.1,1.92]],
+    [.65,[.035,.65,.17,1.06,-.17,.07,.54, -.38,.15,-.28,0,-.66, .38,.15,.57,0,.36,
+      -.68,.88,.23, .1,.39,1.10,.21,-.55,2.61]],
+    [.8,[-.06,.76,.07,.86,-.59,.18,.48, -.38,.15,-.28,0,-.66, .38,.15,.57,0,.36,
+      -.79,1.02,.11, -.37,.56,.92,.35,-.75,2.19]],
+    [.91,[-.03,.934,.058,.51,-.33,.06,.18, -.32,.15,-.24,0,-.52, .32,.15,.44,0,.27,
+      -.52,1.03,.55, -.11,1.02,.82,.22,-.64,1.51]],
+    [1,gather]
+  ],
+  catch: [
+    [0,ready],
+    [.41,[.02,.94,.015,.19,.11,0,-.47, -.25,.15,-.13,0,-.33, .32,.15,.14,0,.28,
+      -.20,1.61,.51, .35,1.91,.68,-.53,-.04,.34]],
+    [.72,[0,1.198,.046,-.037,-.08,.047,-.53, -.25,.15,-.13,0,-.33, .32,.15,.14,0,.28,
+      -.16,2.12,.52, .20,2.58,.52,-.40,-.16,.09]],
+    [.86,[.01,1.08,.056,.106,-.09,.05,-.22, -.25,.15,-.13,0,-.33, .32,.15,.14,0,.28,
+      -.06,1.92,.57, .12,2.07,.63,-.27,-.42,.38]],
+    [1,gather]
+  ],
+  dive: [
+    [0,ready],
+    [.27,[0,.98,.08,.93,.04,.14,-.16, -.18,.242,-.47,.36,-.41, .18,.55,-.58,1.04,.13,
+      -.41,1.36,.86, .3,1.35,1.21,.62,.06,.57]],
+    [.59,[0,1.06,.13,1.31,.03,.15,-.07, -.21,.86,-.91,1.23,-.18, .21,1.21,-.84,1.36,.23,
+      -.55,.85,1.17, .29,1.32,1.63,.74,.11,.21]],
+    [1,down]
+  ],
+  recover: [
+    [0,down],
+    [.29,[0,.41,.05,1.44,0,.06,.29, -.26,.34,-.9,1.06,-.26, .31,.34,-.91,1.1,.29,
+      -.48,.14,.78, .48,.205,.94,.83,-.18,.89]],
+    [.62,[.04,.573,.03,.81,.1,.05,.16, -.31,.35,-.616,1.16,-.29, .36,.15,.42,0,.21,
+      -.4,.44,.68, .38,.66,.96,.2,-.16,2.55]],
+    [1,ready]
+  ],
+  climb: [
+    [0,ready],
+    [.37,[-.02,.995,.04,.15,-.08,-.05,-.46, -.22,.18,-.22,.12,-.31, .21,.67,.33,.11,.02,
+      -.34,1.91,.56, .31,2.02,.66,-.24,-.05,.23]],
+    [.66,[.05,1.12,.07,-.09,.04,.17,-.54, -.17,.52,.28,.23,-.08, .19,.29,.38,.27,.11,
+      -.43,1.89,.42, .21,2.47,.49,-.26,-.03,.08]],
+    [1,[.02,1.205,.04,-.045,.02,.13,-.58, -.22,.69,.33,.13,-.05, .18,.22,.29,.34,.02,
+      -.47,1.94,.58, .24,2.73,.32,-.33,-.08,-.07]]
+  ],
+  slide: [
+    [0,[0,1,.01,.23,.21,.06,.05, -.15,.21,.49,-.25,-.16, .16,.34,-.53,.29,.22,
+      -.37,1.01,-.17, .35,1.69,.49,0,0,0]],
+    [.39,[.02,.70,-.04,-.14,.25,-.08,.073, -.08,.19,.846,-.84,-.1, .39,.15,.32,0,.25,
+      -.58,1.45,-.26, .65,1.865,.24,0,0,0]],
+    [.77,[.04,.265,-.053,-.71,.25,-.06,.31, -.07,.18,1,-1.23,-.03, .016,.17,.284,-.57,1.21,
+      -.64,.34,-.74, .68,1.48,-.28,0,0,0]],
+    [1,[.04,.228,-.054,-.58,.16,-.12,.25, -.07,.17,1.02,-1.25,-.02, .008,.16,.31,-.48,1.14,
+      -.63,.235,-.63, .76,1.14,-.24,0,0,0]]
+  ]
+};
+function fieldFrame(clip,p,out) {
+  let i=1;
+  while (clip[i][0]<p) i++;
+  const [start,a]=clip[i-1], [end,b]=clip[i], u=(p-start)/(end-start);
+  const t=u*u*(3-2*u);
+  for (let j=0;j<a.length;j++) out[j]=a[j]+(b[j]-a[j])*t;
+  // A throw accelerates through the release before the arm crosses the body.
+  if (clip===fieldClips.throw && (end===.64||start===.64)) {
+    const slope=end===.64?u*u*(u-1):u*(u-1)*(u-1);
+    for(let j=17;j<=19;j++)out[j]+=(clip[5][1][j]-clip[3][1][j])*slope*(end-start)/.205;
+  }
+}
+
 // All parts use one draw call per athlete. The shirt blends chest and hips.
 // Share every buffer except the uniform colours across the entire lineup.
 function sculpt(distant) {
@@ -317,6 +447,8 @@ export function player(index=0, distant=false) {
   mesh.boundingSphere = new T.Sphere(new T.Vector3(0,1.25,0),3.2);
   const [body,head] = bones, bat = bones[14], mitt = bones[15], helmet = bones[16];
   root.release = bones[7].position;
+  root.glovePoint = new T.Vector3();
+  root.throwPoint = new T.Vector3();
 
   let previous;
   root.kit = (uniform,logo,number) => {
@@ -354,7 +486,7 @@ export function player(index=0, distant=false) {
   const dir = new T.Vector3(), pole = new T.Vector3(), mid = new T.Vector3();
   const start = new T.Vector3(), grip = new T.Vector3(), axis = new T.Vector3();
   const lateral = new T.Vector3(), front = new T.Vector3(), basis = new T.Matrix4();
-  const swingFrame = new Float32Array(8);
+  const swingFrame = new Float32Array(8), frame = new Float32Array(26);
   function segment(b,a,z) {
     dir.subVectors(z,a);
     b.position.copy(a);
@@ -385,20 +517,42 @@ export function player(index=0, distant=false) {
     segment(bones[b],a,mid);
     segment(bones[b+1],mid,z);
   }
-  root.pose = (action,progress=0,seconds=0) => {
+  root.pose = (action,progress=0,seconds=0,heightCorrection=0) => {
     const p = clamp(progress), batting = action==='bat', pitching = action==='pitch';
     const chasing = action==='chase', running = action==='run' || chasing, leading = action==='lead';
-    const dive = action==='dive', climb = action==='climb';
+    const sliding=action==='slide', squat=action==='squat', waiting=action==='ready'||action==='field';
+    const clip=fieldClips[action], fielding=waiting||squat||!!clip;
+    const throwing=action==='throw';
     const cheer = action==='cheer', showcase = action==='showcase';
     const breath=sin(seconds*2.55+index), weightShift=sin(seconds*1.28+index);
-    const bob = sin(seconds*3+index)*.018, stride = sin(seconds*16), step = cos(seconds*16);
+    const phase=seconds*(16.9+.36*sin(index*1.7))+index*2.12;
+    const bob = sin(seconds*3+index)*.018, stride = sin(phase), step = cos(phase);
     const wind = sin(PI*clamp(p/.6)), toss = .5-.5*cos(PI*clamp((p-.445)/.382));
-    const reach = sin(p*PI/2), flurry = sin(progress*PI*2);
     const strideIn = .5-.5*cos(PI*clamp(p/.39));
     const pivot = .5-.5*cos(PI*clamp((p-.225)/.493));
     const follow = .5-.5*cos(PI*clamp((p-.5)/.5));
     let yaw = 0, tilt = .391, height = 1.033+bob, shift = 0, nod = .028;
-    if (showcase) {
+    if (fielding) {
+      if (clip) fieldFrame(clip,p,frame);
+      else {
+        frame.set(squat?crouch:ready);
+        // Independent weight shifts, then a split step at pitch release.
+        const set=waiting?sin(PI*p):0;
+        frame[0]+=.064*weightShift;
+        frame[1]+=bob-.109*set;
+        frame[3]+=.021*breath+.092*set;
+        frame[4]+=.06*weightShift;
+        frame[6]+=.03*breath;
+        frame[8]+=.05*max(0,set*(1-2*p));
+        frame[13]+=.055*max(0,set*(2*p-1));
+        frame[17]+=.054*weightShift;
+        frame[18]+=bob-.13*set;
+        frame[20]+=.089*weightShift;
+        frame[21]+=.021*breath-.185*set;
+        frame[22]+=.04*set;
+      }
+      height=frame[1]; shift=frame[2]; tilt=frame[3]; yaw=frame[4]; nod=frame[6];
+    } else if (showcase) {
       yaw = .043*weightShift;
       height = 1.205+.004*breath;
       tilt = .037+.009*breath;
@@ -411,6 +565,8 @@ export function player(index=0, distant=false) {
       height=1.058+.013*breath*idle+.027*sin(PI*strideIn)-.051*sin(PI*p)+.059*follow;
       shift=swingFrame[7]+.022*weightShift*idle;
       grip.set(swingFrame[0],swingFrame[1]+.016*breath*idle,swingFrame[2]+.018*waggle);
+      // Bring both hands to the height of the actual pitch at contact.
+      grip.y+=heightCorrection*sin(PI*p)**2/root.scale.y;
       const angle=swingFrame[3]+.106*waggle;
       const elevation=swingFrame[4]+.055*cos(seconds*4.35+index)*idle;
       axis.set(cos(angle)*cos(elevation),sin(elevation),-sin(angle)*cos(elevation));
@@ -422,28 +578,21 @@ export function player(index=0, distant=false) {
       height = 1.205-.168*toss+bob*.28;
       shift = .305*toss-.107*wind;
     } else if (running) {
-      yaw = .269*stride; tilt=.323; height=1.059+.084*stride*stride;
+      yaw = .23*stride; tilt=chasing?.42:.36; height=1.032+.087*stride*stride;
+      nod=chasing?-.09:-.04;
     } else if (leading) {
       yaw = -.23+bob; tilt=.438; height=1.046+bob;
-    } else if (dive) {
-      tilt = .391+1.165*reach;
-      height = 1.033+.34*sin(PI*p)-.544*p;
-      nod = .03 + .41*reach;
-    } else if (climb) {
-      tilt = .09*flurry;
-      nod = -.27*reach;
-      height = 1.085+.119*reach;
     } else if (cheer) {
       height = 1.168+.057*sin(seconds*11);
       tilt = -.137;
       nod = -.2;
     }
-    body.position.set(showcase?.022*weightShift:batting?-.037+.051*pivot:0,height,shift);
-    body.rotation.set(tilt,yaw,running ? .073*stride : pitching ? -.143*wind : batting ? .079*sin(PI*p) : 0,'YXZ');
+    body.position.set(fielding?frame[0]:showcase?.022*weightShift:batting?-.037+.051*pivot:0,height,shift);
+    body.rotation.set(tilt,yaw,fielding ? frame[5] : running ? .073*stride : pitching ? -.143*wind : batting ? .079*sin(PI*p) : 0,'YXZ');
     // The pelvis opens first on a swing, stretching the side panels. The
     // belt stays with the pelvis as the ribcage expands on the inhale.
     const waist=bones[19];
-    const twist=running?-.427*stride:batting?swingFrame[6]-yaw:pitching?.33*wind-.18*toss:-.044*weightShift;
+    const twist=fielding?(throwing ? (-.39*yaw)*(1-clamp(p/.27))+.4*sin(p*PI) : -.39*yaw):running?-.427*stride:batting?swingFrame[6]-yaw:pitching?.33*wind-.18*toss:-.044*weightShift;
     waist.position.copy(body.position);
     waist.rotation.copy(body.rotation);
     waist.rotation.y+=twist;
@@ -454,17 +603,23 @@ export function player(index=0, distant=false) {
     if (showcase) head.rotation.y=.161*sin(seconds*.91+index);
     helmet.position.copy(head.position);
     helmet.quaternion.copy(head.quaternion);
-    const offense = batting || action==='run' || leading;
+    const offense = batting || action==='run' || leading || sliding;
     helmet.scale.setScalar(offense?1:0);
     bat.scale.setScalar(batting?1:0);
-    mitt.scale.setScalar(pitching || action==='field' || dive || climb || chasing?1:0);
+    mitt.scale.setScalar(pitching || (fielding&&!sliding) || chasing?1:0);
+    if (fielding) mitt.rotation.set(frame[23],frame[24],frame[25]);
+    else mitt.rotation.set(pitching?-.19:1.16,0,-.31);
 
     for (const s of [-1,1]) {
       const b = s<0?2:8;
       const shoe = bones[b+2], hand = bones[b+5];
       shoe.rotation.set(0,s*.17,0);
       shoe.position.set(s*.384,.15,0);
-      if (showcase) {
+      if (fielding) {
+        const k=s<0?7:12;
+        shoe.position.fromArray(frame,k);
+        shoe.rotation.set(frame[k+3],frame[k+4],0,'YXZ');
+      } else if (showcase) {
         shoe.position.set(.205*s,.15,.073*s);
       } else if (batting) {
         if (s>0) {
@@ -487,19 +642,21 @@ export function player(index=0, distant=false) {
       } else if (pitching) {
         if (s===1) shoe.position.set(.126,.15+wind*.608,.297*wind+.819*toss);
         else shoe.position.set(-.147,.15+.299*toss,-.207-.353*toss);
-      } else if (dive) {
-        shoe.position.set(s*.32,.15+(.51+s*.091)*reach+.28*sin(PI*p),-.956*reach);
-        shoe.rotation.x = tilt;
-      } else if (climb) {
-        shoe.position.set(s*.27,.18+.46*max(0,s*flurry),.16+.21*max(0,s*flurry));
       } else if (cheer) {
         shoe.position.x = s*.223;
       }
       start.set(s*.11,0,0).applyQuaternion(waist.quaternion).add(body.position);
-      pole.set(s*.347,0,1).applyQuaternion(batting ? waist.quaternion : body.quaternion);
+      if (sliding&&s>0) pole.set(1,.37,.25);
+      else if (squat) pole.set(s*.95,.08,1);
+      else if (fielding) pole.set(s*.33,.09,1).applyAxisAngle(up,waist.rotation.y);
+      else pole.set(s*.347,0,1).applyQuaternion(batting ? waist.quaternion : body.quaternion);
       limb(b,start,shoe.position,.548);
       start.set(s*.275,.582,0).applyQuaternion(body.quaternion).add(body.position);
-      if (showcase) {
+      if (fielding) {
+        hand.position.fromArray(frame,s<0?17:20);
+        if(s<0||sliding) hand.position.sub(fingertips);
+        else hand.position.sub(grip.copy(pocket).applyQuaternion(mitt.quaternion));
+      } else if (showcase) {
         hand.position.set(s*(.349+.009*breath)+body.position.x,.961+.01*breath,.101+s*.031*weightShift);
       } else if (batting) {
         hand.position.copy(grip).addScaledVector(axis,-s*.074);
@@ -509,20 +666,27 @@ export function player(index=0, distant=false) {
       } else if (pitching) {
         hand.position.set(.091+.179*wind+.382*toss,1.711-.454*toss+.131*wind,.451+.282*wind-.329*toss);
       } else if (running) {
-        hand.position.set(s*.308,1.459-.284*s*stride,.324-s*.518*stride);
-      } else if (dive) {
-        hand.position.set(.32*s,.91+bob,.614).lerp(grip.set(.247*s,height+(s>0 ? .051 : -.17),s>0?1.449:1.109),reach);
-      } else if (climb) {
-        const lift = s>0?reach:.75*reach+.18*flurry;
-        hand.position.set(.309*s,1.476+1.145*lift,.49-.264*lift);
+        hand.position.set(s*.334,1.378-.284*s*stride,.324-s*.5*stride);
       } else if (cheer) {
         hand.position.set(s*(.708+.067*sin(seconds*8)),height+1.201+.083*sin(seconds*11+s),.074);
       } else hand.position.set(s*.309,.997+bob,.687);
-      if (showcase) pole.set(s*.52,-.23,-.9);
+      if (sliding) pole.set(s*.82,-.31,-.57);
+      else if (throwing&&s<0) pole.set(-1.27,-.13+.35*sin(PI*clamp((p-.27)/.54)),.11);
+      else if (s<0&&(action==='receive'||action==='tag')) pole.set(-1.12,-.23,.64);
+      else if (showcase) pole.set(s*.52,-.23,-.9);
       else if (batting) pole.set(.875*s,-1,s>0 ? .641 : -.471+.742*follow);
       else if (pitching && s<0) pole.set(-1.3,-.91+.75*sin(PI*clamp((p-.43)/.442)),-.47);
       else pole.set(s*.72,-1,-.9);
-      pole.applyQuaternion(body.quaternion);
+      if (!fielding) pole.applyQuaternion(body.quaternion);
+      else if (throwing&&s>0) pole.applyAxisAngle(up,yaw*clamp(p/.27));
+      // Match both elbow positions at the transfer to a throw.
+      if (s<0 && (throwing||action==='tag'||action==='receive')) {
+        const transfer=throwing ? 1-clamp(p/.27) : action==='tag'&&p<.3 ? 1-p/.3 : clamp((p-.76)/.24);
+        const t=transfer*transfer*(3-2*transfer);
+        pole.x+=(-.72-pole.x)*t;
+        pole.y+=(-1-pole.y)*t;
+        pole.z+=(-.9-pole.z)*t;
+      }
       limb(b+3,start,hand.position,.434);
       const glove = bones[s<0?17:18];
       glove.position.copy(hand.position);
@@ -535,11 +699,10 @@ export function player(index=0, distant=false) {
         glove.quaternion.setFromRotationMatrix(basis.makeBasis(lateral,axis,front));
       } else glove.quaternion.identity();
       glove.scale.setScalar(offense?1:0);
-      if (s===1) {
-        mitt.position.copy(hand.position);
-        mitt.rotation.set(pitching ? -.19 : dive ? 1.36 : climb ? -.17 : 2.364,0,climb ? -.04 : -.31);
-      }
     }
+    mitt.position.copy(bones[13].position);
+    root.glovePoint.copy(pocket).applyQuaternion(mitt.quaternion).add(mitt.position);
+    root.throwPoint.copy(fingertips).add(bones[7].position);
   };
   root.pose('field');
   return root;
