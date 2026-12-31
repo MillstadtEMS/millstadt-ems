@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+  <head><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src blob: data:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no" />
+    <meta name="theme-color" content="#031431" />
+    <title>Millstadt EMS Arcade</title>
+    <link rel="stylesheet" href="responder-sports.css">
+  </head>
+  <body data-sport="soccer">
+    <section id="play" hidden>
+      <div id="stage">
+        <canvas id="game" width="1280" height="720" aria-label="Match"></canvas>
+        <div id="hud"></div>
+        <div id="call"></div>
+      </div>
+      <div id="touch"></div>
+    </section>
+    <main id="menu"></main>
+    <script src="frame.js"></script><script src="responder-sports.js"></script>
+  </body>
+</html>

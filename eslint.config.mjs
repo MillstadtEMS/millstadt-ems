@@ -11,18 +11,52 @@ import nextTs from "eslint-config-next/typescript";
 // and shader strings. Check their exact bytes and JavaScript syntax here.
 // Both PDF.js revisions are pinned during the site and game transition.
 // First-party source, the service worker and new files still go through ESLint.
-function verifyGameScript(path, digests) {
+function verifyGameScript(path, digests, { esModule = false } = {}) {
   const bytes = readFileSync(new URL(path, import.meta.url));
   if (!digests.includes(createHash("sha256").update(bytes).digest("hex"))) {
     throw new Error("Unreviewed game library change in " + path);
   }
-  if (path.endsWith(".mjs")) {
+  if (esModule) {
+    execFileSync(process.execPath, ["--input-type=module", "--check"], { input: bytes });
+  } else if (path.endsWith(".mjs")) {
     execFileSync(process.execPath, ["--check", fileURLToPath(new URL(path, import.meta.url))]);
   } else {
     new Script(bytes.toString("utf8"), { filename: path });
   }
   return path;
 }
+
+// The public release includes compiled offline games with embedded audio,
+// graphics and third-party libraries. Pin and syntax-check these exact
+// exports. New scripts, the service worker and editable game code stay in ESLint.
+const district39Exports = [
+  ["activities-0973b69504a21d77.js", ["0973b69504a21d77f297d6a3f345e0d2c24a54e1d99acaf7de411e4e1e01b9f4"]],
+  ["catalog-1950-2026-631386ad1a3ee373.js", ["631386ad1a3ee3732633f38749af445f436d03551d51b2de656694ad195b8959"]],
+  ["classroom-1d0fee59f44968f7.js", ["1d0fee59f44968f7c6c8b9a9de0091d50355d0915145cc7901fe3957e88fba56"]],
+  ["community/arcade/chief-on-duty.js", ["d3c4d2920f4ab22d5867f7123946270a25bbdc2da5d3bb7d08bdee6e804a59ed"]],
+  ["community/arcade/code-3-blitz.js", ["8c0b6f971be16dc348850dcc21433add0ac63b3c87530f2a4c6f02d3a55bd4f5"]],
+  ["community/arcade/code-3-ice.js", ["64acd41422be4259181ddf0a9e797d78f1b3c386574cdc71d43163ab880756af"]],
+  ["community/arcade/code-3-jam.js", ["46e758b216205c32cf57db7f52cf9585af8240b4eb226d2e94f51039044b031c"]],
+  ["community/arcade/code-3-knockout.js", ["ddf1213c95f281406124d0f21b0aa8a5211c897a6be25fca53ef8f7fda7778dd"]],
+  ["community/arcade/code-3-rush.js", ["b9d82c9a974d58f907d53a9576cc72973820fa74b51f2e465158d928c4aa9d22"]],
+  ["community/arcade/code-3-slugfest.js", ["4a112a820a21cc656b5036b14784877804e360d9f3f5da1c5fe3c8eb8c8c497a"]],
+  ["community/arcade/drone-simulator.js", ["d4945ded8b9167976954bbda3db6498a74cf54fdb059c5d37198dcb1a0c49e63"]],
+  ["community/arcade/epi-route.js", ["e9f519f4d278ff15cb505f2dbd38f0e65de2172046a4a589bf0af1eaf05cbe55"]],
+  ["community/arcade/first-responder-pinball.js", ["13f6b560ee1579b227bd621b289a9fbea88cbbeb916354648ec3183d883afef5"]],
+  ["community/arcade/first-response-cup.js", ["c7b17218a2e1dc6955301d55c6015c94082cbd83e8f4da65079a88b2e438a1e8"]],
+  ["community/arcade/germ-invaders.js", ["db5365ada97b85cd1c011c956b9fbaca0ee7674f3f1d5ccbd944f02cf78ccfe8"]],
+  ["community/arcade/kart-rush.js", ["445249e728b6d6f7a3616482b57fa5ca89191548b17aefdd1856053fff4214cc"]],
+  ["community/arcade/metro-east-golf.js", ["1302bae3b6f0b96e0e576d7a8702c08bffb97f8a0a057c1e4e528e923a1da2f6"]],
+  ["community/arcade/millstadt-backroads.js", ["d0abbb24294cdd8bf26e17ca755e271bba01be24bcb77ada957f4357f6c67d86"]],
+  ["community/arcade/responder-sports.js", ["523681c7e3579be3fb94a4faad27803ffbb9b96ed62a39f3608295de7829222e"]],
+  ["community/arcade/rig-vault.js", ["19e4f01ac05867115265273f378300e0154232d1754f4d99792c128a901fae88"]],
+  ["community/arcade/space-ambulance.js", ["9b620c8ba24cfbdcf0321dae39ab7c15a3efbbb1d1fd1436861bf6d29cca6924"]],
+  ["community/arcade/station-bowl.js", ["f881fc7ee7a8fcdb3ec57726c467ce78de5d3a2ccd53c428ed438a067f3f58d0"]],
+  ["dispatch-radio.js", ["c457c9c20ce6bf828f119ac79b1018401ceb4da2e70aac3ab30accaad1f07ce1"]],
+  ["lead-ii-b96e006aeec81f2a.js", ["b96e006aeec81f2a95c470bd3c2e1b1d74f0055ad0161dd8385a78e3b99b06ac"]],
+  ["models/loader-70fe6a9ad1371548.js", ["70fe6a9ad1371548cb93baa771e8535fdf71ce5e62cb960762656118bb473667"]],
+  ["radio/receiver-841ba337fd03f2b4.js", ["841ba337fd03f2b4d5c01e99f4bfd6d21c1c4628c8947a3fc35b554f6f586de5"]],
+].map(([name, digests]) => verifyGameScript("public/games/street-shift/" + name, digests));
 
 const packagedGameLibraries = [
   ["models/draco-3b19a36f38adfcdf/draco_decoder.js", ["8625489da79a805f4f2a7d511c3e52d8b4085608a9d2a4d5f4f9de5db0aea04f"]],
@@ -85,6 +119,9 @@ const eslintConfig = defineConfig([
   },
   // Override default ignores of eslint-config-next.
   globalIgnores([
+    ...district39Exports,
+    // The airway simulator embeds the Three.js renderer and exports an ES module.
+    verifyGameScript("public/games/street-shift/airway-field.js", ["9a08e3f89fd7a261286ba139ec266098fddb638dc36add80d6554e1fccd2f4a2"], { esModule: true }),
     ...packagedGameLibraries,
     ...tvBundles,
     ...bowlingLibraries,

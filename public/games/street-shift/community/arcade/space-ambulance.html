@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src blob: data:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#040d21">
+<meta name="referrer" content="no-referrer">
+<title>Space Ambulance: Debris Rescue · Millstadt EMS Arcade</title>
+<link rel="icon" href="space-ambulance/brand.png">
+<link rel="stylesheet" href="space-ambulance.css">
+</head>
+<body>
+<main id="arcade">
+  <section id="title" aria-label="Start game">
+    <div id="art"></div>
+    <div class="sparkles" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+    <div id="menu">
+      <h1 aria-label="Space Ambulance: Debris Rescue">
+        <span class="space" data-word="SPACE">SPACE</span>
+        <span class="ambulance" data-word="AMBULANCE">AMBULANCE</span>
+        <span class="sub">DEBRIS RESCUE</span>
+      </h1>
+      <div class="actions">
+        <div class="players" role="group" aria-label="Players">
+          <button id="solo" aria-pressed="true"><i data-icon="person"></i>1 Player</button>
+          <button id="duo" aria-pressed="false"><i data-icon="duo"></i>2 Players</button>
+        </div>
+        <button class="primary" id="launch"><i data-icon="play"></i>Launch</button>
+        <div class="links">
+          <button id="guide"><i data-icon="pad"></i>How to play</button>
+          <button id="records"><i data-icon="cup"></i>High scores</button>
+        </div>
+      </div>
+    </div>
+  </section>
+  <section id="mission" aria-label="Flight" hidden>
+    <div id="hud">
+      <div><small>Level</small><b id="level">01</b></div>
+      <div><small>Score</small><b id="points">000000</b></div>
+      <div><small>Rescued</small><b id="rescued">0/2</b></div>
+      <div><small>Lives</small><b id="lives">3</b></div>
+    </div>
+    <div id="field">
+      <canvas id="view" aria-label="Space rescue field"></canvas>
+      <span id="tip" role="status"></span>
+    </div>
+    <div id="touch"></div>
+  </section>
+  <header>
+    <button id="exit" aria-label="Back to arcade"><i data-icon="back"></i><img src="space-ambulance/brand.png" alt="Millstadt EMS"><span>Arcade</span></button>
+    <div class="tools">
+      <button id="sound" aria-label="Mute" title="Mute"></button>
+      <button id="expand" aria-label="Full screen" title="Full screen"><i data-icon="expand"></i></button>
+      <button id="pause" aria-label="Pause" title="Pause" hidden><i data-icon="pause"></i></button>
+    </div>
+  </header>
+  <section id="shade" hidden>
+    <div id="panel" role="dialog" aria-modal="true" aria-labelledby="heading"></div>
+  </section>
+</main>
+<audio id="music" preload="none" loop></audio>
+
+
+<script src="frame.js"></script><script src="space-ambulance.js"></script>
+</body>
+</html>

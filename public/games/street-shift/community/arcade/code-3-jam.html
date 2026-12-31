@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src blob: data:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#080c19">
+<meta name="referrer" content="no-referrer">
+<title>Code 3 Jam · Millstadt EMS Arcade</title>
+<link rel="stylesheet" href="code-3-jam.css">
+</head>
+<body>
+<canvas id="court" hidden aria-label="Two-on-two basketball court"></canvas>
+<div id="game" hidden>
+ <div id="score">
+  <span class="team" id="home"></span><b id="left">0</b>
+  <div id="timers"><span id="quarter">Q1</span> <strong id="clock">2:00</strong> <span id="shot">15</span></div>
+  <b id="right">0</b><span class="team" id="away"></span>
+ </div>
+ <div id="labels"></div><div id="call" aria-live="polite"></div>
+ <button aria-label="Pause" id="pause"><svg viewBox="0 0 24 24"><path d="M7 4v16M17 4v16" stroke="currentColor" stroke-width="5"/></svg></button>
+ <div id="touch">
+  <div id="stick"><i></i></div>
+  <div id="buttons">
+   <button data-action="oop">Oop</button><button data-action="turbo">Turbo</button>
+   <button data-action="pass">Pass</button><button data-action="shoot">Shoot</button>
+  </div>
+ </div>
+</div>
+<main id="menu">
+ <header>
+  <button id="leave"><svg viewBox="0 0 24 24"><path d="M10 4l-8 8 8 8M3 12h19" stroke="currentColor" stroke-width="3" fill="none"/></svg>Arcade</button>
+  <button id="audio" aria-label="Sound" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M2 9h4l7-6v18l-7-6H2" fill="currentColor"/><path d="M16 8q4 4 0 8m3-11q7 7 0 14" fill="none" stroke="currentColor" stroke-width="2"/></svg><span>Sound on</span></button>
+  <button id="schools">Gyms <span aria-hidden="true">»</span></button>
+ </header>
+ <div id="splash">
+  <h1 aria-label="Code 3 Jam"><span>CODE <em>3</em></span><strong>JAM</strong></h1>
+  <p class="strap">2 ON 2 <i></i> ARCADE BASKETBALL</p>
+  <nav>
+   <button class="primary" id="quick">Quick play <b>»</b></button>
+   <button id="custom">Set up game <b>»</b></button>
+   <div><button id="network"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3h18v13H3zM12 16v5M6 21h12"/></svg> LAN play</button><button id="help"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 6h10q3 0 4 4l2 8q-1 4-6-1l-1-1H8l-1 1q-5 5-6 1l2-8q1-4 4-4zM5 11h6M8 8v6m6-2h2m1-2h2"/></svg> Controls</button></div>
+  </nav>
+ </div>
+</main>
+<section id="sheet" hidden></section>
+<script src="code-3-jam.js"></script><script src="frame.js"></script>
+</body>
+</html>
