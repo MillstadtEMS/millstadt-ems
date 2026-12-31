@@ -41,6 +41,20 @@ test("visitor greetings carry the same year across midnight and keep tributes st
     }
     assert.match(render("2027-07-04"), /Happy 4th of July!/);
     assert.match(render("2027-02-14"), /data-effect="confetti"/);
+    for (const day of ["2026-12-31", "2027-01-01", "2027-07-04"]) {
+      const scene = render(day);
+      assert.match(scene, /VILLAGE OF/);
+      assert.match(scene, /Washington St/);
+      // A missing local paint server or symbol would silently blank parts
+      // of the street, tower or ambulance without affecting the greeting.
+      const ids = Array.from(scene.matchAll(/ id="([^"]+)"/g), m => m[1]);
+      assert.equal(new Set(ids).size, ids.length);
+      for (const [, id] of scene.matchAll(/(?:href="#|url\(#)([^")]+)/g)) {
+        assert.ok(ids.includes(id), `Missing scene reference ${id}`);
+      }
+      assert.doesNotMatch(scene, /<image\b|href="(?!#)/);
+    }
+    assert.doesNotMatch(render("2027-02-14"), /VILLAGE OF|Washington St/);
     for (const day of ["2027-01-18", "2027-05-31", "2027-11-11"]) {
       assert.doesNotMatch(render(day), /<canvas|confetti|fireworks/);
     }
