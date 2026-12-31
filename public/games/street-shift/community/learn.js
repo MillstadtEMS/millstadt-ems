@@ -351,9 +351,13 @@
       const actor = {
         sex: sex || (saved?.sex === 'male' ? 'male' : 'female'),
         height: saved?.height === 'short' ? 'short' : 'tall',
-        skin: Number.isInteger(saved?.skin) && saved.skin >= 0 && saved.skin <= 5 ? saved.skin : 2
+        skin: Number.isInteger(saved?.skin) && saved.skin >= 0 && saved.skin <= 5 ? saved.skin : 0
       };
-      for (const b of options) b.setAttribute('aria-pressed', String(b.dataset.actor === actor.sex));
+      // A saved fixed responder takes precedence until a custom slot is tapped.
+      const fixed = !sex && (saved?.identity === 'ethan' && (!saved.sex || saved.sex === 'male') ? 'Ethan' :
+        saved?.identity === 'emma' && (!saved.sex || saved.sex === 'female') ? 'Emma' : null);
+      picker.querySelector('span').textContent = fixed ? 'Playing as ' + fixed : 'Play as';
+      for (const b of options) b.setAttribute('aria-pressed', String(!fixed && b.dataset.actor === actor.sex));
       if (sex) {
         try { localStorage.setItem(actorKey, JSON.stringify(actor)); } catch {
           picker.querySelector('span').textContent = 'Choose again in Settings';
@@ -385,7 +389,7 @@
   const warning = document.querySelector('.storage');
   const feedback = lesson.querySelector('.feedback');
   const solved = new Set();
-  let current, stage = 0, unsaved = false;
+  let current, stage = 0, coached = false, unsaved = false;
   // A background hub may return from the page cache after another window
   // solved or reset a mission. Never overwrite progress from a stale copy.
   function restore() {
@@ -456,8 +460,12 @@
         finish();
       });
     }
-    const persisted = key ? checkpoint.solve(key, [...solved]) : checkpoint.clear();
-    persisted.then(finish);
+    // IndexedDB orders commits, but two WebViews can receive their completion
+    // callbacks in reverse order. Hold the same lock through the mirror write.
+    return withSaveLock(window, storageKey, () => {
+      const persisted = key ? checkpoint.solve(key, [...solved]) : checkpoint.clear();
+      return persisted.then(finish);
+    });
   }
   {
     document.addEventListener('click', event => {
@@ -477,6 +485,9 @@
     lesson.querySelector('.actions').scrollIntoView({block:'nearest'});
   }
   function openMission(tile, part = 0) {
+    // A hint stays with this run, including after a correction. A new
+    // run starts at the first decision and never erases an earlier solve.
+    if (part === 0) coached = false;
     stage = part;
     current = tile;
     const key = tile.dataset.key, mission = missions[key];
@@ -497,15 +508,22 @@
       button.dataset.letter = 'ABC'[index];
       button.textContent = text;
       button.addEventListener('click', () => {
-        if (choices.querySelector('.correct')) return;
+        if (!lesson.open || button.parentNode !== choices || choices.querySelector('.correct')) return;
         if (task.correct !== index) {
+          coached = true;
           button.classList.add('incorrect');
-          feedback.textContent = 'Try again. ' + task.hint;
+          feedback.textContent = 'Try again. ' + task.hint + ' Replay all three without hints for credit.';
         } else {
           button.classList.add('correct');
           for (const item of choices.children) item.setAttribute('aria-disabled', 'true');
           if (stage < reports[key].length) {
             reveal(task.why, 'Continue');
+            return;
+          }
+          if (coached) {
+            const result = solved.has(key) ? 'Your earlier solve still counts.' :
+              'Replay all three without hints to solve this mission.';
+            reveal(task.why + ' Practice complete. ' + result, 'Retry mission');
             return;
           }
           restore();
@@ -526,8 +544,9 @@
   }
   for (const tile of tiles) tile.addEventListener('click', () => openMission(tile));
   get('next').addEventListener('click', () => {
-    if (get('next').hidden || saving) return;
+    if (!lesson.open || get('next').hidden || saving) return;
     if (stage < reports[current.dataset.key].length) return openMission(current, stage + 1);
+    if (coached) return openMission(current);
     const start = tiles.indexOf(current) + 1;
     const next = [...tiles.slice(start), ...tiles.slice(0,start)].find(tile => !solved.has(tile.dataset.key));
     if (next) openMission(next);
@@ -550,7 +569,64 @@
   }
   get('classroom').onclick = () => classroom(true);
   get('lessons-back').onclick = () => classroom(false);
+  // The hub loads only the shared skills bundle on first use. No dispatch,
+  // driving scene, microphone or second copy of the game is started here.
+  const skills = get('hub-skills'), note = get('skills-note');
+  const skillDialog = () => get('d39-why') || get('d39-scope') || get('d39-skills');
+  let loading = null, wanted = false;
+  function cancelSkills() {
+    wanted = false;
+    skills?.removeAttribute('aria-busy');
+    if (note) note.textContent = '';
+  }
+  function launchSkills() {
+    if (!wanted) return;
+    cancelSkills();
+    if (document.hidden || document.querySelector('dialog[open]') || get('watch').hidden) return;
+    skills.focus({preventScroll:true});
+    window.district39Skills(() => skills.focus({preventScroll:true}));
+  }
+  if (skills) {
+    skills.onclick = () => {
+      if (wanted || skillDialog() || document.querySelector('dialog[open]')) return;
+      wanted = true;
+      if (window.district39Skills) return launchSkills();
+      skills.setAttribute('aria-busy', 'true');
+      note.textContent = 'Opening Skills…';
+      if (loading) return;
+      const script = loading = document.createElement('script');
+      script.src = 'skills.js';
+      script.onload = () => {
+        loading = null;
+        if (window.district39Skills) launchSkills();
+        else script.onerror();
+      };
+      script.onerror = () => {
+        script.remove();
+        loading = null;
+        if (!wanted) return;
+        cancelSkills();
+        note.textContent = 'Skills could not open. Select Skills to retry.';
+      };
+      document.head.append(script);
+    };
+    window.addEventListener('pagehide', cancelSkills);
+    document.addEventListener('visibilitychange', () => { if (document.hidden) cancelSkills(); });
+    document.addEventListener('click', e => { if (wanted && !skills.contains(e.target)) cancelSkills(); }, true);
+  }
   window.district39Back = () => {
+    if (wanted) { cancelSkills(); return true; }
+    // Let the active exercise pause or close before its parent Skills menu.
+    const exercise = document.querySelector('#d39-field[open], #d39-sequence[open]');
+    if (exercise) {
+      exercise.dispatchEvent(new window.Event('cancel', {cancelable:true}));
+      return true;
+    }
+    const front = skillDialog();
+    if (front) {
+      front.querySelector('#sk-close, #aw-back, #sk-exit')?.click();
+      return true;
+    }
     if (saving) return true;
     const modal = document.querySelector('dialog[open]');
     if (!modal) {
@@ -567,6 +643,11 @@
     .querySelectorAll('a[href],button:not([hidden])')].filter(el => el.getClientRects().length);
   const clearFocus = () => document.querySelector('.pad-focus')?.classList.remove('pad-focus');
   function move(key, isPad) {
+    const home = get('web-home');
+    if (home?.open && !get('web-lan').hidden) {
+      home.scrollTop += (key === 'ArrowDown' || key === 'ArrowRight' ? 1 : -1) * Math.max(90, home.clientHeight - 76);
+      return;
+    }
     const items = controls(), old = document.activeElement;
     let target = items[0];
     if (items.includes(old)) {
@@ -582,6 +663,10 @@
   document.addEventListener('pointerdown', clearFocus);
   document.addEventListener('keydown', event => {
     clearFocus();
+    if (lesson.open && event.repeat && (event.key === 'Enter' || event.key === ' ')) {
+      event.preventDefault();
+      return;
+    }
     if (event.key.startsWith('Arrow')) {
       event.preventDefault();
       move(event.key, false);
@@ -599,6 +684,8 @@
     const key = down(1) ? 'back' : down(0) ? 'ok' :
       down(12) || pad.axes[1] < -.6 ? 'ArrowUp' : down(13) || pad.axes[1] > .6 ? 'ArrowDown' :
       down(14) || pad.axes[0] < -.6 ? 'ArrowLeft' : down(15) || pad.axes[0] > .6 ? 'ArrowRight' : '';
+    // The active skill owns its pad. Wait for release on return to the hub.
+    if (skillDialog()) { last = 'wait'; frame = requestAnimationFrame(readPad); return; }
     if (key && !last) {
       if (key === 'back') window.district39Back();
       else if (key === 'ok') {
@@ -617,7 +704,7 @@
     if (saving) return;
     restore();
     renderProgress();
-    if (lesson.open && !get('next').hidden && stage === reports[current.dataset.key].length) {
+    if (!coached && lesson.open && !get('next').hidden && stage === reports[current.dataset.key].length) {
       get('next').textContent = solved.size === tiles.length ? 'Finish' : 'Next mission';
     }
   }
@@ -628,7 +715,10 @@
   refresh();
   if (checkpoint) {
     const request = revision;
-    checkpoint.load(warning.hidden ? [...solved] : undefined).then(values => {
+    withSaveLock(window, storageKey, async () => {
+      if (revision !== request) return;
+      restore();
+      const values = await checkpoint.load(warning.hidden ? [...solved] : undefined);
       if (revision !== request || !values) return;
       applyCheckpoint(values);
       renderProgress();

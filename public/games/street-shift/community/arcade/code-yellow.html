@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src blob: data:; connect-src 'none'; form-action 'none'; base-uri 'none'"><script src="frame.js"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#101723">
+<title>Code Yellow: Millstadt Medic</title>
+<style>
+*{box-sizing:border-box;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:#0d1420;color:#fff8d8;overscroll-behavior:none;touch-action:none;overflow:hidden}
+body{height:100vh;height:100dvh;display:flex;flex-direction:column;justify-content:center;align-items:center;font:700 14px/1.2 "Courier New",monospace;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+#stage{position:relative;width:min(100%,177.778vh);width:min(100%,177.778dvh);aspect-ratio:16/9;max-height:100%;flex-shrink:0}
+canvas{display:block;width:100%;height:100%;image-rendering:pixelated;outline:none;cursor:pointer}
+button{border:2px solid #080d18;background:#243547;color:#fff8d8;box-shadow:inset 0 2px #526273,0 3px #070c16;font:inherit;cursor:pointer;touch-action:none}
+button:focus-visible{outline:3px solid white}
+button.down,button:active{background:#efffff;color:#101321;transform:translateY(2px);box-shadow:none}
+nav{position:absolute;right:1.1%;top:1.2%;display:flex;gap:4px}
+nav button{width:clamp(36px,4vw,50px);height:clamp(33px,4vw,46px);font-size:15px;display:grid;place-items:center;border-radius:5px;padding:5px}
+svg{width:21px;height:21px;fill:currentColor}
+[hidden]{display:none!important}
+#pads{display:none;width:100%;justify-content:space-between;padding:8px;align-items:center;pointer-events:none}
+#pads div{display:flex;gap:6px}
+#pads button{pointer-events:auto;width:clamp(54px,11vw,90px);height:clamp(52px,10vw,81px);border-radius:14px;font-size:clamp(15px,2.3vw,20px)}
+#pads .primary{background:#ffda2e;color:#101321;box-shadow:inset 0 3px #fffa9a,0 4px #a95715}
+#pads .primary.down{background:#fff5b1;box-shadow:none}
+#hint{display:none;text-align:center;color:#ced8e0;font-size:13px;line-height:1.6;margin:12px 4px 0}
+@media(pointer:coarse),(max-width:640px){#pads{display:flex}nav button{width:39px;height:36px}
+@media(orientation:landscape){#pads{position:fixed;bottom:max(4px,env(safe-area-inset-bottom));padding:0 max(8px,env(safe-area-inset-right)) 0 max(8px,env(safe-area-inset-left));opacity:.88}
+#pads button{width:clamp(48px,9vw,78px);height:clamp(44px,15vh,74px)}
+nav{top:0;right:0}}
+@media(orientation:portrait){#stage{margin-top:48px}nav{top:-47px}#pads{margin-top:15px}#pads button{width:min(21vw,95px);height:min(20vw,90px)}#hint{display:block}}
+}
+</style>
+</head>
+<body>
+<main id="stage">
+<canvas width="480" height="270" tabindex="0" aria-label="Code Yellow: Millstadt Medic. Arrows to move. Space to jump. Shift or Z to run. Tap jump again in the air to double jump. Tab opens the call map. P pauses."></canvas>
+<nav aria-label="Game controls">
+<button id="sound" aria-label="Mute sound" title="Sound (M)"><svg viewBox="0 0 24 24"><path d="M2 9h4l6-5v16l-6-5H2z"/><path id="waves" fill="none" stroke="currentColor" stroke-width="2.3" d="M15 8q4 4 0 8m3-11q7 7 0 14"/></svg></button>
+<button id="pause" aria-label="Pause" title="Pause or resume (P)" hidden><svg viewBox="0 0 24 24"><path id="pauseIcon" d="M5 4h5v16H5zM14 4h5v16h-5z"/></svg></button>
+<button id="exit" aria-label="Exit game" title="Exit (Esc)"><svg viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.8" d="M5 5l14 14M5 19L19 5"/></svg></button>
+</nav>
+</main>
+<div id="pads" aria-label="Touch controls"><div>
+<button data-key="left" aria-label="Left"><svg viewBox="0 0 24 24"><path d="M2 12L14 2v6h8v8h-8v6Z"/></svg></button>
+<button data-key="right" aria-label="Right"><svg viewBox="0 0 24 24"><path d="M22 12L10 2v6H2v8h8v6Z"/></svg></button>
+</div><div><button data-key="run">RUN</button><button data-key="jump" class="primary">JUMP</button></div></div>
+<div id="hint">Tap JUMP again in midair to double jump.<br>Turn sideways for a bigger view.</div>
+<script src="code-yellow.js"></script>
+</body>
+</html>

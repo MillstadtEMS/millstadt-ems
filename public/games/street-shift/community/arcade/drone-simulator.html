@@ -1,0 +1,427 @@
+<!doctype html>
+<html lang="en">
+<head><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src blob: data:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<meta charset="utf-8">
+<title>Millstadt EMS · Drone Simulator</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#0b1924">
+<link rel="stylesheet" href="drone-simulator.css">
+</head>
+<body>
+<canvas id="world" aria-label="Millstadt flight area"></canvas>
+<section id="title">
+ <div class="mast">
+  <div class="brand"><img id="serviceLogo" src="drone-simulator/ems.png" alt="Millstadt EMS"><span>Flight Training</span></div>
+  <div class="line"></div>
+  <button data-do="settings" class="utility setupBtn" aria-label="Controller settings"><i data-i="remote"></i><span>Controller</span></button>
+  <button data-do="guide" class="utility"><i data-i="pad"></i> Controls</button>
+  <button data-do="audio" class="square" aria-label="Toggle sound"></button>
+ </div>
+ <div class="hero">
+   <h1>DRONE<br><span>SIMULATOR</span></h1>
+   <div class="actions">
+    <button class="primary" id="school" data-do="school"><i data-i="school"></i><b>Flight school</b><i data-i="arrow"></i></button>
+    <button class="ghost" id="free" data-do="free"><i data-i="compass"></i><b>Free flight</b><i id="freeIcon" data-i="lock"></i></button>
+   </div>
+   <div id="unlock">Complete flight school to unlock free flight.</div>
+ </div>
+ <div class="foot">
+  <button class="hangar" data-do="fleet"><i data-i="grid"></i> My fleet <strong id="count">0 / 45</strong></button>
+  <div class="line"></div><button class="hangar" data-do="exit">Exit to arcade</button><div class="coord"><i data-i="pin"></i> MILLSTADT, ILLINOIS</div>
+ </div>
+ <section id="loading" hidden><div class="loader">
+ <div class="seal"></div><small>Millstadt EMS &nbsp; / &nbsp; Rocket Park</small><h2 id="loadText">Preparing flight area</h2>
+ <div class="track"><div id="fill"></div></div><div id="percent"></div>
+ </div></section>
+</section>
+<section id="game" hidden>
+ <div id="top">
+  <div id="model"><div class="seal"></div><div><small id="mode"></small><b id="aircraft"></b></div></div>
+  <div id="compass"><span id="heading"></span><div id="ticks"></div></div>
+  <button data-do="audio" class="square" aria-label="Toggle sound"></button>
+  <button id="switchRC" data-do="settings" class="square" aria-label="Controller settings" title="Controller and wind"><i data-i="remote"></i></button>
+  <button data-do="pause" class="square" aria-label="Pause menu"><i data-i="pause"></i></button>
+ </div>
+ <div id="objective">
+  <div class="row"><small id="step"></small><div id="segments"></div></div>
+  <h2 id="goal"></h2><div id="hint"></div>
+ </div>
+ <div id="guideDot"><span id="way"></span></div>
+ <div id="toast" role="status" hidden></div>
+ <div id="wx"><i data-i="wind"></i><b id="anemo">CALM</b><span id="padStatus"></span></div>
+ <div id="handset">
+ <div class="rod rodA"></div><div class="rod rodB"></div>
+ <div class="shell"></div><div class="fpvShell" aria-hidden="true"><svg viewBox="0 0 460 255" preserveAspectRatio="none">
+ <defs>
+ <linearGradient id="silk" x1="0" y1="0" x2=".1" y2="1"><stop stop-color="#888b90"/><stop offset=".035" stop-color="#d2d3d5"/><stop offset=".27" stop-color="#bcbec1"/><stop offset=".51" stop-color="#a3a6ae"/><stop offset=".68" stop-color="#878b93"/><stop offset=".85" stop-color="#696c72"/><stop offset="1" stop-color="#36393c"/></linearGradient>
+ <linearGradient id="edgeShade"><stop stop-color="#212124" stop-opacity=".55"/><stop offset=".07" stop-color="#fff" stop-opacity=".23"/><stop offset=".24" stop-color="#525252" stop-opacity=".15"/><stop offset=".47" stop-opacity="0"/><stop offset=".66" stop-color="#fff" stop-opacity=".11"/><stop offset=".89" stop-color="#5d5d67" stop-opacity=".13"/><stop offset="1" stop-color="#11141a" stop-opacity=".75"/></linearGradient>
+ <path id="gamepadShape" d="M230 6 C134 6 71 -3 45 30 C24 57 9 137 7 181 Q3 247 50 250 C95 254 108 174 159 167 Q184 164 230 165 Q276 164 301 167 C352 174 365 254 410 250 Q457 247 453 181 C451 137 436 57 415 30 C389 -3 326 6 230 6Z"/>
+ </defs>
+ <use href="#gamepadShape" fill="url(#silk)" stroke="#47474e" stroke-width="2"/>
+ <use href="#gamepadShape" fill="url(#edgeShade)"/>
+ <path d="M90 16Q233 6 370 16" stroke="#fff" opacity=".48" stroke-width="1.8" fill="none"/>
+ <path d="M19 210Q53 286 116 188 Q135 156 164 156 Q233 152 297 156 Q325 156 344 188 Q407 286 441 210" fill="none" stroke="#393d44" opacity=".4" stroke-width="1.5"/>
+ </svg></div>
+ <div class="grip gripA"></div><div class="grip gripB"></div>
+ <div class="electronics">
+   <button class="dial gimbal" aria-label="Tilt camera. Drag or tap" data-wheel="pitch"><b></b><span>TILT</span></button>
+   <button class="dial optics" aria-label="Zoom camera. Drag or tap" data-wheel="zoom"><b></b><span>ZOOM</span></button>
+   <button class="powerKey round" title="Controller settings" aria-label="Remote settings" data-do="settings"><i data-i="power"></i></button>
+   <button class="backKey round" title="Return to chase view" aria-label="Chase view" data-do="chase"><i data-i="back"></i></button>
+   <button class="remoteDisplay" data-do="cam" aria-label="Live aircraft camera. Change view">
+     <canvas id="pilotView" width="384" height="216"></canvas>
+     <div class="rTop"><i></i><b id="phase"></b><span id="rcClock"></span><em id="batteryBar"></em></div>
+     <div class="reticle"></div><span id="range"></span><div class="rule"></div>
+     <div class="rBase"><b id="rcLens"></b><b id="rcAlt"></b><b id="rcSpeed"></b></div>
+   </button>
+   <div class="bank bankA">
+    <button data-do="cam" title="Switch lens" aria-label="L1 Switch lens">L1</button>
+    <button data-do="center" title="Recenter camera" aria-label="L2 Recenter">L2</button>
+    <button data-do="rates" title="Flight response" aria-label="L3 Flight response">L3</button>
+   </div>
+   <div class="bank bankB">
+    <button data-do="shot" title="Take a photo" aria-label="R1 Photo">R1</button>
+    <button data-do="grid" title="Camera grid" aria-label="R2 Grid">R2</button>
+    <button data-do="handset" title="Collapse remote" aria-label="R3 Hide remote">R3</button>
+   </div>
+   <button class="round rth" aria-label="Hold to return home" title="Hold for Return Home"><i data-i="rth"></i></button>
+   <button class="round emergency" data-do="brake" aria-label="Flight pause" title="Brake and hover"><i data-i="pause"></i></button>
+   <button class="round photo" data-do="shot" title="Take a photo" aria-label="Shutter"><i data-i="cam"></i></button>
+   <button class="round level" data-do="center" title="Recenter camera" aria-label="Recenter camera"><i data-i="level"></i></button>
+   <button class="buttonC1" data-do="cam" aria-label="C1 Change view">C1</button><button class="rcSwitch" data-do="rates" title="Flight response" aria-label="Select flight response"><span id="swSlow">F</span><span id="swMid">N</span><span id="swRight">S</span><i></i></button>
+   <div class="indicators"><i></i><i></i><i></i><i></i></div>
+   <div class="speaker outs"></div><div id="hardwareLabel"></div><div class="speaker ins"></div>
+ </div>
+ <div class="stick" id="left" data-stick="0"><div class="cross"></div><i class="cue"></i><b></b><span>LIFT · TURN</span></div>
+ <div class="stick" id="right" data-stick="1"><div class="cross"></div><i class="cue"></i><b></b><span>MOVE</span></div>
+ </div>
+ <div id="hud">
+  <div id="instruments">
+   <div><small>ALT</small><strong id="alt"></strong> m</div>
+   <div><small>SPEED</small><strong id="speed"></strong> m/s</div>
+   <div><small>BATTERY</small><strong id="battery"></strong> %</div>
+   <div><small>HOME</small><strong id="dist"></strong> m</div>
+  </div>
+  <div id="walking"><div id="findText"></div><button class="primary" data-do="interact" id="claim"></button></div>
+  <div id="toolbar">
+   <button data-do="cam" id="cam"><i data-i="cam"></i><b id="view">Chase</b></button>
+   <button data-do="brake" id="brake"><i data-i="hold"></i>Brake</button>
+   <button data-do="map" id="map"><i data-i="map"></i>Map</button>
+   <button data-do="fleet" id="fleet"><i data-i="grid"></i>Fleet</button>
+   <button data-do="walk" id="walk"><i data-i="walk"></i>Walk</button>
+   <button data-do="reset" id="restart"><i data-i="reset"></i>Reset</button>
+  </div>
+ </div>
+</section>
+<section id="overlay" hidden><article id="panel" role="dialog" aria-modal="true"></article></section>
+
+<script src="frame.js"></script><script src="drone-simulator.js"></script>
+<template id="notices">three
+The MIT License
+
+Copyright © 2010-2024 three.js authors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.
+
+@fontsource/barlow
+Copyright 2017 The Barlow Project Authors (https://github.com/jpt/barlow)
+
+This Font Software is licensed under the SIL Open Font License, Version 1.1.
+This license is copied below, and is also available with a FAQ at:
+http://scripts.sil.org/OFL
+
+
+-----------------------------------------------------------
+SIL OPEN FONT LICENSE Version 1.1 - 26 February 2007
+-----------------------------------------------------------
+
+PREAMBLE
+The goals of the Open Font License (OFL) are to stimulate worldwide
+development of collaborative font projects, to support the font creation
+efforts of academic and linguistic communities, and to provide a free and
+open framework in which fonts may be shared and improved in partnership
+with others.
+
+The OFL allows the licensed fonts to be used, studied, modified and
+redistributed freely as long as they are not sold by themselves. The
+fonts, including any derivative works, can be bundled, embedded, 
+redistributed and/or sold with any software provided that any reserved
+names are not used by derivative works. The fonts and derivatives,
+however, cannot be released under any other type of license. The
+requirement for fonts to remain under this license does not apply
+to any document created using the fonts or their derivatives.
+
+DEFINITIONS
+"Font Software" refers to the set of files released by the Copyright
+Holder(s) under this license and clearly marked as such. This may
+include source files, build scripts and documentation.
+
+"Reserved Font Name" refers to any names specified as such after the
+copyright statement(s).
+
+"Original Version" refers to the collection of Font Software components as
+distributed by the Copyright Holder(s).
+
+"Modified Version" refers to any derivative made by adding to, deleting,
+or substituting -- in part or in whole -- any of the components of the
+Original Version, by changing formats or by porting the Font Software to a
+new environment.
+
+"Author" refers to any designer, engineer, programmer, technical
+writer or other person who contributed to the Font Software.
+
+PERMISSION &amp; CONDITIONS
+Permission is hereby granted, free of charge, to any person obtaining
+a copy of the Font Software, to use, study, copy, merge, embed, modify,
+redistribute, and sell modified and unmodified copies of the Font
+Software, subject to the following conditions:
+
+1) Neither the Font Software nor any of its individual components,
+in Original or Modified Versions, may be sold by itself.
+
+2) Original or Modified Versions of the Font Software may be bundled,
+redistributed and/or sold with any software, provided that each copy
+contains the above copyright notice and this license. These can be
+included either as stand-alone text files, human-readable headers or
+in the appropriate machine-readable metadata fields within text or
+binary files as long as those fields can be easily viewed by the user.
+
+3) No Modified Version of the Font Software may use the Reserved Font
+Name(s) unless explicit written permission is granted by the corresponding
+Copyright Holder. This restriction only applies to the primary font name as
+presented to the users.
+
+4) The name(s) of the Copyright Holder(s) or the Author(s) of the Font
+Software shall not be used to promote, endorse or advertise any
+Modified Version, except to acknowledge the contribution(s) of the
+Copyright Holder(s) and the Author(s) or with their explicit written
+permission.
+
+5) The Font Software, modified or unmodified, in part or in whole,
+must be distributed entirely under this license, and must not be
+distributed under any other license. The requirement for fonts to
+remain under this license does not apply to any document created
+using the Font Software.
+
+TERMINATION
+This license becomes null and void if any of the above conditions are
+not met.
+
+DISCLAIMER
+THE FONT SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO ANY WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT
+OF COPYRIGHT, PATENT, TRADEMARK, OR OTHER RIGHT. IN NO EVENT SHALL THE
+COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
+INCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL
+DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
+OTHER DEALINGS IN THE FONT SOFTWARE.
+
+@fontsource/barlow-condensed
+Copyright 2017 The Barlow Project Authors (https://github.com/jpt/barlow)
+
+This Font Software is licensed under the SIL Open Font License, Version 1.1.
+This license is copied below, and is also available with a FAQ at:
+http://scripts.sil.org/OFL
+
+
+-----------------------------------------------------------
+SIL OPEN FONT LICENSE Version 1.1 - 26 February 2007
+-----------------------------------------------------------
+
+PREAMBLE
+The goals of the Open Font License (OFL) are to stimulate worldwide
+development of collaborative font projects, to support the font creation
+efforts of academic and linguistic communities, and to provide a free and
+open framework in which fonts may be shared and improved in partnership
+with others.
+
+The OFL allows the licensed fonts to be used, studied, modified and
+redistributed freely as long as they are not sold by themselves. The
+fonts, including any derivative works, can be bundled, embedded, 
+redistributed and/or sold with any software provided that any reserved
+names are not used by derivative works. The fonts and derivatives,
+however, cannot be released under any other type of license. The
+requirement for fonts to remain under this license does not apply
+to any document created using the fonts or their derivatives.
+
+DEFINITIONS
+"Font Software" refers to the set of files released by the Copyright
+Holder(s) under this license and clearly marked as such. This may
+include source files, build scripts and documentation.
+
+"Reserved Font Name" refers to any names specified as such after the
+copyright statement(s).
+
+"Original Version" refers to the collection of Font Software components as
+distributed by the Copyright Holder(s).
+
+"Modified Version" refers to any derivative made by adding to, deleting,
+or substituting -- in part or in whole -- any of the components of the
+Original Version, by changing formats or by porting the Font Software to a
+new environment.
+
+"Author" refers to any designer, engineer, programmer, technical
+writer or other person who contributed to the Font Software.
+
+PERMISSION &amp; CONDITIONS
+Permission is hereby granted, free of charge, to any person obtaining
+a copy of the Font Software, to use, study, copy, merge, embed, modify,
+redistribute, and sell modified and unmodified copies of the Font
+Software, subject to the following conditions:
+
+1) Neither the Font Software nor any of its individual components,
+in Original or Modified Versions, may be sold by itself.
+
+2) Original or Modified Versions of the Font Software may be bundled,
+redistributed and/or sold with any software, provided that each copy
+contains the above copyright notice and this license. These can be
+included either as stand-alone text files, human-readable headers or
+in the appropriate machine-readable metadata fields within text or
+binary files as long as those fields can be easily viewed by the user.
+
+3) No Modified Version of the Font Software may use the Reserved Font
+Name(s) unless explicit written permission is granted by the corresponding
+Copyright Holder. This restriction only applies to the primary font name as
+presented to the users.
+
+4) The name(s) of the Copyright Holder(s) or the Author(s) of the Font
+Software shall not be used to promote, endorse or advertise any
+Modified Version, except to acknowledge the contribution(s) of the
+Copyright Holder(s) and the Author(s) or with their explicit written
+permission.
+
+5) The Font Software, modified or unmodified, in part or in whole,
+must be distributed entirely under this license, and must not be
+distributed under any other license. The requirement for fonts to
+remain under this license does not apply to any document created
+using the Font Software.
+
+TERMINATION
+This license becomes null and void if any of the above conditions are
+not met.
+
+DISCLAIMER
+THE FONT SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO ANY WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT
+OF COPYRIGHT, PATENT, TRADEMARK, OR OTHER RIGHT. IN NO EVENT SHALL THE
+COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
+INCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL
+DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
+OTHER DEALINGS IN THE FONT SOFTWARE.
+
+@fontsource/ibm-plex-mono
+Copyright © 2017 IBM Corp. with Reserved Font Name "Plex"
+
+This Font Software is licensed under the SIL Open Font License, Version 1.1.
+
+This license is copied below, and is also available with a FAQ at: http://scripts.sil.org/OFL
+
+
+-----------------------------------------------------------
+SIL OPEN FONT LICENSE Version 1.1 - 26 February 2007
+-----------------------------------------------------------
+
+PREAMBLE
+The goals of the Open Font License (OFL) are to stimulate worldwide
+development of collaborative font projects, to support the font creation
+efforts of academic and linguistic communities, and to provide a free and
+open framework in which fonts may be shared and improved in partnership
+with others.
+
+The OFL allows the licensed fonts to be used, studied, modified and
+redistributed freely as long as they are not sold by themselves. The
+fonts, including any derivative works, can be bundled, embedded, 
+redistributed and/or sold with any software provided that any reserved
+names are not used by derivative works. The fonts and derivatives,
+however, cannot be released under any other type of license. The
+requirement for fonts to remain under this license does not apply
+to any document created using the fonts or their derivatives.
+
+DEFINITIONS
+"Font Software" refers to the set of files released by the Copyright
+Holder(s) under this license and clearly marked as such. This may
+include source files, build scripts and documentation.
+
+"Reserved Font Name" refers to any names specified as such after the
+copyright statement(s).
+
+"Original Version" refers to the collection of Font Software components as
+distributed by the Copyright Holder(s).
+
+"Modified Version" refers to any derivative made by adding to, deleting,
+or substituting -- in part or in whole -- any of the components of the
+Original Version, by changing formats or by porting the Font Software to a
+new environment.
+
+"Author" refers to any designer, engineer, programmer, technical
+writer or other person who contributed to the Font Software.
+
+PERMISSION &amp; CONDITIONS
+Permission is hereby granted, free of charge, to any person obtaining
+a copy of the Font Software, to use, study, copy, merge, embed, modify,
+redistribute, and sell modified and unmodified copies of the Font
+Software, subject to the following conditions:
+
+1) Neither the Font Software nor any of its individual components,
+in Original or Modified Versions, may be sold by itself.
+
+2) Original or Modified Versions of the Font Software may be bundled,
+redistributed and/or sold with any software, provided that each copy
+contains the above copyright notice and this license. These can be
+included either as stand-alone text files, human-readable headers or
+in the appropriate machine-readable metadata fields within text or
+binary files as long as those fields can be easily viewed by the user.
+
+3) No Modified Version of the Font Software may use the Reserved Font
+Name(s) unless explicit written permission is granted by the corresponding
+Copyright Holder. This restriction only applies to the primary font name as
+presented to the users.
+
+4) The name(s) of the Copyright Holder(s) or the Author(s) of the Font
+Software shall not be used to promote, endorse or advertise any
+Modified Version, except to acknowledge the contribution(s) of the
+Copyright Holder(s) and the Author(s) or with their explicit written
+permission.
+
+5) The Font Software, modified or unmodified, in part or in whole,
+must be distributed entirely under this license, and must not be
+distributed under any other license. The requirement for fonts to
+remain under this license does not apply to any document created
+using the Font Software.
+
+TERMINATION
+This license becomes null and void if any of the above conditions are
+not met.
+
+DISCLAIMER
+THE FONT SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO ANY WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT
+OF COPYRIGHT, PATENT, TRADEMARK, OR OTHER RIGHT. IN NO EVENT SHALL THE
+COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
+INCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL
+DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
+OTHER DEALINGS IN THE FONT SOFTWARE.
+</template></body>
+</html>

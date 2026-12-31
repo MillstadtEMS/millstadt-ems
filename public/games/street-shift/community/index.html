@@ -24,17 +24,19 @@
         <div class="launch"><a class="primary" id="play" href="/games/street-shift/index.html#play"><svg aria-hidden="true" viewBox="0 0 18 18"><path d="M4 2v14l12-7Z"/></svg>Play District 39</a><a id="turns" href="../Millstadt-Turn-Practice.html">Turn Practice <span>8 stops</span></a></div>
         <div id="responder-choice" role="group" aria-label="Choose your responder" hidden>
           <span>Play as</span>
-          <button type="button" data-actor="male" aria-pressed="false">Kenny</button>
-          <button type="button" data-actor="female" aria-pressed="false">Jen</button>
+          <button type="button" data-actor="male" aria-pressed="false">Reed</button>
+          <button type="button" data-actor="female" aria-pressed="false">Blair</button>
         </div>
       </div>
     </section>
     <section class="missions" aria-label="Dispatch">
       <nav id="watch" aria-label="Shift">
         <a id="dispatch" href="/games/street-shift#calls"><span><small>EMS · Fire · Police</small>Open Dispatch</span></a>
+        <button id="hub-skills" type="button" aria-haspopup="dialog" aria-describedby="skills-note">Skills <small>Intubation</small></button>
         <button id="classroom" type="button" aria-controls="lessons" aria-expanded="false">Training room</button>
         <a href="/games/street-shift/index.html#play" id="go-back">Back to game</a>
       </nav>
+      <p id="skills-note" role="status"></p>
       <div id="lessons" hidden>
       <header>
         <h2>Training missions</h2>

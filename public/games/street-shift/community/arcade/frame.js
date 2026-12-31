@@ -50,6 +50,20 @@
       buttons:values.slice(4).map(value=>({value,pressed:value>=.5,touched:value>0}))};
     if(!connected&&!systemPad())notify('gamepadconnected',forwarded);
   }
+  // A failed script still fires the parent iframe's load event. Keep a
+  // working host exit if a game cannot start, or loses its rendering context.
+  let failed=false;
+  function status(ok){
+    if(disposed)return;
+    failed||=!ok;
+    window.parent.postMessage({d39playable:!failed},origin||'*');
+  }
+  window.addEventListener('error',event=>{
+    if(event.target===window||event.target?.tagName==='SCRIPT')status(false);
+  },true);
+  document.addEventListener('webglcontextlost',()=>status(false),true);
+  window.addEventListener('load',()=>status(true),{once:true});
+  window.district39ArcadeReady=()=>!failed&&!disposed;
   function activity(){
     const next=parentActive&&!document.hidden&&!frozen&&!disposed;
     if(next===active)return;
@@ -64,7 +78,14 @@
     if(disposed)return;
     disposed=true;
     activity();
+    // Keep references across unmount. The old frame's full-sized backing
+    // stores otherwise compete with the next cartridge until collection.
+    const surfaces=Array.from(document.querySelectorAll?.('canvas')||[]);
     window.dispatchEvent(new Event('district39arcadeexit'));
+    for(const canvas of surfaces){
+      // An OffscreenCanvas transferred to a worker cannot be resized here.
+      try{canvas.width=1;canvas.height=1}catch{}
+    }
   };
   // Custom-scheme documents can have opaque origins. Require this specific
   // parent window in every case and verify the HTTPS origin when available.
@@ -98,3 +119,45 @@ window.addEventListener('keydown',e=>{
     parent.postMessage("district39:exit",window.location.origin);
   }
 },true);
+
+// These two cartridges consume taps and keyboard edges only. The TV remote
+// adapter already translates their gamepads, so leave it as the sole reader.
+(()=>{
+  const file=window.location?.pathname?.split('/').pop();
+  if(window.parent===window||!['scene-safe.html','stand-clear.html'].includes(file))return;
+  document.addEventListener('DOMContentLoaded',()=>{
+    if(document.querySelector('script[src$="arcade-tv.js"]'))return;
+    let frame=0,previous=null;
+    const active=()=>window.district39ArcadeActive()&&!document.hidden;
+    function reset(){
+      if(frame)cancelAnimationFrame(frame);
+      previous=null;
+      frame=active()?requestAnimationFrame(read):0;
+    }
+    function read(){
+      frame=0;
+      if(!active())return;
+      frame=requestAnimationFrame(read);
+      let pad;
+      try{pad=Array.from(navigator.getGamepads?.()||[]).find(p=>p?.mapping==='standard'&&p.connected!==false)}
+      catch{previous=null;return}
+      if(!pad){previous=null;return}
+      const down=i=>pad.buttons[i]?.pressed||pad.buttons[i]?.value>=.5;
+      const key=down(1)?'Back':down(9)?'p':down(0)?' ':
+        down(14)||pad.axes[0]<-.55?'ArrowLeft':down(15)||pad.axes[0]>.55?'ArrowRight':
+        down(12)||pad.axes[1]<-.55?'ArrowUp':down(13)||pad.axes[1]>.55?'ArrowDown':'';
+      // A held menu press must not start a game. Allow a left-to-right
+      // change on consecutive frames because Stand Clear alternates sides.
+      if(previous===null&&key||previous===key)return;
+      previous=key;
+      if(!key)return;
+      if(key==='Back'){window.parent.postMessage("district39:exit",window.location.origin);return}
+      const code=key===' '?'Space':key==='p'?'KeyP':key;
+      for(const type of ['keydown','keyup'])
+        window.dispatchEvent(new KeyboardEvent(type,{key,code,bubbles:true,cancelable:true}));
+    }
+    window.addEventListener('district39lifecycle',reset);
+    window.addEventListener('gamepaddisconnected',reset);
+    reset();
+  },{once:true});
+})();

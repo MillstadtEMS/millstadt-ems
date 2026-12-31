@@ -1,0 +1,61 @@
+name: Sign and verify the District 39 public game
+on:
+  push:
+    branches: ['release/d39-public-*']
+permissions: {}
+jobs:
+  verify:
+    name: Authenticate public game files and offline cache
+    if: github.repository == 'MillstadtEMS/millstadt-ems' && github.actor == github.repository_owner
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /scripts/verify-district-39-public.mjs
+            /public/games/district-39-release.json
+            /public/games/street-shift/
+      - name: Verify all game files against the approved release digest
+        run: node scripts/verify-district-39-public.mjs "$GITHUB_REF_NAME"
+      - name: Sign the verified manifest with GitHub build provenance
+        id: attestation
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4
+        with:
+          subject-path: public/games/district-39-release.json
+          create-storage-record: false
+      - name: Verify the signature, repository, workflow, branch and commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BUNDLE: ${{ steps.attestation.outputs.bundle-path }}
+        run: |
+          set -euo pipefail
+          gh attestation verify public/games/district-39-release.json \
+            --bundle "$BUNDLE" --repo "$GITHUB_REPOSITORY" \
+            --signer-workflow "$GITHUB_REPOSITORY/.github/workflows/d39-public-game.yml" \
+            --source-digest "$GITHUB_SHA" --source-ref "$GITHUB_REF" --deny-self-hosted-runners
+          node scripts/verify-district-39-public.mjs "$GITHUB_REF_NAME"
+  routes:
+    name: Exercise the public game, private channel and promotion tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: 22
+          package-manager-cache: false
+      - run: npm ci --ignore-scripts
+      - run: node --test scripts/test-promote-street-shift.mjs
+      - run: node --import tsx --test scripts/test-street-shift-channel.mjs
+      - run: node --test scripts/test-street-shift-web.mjs
