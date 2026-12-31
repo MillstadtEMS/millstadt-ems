@@ -15,6 +15,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { LoadError } from "@/components/admin/AdminData";
+import { visibleRefresh } from "@/components/admin/visibleRefresh";
 import { chicagoDateTimeKey } from "@/lib/seasonal/themes";
 import PeakActivity, { type MonthPeak } from "@/components/PeakActivity";
 import { PLATFORM_ORIGIN_DISCLAIMER } from "@/lib/cad/disclaimers";
@@ -168,21 +169,21 @@ export default function CallReportsPage() {
   }, [mode, year, month, from, to, unit, agency, category, maStatus, hemsStatus, invalidRange]);
 
   useEffect(() => {
-    void load();
-    return () => pending.current?.abort();
-  }, [load]);
-  // Keep the report live as calls are added/edited.
-  useEffect(() => {
-    const id = setInterval(() => load({ quiet: true }), 60_000);
-    return () => clearInterval(id);
+    const stop = visibleRefresh(reason => {
+      void load({ quiet: reason === "timer" });
+    }, 300_000);
+    return () => { stop(); pending.current?.abort(); };
   }, [load]);
   useEffect(() => {
     const controller = new AbortController();
-    fetch("/api/admin/calls/categories", { signal: controller.signal })
-      .then(r => r.ok ? r.json() : null)
-      .then(data => { if (!controller.signal.aborted && Array.isArray(data?.categories)) setCategories(data.categories); })
-      .catch(() => { /* Optional filter suggestions. The main report is independent. */ });
-    return () => controller.abort();
+    const stop = visibleRefresh(reason => {
+      if (reason !== "initial") return;
+      fetch("/api/admin/calls/categories", { signal: controller.signal })
+        .then(r => r.ok ? r.json() : null)
+        .then(data => { if (!controller.signal.aborted && Array.isArray(data?.categories)) setCategories(data.categories); })
+        .catch(() => { /* Optional filter suggestions. The main report is independent. */ });
+    });
+    return () => { stop(); controller.abort(); };
   }, []);
 
   const headline = useMemo(() => {
@@ -215,6 +216,7 @@ export default function CallReportsPage() {
           </p>
         </div>
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+          <button type="button" style={ghostBtn} disabled={loading || invalidRange} onClick={() => void load()}>Refresh report</button>
           <Link href="/admin/calls" style={ghostBtn}>← Ticker editor</Link>
           <Link href="/lounge/ticker-control/statistics" style={ghostBtn}>Statistics</Link>
         </div>

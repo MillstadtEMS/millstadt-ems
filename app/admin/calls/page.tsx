@@ -2,6 +2,7 @@
 
 import { LoadError, usePendingWrite } from "@/components/admin/AdminData";
 import { useCallLog, writeCall } from "@/components/admin/useCallLog";
+import { visibleRefresh } from "@/components/admin/visibleRefresh";
 import { chicagoDateTimeKey } from "@/lib/seasonal/themes";
 
 import { useEffect, useState } from "react";
@@ -141,6 +142,12 @@ const lbl = "block text-slate-300 text-xs font-semibold mb-1.5 uppercase trackin
 
 export default function CallsAdmin() {
   const { calls, loading, failed, load } = useCallLog<Call>("/api/admin/calls");
+  const [edits, setEdits] = useState(0);
+  const [inboxChecks, setInboxChecks] = useState(0);
+  function reloadAfterWrite() {
+    setEdits(value => value + 1);
+    return load();
+  }
   const once = usePendingWrite();
   const [writeError, setWriteError] = useState("");
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -212,7 +219,7 @@ export default function CallsAdmin() {
       setStructEditSaving(false);
       if (failure) { setStructEditError(failure); return; }
       setStructEditCall(null);
-      await load();
+      await reloadAfterWrite();
     });
   }
   function closeStructuredEdit() {
@@ -231,7 +238,7 @@ export default function CallsAdmin() {
       setSaving(false);
       if (failure) { setWriteError(failure); return; }
       setEditingId(null);
-      await load();
+      await reloadAfterWrite();
     });
   }
 
@@ -249,7 +256,7 @@ export default function CallsAdmin() {
       const failure = await writeCall("/api/admin/calls", "PATCH", { id: c.id, active: nextActive });
       setTogglingId(null);
       if (failure) { setWriteError(failure); return; }
-      await load();
+      await reloadAfterWrite();
     });
   }
 
@@ -259,7 +266,7 @@ export default function CallsAdmin() {
       setWriteError("");
       const failure = await writeCall("/api/admin/calls", "DELETE", { id });
       if (failure) { setWriteError(failure); return; }
-      await load();
+      await reloadAfterWrite();
     });
   }
 
@@ -288,7 +295,7 @@ export default function CallsAdmin() {
       setShowAdd(false);
       setAddForm({ dispatchDate: todayLocal(), dispatchTime: nowTimeLocal(), eventNumber: "", active: false });
       setStructured(EMPTY_STRUCTURED);
-      await load();
+      await reloadAfterWrite();
     });
   }
 
@@ -324,14 +331,14 @@ export default function CallsAdmin() {
           <div>
             <h1 className="text-2xl sm:text-[1.7rem] font-semibold tracking-[-0.02em] text-white leading-tight">Call Ticker Editor</h1>
             <p className="text-slate-400 text-sm mt-1.5 leading-relaxed">
-              {new Intl.DateTimeFormat("en-US", { timeZone: "America/Chicago", year: "numeric" }).format(new Date())} — {failed || loading ? "Call count unavailable" : `${calls.length} calls`}. Edits update within 30 seconds. Starting January 1, 2027, county closeouts update nightly.
+              {new Intl.DateTimeFormat("en-US", { timeZone: "America/Chicago", year: "numeric" }).format(new Date())} — {failed || loading ? "Call count unavailable" : `${calls.length} calls`}. Starting January 1, 2027, county closeouts update nightly.
             </p>
-            <CloseoutReview />
+            <CloseoutReview key={inboxChecks} />
           </div>
           <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center xl:justify-end">
             <Link href="/lounge/ticker-control/statistics" className="px-3 py-3 text-sm font-semibold text-amber-300">Private statistics</Link>
             <PhoneEditorButton />
-            <ForcePollButton onAfter={() => load()} />
+            <ForcePollButton onAfter={() => { setInboxChecks(value => value + 1); void reloadAfterWrite(); }} />
             <Link href="/lounge/ticker-control/reports"
               className="flex items-center justify-center gap-2 bg-sky-500/10 hover:bg-sky-500/20 border border-sky-500/25 text-sky-300 font-semibold text-sm px-4 py-3 sm:py-2.5 rounded-xl transition-colors">
               <svg viewBox="0 0 24 24" className="w-4 h-4 fill-current" aria-hidden><path d="M4 19V5h2v14H4zm4 0v-8h2v8H8zm4 0V9h2v10h-2zm4 0v-6h2v6h-2z"/></svg>
@@ -359,14 +366,13 @@ export default function CallsAdmin() {
           <strong className="block text-white text-xl sm:text-2xl mt-1 tabular-nums">{complete.length}</strong>
           <p className="text-slate-500 text-[10px] sm:text-xs mt-1 leading-tight hidden sm:block">Closed entries in the private log.</p>
         </div>
-        <div className="rounded-xl sm:rounded-2xl border border-[#f5bf46]/20 bg-[#f5bf46]/5 p-3 sm:p-4">
-          <span className="text-[#f5bf46] text-[9px] sm:text-[10px] font-semibold uppercase tracking-[0.16em] sm:tracking-[0.2em] leading-tight block">Refresh</span>
-          <strong className="block text-white text-xl sm:text-2xl mt-1 tabular-nums">30s</strong>
-          <p className="text-slate-500 text-[10px] sm:text-xs mt-1 leading-tight hidden sm:block">Private log refresh interval.</p>
-        </div>
+        <button type="button" disabled={loading} onClick={() => void load()}
+          className="rounded-xl sm:rounded-2xl border border-[#f5bf46]/30 bg-[#f5bf46]/5 p-3 sm:p-4 font-semibold text-[#f5bf46] hover:bg-[#f5bf46]/10 disabled:opacity-50">
+          {loading ? "Refreshing…" : "Refresh log"}
+        </button>
       </div>
 
-      <MonthlyReleasePanel />
+      <MonthlyReleasePanel edits={edits} />
 
       {/* Search across the whole year's log */}
       {!loading && calls.length > 0 && (
@@ -575,18 +581,26 @@ function CloseoutReview() {
   const [status, setStatus] = useState<CloseoutStatus | null>(null);
   const [unavailable, setUnavailable] = useState(false);
   useEffect(() => {
-    const controller = new AbortController();
+    let request: AbortController | undefined;
     async function check() {
+      if (request) return;
+      const controller = new AbortController();
+      request = controller;
       try {
-        const res = await fetch("/api/admin/cad-poll", { cache: "no-store", signal: controller.signal });
+        const res = await fetch("/api/admin/cad-poll", { cache: "no-store",
+          signal: AbortSignal.any([controller.signal, AbortSignal.timeout(20_000)]) });
+        if (controller.signal.aborted) return;
+        if (res.status === 401 || res.status === 403) setStatus(null);
         if (!res.ok) throw Error();
-        setStatus(await res.json());
+        const next = await res.json();
+        if (controller.signal.aborted) return;
+        setStatus(next);
         setUnavailable(false);
       } catch { if (!controller.signal.aborted) setUnavailable(true); }
+      finally { request = undefined; }
     }
-    void check();
-    const id = setInterval(check, 300000);
-    return () => { clearInterval(id); controller.abort(); };
+    const stop = visibleRefresh(check, 300_000);
+    return () => { stop(); request?.abort(); };
   }, []);
   if (unavailable) return <p className="text-amber-300">Closeout status unavailable.</p>;
   if (!status?.nightly) return null;
@@ -619,11 +633,9 @@ function ForcePollButton({ onAfter }: { onAfter: () => void }) {
         setMsg(d.error || `Poll failed (${r.status})`);
       } else {
         setMsg(
-          d.mode === "nightly"
-            ? `Nightly closeouts through yesterday · ${d.processed} processed · ${d.reviewed ?? 0} held for review`
-            : d.processed === 0
-            ? "Polled Gmail — no new dispatch emails."
-            : `Polled Gmail — processed ${d.processed}, dupes ${d.duplicates ?? 0}, failed ${d.failed ?? 0}.`,
+          d.mode === "waiting"
+            ? "The first overnight check is January 2 at 12:05 a.m. Central."
+            : `Overnight check · ${d.processed} processed · ${d.reviewed ?? 0} held for review`,
         );
         onAfter();
       }
@@ -642,7 +654,7 @@ function ForcePollButton({ onAfter }: { onAfter: () => void }) {
         className="flex items-center justify-center gap-2 bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/30 text-emerald-300 font-semibold text-sm px-4 py-3 sm:py-2.5 rounded-xl transition-colors disabled:opacity-50"
       >
         <svg viewBox="0 0 24 24" className="w-4 h-4 fill-current" aria-hidden><path d="M17.65 6.35A7.95 7.95 0 0 0 12 4a8 8 0 1 0 7.74 9.99h-2.07A6 6 0 1 1 12 6a5.85 5.85 0 0 1 4.22 1.78L13 11h7V4l-2.35 2.35z"/></svg>
-        {busy ? "Checking…" : "Check CAD inbox"}
+        {busy ? "Checking…" : "Retry overnight check"}
       </button>
       {msg && <span className="text-slate-300 text-xs leading-relaxed">{msg}</span>}
     </div>

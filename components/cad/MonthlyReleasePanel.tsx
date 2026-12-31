@@ -1,5 +1,6 @@
 "use client";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
+import { visibleRefresh } from "@/components/admin/visibleRefresh";
 import { chicagoDateTimeKey } from "@/lib/seasonal/themes";
 
 interface Review {
@@ -16,11 +17,20 @@ const label = (period: string) => new Intl.DateTimeFormat("en-US", {
   month: "long", year:"numeric", timeZone:"UTC",
 }).format(new Date(period + "-01T00:00Z"));
 
-export default function MonthlyReleasePanel() {
+// The server already knows this role. The API checks it independently for every read and write.
+const CanReview = createContext(false);
+export function MonthlyReleaseAccess({ admin, children }: { admin: boolean; children: React.ReactNode }) {
+  return <CanReview.Provider value={admin}>{children}</CanReview.Provider>;
+}
+
+export default function MonthlyReleasePanel({ edits }: { edits: number }) {
+  const admin = useContext(CanReview);
+  const panel = useRef<HTMLDetailsElement>(null);
+  const [open, setOpen] = useState(false);
   const [current] = useState(() => chicagoDateTimeKey().slice(0,7));
   const [month, selectMonth] = useState(current);
   const [review, setReview] = useState<Review | null>(null);
-  const [authorized, setAuthorized] = useState<boolean | null>(null);
+  const [denied, setDenied] = useState(false);
   const [busy, setBusy] = useState(false);
   const [confirmed, setConfirmed] = useState(false);
   const [message, setMessage] = useState("");
@@ -38,19 +48,33 @@ export default function MonthlyReleasePanel() {
       const res = await fetch(endpoint + "?period=" + encodeURIComponent(value),
         { signal:controller.signal, cache:"no-store" });
       if (controller.signal.aborted) return;
-      if (res.status === 403 || res.status === 401) { setAuthorized(false); return; }
+      if (res.status === 403 || res.status === 401) { setDenied(true); return; }
       if (!res.ok) throw Error();
       const next: Review = await res.json();
       if (next.period !== value || next.total !== next.entries.length) throw Error();
-      if (!controller.signal.aborted) { setAuthorized(true); setReview(next); }
+      if (!controller.signal.aborted) setReview(next);
     } catch {
       if (!controller.signal.aborted) setMessage("Could not load the month. Refresh before releasing a total.");
     }
   }, []);
   useEffect(() => {
-    void load(month);
-    return () => request.current?.abort();
-  }, [month, load]);
+    if (!admin || denied) return;
+    function followHash() {
+      if (window.location.hash !== "#monthly-release" || !panel.current) return;
+      panel.current.open = true;
+      setOpen(true);
+      panel.current.scrollIntoView?.({ block: "start" });
+    }
+    followHash();
+    window.addEventListener("hashchange", followHash);
+    return () => window.removeEventListener("hashchange", followHash);
+  }, [admin, denied]);
+
+  useEffect(() => {
+    if (!admin || denied || !open) return;
+    const stop = visibleRefresh(() => { void load(month); });
+    return () => { stop(); request.current?.abort(); };
+  }, [admin, denied, open, month, load, edits]);
 
   async function submit(action: "release" | "withdraw") {
     if (busy || !review || review.period !== month || (action === "release" && !confirmed)) return;
@@ -66,17 +90,24 @@ export default function MonthlyReleasePanel() {
         method:"POST", headers: { "Content-Type":"application/json" },
         body: JSON.stringify({ action, period:month, total, revision:review.revision, version:review.version }),
       });
+      if (response.status === 401 || response.status === 403) { setDenied(true); return; }
       const data = await response.json();
+      if (!panel.current?.open || document.hidden) return;
       await load(month, response.ok && data.ok
         ? (action === "release" ? "Monthly total released." : "Monthly total withdrawn.")
         : data.error || "The update did not complete. Review the month again.");
-    } catch { await load(month,"The request was interrupted. Check the current public number below."); }
+    } catch {
+      if (panel.current?.open && !document.hidden) await load(month,"The request was interrupted. Check the current public number below.");
+    }
     finally { setBusy(false); }
   }
 
-  if (authorized === false || (authorized === null && !message)) return null;
+  if (!admin || denied) return null;
   return (
-    <details id="monthly-release" className="mb-6 rounded-2xl border border-amber-300/25 bg-[#11151c] text-white">
+    <details ref={panel} id="monthly-release" onToggle={e => {
+      setOpen(e.currentTarget.open);
+      if (!e.currentTarget.open) { setReview(null); setConfirmed(false); }
+    }} className="mb-6 rounded-2xl border border-amber-300/25 bg-[#11151c] text-white">
       <summary className="cursor-pointer p-4 font-semibold text-[#f5bf46]">Review and release monthly totals</summary>
       <div className="px-4 pb-5 text-sm">
         <p className="mb-4 text-slate-300">Only the selected month and approved count will appear on the homepage. Later edits stay private until you release a new total.</p>
@@ -88,6 +119,7 @@ export default function MonthlyReleasePanel() {
           <button type="button" className="min-h-11 px-3 text-sky-300 underline" disabled={busy || !month} onClick={() => void load(month)}>Refresh month</button>
         </div>
         {message && <p role="status" className="mt-3 text-amber-200">{message}</p>}
+        {open && month && !review && !message && <p role="status" className="mt-3">Loading monthly totals…</p>}
         {review && review.period === month && <>
           <div className="my-4 grid grid-cols-2 gap-3 rounded-xl bg-black/40 p-4">
             <div>Private log<strong className="mt-1 block text-2xl tabular-nums">{review.total}</strong></div>

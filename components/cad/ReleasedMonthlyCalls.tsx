@@ -8,7 +8,10 @@ export default function ReleasedMonthlyCalls() {
   const [months, setMonths] = useState<Published[]>([]);
   useEffect(() => {
     const controller = new AbortController();
+    let pending = false;
     async function refresh() {
+      if (pending || document.visibilityState === "hidden") return;
+      pending = true;
       try {
         const result = await fetch("/api/cad/monthly", { cache: "no-store", signal: controller.signal });
         const rows: unknown = result.ok ? await result.json() : [];
@@ -16,17 +19,18 @@ export default function ReleasedMonthlyCalls() {
           r && /^20\d\d-(0[1-9]|1[0-2])$/.test(r.period) && Number.isSafeInteger(r.total) && r.total >= 0) : []);
       } catch {
         if (!controller.signal.aborted) setMonths([]);
+      } finally {
+        pending = false;
       }
     }
     void refresh();
-    window.addEventListener("pageshow", refresh);
-    window.addEventListener("focus", refresh);
-    const interval = setInterval(refresh, 120_000);
+    const restore = (e: PageTransitionEvent) => { if (e.persisted) void refresh(); };
+    window.addEventListener("pageshow", restore);
+    document.addEventListener("visibilitychange", refresh);
     return () => {
       controller.abort();
-      window.removeEventListener("pageshow", refresh);
-      window.removeEventListener("focus", refresh);
-      clearInterval(interval);
+      window.removeEventListener("pageshow", restore);
+      document.removeEventListener("visibilitychange", refresh);
     };
   }, []);
   if (!months.length) return null;

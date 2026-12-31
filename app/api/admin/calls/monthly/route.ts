@@ -1,3 +1,4 @@
+import { revalidateTag } from "next/cache";
 import { NextRequest, NextResponse } from "next/server";
 import { currentAdmin } from "@/lib/admin/auth";
 import { tickerAccessFor } from "@/lib/lounge/ticker-access";
@@ -25,5 +26,7 @@ export async function POST(request: NextRequest) {
   if (!validAction(action)) return error("Review the monthly total before continuing.", 400);
   const applied = await applyMonth(action, admin.id);
   if (!applied) return error("The log or public total changed. Reload this month and review it again.", 409);
+  // Expire the public snapshot synchronously for both release and withdrawal.
+  if (process.env.VERCEL_ENV === "production") revalidateTag("cad-released-months-v1", { expire: 0 });
   return NextResponse.json({ ok: true }, { headers });
 }

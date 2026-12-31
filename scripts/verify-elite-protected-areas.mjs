@@ -6,27 +6,31 @@ import { fileURLToPath } from "node:url";
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 
 const expectedFileHashes = {
+  "app/api/admin/cad-poll/route.ts":
+    "7e001df42b51798acbe69dbae687335b38db8c7efc1af0d250d185a92a491a7d",
+  "lib/cad/overnight.ts":
+    "530f54a0e99fce9859ad2417efbe536fa04c2e6d19776f8a5bc10604936b963c",
   "lib/lounge/ticker-access.ts":
     "63dbc54163dd21cacc1c16f3f21cd94aea30cbc97b7d73f35120c71cac280bf1",
   "lib/cad/monthly-releases.ts":
     "72c40f114ea62a62117bae94f1d1a68e1409326bad0671e02a96177dc10a096c",
   "app/api/admin/calls/monthly/route.ts":
-    "b466a4753b7708c8fc9a719bb7e042f18737d97a5b4102c04f3a60b700d8cf36",
+    "478b4a08e5432b1d61a6d4ae8eeb6224044c07e71d40bc1c377b266c6f4ad1f9",
   "app/api/cad/monthly/route.ts":
-    "8f2ac8c8060adb47f4d753b86cc0bbd0b53167f0efc444c5dbda249777c5e7b4",
+    "1172f978f8845d732e9b57868d9ae31d813bdf37e1c27cf70a311ebb645ac4b1",
 
   // 2027 nightly county mode. Protect the nightly writer, editor access and release boundary.
   "lib/cad/closeout-store.ts":
     "b6c8a90ad12269d9a5ae7164c847b674a33742449bcfbfbcf328d33b3c49d2ed",
   "lib/cad/closeout-sync.ts":
-    "2e872a8a7bfe713b9cd6c52b97230011aaa2c669fa64e5b7f044bedb4230f6a2",
+    "842cf1622e38d082ea923da5f5b27cd36d72c9f8e9407131f8877964b3dc84e3",
   "lib/cad/county-closeout.ts":
     "e7481552fac6884cebbc317d9a9147f0a8e07baf8242560540415fbeee2f122e",
   "lib/cad/ticker-calendar.ts":
     "37ee4c84b0a743b148c8bbbed8de40edb59df9b9758b40ac3a2d72ee0342142b",
 
   "app/api/cad/poll/route.ts":
-    "ab67c8fa0f21c6959d9b10bd7c6edbbe4c94fa21ae74adc59a90b48a231431f8",
+    "b6d4b2851dc30af2d4d52f601dcbb171e003e1f0b90308c11a78d4bd21a97c79",
   "components/cad/CallTicker.tsx":
     "38d162eda88b7625dced44a6643deec8ef75011e4ea2d05bef08beb0163ad082",
 };
