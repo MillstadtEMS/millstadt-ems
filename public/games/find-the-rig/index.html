@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Find the Rig · Millstadt EMS</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+ <button id="home" aria-label="Game menu"><svg viewBox="0 0 56 58" aria-hidden="true"><g stroke="#101d2a" stroke-width="3"><path d="M33 38l7-7 14 16q3 5-4 9l-5-1z" fill="#fa5545"/><circle cx="22" cy="23" r="21" fill="#ffca33"/><circle cx="22" cy="23" r="15.5" fill="#80d9ee"/></g><path d="M12 22q0-8 9-10" stroke="white" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M17 26h10M22 21v10" stroke="#192b3c" stroke-width="5"/></svg><strong>Find <i>the</i> <em>Rig</em><span>Millstadt EMS</span></strong></button>
+ <div class="place"><small id="world"></small><h1 id="title"></h1></div>
+ <nav>
+  <button id="family" aria-label="Family relay and daily hunt" title="Family relay and daily hunt"><i data-icon="family"></i><span>Challenges</span></button>
+  <button id="timer" title="Turn timer on or off" aria-label="Timer" aria-pressed="true"><i data-icon="clock"></i><span>0:00</span></button>
+  <button id="album" aria-label="Postcards" title="Rig Vault Postcards"><i data-icon="photo"></i><span>Postcards</span></button>
+  <button id="map" aria-label="Levels"><i data-icon="map"></i><span>Levels</span></button>
+  <button id="pause" aria-label="Pause and help"><i data-icon="pause"></i></button>
+ </nav>
+</header>
+<main>
+ <canvas id="field" tabindex="0" aria-label="Search the town. Drag to pan, pinch or scroll to zoom. Tap a matching rig."></canvas>
+ <div id="toast" role="status"></div>
+ <div id="loading">Opening the picture book…</div>
+</main>
+<footer>
+ <div class="goal"><span>Find</span><b id="count"></b></div>
+ <div id="targets"></div><div class="tip">Pinch or scroll to zoom · Drag to explore</div>
+ <button id="scout" title="Spot Scout" aria-label="Spot Scout the station dog"><canvas class="pup" width="184" height="184"></canvas><span>Scout</span></button>
+ <button id="hint"><i data-icon="bulb"></i>Hint</button>
+ <div class="zoom">
+  <button id="minus" aria-label="Zoom out"><i data-icon="minus"></i></button>
+  <button id="fit" aria-label="Fit whole scene" title="Fit whole scene"><i data-icon="fit"></i></button>
+  <button id="plus" aria-label="Zoom in"><i data-icon="plus"></i></button>
+ </div>
+</footer>
+<dialog id="book"><button class="close" aria-label="Close" data-icon="close"></button><small>Millstadt EMS</small><h2>Choose a level</h2>
+ <div id="ribbon"></div>
+ <section id="worlds"></section><section id="levels"></section>
+ <p id="record"></p>
+</dialog>
+<dialog id="guide"><button class="close" aria-label="Close" data-icon="close"></button>
+ <div class="crest"><img src="assets/district.webp" alt="Millstadt EMS"><h2>Find the Rig</h2></div>
+ <div class="settings"><button id="sound" aria-pressed="true"></button><button id="playTogether"><i data-icon="family"></i> Challenges</button></div>
+ <p id="turnHelp" hidden></p><p class="solo">Tap a target card for a closer look. Match its markings and cab in the scene, then tap the rig.</p>
+ <p class="solo">Drag to explore. Pinch, scroll or use + and − to zoom. Restart or replay to move the rigs.</p>
+ <p class="solo">The first hint marks a block. The second circles a rig. Keep all three stars without hints, two with one hint and one with more. The timer is optional.</p>
+ <div class="buttons"><button id="resume" class="yellow">Resume</button><button id="again">Restart</button><button id="leave">Exit game</button></div>
+</dialog>
+<dialog id="inspect"><button class="close" aria-label="Close" data-icon="close"></button><small>Find this rig</small><h2></h2><img alt=""><p></p><button class="yellow">Back to the scene</button></dialog>
+<dialog id="results"><small></small><h2></h2><div id="stars"></div><p></p><div id="rank"></div><div class="trail" id="route"></div><div class="buttons"><button id="next" class="yellow">Next level</button><button id="retry">Replay</button><button id="browse">Levels</button></div><button id="track"><canvas class="pup" width="184" height="184"></canvas> Find Scout</button><button id="bonus"><i data-icon="photo"></i><span>Postcards</span></button></dialog>
+<dialog id="relay" class="club" aria-labelledby="relayTitle">
+ <button class="close" aria-label="Close challenges" data-icon="close"></button>
+ <div class="banner"><canvas width="1080" height="255"></canvas></div>
+ <small>Millstadt EMS • District 39</small>
+ <h2 id="relayTitle">Family relay</h2>
+ <p>Pass one screen around. Everyone gets two turns to spot a rig. Earn three stars per find. Hints and wrong rigs cost one star each, down to one.</p>
+ <div class="teams" aria-label="Number of players">
+  <button data-team="2" aria-pressed="true">2 players</button>
+  <button data-team="3" aria-pressed="false">3 players</button>
+  <button data-team="4" aria-pressed="false">4 players</button>
+ </div>
+ <button class="yellow wide" id="goRelay">Start relay</button>
+ <div class="daily">
+  <span><strong>Daily hunt</strong><small id="dailyScore"></small></span>
+  <button id="goDaily">Play solo</button>
+ </div>
+</dialog>
+<dialog id="handoff" class="club" aria-labelledby="passTitle">
+ <small id="passLabel"></small>
+ <h2 id="passTitle"></h2>
+ <div id="ticket"></div>
+ <p id="passCopy"></p>
+ <div class="buttons">
+  <button class="yellow" id="pass"></button>
+  <button id="endRun">Back to levels</button>
+ </div>
+</dialog>
+<dialog id="puppy" class="club" aria-labelledby="dogTitle">
+ <button class="close" aria-label="Close Scout" data-icon="close"></button>
+ <canvas width="184" height="184" class="pup"></canvas>
+ <small>Millstadt station dog</small><h2 id="dogTitle">Spot Scout!</h2>
+ <p>Find the Dalmatian in the yellow 39 helmet. Tap Scout for a paw print on the level map. This bonus never costs a star.</p>
+ <div class="trail" id="paws"></div>
+ <strong id="pawRecord"></strong>
+ <div class="buttons"><button class="yellow" id="dogBack">Keep looking</button><button id="dogHint">Give me a clue</button></div>
+</dialog>
+<script src="fleet.js"></script><script src="art.js"></script><script src="atlas.js"></script><script src="play.js"></script>
+</body>
+</html>

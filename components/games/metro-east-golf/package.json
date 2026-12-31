@@ -1,0 +1,16 @@
+{
+  "dependencies": {
+    "@fontsource/barlow": "^6.0.2",
+    "@fontsource/nunito-sans": "^6.0.2",
+    "esbuild": "^0.28.2",
+    "three": "^0.180.0"
+  },
+  "name": "metro-east-first-responder-golf",
+  "version": "0.2.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "node build.mjs && node --test test.mjs rings-test.mjs controls-test.mjs lan-test.mjs swing-test.mjs audio-test.mjs"
+  }
+}

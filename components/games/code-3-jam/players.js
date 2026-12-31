@@ -1,0 +1,272 @@
+import * as T from 'three';
+import { looks, defaultLooks } from './looks.js';
+import { sculptHead } from './faces.js';
+import { garment } from './jersey.js';
+import { makeShorts } from './shorts.js';
+
+const PI = Math.PI;
+const V = T.Vector3;
+const down = new V(0, -1, 0);
+const white = '#fffcf0';
+const numbers = [39, 12, 23, 8];
+
+// Build a single vertex-colored mesh per independently posed part. Profiles
+// are stacked elliptical cross sections [height, half-width, depth, z, x].
+function sculpt(material) {
+  const xyz = [],
+    rgb = [],
+    indices = [];
+  function section(color, x, y, z, rows, n = 16, roll = 0, yaw = 0) {
+    const start = xyz.length / 3;
+    const tint = new T.Color(color);
+    const transform = new T.Euler(0, yaw, roll, 'YXZ');
+    rows.forEach(([h, w, d, dz = 0, dx = 0], i) => {
+      for (let j = 0; j < n; j++) {
+        const a = (j * 2 * PI) / n;
+        const p = new V(w * Math.sin(a) + dx, h, d * Math.cos(a) + dz);
+        p.applyEuler(transform);
+        xyz.push(x + p.x, y + p.y, z + p.z);
+        rgb.push(tint.r, tint.g, tint.b);
+        if (!i) continue;
+        const left = start + (i - 1) * n + j;
+        const right = start + (i - 1) * n + ((j + 1) % n);
+        indices.push(left, right, left + n, right, right + n, left + n);
+      }
+    });
+    const top = start + (rows.length - 1) * n;
+    for (let j = 1; j < n - 1; j++) {
+      indices.push(start, start + j + 1, start + j, top, top + j, top + j + 1);
+    }
+  }
+  function oval(c, x, y, z, w, h, d, roll = 0, yaw = 0) {
+    const rows = Array.from({ length: 8 }, (_, i) => {
+      const a = (i / 7 - 0.5) * PI;
+      return [h * Math.sin(a), w * Math.cos(a), d * Math.cos(a)];
+    });
+    section(c, x, y, z, rows, 12, roll, yaw);
+  }
+  function finish(parent, x = 0, y = 0, z = 0) {
+    const geometry = new T.BufferGeometry();
+    geometry.setAttribute('position', new T.Float32BufferAttribute(xyz, 3));
+    geometry.setAttribute('color', new T.Float32BufferAttribute(rgb, 3));
+    geometry.setIndex(indices);
+    geometry.computeVertexNormals();
+    const mesh = new T.Mesh(geometry, material);
+    parent.add(mesh);
+    mesh.position.set(x, y, z);
+    return mesh;
+  }
+  return { section, oval, finish };
+}
+
+export function makePlayer(index, kit, bigHead = false, lookId = defaultLooks[index]) {
+  const profile = looks[lookId] ?? looks[defaultLooks[index]];
+  const { skin } = profile;
+  const number = numbers[index];
+  const { body, trim } = kit;
+  const root = new T.Group();
+  const material = new T.MeshLambertMaterial({ vertexColors: true });
+  const part = () => sculpt(material);
+  // Skin visible at the arm openings and inside the collared neck.
+  const under = part();
+  under.section(
+    skin,
+    0,
+    0,
+    0,
+    [
+      [0.275, 0.286, 0.152],
+      [0.397, 0.318, 0.181],
+      [0.51, 0.33, 0.195],
+      [0.58, 0.298, 0.164],
+      [0.637, 0.258, 0.129],
+      [0.67, 0.15, 0.127],
+      [0.72, 0.141, 0.136],
+      [0.88, 0.155, 0.145],
+    ],
+    24,
+  );
+  const torso = under.finish(root, 0, 0.9);
+  const dress = garment(torso, kit, number, index);
+  let lastTime = -1,
+    oldYaw = 0,
+    turn = 0;
+  const face = part();
+  sculptHead(face, profile, kit);
+  const head = face.finish(torso, 0, bigHead ? 1.14 : 0.967, 0.044);
+  head.name = profile.name;
+  head.scale.setScalar(bigHead ? 1.68 : 1);
+
+  function limb(s) {
+    const a = part(),
+      b = part(),
+      c = part(),
+      d = part(),
+      shoe = part();
+    a.oval(skin, 0, -0.014, 0, 0.164, 0.164, 0.166);
+    a.section(skin, 0, 0, 0, [
+      [-0.438, 0.095, 0.103],
+      [-0.25, 0.135, 0.14],
+      [-0.1, 0.131, 0.132],
+    ]);
+    b.section(skin, 0, 0, 0, [
+      [-0.38, 0.07, 0.079],
+      [-0.18, 0.111, 0.118],
+      [-0.05, 0.119, 0.115],
+      [0.071, 0.076, 0.071],
+    ]);
+    b.section(trim, 0, 0, 0, [
+      [-0.353, 0.094, 0.096],
+      [-0.265, 0.105, 0.104],
+    ]);
+    b.oval(skin, 0, -0.413, 0, 0.103, 0.112, 0.095);
+    b.oval(skin, -s * 0.084, -0.384, 0.035, 0.044, 0.066, 0.043);
+    c.section(skin, 0, 0, 0, [
+      [-0.486, 0.111, 0.116],
+      [-0.282, 0.149, 0.151],
+    ]);
+    d.section(skin, 0, 0, 0, [
+      [-0.365, 0.081, 0.083],
+      [-0.148, 0.126, 0.125],
+      [0.038, 0.117, 0.119],
+      [0.088, 0.084, 0.087],
+    ]);
+    d.section(white, 0, 0, 0, [
+      [-0.415, 0.095, 0.09],
+      [-0.185, 0.124, 0.126],
+    ]);
+    d.section(trim, 0, 0, 0, [
+      [-0.25, 0.12, 0.122],
+      [-0.216, 0.125, 0.127],
+    ]);
+    shoe.section(white, 0, 0, 0, [
+      [-0.122, 0.13, 0.211, 0.044],
+      [-0.101, 0.138, 0.224, 0.053],
+      [-0.064, 0.139, 0.227, 0.054],
+    ]);
+    shoe.section(trim, 0, 0, 0, [
+      [-0.065, 0.141, 0.226, 0.057],
+      [0.004, 0.137, 0.215, 0.052],
+      [0.056, 0.113, 0.154, 0.001],
+      [0.121, 0.123, 0.126, -0.018],
+    ]);
+    shoe.section(body, 0, 0, 0, [
+      [0.072, 0.127, 0.15],
+      [0.133, 0.124, 0.131, -0.011],
+    ]);
+    shoe.oval(white, 0, 0.002, 0.17, 0.111, 0.044, 0.09);
+    return {
+      s,
+      upper: a.finish(root),
+      fore: b.finish(root),
+      thigh: c.finish(root),
+      shin: d.finish(root),
+      foot: shoe.finish(root),
+    };
+  }
+  const pair = [limb(-1), limb(1)];
+  for (const leg of pair) leg.cloth = makeShorts(leg.thigh, leg.s, kit, number);
+  const v = new V(),
+    pole = new V(),
+    target = new V();
+  const hip = new V(),
+    shoulder = new V(),
+    other = new V();
+
+  // Equal-length links solve from the wrist/ankle back to the joint.
+  // The bend direction keeps the elbows behind and knees in front.
+  function bend(first, second, start, end, length, axis) {
+    v.subVectors(end, start);
+    const distance = Math.min(2 * length, v.length());
+    v.normalize();
+    axis.addScaledVector(v, -axis.dot(v)).normalize();
+    first.position.copy(start);
+    second.position
+      .copy(start)
+      .addScaledVector(v, distance * 0.5)
+      .addScaledVector(axis, Math.sqrt(Math.max(0, length * length - distance * distance * 0.25)));
+    other.copy(start).addScaledVector(v, distance);
+    first.quaternion.setFromUnitVectors(down, v.subVectors(second.position, start).normalize());
+    second.quaternion.setFromUnitVectors(down, v.subVectors(other, second.position).normalize());
+  }
+
+  function update(p, time, ownsBall, ball) {
+    const { x = 0, y = 0, z = 0, yaw = 0, action, progress: t = 0 } = p;
+    root.position.set(x, y, z);
+    root.rotation.y = yaw;
+    const gap = time - lastTime;
+    if (lastTime < 0 || gap > 0.22 || gap < 0) turn = 0;
+    else if (gap > 0) {
+      const spin = Math.atan2(Math.sin(yaw - oldYaw), Math.cos(yaw - oldYaw));
+      turn = T.MathUtils.clamp(turn * Math.exp(-gap * 10) + spin * 0.68, -1, 1);
+    }
+    oldYaw = yaw;
+    lastTime = time;
+    const run = action && action !== 'run' ? 0 : Math.min(1, Math.hypot(p.vx || 0, p.vz || 0) / 5);
+    const stride = (p.progress === undefined ? time * 15 : t * PI * 2) + index * 1.8;
+    const swing = Math.sin(stride) * run;
+    const wave = Math.sin(PI * t);
+    const hit = action === 'stun' ? wave : 0;
+    const air = Math.min(1, y * 1.8);
+    const reach = action === 'dunk' || action === 'fall' || action === 'shoot';
+    const lean =
+      run * 0.174 - air * (reach ? 0.066 : 0.23) - hit * 0.54 + (action === 'shove' ? 0.38 * wave : 0);
+    const waist = 0.884 - 0.041 * Math.abs(swing) + 0.012 * Math.sin(4 * time) - hit * 0.17;
+    torso.position.y = waist;
+    // Let the shoulders open towards the sideline while the eyes track the play.
+    const open = -0.25 * Math.sin(yaw) * (reach ? 0.45 : 1);
+    torso.rotation.set(lean, open - 0.147 * swing, -0.039 * swing + hit * 0.19);
+    head.position.z = bigHead && reach ? -0.163 : 0.044;
+    head.rotation.set(-lean * 0.7 - air * 0.2, 0.17 * swing - open * 0.8, -0.065 * wave);
+    let left = 0,
+      right = 0;
+    for (const { s, upper, fore, thigh, shin, foot, cloth } of pair) {
+      const step = swing * s;
+      const lift = Math.max(0, Math.cos(stride) * s) * run;
+      hip.set(s * 0.16, waist, 0);
+      target.set(
+        s * (0.25 + hit * 0.13),
+        0.122 + 0.18 * lift + air * (s === 1 ? 0.29 : 0.12),
+        0.313 * step + air * (s === 1 ? 0.014 : -0.34),
+      );
+      bend(thigh, shin, hip, target, 0.415, pole.set(s * 0.18, 0, 1));
+      cloth({ time, step, run, air, lift, hit, lean, reach, turn });
+      foot.position.copy(target);
+      foot.rotation.set(lift * 0.71 + air * 0.51, s * 0.14, 0);
+      shoulder
+        .set(s * 0.404, 0.527, 0)
+        .applyQuaternion(torso.quaternion)
+        .add(torso.position);
+      target.set(
+        s * (0.495 + 0.21 * hit),
+        0.842 + Math.max(0, -step) * 0.35 + hit * 0.68,
+        0.184 - 0.39 * step,
+      );
+      if (action === 'dunk' || action === 'fall') {
+        target.set(s * 0.176, 2.105, 0.526);
+        if (action === 'fall') target.lerp(other.set(s * 0.68, 0.895, 0.167), t);
+      } else if (action === 'block') {
+        target.set(s * 0.475, 1.11 + 1.31 * wave, 0.34);
+      } else if (action === 'shoot') {
+        target.set(s * 0.149, 1.1 + 1.045 * Math.min(1, t / 0.4), 0.49);
+        if (t > 0.61) target.lerp(other.set(s * 0.55, 0.896, 0.211), (t - 0.61) / 0.39);
+      } else if (action === 'pass' || action === 'shove') {
+        target.set(s * (action === 'pass' ? 0.163 : 0.315), 1.34, 0.33 + 0.43 * wave);
+      } else if (s < 0 && ownsBall && ball) {
+        target.set(ball.x - x, ball.y - y + 0.167, ball.z - z).applyAxisAngle(pole.set(0, 1, 0), -yaw);
+        target.y = Math.max(0.776, target.y);
+      }
+      const raised = T.MathUtils.clamp((target.y - shoulder.y + 0.14) / 0.78, 0, 1);
+      if (s < 0) left = raised;
+      else right = raised;
+      shoulder.y += 0.038 * raised;
+      shoulder.x += s * 0.022 * raised;
+      // Raise hands around the head instead of crossing through the face.
+      if (reach) pole.set(s * 0.7, -0.65, 0.56);
+      else pole.set(s * 0.42, -0.65, -1);
+      bend(upper, fore, shoulder, target, 0.443, pole);
+    }
+    dress(time, run, air, turn, swing, lean, left, right, y, hit);
+  }
+  return { root, update };
+}
