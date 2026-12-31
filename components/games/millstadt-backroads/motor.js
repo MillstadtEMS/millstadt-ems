@@ -42,7 +42,18 @@ export class Motor {
       imag[k] = amp * Math.cos(k * 0.073);
     }
     const motor = (this.engine = c.createOscillator());
-    motor.setPeriodicWave(c.createPeriodicWave(real, imag));
+    this.waves = [
+      c.createPeriodicWave(real, imag),
+      ...[0.125, 0.069].map((decay, i) => {
+        const harmonics = Float32Array.from(imag, (_, n) =>
+          n === 0
+            ? 0
+            : (i ? 1 + 0.24 * Math.sin(n * 0.72) : 1 + 0.7 * Math.cos(n * 1.75)) * Math.exp(-n * decay),
+        );
+        return c.createPeriodicWave(new Float32Array(47), harmonics);
+      }),
+    ];
+    this.select(this.index || 0);
     motor.frequency.value = 1600 / 60;
     motor.connect(gain(this.load, 0.76));
     motor.connect(filter(gain(this.load, 1.16), 'bandpass', 315, 1.95));
@@ -73,10 +84,26 @@ export class Motor {
     this.thud = layer('bandpass', 82, 6.3);
     this.landing = 0;
     this.contact = true;
+    // A passing opponent moves across the stereo field and fades out with distance.
+    this.rain = layer('highpass', 2500, 0.36);
+    this.traffic = Array.from({ length: 3 }, (_, idx) => {
+      const pan = c.createStereoPanner?.();
+      if (pan) pan.connect(this.master);
+      const level = gain(pan || this.master);
+      const source = c.createOscillator();
+      source.setPeriodicWave(c.createPeriodicWave(real, imag));
+      source.connect(filter(level, 'lowpass', 920 + idx * 150, 0.75));
+      source.start();
+      return { source, pan, level };
+    });
     motor.start();
     noise.start();
     wobble.start();
     if (c.state === 'suspended') c.resume().catch(() => {});
+  }
+  select(index) {
+    this.index = index;
+    if (this.waves) this.engine.setPeriodicWave(this.waves[index]);
   }
   tick(dt, rpm, gas, speedMS, grounded, impact, slide, boost, muted) {
     if (!this.ctx || this.ctx.state === 'closed') return;
@@ -95,13 +122,53 @@ export class Motor {
     );
     this.contact = grounded;
     set(this.master.gain, muted ? 0 : 0.8, 0.009);
-    set(this.engine.frequency, hz, 0.019);
+    set(this.engine.frequency, hz * [1, 0.44, 1.13][this.index], this.index === 1 ? 0.05 : 0.019);
     set(this.load.gain, 0.37 + 0.33 * throttle + 0.1 * band + 0.08 * clamp01(boost));
-    set(this.pipe.gain, 0.34 + 0.34 * throttle + 0.85 * band);
+    set(this.pipe.gain, (0.34 + 0.34 * throttle + 0.85 * band) * [1, 0.27, 0.81][this.index]);
     set(this.wind.gain, speed * speed * 0.8);
     set(this.gravel.gain, 0.16 * tires + 0.32 * this.landing, 0.009);
     set(this.skid.gain, 0.37 * tires * clamp01(Math.abs(slide)));
     set(this.thud.gain, this.landing * 4.2, 0.006);
+  }
+  field(r, bots, wet, length) {
+    if (!this.ctx || this.ctx.state === 'closed') return;
+    const now = this.ctx.currentTime;
+    this.rain.gain.setTargetAtTime(wet ? 0.049 : 0, now, 0.1);
+    this.traffic.forEach(({ source, pan, level }, i) => {
+      const rival = bots?.[i];
+      if (!rival || rival.retired) {
+        level.gain.setTargetAtTime(0, now, 0.05);
+        return;
+      }
+      let dx = rival.s - r.s;
+      dx -= Math.round(dx / length) * length;
+      const side = rival.d - r.d,
+        dist = Math.hypot(dx, side, rival.z - r.z);
+      const offset = ((rival.speed - r.speed) * dx) / (1 + dist);
+      source.frequency.setTargetAtTime(
+        ((rival.rpm / 60) * (1.02 + i * 0.015) * 340) / (340 + offset),
+        now,
+        0.04,
+      );
+      level.gain.setTargetAtTime(0.21 / (1 + 0.042 * dist * dist), now, 0.035);
+      pan?.pan.setTargetAtTime(Math.tanh(side * 0.56), now, 0.055);
+    });
+  }
+  signal(go = false) {
+    const c = this.ctx;
+    if (!c || c.state !== 'running') return;
+    const now = c.currentTime,
+      osc = c.createOscillator(),
+      gain = c.createGain();
+    osc.type = 'triangle';
+    osc.frequency.value = go ? 1120 : 590;
+    gain.gain.setValueAtTime(0, now);
+    gain.gain.linearRampToValueAtTime(0.23, now + 0.01);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + (go ? 0.5 : 0.22));
+    osc.connect(gain);
+    gain.connect(this.master);
+    osc.start();
+    osc.stop(now + 0.55);
   }
   stop() {
     const c = this.ctx;

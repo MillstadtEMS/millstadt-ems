@@ -167,20 +167,23 @@ export class Ride {
     this.timer += dt;
     this.steer = ease(this.steer, clip(u.steer, -1, 1), 10.5);
     let grad = slope(this.s, this.d);
-    if (this.speed > gears[this.gear] && this.gear < 6) this.gear++;
-    else if (this.gear > 1 && this.speed < gears[this.gear - 1] * 0.82) this.gear--;
+    const { speed: scale = 1, acceleration = 1, weight = 1, grip = 1, suspension = 1 } = this.profile || {};
+    const speed = this.speed / scale,
+      mass = Math.sqrt(weight);
+    if (speed > gears[this.gear] && this.gear < 6) this.gear++;
+    else if (this.gear > 1 && speed < gears[this.gear - 1] * 0.82) this.gear--;
     const band = unit((this.rpm - 6200) / 1300);
     this.boosting = !!(u.boost && this.boost > 0 && u.gas > 0.2 && this.grounded);
     if (this.boosting) this.boost = max(0, this.boost - 0.42 * dt);
     const revs = this.grounded
-      ? max(1600 + u.gas * 2380, (10400 * this.speed) / gears[this.gear])
+      ? max(1600 + u.gas * 2380, (10400 * speed) / gears[this.gear])
       : 2500 + u.gas * 8550;
     this.rpm = ease(this.rpm, clip(revs, 1600, 11200), 13);
     if (this.grounded) {
-      const force = (6.9 + 4.9 * band) * u.gas * (1 - 0.22 * unit(this.speed / 39));
+      const force = (((6.9 + 4.9 * band) * u.gas * acceleration) / mass) * (1 - 0.22 * unit(speed / 39));
       const drag =
         0.66 +
-        0.0058 * this.speed * this.speed +
+        0.0058 * speed * speed +
         8.5 * grad +
         18.4 * u.brake +
         (u.drift ? 4 : 0) +
@@ -189,11 +192,15 @@ export class Ride {
       this.speed = clip(
         this.speed + dt * (force + (this.boosting ? 8.8 : 0) - drag),
         0,
-        this.boosting ? 44 : 39,
+        39 * scale + (this.boosting ? 5 : 0),
       );
       if (!u.gas && this.speed < 0.1) this.speed = 0;
-      this.yaw += this.steer * this.turnRate() * (u.drift ? 1.34 : 1) * dt;
-      this.travel = ease(this.travel, this.yaw, u.drift ? 3.2 : 10.5 - 3.2 * band * unit(this.speed / 39));
+      this.yaw += ((this.steer * this.turnRate()) / mass) * (u.drift ? 1.34 : 1) * dt;
+      this.travel = ease(
+        this.travel,
+        this.yaw,
+        (u.drift ? 3.2 : 10.5 - 3.2 * band * unit(this.speed / 39)) * (u.wet || this.wet ? 0.81 : 1) * grip,
+      );
       this.pitch = ease(this.pitch, atan(grad) + 0.028 * u.gas - 0.105 * u.brake, 17);
       this.roll = ease(this.roll, this.steer * unit(this.speed / 16) * 0.115, 10);
       if (u.tuck) {
@@ -245,7 +252,7 @@ export class Ride {
         if (old < lip && this.s >= lip && this.speed > 6.5 && abs(this.d) < 6.95) {
           const kick = this.release > 0 ? this.stored * 2.85 : this.preload * 0.88,
             angle = slope(lip - 0.4, this.d);
-          this.vz = clip(this.speed * angle * 0.92 + kick, 1.6, 18.5);
+          this.vz = clip(this.speed * angle * 0.92 + kick * Math.sqrt(suspension / weight), 1.6, 18.5);
           this.speed *= 1 - 0.12 * angle;
           clearAir(this);
           this.grounded = false;
@@ -287,7 +294,8 @@ export class Ride {
         this.result = 1.7;
       }
     }
-    this.springV += (360 * (this.preload * 0.62 - this.compression) - 24 * this.springV) * dt;
+    this.springV +=
+      (((360 * suspension) / weight) * (this.preload * 0.62 - this.compression) - 24 * this.springV) * dt;
     this.compression = unit(this.compression + this.springV * dt);
     this.wheel = (this.wheel + this.speed * dt * 225.57) % 360;
     if (this.s >= length) {

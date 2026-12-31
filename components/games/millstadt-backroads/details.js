@@ -1,5 +1,6 @@
 import * as T from 'three';
-import { at, unit } from './ride.js';
+import { unit } from './ride.js';
+import { contactAt } from './fields.js';
 
 let seed = 193522;
 function rand() {
@@ -174,7 +175,7 @@ export function wheelTracks(scene) {
       [2, b, 1],
       [3, b, -1],
     ]) {
-      let p = at(r.s - 0.67, r.d + off + s * 0.103);
+      let p = contactAt(r, -0.67, off + s * 0.103);
       pts.setXYZ(4 * k + j, p.x, p.z + 0.012, p.y);
     }
     k = (k + 1) % slots;
@@ -182,25 +183,32 @@ export function wheelTracks(scene) {
   }
   return (r, dt, gas, live) => {
     stone.visible = treads.visible = live;
-    if (!live) {
-      if (prev) {
+    if (!live || (!r.speed && !r.s && !r.odometer)) {
+      if (prev || k) {
         verts.fill(0);
+        k = 0;
+        for (const q of rocks) q.ttl = 0;
+        stone.count = 0;
         pts.needsUpdate = true;
       }
       prev = null;
       return;
     }
     if (r.grounded && r.speed > 2) {
-      if (prev && r.s > prev.s && r.s - prev.s < 3.7) {
-        mark(prev, r, -0.41);
-        mark(prev, r, 0.41);
+      const distance = r.roam ? r.odometer : r.s;
+      if (prev && distance > prev.distance && distance - prev.distance < 3.7) {
+        if (r.profile?.bike) mark(prev, r, 0);
+        else {
+          mark(prev, r, -0.41);
+          mark(prev, r, 0.41);
+        }
       }
-      prev = { s: r.s, d: r.d };
+      prev = { s: r.s, d: r.d, roam: r.roam, x: r.x, y: r.y, angle: r.angle, distance };
     } else prev = null;
     if (r.grounded && r.speed > 5 && (gas > 0.25 || Math.abs(r.steer) > 0.25)) {
       for (let j = 0; j < 3; j++) {
         const side = rand() > 0.5 ? 1 : -1,
-          p = at(r.s - 0.87, r.d + side * 0.43),
+          p = contactAt(r, -0.87, r.profile?.bike ? 0 : side * 0.43),
           v = rand() * 4 + 1.2;
         const q = rocks[next++ % count];
         Object.assign(q, {
@@ -231,60 +239,4 @@ export function wheelTracks(scene) {
     stone.count = num;
     stone.instanceMatrix.needsUpdate = true;
   };
-}
-
-// Paired roadside grass clusters are batched by 75 m sectors, so the driver
-// never submits an entire lap of fine vegetation in one draw call.
-export function verge(group, length) {
-  const mat = new T.MeshLambertMaterial({ side: T.DoubleSide, vertexColors: true });
-  for (let start = 0; start < length; start += 75) {
-    const pos = [],
-      rgb = [];
-    for (let j = 0; j < 665; j++) {
-      const s = start + rand() * Math.min(length - start, 75),
-        d = (rand() > 0.5 ? -1 : 1) * (7.88 + rand() * rand() * 4.8);
-      const p = at(s, d),
-        h = 0.08 + rand() * 0.25,
-        red = 0.07 + 0.22 * rand(),
-        green = 0.15 + 0.17 * rand();
-      const shade = rand() * 0.6 + 0.55;
-      for (let k = 0; k < 4; k++) {
-        const x = p.x + rand() * 0.36 - 0.18,
-          z = p.y + rand() * 0.36 - 0.18;
-        const y = p.z - 0.063;
-        const a = rand() * 6.28,
-          dx = 0.027 * Math.cos(a),
-          dz = 0.027 * Math.sin(a);
-        pos.push(
-          x - dx,
-          y,
-          z - dz,
-          x + dx,
-          y,
-          z + dz,
-          x + 0.18 * rand() - 0.045,
-          y + h * (0.6 + rand() * 0.85),
-          z + rand() * 0.22 - 0.11,
-        );
-        rgb.push(
-          red * 0.36,
-          green * 0.48,
-          0.02,
-          red * 0.48,
-          green * 0.63,
-          0.025,
-          red * shade * 1.6,
-          green * shade * 1.46,
-          0.061,
-        );
-      }
-    }
-    const g = new T.BufferGeometry();
-    g.setAttribute('position', new T.Float32BufferAttribute(pos, 3));
-    g.setAttribute('color', new T.Float32BufferAttribute(rgb, 3));
-    g.computeVertexNormals();
-    const m = new T.Mesh(g, mat);
-    m.receiveShadow = true;
-    group.add(m);
-  }
 }
