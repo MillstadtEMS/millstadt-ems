@@ -6,21 +6,42 @@ const CREAM = "#fff5cc";
 const COPPER = "#ff8536";
 const clamp = (v: number) => Math.max(0, Math.min(1, v));
 
-type Shell = "willow" | "peony" | "rings";
-type Cue = readonly [at: number, x: number, y: number, radius: number, shell: Shell, color: number];
+// Outer stars, second break, and delayed crackle. Offset the cool and hot
+// colors by shell so additive blending doesn't wash the whole sky to white.
+const newYear = [
+  ["#ffad32", "#fff49f", "#ff7624"],
+  ["#0784ff", "#22fbff", "#5ddaff"],
+  ["#ff167b", "#ff944a", "#ff45e8"],
+  ["#9341ff", "#17eaff", "#fc2ab3"],
+] as const;
+const july = [
+  ["#ffb543", "#fff9d6", "#ff8935"],
+  ["#166aff", "#84bcff", "#f5faff"],
+  ["#ff1832", "#fff4e7", "#ff4f36"],
+  ["#eff8ff", "#2175ff", "#ff283a"],
+] as const;
+type Shell = "willow" | "peony" | "rings" | "palm";
+type Cue = readonly [at: number, x: number, y: number, radius: number, shell: Shell, color: 0 | 1 | 2 | 3];
 
-// Start mid-salvo, leave a quieter beat, then finish with a spreading fan.
+// Gold cascading behind a pink peony, a crossing pair of comets, then
+// alternating fans. The final three breaks overlap throughout the hold.
 const show: readonly Cue[] = [
-  [-.86, .758, .276, .75, "willow", 0],
-  [-.44, .261, .316, 1, "peony", 3],
-  [ .49, .612, .244, .70, "rings", 2],
-  [1.17, .851, .387, .65, "peony", 1],
-  [1.63, .180, .372, .78, "willow", 0],
-  [2.29, .462, .288, .94, "peony", 2],
-  [2.87, .721, .238, .69, "rings", 3],
-  [3.31, .287, .259, .91, "willow", 0],
-  [3.54, .829, .342, .77, "willow", 0],
-  [3.95, .563, .335, .63, "peony", 3],
+  [-.92, .516, .191, .72, "willow", 0],
+  [-.54, .228, .315, .92, "peony", 2],
+  [-.32, .764, .369, .95, "palm", 1],
+  [ .46, .574, .248, .76, "rings", 3],
+  [ .91, .814, .333, .87, "willow", 0],
+  [1.23, .203, .367, .85, "palm", 0],
+  [1.69, .407, .274, .85, "peony", 1],
+  [2.13, .698, .299, .95, "peony", 2],
+  [2.57, .238, .272, .76, "rings", 3],
+  [2.99, .452, .39, 1.01, "palm", 0],
+  [3.42, .837, .273, .67, "peony", 1],
+  [3.74, .164, .312, .76, "willow", 2],
+  [4.11, .509, .258, 1.06, "willow", 0],
+  [4.32, .773, .315, .88, "peony", 2],
+  [4.46, .247, .34, .84, "palm", 1],
+  [4.63, .505, .246, .59, "peony", 3],
 ];
 
 // Build each shell once. Most stars lie on a projected sphere. The interior
@@ -33,34 +54,55 @@ function prepare([at, x, y, radius, shell, color]: Cue, index: number) {
   };
   const willow = shell === "willow";
   const rings = shell === "rings";
-  const count = willow ? 68 : rings ? 90 : 112;
+  const palm = shell === "palm";
+  const count = willow ? 69 : rings ? 75 : palm ? 54 : 93;
   const angle = random() * TAU;
   const stars = Array.from({ length: count }, (_, i) => {
     // Interleave layers, keeping the silhouette at lower mobile density.
     const inner = i % 3 === 1;
     const lane = Math.floor(i / 3) + (i % 3 === 2 ? .5 : 0);
-    const azimuth = angle + lane * TAU * 3 / count + (inner ? .27 : 0)
-      + (random() - .5) * (rings ? .016 : .086);
+    // Give palms nine branches with closely spaced, uneven fronds.
+    const azimuth = palm
+      ? -Math.PI / 2 + ((i % 9) - 4) * .423 + .18 * Math.sin(angle) + (random() - .5) * .15
+      : angle + lane * TAU * 3 / count + (inner ? .27 : 0)
+        + (random() - .5) * (rings ? .018 : .13);
     const elevation = random() * 1.75 - .875;
-    const depth = rings ? 1 : Math.sqrt(1 - elevation * elevation);
-    const spread = (inner ? (willow ? .69 : .55) : 1)
+    const depth = rings ? 1 : palm ? 1.08 - elevation * .28 : Math.sqrt(1 - elevation * elevation);
+    const spread = (inner ? (palm ? .8 : willow ? .69 : .55) : 1)
       * depth * (rings ? .992 + .016 * random() : .89 + .2 * random());
-    const drag = 1.8 + random() * .46;
+    const drag = (palm ? 1.47 : 1.8) + random() * .46;
     const scale = spread / (1 - Math.exp(-drag));
+    const tilt = rings ? (x < .5 ? -.41 : .38) : 0;
+    const a = Math.cos(azimuth), b = Math.sin(azimuth) * (rings ? .69 : .985);
     return {
-      vx: Math.cos(azimuth) * scale, vy: Math.sin(azimuth) * scale * (rings ? .87 : .985),
-      drag, gravity: willow ? .39 + random() * .16 : .27 + random() * .10,
+      vx: (a * Math.cos(tilt) - b * Math.sin(tilt)) * scale,
+      vy: (b * Math.cos(tilt) + a * Math.sin(tilt)) * scale,
+      drag, gravity: palm ? .8 + random() * .26 : willow ? .51 + random() * .16 : .27 + random() * .10,
       drift: (random() - .26) * .067,
       delay: (inner ? .055 : 0) + .04 * random(),
-      life: (willow ? 1.72 : 1.05) + random() * .61 - (inner ? .16 : 0),
-      tail: (willow ? .53 : rings ? .10 : .24) + random() * (willow ? .28 : .13),
-      size: .53 + random() * .65, phase: random() * TAU, inner,
-      pearl: random() < .12,
+      life: (willow ? 1.76 : palm ? 1.52 : 1.08) + random() * .61 - (inner ? .16 : 0),
+      tail: (willow ? .75 : palm ? .63 : rings ? .16 : .28) + random() * (willow || palm ? .29 : .22),
+      size: .66 + random() * .63, phase: random() * TAU, inner,
+      pearl: random() < .08,
     };
   });
-  const lift = .72 + .33 * random();
-  const arc = (.5 - x) * .55 + (random() - .5) * .16;
-  return { at, x, y, radius, willow, rings, color, stars, lift, arc };
+  // Selected stars carry a second charge that detonates along the parent
+  // trajectory. Precompute the fragment directions and point of separation.
+  const pops = Array.from({ length: willow ? 4 : 6 }, (_, j) => {
+    const star = stars[Math.floor(j * count / 6) + 2];
+    const t = .49 + random() * .32;
+    const d = 1 - Math.exp(-star.drag * t), g = t - d / star.drag;
+    return {
+      at: t + star.delay, x: star.vx * d + star.drift * g, y: star.vy * d + star.gravity * g,
+      fragments: Array.from({ length: 13 }, (_, k) => {
+        const a = k * 2.4 + angle, v = .06 + random() * .18;
+        return { x: Math.cos(a) * v, y: Math.sin(a) * v, life: .25 + random() * .33 };
+      }),
+    };
+  });
+  const lift = .71 + .23 * random();
+  const launchX = (x < .475 || (x < .56 && index % 2) ? .075 : .925) + (random() - .5) * .1;
+  return { at, x, y, radius, willow, rings, palm, color, stars, pops, lift, launchX };
 }
 
 type Burst = ReturnType<typeof prepare>;
@@ -99,31 +141,38 @@ export function createFireworks() {
 
   function launch(ctx: CanvasRenderingContext2D, shell: Burst, age: number, w: number, h: number, size: number) {
     const progress = 1 + age / shell.lift;
-    const x = (u: number) => w * (shell.x + shell.arc * (1 - u)) + Math.sin(u * 9) * size * (1 - u);
+    const x = (u: number) => w * (shell.launchX + (shell.x - shell.launchX) * u) + Math.sin(u * 10) * size * (1 - u);
     const y = (u: number) => h * (shell.y + (1.02 - shell.y) * (1 - u) * (1 - .57 * u));
     // Attenuate lifts as they cross the lower-third lettering.
-    const fade = clamp(progress * 5) * clamp((1.12 - progress) * 7)
-      * (.16 + .84 * clamp((.64 - y(progress) / h) * 10));
+    const edge = Math.abs(x(progress) / w - .5);
+    const fade = clamp(progress * 6) * clamp((1.16 - progress) * 6)
+      * (.22 + .78 * clamp((.63 - y(progress) / h) * 8 + (edge - .26) * 8));
     // Short glowing fragments peeled off the climbing shell.
     ctx.fillStyle = GOLD;
-    for (let i = 1; i < 27; i++) {
-      const u = (Math.floor(progress * 92) - i) / 92;
+    for (let i = 1; i < 42; i++) {
+      const u = (Math.floor(progress * 120) - i) / 120;
+      if (u > 1) continue;
       if (u < 0) break;
       const lag = progress - u;
-      const pixel = size * (1.5 - lag * 3);
-      ctx.globalAlpha = fade * (1 - lag * 3) * .72;
+      const pixel = size * (1.95 - lag * 3.7);
+      ctx.globalAlpha = fade * (1 - lag * 2.74);
       ctx.fillRect(x(u) + Math.sin(u * 703) * lag * 16 * size, y(u) + lag * lag * h * .26, pixel, pixel * 1.8);
     }
     if (progress > 1) return;
     const tx = x(progress), ty = y(progress);
-    ctx.beginPath();
-    ctx.moveTo(x(progress - .055), y(progress - .055));
-    ctx.lineTo(tx, ty);
-    ctx.lineWidth = size * 1.35;
-    ctx.strokeStyle = CREAM;
-    ctx.globalAlpha = fade;
-    ctx.stroke();
-    glow(ctx, tx, ty, 11 * size, GOLD, fade);
+    for (let layer = 0; layer < 3; layer++) {
+      const u = Math.max(0, progress - .23 + .07 * layer);
+      const m = (u + progress) / 2;
+      ctx.beginPath();
+      ctx.moveTo(x(u), y(u));
+      ctx.quadraticCurveTo(x(m), 2 * y(m) - (y(u) + ty) / 2, tx, ty);
+      ctx.lineWidth = size * (layer === 0 ? 6 : layer === 1 ? 2.8 : 1.45);
+      ctx.strokeStyle = layer === 0 ? COPPER : layer === 1 ? GOLD : CREAM;
+      ctx.globalAlpha = fade * (.18 + layer * .41);
+      ctx.stroke();
+    }
+    glow(ctx, tx, ty, 23 * size, GOLD, fade);
+    glow(ctx, tx, ty, 8 * size, CREAM, fade);
     ctx.fillStyle = CREAM;
     ctx.globalAlpha = fade;
     ctx.fillRect(tx - size, ty - size, 2 * size, 3 * size);
@@ -131,7 +180,8 @@ export function createFireworks() {
 
   function draw(ctx: CanvasRenderingContext2D, width: number, height: number, timeSeconds: number, colors: readonly string[], compact: boolean) {
     if (width <= 0 || height <= 0 || !Number.isFinite(timeSeconds)) return;
-    const base = Math.min(width * .28, height * .337);
+    const base = Math.min(width * .32, height * .37);
+    const palette = colors[0]?.toLowerCase() === "#c62828" || colors[2]?.toLowerCase() === "#1565c0" ? july : newYear;
     const size = Math.max(.75, Math.min(1.55, Math.sqrt(base / 119)));
     ctx.save();
     ctx.globalCompositeOperation = "lighter";
@@ -139,15 +189,37 @@ export function createFireworks() {
     for (const burst of bursts) {
       const age = timeSeconds - burst.at;
       if (age < -burst.lift || age > 2.45) continue;
-      if (burst.at > 0 && age < .12) launch(ctx, burst, age, width, height, size);
+      if (burst.at > 0 && age < .16) launch(ctx, burst, age, width, height, size);
       if (age < 0) continue;
       const x = width * burst.x, y = height * burst.y, r = base * burst.radius;
-      const hue = colors[burst.color] || GOLD;
-      const tint = /^#[\da-f]{6}$/i.test(hue) ? hue : GOLD;
-      const shellColor = burst.willow && tint.toLowerCase() === "#f0b429" ? GOLD : tint;
-      const innerColor = burst.willow ? COPPER : burst.rings ? GOLD : CREAM;
-      glow(ctx, x, y, r * (.98 + age * .28), shellColor, .30 * clamp(1 - age * .77));
-      glow(ctx, x, y, size * 32 + age * 24, CREAM, .96 * Math.exp(-age * 9));
+      const [shellColor, innerColor, sparkle] = palette[burst.color];
+      const heavy = burst.willow || burst.palm;
+      glow(ctx, x, y, r * (1.13 + age * .26), shellColor, .47 * clamp(1 - age * .65));
+      glow(ctx, x, y, size * 36 + age * 24, CREAM, .96 * Math.exp(-age * 8));
+      for (const pop of burst.pops) {
+        const t = age - pop.at;
+        if (t <= 0 || t >= .58) continue;
+        const px = x + r * pop.x * (1 + .23 * t);
+        const py = y + r * (pop.y * (1 + .23 * t) + t * t * .51);
+        const clear = clamp((.63 - py / height) * 10);
+        if (!clear) continue;
+        const d = r * (1 - Math.exp(-4.8 * t));
+        glow(ctx, px, py, size * (18 + 50 * t), sparkle, clear * Math.exp(-t * 7));
+        ctx.lineWidth = size * 1.05;
+        ctx.strokeStyle = sparkle;
+        for (let j = 0; j < pop.fragments.length; j += compact ? 2 : 1) {
+          const f = pop.fragments[j], heat = clamp((f.life - t) * 4) * clear;
+          if (!heat) continue;
+          const ex = px + f.x * d, ey = py + f.y * d;
+          ctx.globalAlpha = heat;
+          ctx.beginPath();
+          ctx.moveTo(ex - f.x * 7 * size, ey - (f.y + t * .23) * 7 * size);
+          ctx.lineTo(ex, ey);
+          ctx.stroke();
+          ctx.fillStyle = j % 3 ? sparkle : CREAM;
+          ctx.fillRect(ex, ey, size * 1.45, size * 1.45);
+        }
+      }
       for (let i = 0; i < burst.stars.length; i++) {
         if (compact && i % 5 < 2) continue;
         const s = burst.stars[i];
@@ -160,11 +232,12 @@ export function createFireworks() {
         const dx = x + r * (s.vx * ahead + s.drift * drop);
         const dy = y + r * (s.vy * ahead + s.gravity * drop);
         const edge = Math.abs(dx / width - .5);
-        const clearText = clamp((.64 + .25 * edge - dy / height) * 9);
-        const fade = clearText * clamp((s.life - t) * 2.5) * clamp(t * 14);
+        const clearText = clamp((.625 + .29 * edge - dy / height) * 11);
+        // Restrict the heat at ignition while the stars are still packed together.
+        const fade = clearText * clamp((s.life - t) * 2.5) * clamp(t * 5.8);
         if (fade <= .01) continue;
         const color = s.pearl ? CREAM : s.inner ? innerColor : shellColor;
-        const flicker = .78 + .22 * Math.sin(s.phase + t * 22);
+        const flicker = .87 + .13 * Math.sin(s.phase + t * 22);
         const point = size * s.size;
         const before = Math.max(0, t - s.tail);
         const back = 1 - Math.exp(-s.drag * before);
@@ -179,17 +252,17 @@ export function createFireworks() {
         const my = y + s.vy * bow + s.gravity * bend;
 
         ctx.strokeStyle = color;
-        ctx.lineWidth = point * (burst.willow ? 1.05 : 1.2);
-        ctx.globalAlpha = fade * flicker * (burst.willow ? .54 : .59);
+        ctx.lineWidth = point * (heavy ? 1.22 : 1.5);
+        ctx.globalAlpha = fade * flicker * (heavy ? .73 : .84);
         ctx.beginPath();
         ctx.moveTo(tx, ty);
         ctx.quadraticCurveTo(mx, my, dx, dy);
         ctx.stroke();
 
         // A short, hotter core brightens just the leading end of a streak.
-        if (!compact && !burst.rings && t > .13 && t < 1.35) {
-          ctx.lineWidth = point * 2.8;
-          ctx.globalAlpha = fade * flicker * .15;
+        if (!compact && i % 3 === 0 && !burst.rings && t > .16 && t < 1.65) {
+          ctx.lineWidth = point * 3.65;
+          ctx.globalAlpha = fade * flicker * .25;
           ctx.beginPath();
           ctx.moveTo(.25 * (tx + 2 * mx + dx), .25 * (ty + 2 * my + dy));
           ctx.quadraticCurveTo((mx + dx) / 2, (my + dy) / 2, dx, dy);
@@ -198,11 +271,11 @@ export function createFireworks() {
 
         // Embers are born at fixed time intervals. Keep each one attached to
         // its birth position as it drifts down and burns out behind the head.
-        if (burst.willow || (!burst.rings && i % 3 === 0)) {
-          ctx.fillStyle = burst.willow ? GOLD : color;
-          const rate = compact ? 10 : 15;
+        if (heavy ? i % 2 === 0 : !burst.rings && i % 3 === 0) {
+          ctx.fillStyle = heavy && i % 3 ? GOLD : sparkle;
+          const rate = compact ? 12 : 18;
           const tick = Math.floor(t * rate + s.phase);
-          const samples = burst.willow ? (compact ? 5 : 8) : 3;
+          const samples = heavy ? (compact ? 7 : 10) : 4;
           for (let j = 0; j < samples; j++) {
             const emitted = (tick - j - s.phase) / rate;
             if (emitted < .035) break;
@@ -213,12 +286,16 @@ export function createFireworks() {
             const px = x + r * (s.vx * d + s.drift * g + lag * (.027 + .062 * drift));
             const py = y + r * (s.vy * d + s.gravity * g + lag * lag * .32);
             const heat = 1 - lag * rate / samples;
-            ctx.globalAlpha = fade * heat * (.63 + .31 * Math.cos(lag * 19 + s.phase));
-            const pixel = point * (.72 + heat * .85);
-            ctx.fillRect(px, py, pixel, pixel);
+            ctx.globalAlpha = fade * heat * (.74 + .26 * Math.cos(lag * 19 + s.phase));
+            const pixel = point * (.97 + heat * 1.17);
+            ctx.fillRect(px, py, pixel, pixel * (1.1 + lag));
           }
         }
-        glow(ctx, dx, dy, point * (s.pearl ? 12 : 8.6), color, fade * flicker * .88);
+        // Only the large, hot stars need a separate halo. Keep the small
+        // points crisp even during the dense finale.
+        if (s.pearl || s.size > .96) {
+          glow(ctx, dx, dy, point * (s.pearl ? 12 : 10.5), color, fade * flicker);
+        }
         ctx.globalAlpha = fade * flicker;
         ctx.fillStyle = s.pearl ? "#ffffff" : CREAM;
         const dot = point * (s.pearl ? 2.4 : 1.62);

@@ -33,7 +33,57 @@
   font-family: Georgia, "Times New Roman", serif;
   filter: drop-shadow(0 2px 9px #000b);
 }
-.welcome[data-effect="fireworks"] .message { top: 61%; }
+.welcome[data-effect="fireworks"] {
+  background:
+    radial-gradient(ellipse 55% 48% at 50% 68%, #02051c 0%, transparent 96%),
+    radial-gradient(ellipse 100% 65% at 32% 114%, #bd546a, #243565 49%, transparent 90%),
+    linear-gradient(165deg, #010313 12%, #080e28 70%, #28224f);
+}
+.welcome[data-effect="fireworks"] canvas {
+  mask-image: none;
+  height: 93%;
+}
+.stars, .town, .tower { position: absolute; display: block; pointer-events: none; }
+.stars { inset: 0; width: 100%; height: 100%; }
+.town { inset: auto 0 0; width: 100%; height: 16%; }
+.tower { left: 3.5%; bottom: 5%; width: min(13cqw, 16cqh); height: auto; }
+.welcome[data-effect="fireworks"] .message {
+  top: 64%;
+  filter: drop-shadow(0 2px 5px #020412) drop-shadow(0 0 17px #020412);
+}
+.welcome[data-effect="fireworks"] .words {
+  font-size: min(7.4cqw, 7.7cqh, 3.75rem);
+  text-shadow: 0 2px 8px #000, 0 0 16px #030818;
+}
+.welcome[data-effect="fireworks"] .signature { margin-top: 2cqh; }
+.replay {
+  position: absolute;
+  pointer-events: none;
+  z-index: var(--z-index-controls, 8);
+  left: calc(var(--photo-inset, 55%) + 18px);
+  bottom: clamp(25px, 3vw, 45px);
+}
+:global(html[data-mems-season="normal"]) .replay { bottom: clamp(18px, 2vw, 32px); }
+.replay button {
+  height: 46px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 14px;
+  font: 650 .8rem/1 system-ui, sans-serif;
+  color: #fff;
+  background: #02040b;
+  border: 1px solid #ffffff52;
+  border-radius: 4px;
+  pointer-events: auto;
+  cursor: pointer;
+}
+.replay span { white-space: pre; }
+.replay svg { color: #ffd37a; margin-right: 7px; }
+.replay button:hover, .replay button:focus-visible { border-color: #ffd37a; color: #ffd37a; }
+@media (min-width: 761px) and (max-width: 950px), (max-width: 420px) {
+  .replay span { display: none; }
+}
 .year {
   display: flex;
   align-items: center;
@@ -101,9 +151,20 @@
     mask-image: none;
   }
   .message { top: calc((100% - 84px) / 2); }
-  .welcome[data-effect="fireworks"] .message { top: calc((100% - 84px) * .63); }
+  .welcome[data-effect="fireworks"] .message { top: calc((100% - 84px) * .68); }
   :global(html[data-mems-season="normal"]) .message { top: calc((100% - 56px) / 2); }
-  :global(html[data-mems-season="normal"]) .welcome[data-effect="fireworks"] .message { top: calc((100% - 56px) * .63); }
+  :global(html[data-mems-season="normal"]) .welcome[data-effect="fireworks"] .message { top: calc((100% - 56px) * .70); }
+  .welcome[data-effect="fireworks"] .signature { display: none; }
+  .welcome[data-effect="fireworks"] .words { font-size: min(7.2cqw, 11.2cqh); }
+  .welcome[data-effect="fireworks"] canvas { height: 88%; }
+  .welcome[data-effect="fireworks"] .crest { width: min(21cqw, 32cqh); margin-bottom: 1cqh; }
+  .replay, :global(html[data-mems-season="normal"]) .replay {
+    left: 12px;
+    bottom: auto;
+    top: calc(var(--photo-height, 220px) - 56px);
+  }
+  .replay { top: calc(var(--photo-height, 220px) - 86px); }
+  .tower { width: 18cqh; }
   .welcome canvas { height: 82%; }
   .year { font-size: min(16cqw, 21cqh); }
   .words { font-size: min(7.6cqw, 11.6cqh); }
@@ -113,7 +174,12 @@
 }
 @media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
   .welcome { animation: dissolve 5s ease both; }
+  .welcome[data-effect="fireworks"] { animation-name: finale; }
   .message { animation: reveal .64s ease-out both; }
+}
+@keyframes finale {
+  0%, 100% { opacity: 0; }
+  3%, 92% { opacity: 1; }
 }
 @keyframes dissolve {
   0%, 100% { opacity: 0; }
@@ -123,11 +189,11 @@
   from { opacity: 0; transform: translateY(calc(-50% + 9px)); }
 }
 @media (prefers-reduced-motion: reduce), (forced-colors: active) {
-  .welcome canvas { display: none; }
+  .welcome canvas, .replay { display: none; }
   .welcome[data-effect="fireworks"] .message { top: 40%; }
 }
 @media (forced-colors: active) {
   .message { background: Canvas; color: CanvasText; filter: none; }
   .year span, .words { background: none; color: CanvasText; text-shadow: none; }
 }
-@media print { .welcome { display: none; } }
+@media print { .welcome, .replay { display: none; } }

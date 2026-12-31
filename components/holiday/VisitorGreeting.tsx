@@ -3,10 +3,11 @@
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import {
   Clover, Compass, Flag, Flame, Flower2, HardHat, Heart, Landmark, MoonStar,
-  Rabbit, Star, Sun, Wheat, type LucideIcon,
+  Rabbit, RotateCcw, Star, Sun, Wheat, X, type LucideIcon,
 } from "lucide-react";
 import type { Holiday } from "@/lib/seasonal/holiday";
 import { createFireworks } from "./fireworks";
+import NightSky from "./NightSky";
 import styles from "./VisitorGreeting.module.css";
 
 const motifs: Record<string, [LucideIcon, string, string]> = {
@@ -69,7 +70,8 @@ function ribbons(ctx: CanvasRenderingContext2D, width: number, height: number, t
 }
 
 export default function VisitorGreeting({ holiday, year }: { holiday: Holiday; year: number }) {
-  const [done, setDone] = useState(false);
+  const [state, setState] = useState<"intro" | "done" | "replay">("intro");
+  const done = state === "done";
   const canvas = useRef<HTMLCanvasElement>(null);
   const tribute = holiday.style === "tribute";
   const fireworks = holiday.style === "fireworks";
@@ -81,8 +83,11 @@ export default function VisitorGreeting({ holiday, year }: { holiday: Holiday; y
     const surface = canvas.current;
     const still = window.matchMedia("(prefers-reduced-motion: reduce), (forced-colors: active)");
     const start = performance.now();
-    const finish = () => setDone(true);
+    const finish = () => setState("done");
     const timer = window.setTimeout(finish, 5000);
+    // The photograph should be visible immediately if a visitor uses its controls.
+    const carousel = fireworks ? surface?.closest("section")?.querySelector('[aria-roledescription="carousel"]') : null;
+    carousel?.addEventListener("click", finish);
     let frame = 0;
     let observer: ResizeObserver | undefined;
     function play() {
@@ -98,7 +103,7 @@ export default function VisitorGreeting({ holiday, year }: { holiday: Holiday; y
         w = surface.clientWidth;
         h = surface.clientHeight;
         if (!w || !h) return;
-        const dpr = Math.min(2, window.devicePixelRatio || 1, 2048 / w, 1440 / h);
+        const dpr = Math.min(w > 460 ? 1.5 : 2, window.devicePixelRatio || 1, 2048 / w, 1440 / h);
         // A redundant size assignment clears the first burst when the
         // observer reports its initial measurement.
         const width = Math.round(w * dpr), height = Math.round(h * dpr);
@@ -114,11 +119,13 @@ export default function VisitorGreeting({ holiday, year }: { holiday: Holiday; y
       const paint = (now: number) => {
         const elapsed = Math.max(0, now - start);
         if (elapsed >= 5000) { finish(); return; }
-        if (w && h && now - last >= 1000 / 30 - 1) {
+        const compact = h < 320 || w < 460;
+        const fps = display && !compact ? 60 : 30;
+        if (w && h && now - last >= 1000 / fps - 1) {
           last = now;
           ctx.clearRect(0, 0, w, h);
-          if (display) display.draw(ctx, w, h, elapsed / 1000, holiday.colors, h < 320 || w < 460);
-          else ribbons(ctx, w, h, elapsed / 1000, holiday.colors, h < 320 || w < 460);
+          if (display) display.draw(ctx, w, h, Math.min(4.85, elapsed * .00108), holiday.colors, compact);
+          else ribbons(ctx, w, h, elapsed / 1000, holiday.colors, compact);
         }
         frame = requestAnimationFrame(paint);
       };
@@ -131,25 +138,39 @@ export default function VisitorGreeting({ holiday, year }: { holiday: Holiday; y
       window.clearTimeout(timer);
       cancelAnimationFrame(frame);
       observer?.disconnect();
+      carousel?.removeEventListener("click", finish);
       still.removeEventListener("change", play);
       document.removeEventListener("visibilitychange", play);
     };
   }, [done, fireworks, holiday]);
 
-  if (done) return null;
-  return (
-    <div className={styles.welcome} data-effect={holiday.style}
-      style={{ "--foil": accent, "--sky": glow } as CSSProperties}>
-      {!tribute && <canvas ref={canvas} aria-hidden="true" />}
-      <div className={styles.message}>
-        {newYear ? (
-          <div className={styles.year}>
-            <i aria-hidden="true" /><span>{newYear}</span><i aria-hidden="true" />
-          </div>
-        ) : <Crest icon={icon} />}
-        <div className={styles.words}>{holiday.greeting.replaceAll("'", "’")}</div>
-        <div className={styles.signature}>{tribute ? holiday.name : "Millstadt EMS"}</div>
-      </div>
+  const control = fireworks && state !== "intro" && (
+    <div className={styles.replay} data-no-trinkets="">
+      <button type="button" onClick={() => setState(done ? "replay" : "done")}
+        aria-label={done ? "Replay fireworks" : "End fireworks"}>
+        {done ? <RotateCcw size={16} aria-hidden="true" /> : <X size={16} aria-hidden="true" />}
+        {done ? "Replay" : "End"}<span> fireworks</span>
+      </button>
     </div>
+  );
+  if (done) return control;
+  return (
+    <>
+      {control}
+      <div className={styles.welcome} data-effect={holiday.style}
+        style={{ "--foil": accent, "--sky": glow } as CSSProperties}>
+        {fireworks && <NightSky />}
+        {!tribute && <canvas ref={canvas} aria-hidden="true" />}
+        <div className={styles.message}>
+          {newYear ? (
+            <div className={styles.year}>
+              <i aria-hidden="true" /><span>{newYear}</span><i aria-hidden="true" />
+            </div>
+          ) : <Crest icon={icon} />}
+          <div className={styles.words}>{holiday.greeting.replaceAll("'", "’")}</div>
+          <div className={styles.signature}>{tribute ? holiday.name : "Millstadt EMS"}</div>
+        </div>
+      </div>
+    </>
   );
 }
