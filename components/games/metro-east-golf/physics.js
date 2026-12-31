@@ -1,4 +1,4 @@
-import {cartX,gooseX,clamp,height,lie,pin,YD} from './course.js';
+import {cartX,gooseX,cartD,gooseD,route,clamp,height,lie,pin,YD} from './course.js';
 export const roster=[
  ['Millstadt EMS',9,8,6,7,'Lights & Sirens','Extra carry and a straight flight that cuts through the wind.'],
  ['Millstadt Fire',10,6,9,5,'Fire Hose','A sweeping water curve that hooks back toward the pin.'],
@@ -26,6 +26,14 @@ export function recommend(s){
  let i=6;
  while(i>0&&rangeOf(s,i)<dist(s.x,s.d)*1.045)i--;
  return i
+}
+export function fairAim(s){
+ const {x,d}=s;
+ if(dist(x,d)<=rangeOf(s)+3||s.club===7)return towards(x,d);
+ const distance=rangeOf(s)/YD;
+ let end=Math.min(pin,d+distance);
+ for(let i=0;i<4;i++)end=Math.min(pin,d+Math.sqrt(Math.max(distance*distance*.36,distance**2-(route(end)-x)**2)));
+ return Math.atan2(route(end)-x,end-d)
 }
 export function simulate(s,power,error,at=null){
  let {x,d,club,aim,id,spec,windX,windD}=s;
@@ -62,11 +70,11 @@ export function simulate(s,power,error,at=null){
    y+=vy*tick-.5*gravity*tick*tick;vy-=gravity*tick;
    if(at!==null&&vy<0){
     const now=at+elapsed;
-    if(!cartBounce&&Math.abs(d-57)<.52&&Math.abs(x-cartX(now))<1.2&&y<=ground(x,d)+1.04){
+    if(!cartBounce&&Math.abs(d-cartD)<.52&&Math.abs(x-cartX(now))<1.2&&y<=ground(x,d)+1.04){
      cartBounce=true;y=ground(x,d)+1.06;vy=6.8;vd=6.6;vx=Math.cos(now*.57+.82)*6.2;add('cart');continue
     }
-    if(!gooseBounce&&y<1.04&&d>23&&d<27){
-     for(let k=0;k<3;k++)if(Math.hypot(x-gooseX(k,now),d-24-.9*k)<.86){
+    if(!gooseBounce&&y<1.04&&d>gooseD-1&&d<gooseD+3){
+     for(let k=0;k<3;k++)if(Math.hypot(x-gooseX(k,now),d-gooseD-.9*k)<.86){
       gooseBounce=true;y=1.04;vy=9.5;vd=21.4;vx=0;add('goose');break
      }
      if(gooseBounce)continue

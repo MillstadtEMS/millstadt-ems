@@ -1,0 +1,65 @@
+/* Keep the static yardage book legible on the cabinet and on a phone. */
+#modal section:has(#panel[data-screen="book"]){width:min(43.5rem,100%);max-width:calc(100vw - 2rem);padding:1.2rem 1.45rem}
+#modal section:has(#panel[data-screen="book"]) h1{font-size:2.15rem;margin:.33rem 0 .85rem}
+#panel[data-screen="book"]{gap:.64rem;grid-template-columns:minmax(0,1fr)}
+#panel .book-venues,#panel .book-count,#panel .book-go{display:flex;gap:.55rem}
+#panel .book-venues button,#panel .book-count button,#panel .book-go button{flex:1;min-width:0;padding:.52rem .3rem}
+#panel .book-venues button{display:grid;place-items:center;gap:.19rem;min-height:4.08rem}
+#panel .book-venues b{font-size:1.51rem}
+#panel .book-venues span{font-size:.89rem;opacity:.89}
+#panel[data-screen="book"] button[aria-pressed="true"]{border-color:#69f9c1;background:#124d60;color:#79ffd0;box-shadow:inset 0 0 0 .07rem currentColor}
+#panel .book-tour{background:#08263c;display:grid;grid-template-columns:24% 76%;border-radius:.88rem;border:.12rem solid #79c7d9a6;align-items:stretch;overflow:hidden}
+#panel .book-tip{display:grid;place-content:center;gap:.24rem;background:linear-gradient(130deg,#0e3951,#03233a)}
+#panel .book-tip b{font-size:2.15rem;white-space:nowrap}
+#panel .book-tip b span{font-size:1rem}
+#panel .book-tip small{color:var(--yellow);font-size:.96rem}
+#panel .book-tip>span{font-size:1rem;color:#bbeed9}
+#panel .book-map{width:100%;height:auto;align-self:center;background:#256452;stroke:none}
+#panel .book-credit{font-size:clamp(9px,.72rem,18px);color:#c1ddea;text-align:right;margin-top:-.33rem;line-height:1.2}
+#panel .book-start{display:flex;align-items:baseline;justify-content:space-between;color:#e4f6fc}
+#panel .book-start small{font-size:.91rem;letter-spacing:.06rem}
+#panel .book-start span{font-size:1rem;color:var(--mint)}
+#panel .book-holes{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:.36rem}
+#panel .book-holes button{display:grid;place-content:center;padding:.4rem 0;gap:.22rem;border-radius:.63rem;min-height:3.55rem;background:#0b3755}
+#panel .book-holes b{font-size:1.38rem}
+#panel .book-holes span{font-size:clamp(9px,.76rem,18px);opacity:.86}
+#panel .book-holes button[aria-pressed="true"]{background:var(--yellow);border-color:#fff57a;color:var(--navy);box-shadow:0 .17rem #c49704}
+#panel .book-count button{font-size:1rem}
+#panel .book-go button{display:flex;align-items:center;justify-content:center;gap:.6rem;font:italic 900 1.41rem Play;text-transform:uppercase}
+#panel .book-go .main{flex:1.5;background:linear-gradient(#fff960,#ffdb10);border-color:#fff89a}
+#panel .book-go svg{width:1.31rem;height:1.31rem;stroke-width:2.6}
+#panel[data-screen="book"]>button{min-height:2.5rem;padding:.37rem}
+@media(max-aspect-ratio:1/1){
+ #modal section:has(#panel[data-screen="book"]){padding:1.3rem .85rem}
+ #panel .book-holes{gap:.26rem}
+ #panel .book-holes button{min-height:3.8rem}
+ #panel .book-venues button,#panel .book-go button,#panel .book-count button,#panel[data-screen="book"]>button{min-height:3.65rem}
+ #panel .book-tip b{font-size:1.68rem}
+ #panel .book-credit{text-align:center}
+ #panel[data-screen="book"]{gap:.9rem}
+}
+@media(max-height:520px) and (orientation:landscape){
+ #modal section:has(#panel[data-screen="book"]){width:min(70rem,100%);padding:.72rem 1.1rem}
+ #modal section:has(#panel[data-screen="book"]) #brand{display:none}
+ #modal section:has(#panel[data-screen="book"]) h1{font-size:1.8rem;margin:.15rem 0 .67rem}
+ #panel[data-screen="book"]{grid-template-columns:1fr 1fr;gap:.5rem 1rem;align-items:center}
+ #panel .book-venues{grid-column:1;grid-row:1/3}
+ #panel .book-tour{grid-column:1;grid-row:3/5}
+ #panel .book-credit{grid-column:1;grid-row:5;text-align:center}
+ #panel .book-start{grid-column:2;grid-row:1}
+ #panel .book-holes{grid-column:2;grid-row:2/4}
+ #panel .book-count{grid-column:2;grid-row:4}
+ #panel .book-go{grid-column:2;grid-row:5}
+ #panel[data-screen="book"]>button{grid-column:1/-1;min-height:2.75rem}
+}
+@media(min-aspect-ratio:1/1) and (min-height:521px){
+ #modal section:has(#panel[data-screen="book"]){padding:.88rem 1.4rem}
+ #modal section:has(#panel[data-screen="book"]) h1{font-size:1.85rem;margin:.18rem 0 .56rem}
+ #panel[data-screen="book"]{gap:.49rem}
+ #panel .book-holes button{min-height:3.28rem}
+ #panel .book-venues button{min-height:3.6rem}
+ #panel .book-credit{margin-top:-.13rem}
+}
+@media(max-aspect-ratio:1/1) and (max-width:440px){
+ #panel .book-holes{grid-template-columns:repeat(6,minmax(0,1fr));gap:.36rem}
+}

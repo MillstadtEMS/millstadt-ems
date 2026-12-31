@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {pin, YD, height, lie, clamp, seeded} from './course.js';
-import {roster, clubs, dist, ground, towards, rangeOf, recommend, ideal, simulate, tick} from './physics.js';
+import {pin, YD, height, lie, clamp, seeded, courses, setHole} from './course.js';
+import {roster, clubs, dist, ground, towards, fairAim, rangeOf, recommend, ideal, simulate, tick} from './physics.js';
 
 // Keep these shots independent of the wall clock and optional moving hazards.
 function player({id=0, x=0, d=0, spec=false, windX=0, windD=0, ...overrides}={}) {
@@ -21,7 +21,7 @@ function shoot(s, power=ideal(s), error=0) {
   assert.equal(first.d,s.d);
   assert.equal(first.y,ground(s.x,s.d));
   for (const {x,d,y} of r.track) {
-    assert.ok(Math.abs(x)<200 && Math.abs(d)<220 && Math.abs(y)<60,
+    assert.ok(Math.abs(x)<200 && Math.abs(d)<pin+150 && Math.abs(y)<60,
       'A shot left the finite simulation envelope');
   }
   assert.equal(last.x,r.x);
@@ -42,8 +42,8 @@ function shoot(s, power=ideal(s), error=0) {
 test('Triple Lakes No. 3 measures 185 yards with a lake and a greenside bunker',()=>{
   assert.equal(dist(0,0),185);
   for (const [x,d,expected] of [
-    [0,0,'Tee box'], [0,25,'Water'], [0,54,'Fairway'], [-19,54,'Rough'],
-    [6.5,68,'Bunker'], [0,pin,'Green'], [30,55,'Out of bounds']
+    [0,0,'Tee box'], [0,25,'Water'], [0,54,'Rough'], [0,67.5,'Fairway'], [-19,54,'Rough'],
+    [-8,69,'Bunker'], [0,pin,'Green'], [34,55,'Out of bounds']
   ]) assert.equal(lie(x,d),expected);
   assert.equal(ground(0,25),0);
   assert.ok(height(0,25)<0);
@@ -90,7 +90,7 @@ test('water and boundary shots are lost, while the bunker allows a recovery',()=
     assert.equal(shot.lost,reason);
     assert.equal(events(shot).at(-1),reason);
   }
-  const sand = shoot(player({aim:.09}),.9);
+  const sand = shoot(player({aim:-.11}),.9);
   assert.equal(sand.lie,'Bunker');
   assert.equal(events(sand).at(-1),'sand');
   assert.ok(!sand.lost);
@@ -135,9 +135,9 @@ test('County Line skips over the lake once and can still fall short',()=>{
   const s = player({id:5,spec:true,club:3});
   assert.equal(shoot({...s,spec:false},.35).lost,'Water');
   const across = shoot(s,.35);
-  assert.equal(across.lie,'Fairway');
+  assert.equal(across.lie,'Rough');
   assert.equal(events(across).filter(e=>e==='skip').length,1);
-  assert.deepEqual(events(shoot(s,.25)),['skip','Water']);
+  assert.deepEqual(events(shoot(s,.20)),['skip','Water']);
 });
 
 test('Blue Beacon guides an off-center chip into the cup',()=>{
@@ -169,7 +169,7 @@ test('seeded CPU-style rounds finish within the stroke limit',()=>{
 test('all clubs stay bounded at power and aim limits across different lies',()=>{
   const random = seeded(3935);
   for (const id of roster.keys()) for (const club of clubs.keys()) {
-    for (const [x,d] of [[0,0],[0,51],[-16,51],[6.5,68]]) {
+    for (const [x,d] of [[0,0],[0,51],[-16,51],[-8,69]]) {
       for (const sign of [-1,1]) for (const power of [.01,1]) {
         const s = player({id,club,x,d,spec:club!==7 && random()<.5,windX:sign*8});
         s.aim += sign*Math.PI*.42;
@@ -181,11 +181,42 @@ test('all clubs stay bounded at power and aim limits across different lies',()=>
 
 test('a swimming goose can rescue a short shot and the cart can redirect a bounce',()=>{
  const s=player({windX:4,windD:3});
- const splash=simulate(s,.26,0),save=simulate(s,.26,0,13.25);
+ const splash=simulate(s,.23,0),save=simulate(s,.23,0,16);
  assert.equal(splash.lost,'Water');
  assert.ok(events(save).includes('goose'));
- assert.equal(save.lie,'Fairway');
- const cart=simulate(s,.70,0,1.25);
+ assert.equal(save.lie,'Rough');
+ const cart=simulate(s,.72,0,18.5);
  assert.ok(events(cart).includes('cart'));
  assert.ok(Math.abs(cart.x)>4);
+});
+
+test('Triple Lakes and Elmwood match the scorecards and all seven players can finish every hole',()=>{
+  const cards = courses.map(({holes})=>[
+    holes.length,
+    holes.reduce((sum,h)=>sum+h.par,0),
+    holes.reduce((sum,h)=>sum+h.yards,0)
+  ]);
+  assert.deepEqual(cards,[[18,72,6205],[9,36,3030]]);
+  try {
+    for (const [course,venue] of courses.entries()) for (const hole of venue.holes) {
+      setHole(course,hole.num);
+      const label = venue.name+' No. '+hole.num;
+      assert.equal(lie(0,0),'Tee box',label);
+      assert.equal(lie(0,pin),'Green',label);
+      assert.ok(Math.abs(dist(0,0)-hole.yards)<1e-6,label);
+      for (const [id,[agency]] of roster.entries()) {
+        let x=0, d=0, sunk=false;
+        for (let strokes=0;strokes<10 && !sunk;strokes++) {
+          const s = player({id,x,d});
+          s.aim = fairAim(s);
+          const r = shoot(s);
+          assert.ok(!r.lost,label+' '+agency+' lost a ball to '+r.lost);
+          ({x,d,sunk}=r);
+        }
+        assert.ok(sunk,label+' '+agency+' could not finish');
+      }
+    }
+  } finally {
+    setHole(0,3);
+  }
 });

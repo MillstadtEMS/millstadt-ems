@@ -24,8 +24,8 @@ small,em{display:block;font:900 .81rem/1.2 Base,sans-serif;text-transform:upperc
 .holetag strong{font-size:3rem;line-height:.87}
 .holetag small{font-size:.74rem;letter-spacing:.08em}
 .courseTitle b{font-size:1.78rem;white-space:nowrap}
-.courseTitle div{display:flex;align-items:center;gap:.72rem;margin-top:.28rem;font-size:1.02rem;line-height:1.1;text-transform:uppercase}
-.courseTitle span{color:var(--yellow)}
+.courseTitle .subline{display:flex;align-items:center;gap:.72rem;margin-top:.28rem;font-size:1.02rem;line-height:1.1;text-transform:uppercase}
+.courseTitle #par{color:var(--yellow)}
 .courseTitle i{background:white;border-radius:50%;width:.29rem;height:.29rem;opacity:.65}
 #tools{right:calc(env(safe-area-inset-right) + var(--gap));display:flex;align-items:center;gap:.68rem;height:3.7rem}
 .wind{gap:.7rem;border-radius:2.3rem;height:100%;padding:.31rem 1.14rem .31rem .36rem}
@@ -113,7 +113,7 @@ h1{font-size:2.5rem;margin:.62rem 0 1.15rem}
 @media(max-aspect-ratio:1/1){
 :root{--gap:3vw;font-size:clamp(10px,2.85vw,20px)}
 #course{min-width:0;padding-right:.83rem;border-radius:.85rem;height:4.48rem}
-.courseTitle b{font-size:1.34rem}.courseTitle div{font-size:.89rem;gap:.47rem}.holetag{width:3.5rem;margin-right:.56rem}.holetag strong{font-size:2.53rem}
+.courseTitle b{font-size:1.34rem}.courseTitle .subline{font-size:.89rem;gap:.47rem}.holetag{width:3.5rem;margin-right:.56rem}.holetag strong{font-size:2.53rem}
 #tools{gap:.49rem;height:3.28rem}.round{width:3rem;height:3rem}.wind{gap:.4rem;padding-right:.7rem}
 #windArrow{width:2.13rem;height:2.13rem}.wind small{display:none}.wind em{display:block;font-size:.65rem}.wind b{font-size:1.23rem}
 #dashboard{height:15.9rem}#center{width:100%;bottom:0;display:block}#meter{height:4.75rem;padding:.69rem 1.1rem}
@@ -204,3 +204,41 @@ h1{font-size:2.5rem;margin:.62rem 0 1.15rem}
 
 #loading>div{font:900 1.1rem Base;text-align:center;padding:1.5rem;max-width:26rem}
 #exitFallback{background:var(--yellow);color:var(--navy);border-radius:2rem;padding:.9rem 2.5rem}
+
+#course{text-align:left;padding-right:.74rem}
+#course:disabled{opacity:1}
+#course:disabled .downArrow{visibility:hidden}
+#course .downArrow{transform:rotate(-90deg);margin-left:.65rem;width:1.25rem;color:var(--mint)}
+#tour{position:absolute;top:calc(env(safe-area-inset-top) + var(--gap) + 8.65rem);left:calc(env(safe-area-inset-left) + var(--gap));border-radius:2rem;padding:.55rem .96rem;color:var(--mint);font-size:.89rem}
+#skipTour{position:absolute;bottom:8%;left:50%;transform:translateX(-50%);border-radius:2rem;padding:.85rem 1.5rem;font-size:1.25rem}
+#panel .cardgrid{display:grid;grid-template-columns:repeat(9,1fr);gap:.25rem}
+#panel .cardgrid span{display:grid;padding:.24rem .06rem;background:#a1dcff24;border-radius:.38rem}
+#panel .cardgrid b{font-size:1.15rem}
+#panel .cardgrid small{font-size:.72rem;color:#a7cbdd}
+#panel .cardgrid .under{background:#147870}
+#panel .cardgrid .over{background:#824435}
+@media(max-width:650px){
+ #course{padding-right:.51rem}
+ #course .downArrow{width:1rem;margin-left:.25rem}
+ #tour{top:calc(env(safe-area-inset-top) + var(--gap) + 8.2rem);font-size:.81rem}
+}
+
+#yardage{position:absolute;right:calc(env(safe-area-inset-right) + var(--gap));top:calc(env(safe-area-inset-top) + var(--gap) + 4.45rem);border:.11rem solid #efffeaab;width:6.14rem;border-radius:1rem;background:linear-gradient(#0d3347cb,#06233dc9);box-shadow:var(--shadow);overflow:hidden}
+#yardage canvas{display:block;width:100%;height:6.4rem}
+#mapText{padding:.34rem 0;font-size:.72rem;color:#fcfaed;letter-spacing:.015em;background:#082646e8;white-space:nowrap}
+#yardage:disabled{opacity:1;pointer-events:none}
+.selecting #yardage,.reviewing #yardage,.selecting #tour,.reviewing #tour{visibility:hidden}
+@media(max-width:700px),(max-height:540px){
+ #yardage{width:5.61rem;top:calc(env(safe-area-inset-top) + var(--gap) + 3.92rem)}
+ #yardage canvas{height:6.7rem}
+ #mapText{font-size:.68rem}
+}
+@media(max-height:440px){#yardage{display:none}}
+
+@media(max-width:365px){
+ #course{padding-right:.32rem}
+ #course .downArrow{display:none}
+ .courseTitle b{font-size:1.16rem}
+ #tools{gap:.3rem}
+ #tools .round{height:2.7rem;width:2.7rem}
+}
