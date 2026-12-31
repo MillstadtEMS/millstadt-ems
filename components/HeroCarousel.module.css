@@ -101,3 +101,9 @@
   :global(html[data-mems-season="normal"]) .frame { left: 0; }
   :global(html[data-mems-season="normal"]) .controls { right: 12px; bottom: 10px; }
 }
+/* Let the street fill the photo during the five-second show. A tap still
+   returns to the photographs, and keyboard focus reveals the controls. */
+.frame:has(~ [data-effect="fireworks"]) .controls:not(:focus-within) {
+  opacity: 0;
+  pointer-events: none;
+}
