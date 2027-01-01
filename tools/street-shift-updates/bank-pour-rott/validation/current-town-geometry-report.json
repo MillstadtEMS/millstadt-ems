@@ -1,0 +1,265 @@
+{
+  "status": "PASS",
+  "candidateSha256": "500ae4e1288b455cc736c515af93501fd138a2cd6421c562c46484cbd72a83e6",
+  "candidateBytes": 6674582,
+  "districtSha256": "22755f43edfeb2e44c129d8594755b0766f11f580f5781390a8b282526e1b455",
+  "districtBytes": 5817365,
+  "definitionsStart": 29477,
+  "definitionsEnd": 6565419,
+  "rott": {
+    "registeredSites": 1,
+    "name": "Rott N\u2019 K9",
+    "id": 1358,
+    "shell": false,
+    "photoModelCallback": "rottK9Exterior",
+    "approach52": {
+      "points": [
+        [
+          158.5,
+          -5.71
+        ],
+        [
+          158.5,
+          -30.6
+        ]
+      ],
+      "width": 4.7,
+      "surface": "gravel",
+      "sourceIndex": 52
+    },
+    "approach53": {
+      "points": [
+        [
+          174.29,
+          -5.87
+        ],
+        [
+          174.4,
+          -33.8
+        ]
+      ],
+      "width": 4.2,
+      "surface": "asphalt",
+      "sourceIndex": 53
+    }
+  },
+  "sites": 267,
+  "buildings": 7337,
+  "labels": 266,
+  "meshes": 271,
+  "vertices": 759791,
+  "triangles": 360783,
+  "activeFullPeak": 167034,
+  "activeDrawPeak": 140937,
+  "activeFullPeakAt": {
+    "x": -200.285,
+    "z": -27.255000000000003,
+    "name": "County Pennies at Monroe"
+  },
+  "activeDrawPeakAt": {
+    "x": -74.54,
+    "z": -19.835,
+    "name": "Premiere Academy of Dance"
+  },
+  "nonfinite": 0,
+  "badIndices": 0,
+  "badUVs": 0,
+  "bank": [
+    {
+      "name": "Rott N\u2019 K9",
+      "vertices": 6709,
+      "triangles": 3129,
+      "position": [
+        167.32,
+        0,
+        -20.095
+      ],
+      "bounds": {
+        "radius": 13.19794543260839,
+        "center": [
+          -0.12375009059906006,
+          1.641788363456726,
+          0.44750022888183594
+        ]
+      }
+    },
+    {
+      "name": "First Piggy Bank",
+      "vertices": 2802,
+      "triangles": 1364,
+      "position": [
+        890.2,
+        0,
+        -216
+      ],
+      "bounds": {
+        "radius": 18.529579043533055,
+        "center": [
+          -7.80596399307251,
+          -4.729553639888763,
+          -51.37175941467285
+        ]
+      }
+    },
+    {
+      "name": "Pour Decisions",
+      "vertices": 12445,
+      "triangles": 5878,
+      "position": [
+        -20.18,
+        0,
+        -61.57
+      ],
+      "bounds": {
+        "radius": 22.283126436838206,
+        "center": [
+          -2.690000057220459,
+          4.3229779452085495,
+          1.0774998664855957
+        ]
+      }
+    },
+    {
+      "name": "Central Bank and Millstadt History Museum",
+      "vertices": 24223,
+      "triangles": 11829,
+      "position": [
+        17.997500000000002,
+        0,
+        -14.540000000000001
+      ],
+      "bounds": {
+        "radius": 42.95863646115697,
+        "center": [
+          28.230948448181152,
+          3.4226494431495667,
+          -12.206794738769531
+        ]
+      }
+    },
+    {
+      "name": "Laurel \u00b7 Banker Auto Parts facade",
+      "vertices": 1224,
+      "triangles": 591,
+      "position": [
+        90.3625,
+        0,
+        300.32
+      ],
+      "bounds": {
+        "radius": 13.283547759664671,
+        "center": [
+          -0.2481546401977539,
+          1.1458525657653809,
+          -0.025183677673339844
+        ]
+      }
+    }
+  ],
+  "bankStops": [
+    {
+      "id": 54,
+      "title": "First Piggy Bank",
+      "address": "645 E Washington St",
+      "street": "E Washington St",
+      "x": 889.9644130676696,
+      "z": -216.47499146934487,
+      "rx": 10.027947603483266,
+      "rz": 7.318759102691661,
+      "labels": "Village Branch PB"
+    }
+  ],
+  "bankFootprints": [
+    {
+      "id": 69,
+      "ring": [
+        [
+          8.09,
+          -9.37
+        ],
+        [
+          8.09,
+          -19.73
+        ],
+        [
+          27.91,
+          -19.71
+        ],
+        [
+          27.9,
+          -9.35
+        ]
+      ],
+      "placed": true
+    },
+    {
+      "id": 70,
+      "ring": [
+        [
+          43.46,
+          -25.49
+        ],
+        [
+          43.44,
+          -9.34
+        ],
+        [
+          27.9,
+          -9.35
+        ],
+        [
+          27.91,
+          -25.51
+        ]
+      ],
+      "placed": true
+    },
+    {
+      "id": 71,
+      "ring": [
+        [
+          64.49,
+          -25.48
+        ],
+        [
+          64.48,
+          -9.32
+        ],
+        [
+          43.44,
+          -9.34
+        ],
+        [
+          43.46,
+          -25.49
+        ]
+      ],
+      "placed": true
+    },
+    {
+      "id": 1487,
+      "ring": [
+        [
+          23.77,
+          -37.59
+        ],
+        [
+          23.76,
+          -26.62
+        ],
+        [
+          13.7,
+          -26.63
+        ],
+        [
+          13.71,
+          -37.6
+        ]
+      ],
+      "placed": true
+    }
+  ],
+  "canopyOpen": true,
+  "oldPorchSolidPresent": false,
+  "totalMs": 13523
+}

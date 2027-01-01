@@ -1,0 +1,40 @@
+{
+  "status": "PASS",
+  "baselineFile": "deploy-work/release-audit/snapshot/public/games/street-shift/index.html",
+  "baselineSha256": "1df991805351415e49b8bcee86b84cb84716e2fe69eae6b1568ba4d47e0ff8d9",
+  "candidateSha256": "ba58484fd26cdba84b3a73f694cfe5d234a27e916416af56b719ef08393bf4ff",
+  "baselineBytes": 5917400,
+  "candidateBytes": 5944938,
+  "externalFilesWritten": [],
+  "sharedIndexUnchanged": true,
+  "bindings": {
+    "site": "iTe",
+    "artistParam": "t",
+    "front": "sTe",
+    "wing": "ROt",
+    "east": "rTe",
+    "drive": "kOt",
+    "town": "gRe",
+    "oldSign": "Tie",
+    "signFunctionSha256": "4908c6f7556669e9fc7b6a530707af535d62de8757e14daa30332545ec1ff0b7"
+  },
+  "bankBundleSha256": "78fb17c3da4716c5ff04ced6933bf28a56b91f2fcf962904ef8d2cc8e18f6d92",
+  "rottInsertionSha256": "9a20e8ca0a15c3d6f718352282c8fb91e4acfa81fa818793d6a926a476de5b65",
+  "changes": [
+    "Replace current bank world detail callback with photo model.",
+    "Replace east museum facade while retaining south-wing detail.",
+    "Replace old solid porch with 34 fixture footprints and move retained lamp collider.",
+    "Restore bank name and three current sign placements.",
+    "Register Rott building 1358 in current site registry, with v6 model.",
+    "Set original Rott approach52 to gravel by both index and first coordinate.",
+    "Remove old standalone Rott sign call, leaving the function unused."
+  ],
+  "preserved": [
+    "Original district loader and pre-main header are byte-identical.",
+    "Current district bytes, release manifest, signature and service worker are untouched.",
+    "Current bank footprint rings and open canopy predicate remain.",
+    "Other current town sites, approaches and game runtime remain in place."
+  ],
+  "scriptSyntax": "PASS",
+  "scope": "Pure function returned an unsigned candidate in memory; no game file written."
+}

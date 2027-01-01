@@ -1,0 +1,268 @@
+{
+  "verifiedAt": "2026-12-20T18:31:17.273Z",
+  "environment": "Node + HappyDOM + native 2D Canvas; renderer stub, no GPU/browser claim",
+  "tests": [
+    {
+      "name": "Construct actual interior with native Canvas textures and finite geometry",
+      "status": "PASS",
+      "data": {
+        "meshes": 48,
+        "instances": 2392,
+        "vertices": 17300,
+        "storedTriangles": 10466,
+        "drawTriangles": 81838,
+        "materials": 32,
+        "textures": 15,
+        "texturePixels": 1153536,
+        "geometryObjects": 30,
+        "nonfinite": 0,
+        "invalidIndices": 0,
+        "counts": {
+          "bottles": 409,
+          "cigars": 756
+        },
+        "constructionMs": 214
+      }
+    },
+    {
+      "name": "Humidor is inaccessible when its glass door is closed",
+      "status": "PASS",
+      "data": {
+        "stoppedAt": {
+          "x": -2.4,
+          "z": -3.806000000000001,
+          "yaw": 0
+        }
+      }
+    },
+    {
+      "name": "Animated open door permits an actual walk into the cedar humidor",
+      "status": "PASS",
+      "data": {
+        "gridWaypoints": 163,
+        "movementFrames": 325,
+        "endedAt": {
+          "x": -2.4,
+          "z": -6.199999999999999,
+          "yaw": 0
+        }
+      }
+    },
+    {
+      "name": "Humidor, reserve wall, counter and side exit form one reachable walking route",
+      "status": "PASS",
+      "data": {
+        "segments": [
+          {
+            "name": "humidor",
+            "waypoints": 163,
+            "frames": 325,
+            "end": {
+              "x": -2.4,
+              "z": -6.199999999999999,
+              "yaw": 0
+            }
+          },
+          {
+            "name": "reserve",
+            "waypoints": 107,
+            "frames": 212,
+            "end": {
+              "x": 2.4000000000000004,
+              "z": -7.199999999999999,
+              "yaw": 0
+            }
+          },
+          {
+            "name": "counter",
+            "waypoints": 78,
+            "frames": 154,
+            "end": {
+              "x": 2.6000000000000005,
+              "z": -2.499999999999999,
+              "yaw": -3.141592653589793
+            }
+          },
+          {
+            "name": "side exit",
+            "waypoints": 91,
+            "frames": 180,
+            "end": {
+              "x": 4.3999999999999995,
+              "z": -6.499999999999999,
+              "yaw": 0
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "Entry selection accepts intended doors and rejects driving/offsite/nonfinite poses",
+      "status": "PASS",
+      "data": {
+        "main": "main",
+        "sideOuterAtMinus31Point3": null
+      }
+    },
+    {
+      "name": "Entry/exit lifecycle calls pause and resume once while preserving host walker pose",
+      "status": "PASS",
+      "data": {
+        "pause": 1,
+        "resume": 1,
+        "poll": 2,
+        "reset": 2,
+        "render": 2,
+        "renderer": 1,
+        "dispose": 0
+      }
+    },
+    {
+      "name": "Native dialog exposes the existing host modal guard and restores prior focus on exit",
+      "status": "PASS"
+    },
+    {
+      "name": "Native cancel closes the overlay and resumes the host exactly once",
+      "status": "PASS"
+    },
+    {
+      "name": "External native dialog close releases the overlay and resumes once",
+      "status": "PASS"
+    },
+    {
+      "name": "Background controls are inert during the visit and original inert states restore",
+      "status": "PASS"
+    },
+    {
+      "name": "A stale native close event cannot close a newly reopened visit",
+      "status": "PASS"
+    },
+    {
+      "name": "Keyboard walking works and blur releases held movement",
+      "status": "PASS"
+    },
+    {
+      "name": "Joystick cancel and lost capture release movement",
+      "status": "PASS"
+    },
+    {
+      "name": "One controller poll per focused frame; no poll or movement while unfocused",
+      "status": "PASS"
+    },
+    {
+      "name": "Humidor keyboard action opens the door and player can walk into the room",
+      "status": "PASS",
+      "data": {
+        "insideAt": {
+          "x": -2.4,
+          "z": -6.272000000000011,
+          "yaw": 0,
+          "label": "Walk-in humidor",
+          "pitch": 0
+        }
+      }
+    },
+    {
+      "name": "Escape exits exactly once and does not mutate the host walker",
+      "status": "PASS"
+    },
+    {
+      "name": "Controller view interacts; controller pause returns to street exactly once",
+      "status": "PASS"
+    },
+    {
+      "name": "Pointer drag loss releases camera control",
+      "status": "PASS"
+    },
+    {
+      "name": "Renderer initialization failure keeps an exit and permits a successful retry",
+      "status": "PASS"
+    },
+    {
+      "name": "Native cancel remains available after renderer creation failure",
+      "status": "PASS"
+    },
+    {
+      "name": "Render-time failure restores the host once",
+      "status": "PASS"
+    },
+    {
+      "name": "Export actual geometry, instance transforms and generated textures for software visual QA",
+      "status": "PASS",
+      "data": {
+        "file": "workspace/pour-work/qa/interior-scene.json",
+        "bytes": 1774629,
+        "meshCount": 48,
+        "geometryCount": 30,
+        "materialCount": 32,
+        "textureCount": 15,
+        "cameras": [
+          {
+            "name": "entrance",
+            "position": [
+              0,
+              1.66,
+              7.5
+            ],
+            "target": [
+              0,
+              1.65,
+              -2
+            ],
+            "verticalFovDegrees": 66,
+            "near": 0.045,
+            "far": 55
+          },
+          {
+            "name": "humidor",
+            "position": [
+              -2.4,
+              1.66,
+              -4.9
+            ],
+            "target": [
+              -2.8,
+              1.65,
+              -8.35
+            ],
+            "verticalFovDegrees": 66,
+            "near": 0.045,
+            "far": 55
+          }
+        ]
+      }
+    }
+  ],
+  "sources": {
+    "pour-app.mjs": {
+      "bytes": 17145,
+      "sha256": "607547806401879383c36ea2add08a6db1562df377b0414513bb6ce370bb255d"
+    },
+    "pour-interior.mjs": {
+      "bytes": 17189,
+      "sha256": "ca5f859b8f9b67565bceb5c04310c78329695a740517540421f15a9de4c77a58"
+    }
+  },
+  "geometry": {
+    "meshes": 48,
+    "instances": 2392,
+    "vertices": 17300,
+    "storedTriangles": 10466,
+    "drawTriangles": 81838,
+    "materials": 32,
+    "textures": 15,
+    "texturePixels": 1153536,
+    "geometryObjects": 30,
+    "nonfinite": 0,
+    "invalidIndices": 0,
+    "counts": {
+      "bottles": 409,
+      "cigars": 756
+    },
+    "constructionMs": 214
+  },
+  "summary": {
+    "passed": 22,
+    "failed": 0
+  }
+}
