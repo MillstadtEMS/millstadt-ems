@@ -14,7 +14,7 @@ import { fullTitle, title } from "@/lib/games/medic-munch/copy";
 
 export const metadata = {
   title: "Games",
-  description: "Play Millstadt EMS: Spot the Difference, District 39: Emergency Response, Millstadt EMS Drone Simulator, Code 3 Soccer, First Responder Smash Tennis, Millstadt Backroads, Rig Vault, Find the Rig, Chief on Duty, Code 3 Knockout, Germ Invaders: Ambulance Defense, Rescue Roll, Station Bowl, First Responder Pinball, Medics vs Nurses, " + clearTitle + ", Millstadt Kart Rush, First Response Cup, Redline EMS, Escape the Ambulance, Code 3 Jam, Code 3 Ice, Code 3 Blitz, Code 3 SlugFest, Metro East First Responder Golf, Code 3 Rush, Code Yellow: Millstadt Medic, Siren Run, " + GAME_NAME + ", " + titles["stand-clear"] + ", " + titles["scene-safe"] + " and " + fullTitle + ", try the Lead II by Ten Eight cardiac monitor simulator or visit Kids Club for 68 family games.",
+  description: "Play Pack the Rig, Code Word, Crossword to the Rescue, Ready, Set, Safe! Bingo, Gear Match, Millstadt EMS: Spot the Difference, District 39: Emergency Response, Millstadt EMS Drone Simulator, Code 3 Soccer, First Responder Smash Tennis, Millstadt Backroads, Rig Vault, Find the Rig, Chief on Duty, Code 3 Knockout, Germ Invaders: Ambulance Defense, Rescue Roll, Station Bowl, First Responder Pinball, Medics vs Nurses, " + clearTitle + ", Millstadt Kart Rush, First Response Cup, Redline EMS, Escape the Ambulance, Code 3 Jam, Code 3 Ice, Code 3 Blitz, Code 3 SlugFest, Metro East First Responder Golf, Code 3 Rush, Code Yellow: Millstadt Medic, Siren Run, " + GAME_NAME + ", " + titles["stand-clear"] + ", " + titles["scene-safe"] + " and " + fullTitle + ", try the Lead II by Ten Eight cardiac monitor simulator or visit Kids Club for 68 family games.",
 };
 
 export default function GamesPage() {
@@ -79,6 +79,61 @@ export default function GamesPage() {
           <p>Swipe to open a free box. Collect 5,048 trading cards, explore real fleet photos and find all 42 Millstadt Legends across EMS, Fire and Police.</p>
           <span><Play size={19} aria-hidden /> Play Rig Vault</span>
           <small>Your garage saves on this device. No purchases or cash value.</small>
+        </div>
+      </a>
+      <a id="pack-the-rig" href="/games/pack-the-rig/index.html" data-snow-own-click="" aria-label="Play Pack the Rig" className={styles.scene}>
+        <Image src="/games/pack-the-rig/cover.webp" width={1200} height={840}
+          alt="Pack the Rig with Millstadt EMS Medic 3935 and seven pieces of gear"
+          sizes="(max-width: 719px) 100vw, 426px" unoptimized className="h-full w-full object-contain" />
+        <div>
+          <h2>Pack the Rig</h2>
+          <p>Can you fit a stretcher between two trauma bags? Turn and drop gear to stock each row.</p>
+          <span><Play size={19} aria-hidden /> Play Pack the Rig</span>
+          <small>Touch or keyboard. Relaxed mode keeps a steady pace.</small>
+        </div>
+      </a>
+      <a id="code-word" href="/games/code-word/index.html" data-snow-own-click="" aria-label="Play Code Word" className={styles.scene}>
+        <Image src="/games/code-word/cover.webp" width={1200} height={840}
+          alt="Medic 3935 beside a five-letter word puzzle"
+          sizes="(max-width: 719px) 100vw, 426px" unoptimized className="h-full w-full object-contain" />
+        <div>
+          <h2>Code Word</h2>
+          <p>Crack the daily five-letter code in six tries. A hint gives you the clue.</p>
+          <span><Play size={19} aria-hidden /> Play Code Word</span>
+          <small>Share a spoiler-free score or play a practice round.</small>
+        </div>
+      </a>
+      <a id="crossword-to-the-rescue" href="/games/crossword-to-the-rescue/index.html" data-snow-own-click="" aria-label="Play Crossword to the Rescue" className={styles.scene}>
+        <Image src="/games/crossword-to-the-rescue/cover.webp" width={1200} height={840}
+          alt="Medic 3935 beside the numbered crossword grid"
+          sizes="(max-width: 719px) 100vw, 426px" unoptimized className="h-full w-full object-contain" />
+        <div>
+          <h2>Crossword to the Rescue</h2>
+          <p>Follow 17 clues across and down. Pick up where you left off or print a copy.</p>
+          <span><Play size={19} aria-hidden /> Play Crossword to the Rescue</span>
+          <small>Includes a separate answer key.</small>
+        </div>
+      </a>
+      <a id="ready-set-safe-bingo" href="/games/ready-set-safe-bingo/index.html" data-snow-own-click="" aria-label="Play Ready, Set, Safe! Bingo" className={styles.scene}>
+        <Image src="/games/ready-set-safe-bingo/cover.webp" width={1200} height={840}
+          alt="A five-by-five safety card alongside Medic 3935"
+          sizes="(max-width: 719px) 100vw, 426px" unoptimized className="h-full w-full object-contain" />
+        <div>
+          <h2>Ready, Set, Safe! Bingo</h2>
+          <p>Get five in a row or go for Blackout. Never call 911 to practice or to fill a square.</p>
+          <span><Play size={19} aria-hidden /> Play Ready, Set, Safe! Bingo</span>
+          <small>Play on screen or print 1, 4 or 30 cards.</small>
+        </div>
+      </a>
+      <a id="gear-match" href="/games/gear-match/index.html" data-snow-own-click="" aria-label="Play Gear Match" className={styles.scene}>
+        <Image src="/games/gear-match/cover.webp" width={1200} height={840}
+          alt="Medic 3935 and illustrated equipment cards"
+          sizes="(max-width: 719px) 100vw, 426px" unoptimized className="h-full w-full object-contain" />
+        <div>
+          <h2>Gear Match</h2>
+          <p>Turn over two cards at a time. Match pictures or pair each piece of gear with its job.</p>
+          <span><Play size={19} aria-hidden /> Play Gear Match</span>
+          <small>Choose 6, 8 or 12 pairs. Turn on More time for a longer look.</small>
         </div>
       </a>
       <a id="spot-the-difference" href="/games/spot-the-difference/index.html" data-snow-own-click="" aria-label="Play Millstadt EMS: Spot the Difference" className={styles.scene}>
