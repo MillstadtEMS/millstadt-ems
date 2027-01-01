@@ -1,5 +1,5 @@
 // One audio channel for TVs. The first 40s are a repeating instrumental,
-// then a continuous mix from 23:59:20 through 00:01:00 Central time.
+// then a continuous mix from 23:59:20 through 00:02:00 Central time.
 (function () {
   'use strict';
   if (/[?&]broadcast=1(?:&|$)/.test(location.search)) return;
@@ -14,7 +14,7 @@
     var t = tv ? window.tvTime() : window.liveClock.read();
     var y = new Date(t - 21600000).getUTCFullYear();
     var age = (t - Date.UTC(y, 0, 1, 6)) / 1000;
-    if (age < 60) return midnight + age;
+    if (age < 120) return midnight + age;
     var left = (Date.UTC(y + 1, 0, 1, 6) - t) / 1000;
     return left <= repeat ? midnight - left : (repeat - left % repeat) % repeat;
   }
