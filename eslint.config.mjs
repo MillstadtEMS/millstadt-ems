@@ -135,6 +135,8 @@ const eslintConfig = defineConfig([
     verifyGameScript("public/games/code-3-ice/game.js", ["ae2d3e68a44dbba4f181c8876161fa506b1d92cdca0653bd4b9334a5273be4b5"]),
     verifyGameScript("public/games/code-3-blitz/play.js", ["911065954bbc5bc430fab88f72773dde5b53b4643554f0482ff15f5eeab30d0b"]),
     verifyGameScript("public/games/code-3-slugfest/play.js", ["f3266ab8e0068165ce0388c9866967772b7becc91aadb6ae7e58b5ded7019320"]),
+    // Shared soccer and tennis export with embedded team art, fonts and match audio.
+    verifyGameScript("public/games/responder-sports/play.js", ["9244eb2509ffb07f9abdd979b58b7f0eb74db3d9f6263ebca38e7056ab846088"]),
     // Golf also generates local preview and cabinet copies beside the editable source.
     "components/games/metro-east-golf/preview/**",
     verifyGameScript("public/games/metro-east-golf/play.js", ["4b12b7329df25e0b9feb3c094b89d45634dd2725ef990974415686f0d6f46a3f"]),

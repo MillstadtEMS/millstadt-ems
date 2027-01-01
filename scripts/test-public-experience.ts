@@ -82,6 +82,15 @@ const ambulance = await source("components/AmboScroll.tsx");
 const ecg = await source("components/clinical/EcgPatternChallenge.tsx");
 const seasonal = await source("lib/seasonal/themes.ts");
 const serviceWorker = await source("public/sw.js");
+// Both sports share the web build. Cabinet files alone cannot launch them from /games.
+const arcade = await source("app/games/page.tsx");
+for (const sport of ["soccer", "tennis"]) {
+  assert.ok(arcade.includes(`href="/games/responder-sports/index.html#${sport}"`), `Missing ${sport} link`);
+  assert.ok(arcade.includes(`src="/games/responder-sports/${sport}.webp"`), `Missing ${sport} cover`);
+}
+for (const asset of ["index.html", "play.js", "style.css", "soccer.webp", "tennis.webp", "lan-host.zip"]) {
+  await access(resolve(root, "public/games/responder-sports", asset));
+}
 const kids = [
   await source("app/kids-club/page.tsx"),
   await source("app/kids-club/games/page.tsx"),
