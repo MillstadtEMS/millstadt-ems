@@ -244,9 +244,9 @@ export default function GamesPage() {
           sizes="(max-width: 719px) 100vw, 426px" unoptimized className="h-full w-full object-contain" />
         <div>
           <h2>Code 3 Jam</h2>
-          <p>Pick a local agency for two-on-two basketball. Throw alley-oops, shatter the glass and score three straight with one player to catch fire.</p>
+          <p>Play two-on-two basketball. Quick play starts on Rookie, with 20 seconds to shoot. Get close to the hoop and tap Shoot to dunk.</p>
           <span><Play size={19} aria-hidden /> Play Code 3 Jam</span>
-          <small>One to four players on one screen or through a local Wi-Fi host. Four two-minute quarters.</small>
+          <small>Choose Pro in Set up game for a tougher match. Play with up to four players on one screen or over local Wi-Fi.</small>
         </div>
       </a>
       <a href="/games/code-3-ice/index.html" data-snow-own-click="" aria-label="Play Code 3 Ice" className={styles.scene}>
@@ -255,7 +255,7 @@ export default function GamesPage() {
           sizes="(max-width: 719px) 100vw, 426px" unoptimized className="h-full w-full object-contain" />
         <div>
           <h2>Code 3 Ice</h2>
-          <p>Pick a local crew for three-on-three hockey. Crash the boards, set up a one-timer and score three straight to catch fire.</p>
+          <p>Play three-on-three hockey. Rookie gives you more time to grab the puck and helps you aim. Switch to Pro for a faster match.</p>
           <span><Play size={19} aria-hidden /> Play Code 3 Ice</span>
           <small>Play solo, share a screen with up to four players or host a match on your own network.</small>
         </div>
@@ -266,9 +266,9 @@ export default function GamesPage() {
           sizes="(max-width: 719px) 100vw, 426px" unoptimized className="h-full w-full object-contain" />
         <div>
           <h2>Code 3 Blitz</h2>
-          <p>Play seven-on-seven football under Millstadt’s Tin Man water tower, or take turns chasing touchdowns in Tower Rush.</p>
+          <p>Play seven-on-seven football under the Tin Man. On Rookie, take your time picking a play and let run assist carry you upfield.</p>
           <span><Play size={19} aria-hidden /> Play Code 3 Blitz</span>
-          <small>1–4 players. Share one screen or host a game on your local network.</small>
+          <small>Try Pro for a tougher defense or take turns in Tower Rush. Play with up to four players on one screen or a local network.</small>
         </div>
       </a>
       <a href="/games/code-3-slugfest/index.html" data-snow-own-click="" aria-label="Play Code 3 SlugFest" className={`${styles.scene} ${styles.slugfest}`}>

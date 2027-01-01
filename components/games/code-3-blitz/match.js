@@ -16,9 +16,12 @@ function frame(s) {
   };
 }
 export class Match {
-  constructor(seats, seed = Math.random() * 4294967295, drive = null) {
+  constructor(seats, seed = Math.random() * 4294967295, drive = null, level = 'pro') {
     this.drive = drive;
     this.s = createGame(seats, seed >>> 0, drive ? 100 - drive.yards : 20);
+    // Only the solo setup opts into Rookie. LAN, shared screens and Tower
+    // Rush keep their original rules, even when a remote player disconnects.
+    if (level === 'rookie' && !drive && seats.length === 1) this.s.rookie = true;
     if (drive) this.s.target = 100;
     this.round = 0;
     this.runningClock = false;
@@ -86,12 +89,13 @@ export class Match {
     this.time += tick;
     // Keep arcade quarters close to real time. Never let the last second
     // expire while the player is looking at a menu or watching a replay.
-    if (this.runningClock && this.stage !== 'live' && this.stage !== 'final' && s.clock > 1) {
+    const studying = s.rookie && this.stage === 'pick';
+    if (this.runningClock && !studying && this.stage !== 'live' && this.stage !== 'final' && s.clock > 1) {
       s.clock = Math.max(1, s.clock - tick);
     }
     switch (this.stage) {
       case 'pick':
-        if (!this.drive && this.time >= 20)
+        if (!this.drive && !s.rookie && this.time >= 20)
           this.picks.forEach((p, i) => {
             if (p === null) this.auto(i);
           });

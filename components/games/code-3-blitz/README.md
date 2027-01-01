@@ -17,9 +17,11 @@ On the host Mac, open [the local game](http://127.0.0.1:3939/). For a shared scr
 
 **Tower Rush** gives one to four players three short drives each. Pass one controller, keyboard (P1 keys) or screen to the next player. Everyone gets the same starting defense and field position each round. There is no play-pick timer. Gain 10 points per yard and 40 per successful dodge. A touchdown earns 250 more, plus 50 for each down left. The best total lasts until the page closes or reloads.
 
-**Run assist** moves a runner upfield when you release the stick or movement keys. It starts on for Tower Rush and off for a regular local game. Toggle it before kickoff or during a timeout. Tap Hit while a pass is in the air to jump for it.
+**Rookie** is the solo default. The quarter clock stops in the playbook and waits for your choice. The opposing defense rushes more slowly, receivers have longer to get moving after a catch, and the computer throws and dodges less aggressively. Select **Pro** before kickoff for the original difficulty. Shared-screen matches, LAN games and Tower Rush retain their original rules.
 
-Press 1–6, tap a diagram or use directions and confirm to call a play. The caller rotates between teammates each snap. After 20 seconds the CPU selects any missing play. The camera switches to a 40% speed replay after the first whistle and on highlights. Press Enter or A to skip.
+**Run assist** moves a runner upfield when you release the stick or movement keys. It starts on for Rookie and Tower Rush and off for Pro and shared-screen matches. Toggle it before kickoff or during a timeout. Tap Hit while a pass is in the air to jump for it.
+
+Press 1–6, tap a diagram or use directions and confirm to call a play. The caller rotates between teammates each snap. In Pro and multiplayer matches, the CPU selects any missing play after 20 seconds. The camera switches to a 40% speed replay after the first whistle and on highlights. Press Enter or A to skip.
 
 | Action | Keyboard P1 | Controller |
 | --- | --- | --- |

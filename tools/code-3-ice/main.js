@@ -34,6 +34,9 @@ mix.panel.addEventListener('close',()=>{
 const panel=(title,body,back='back')=>'<div class="panel"><div class="backdrop">'+poster+'</div><div class="top">'+button(back,svg('left')+' Back')+insignia+toggle()+'</div><h2>'+title+'</h2>'+body+'</div>';
 const controls=new Controls(()=>screen==='play',pause,menuKey);
 const labels=['Home','Away','Alt'];
+const levels=['Rookie','Pro'];
+const difficultyHint=level=>level?'Faster rivals with glove contests.':'Slower rivals, easier shots, no glove contests.';
+let quickLevel=0;
 let screen='menu',lineup=[0,1],uniform=[0,1],count=1,arena,match,lastId=0,disposed=false;
 let previous='menu',elapsed=0,room,link,remote={},incoming,round=0,seenRound=-1,waiting=false,lanError='';
 let voiceEnd=0,connected=0,active=true,camera=0;
@@ -101,8 +104,8 @@ function cupSetup(){
     '<div class="cupBoard"><div class="cupArt">'+towerBadge()+'<strong>Millstadt</strong><span>Illinois</span></div>'+
     '<div class="ladder"><div class="eyebrow">Your team · Solo</div><div class="name">'+
       button('swap-0',svg('left'),'prev')+'<strong>'+t.name+'</strong>'+button('swap-1',svg('right'),'next')+'</div>'+
-    '<ol>'+path+'</ol>'+picker(['Family','Arcade'],cup.level,'level')+
-    '<p>'+(cup.level?'Faster rivals with glove contests.':'Slower rivals. No glove contests.')+'</p></div></div>'+
+    '<ol>'+path+'</ol>'+picker(levels,cup.level,'level')+
+    '<p>'+difficultyHint(cup.level)+'</p></div></div>'+
     '<p class="cupHint">Win three 39-second games. Earn bonus stars for a shutout and three passes.'+(best?' &nbsp; Best '+best+'/9 ★':'')+'</p>'+
     button('start','Play round 1 '+svg('arrow'),'primary')));
   for(const el of main.querySelectorAll('.ladder img'))el.onerror=()=>{el.hidden=true};
@@ -127,7 +130,7 @@ function help(){
   screenTo('help',panel('How to <em>play</em>','<div class="prose"><table><thead><tr><th>Action</th><th>P1</th><th>P2</th><th>Pad / stick</th></tr></thead><tbody>'+
     [['Skate & aim','WASD','Arrows','Left stick / D-pad'],['Shoot / check / mash','Space','Enter','A / ✕ / 1 · Stick flick'],['Pass / switch','E or X','R Shift','B / ○ / 2 · LT'],['Turbo','Shift or Z','/','RT / RB / LB / 5'],['Deke','Q or C','.','X / □ / 3'],['Start fight','F',',','Y / △ / 4'],['Pause','Esc','P','Start / 10'],['Camera','V','V','View / 9']].map(row=>'<tr>'+row.map(x=>'<td>'+x+'</td>').join('')+'</tr>').join('')+
     '</tbody></table><p><b>Home attacks '+attack(0)+'.</b> Steer toward either post to aim. Flick the right stick or tap shoot. Pass and tap shoot before the puck arrives for a one-timer.</p>'+
-    '<p><b>On defense,</b> turbo into a check near the glass. Start a fight close to a rival and tap shoot to win. Three unanswered goals set your team on fire.</p>'+
+    '<p><b>Rookie</b> gives you time to take the puck and helps aim shots. In Pro or multiplayer, challenge a nearby rival to a glove contest and tap shoot to win. Three unanswered goals set your team on fire.</p>'+
     '<p><b>Tower Cup</b> is a solo run against three local teams. Each win earns a star. Get two more for a shutout and three completed passes. Retry a loss without starting over.</p>'+
     '<p>Quick match has three 3-minute periods. A tie goes to sudden death. P1 and P3 play home. P2 and P4 play away. Press any controller button to connect. Use ↑ ↓ to move, ← → to change teams and Start to play.</p></div>'));
 }
@@ -138,6 +141,7 @@ const attack=(s)=>endView()?(s?'down ↓':'up ↑'):(s?'left ←':'right →');
 function setup(selectedSide){
   const current=names(),pads=readPads().length;connected=pads;
   const slots=room?room.slots.length:count;
+  const solo=!room&&count===1;
   const first=Math.max(1,count-pads+1);
   const devices=pads?Array.from({length:count},(_,i)=>'P'+(i+1)+' · '+(i+1<first?'Keys':'Pad '+(i+2-first))).join('   /   '):'';
   const info=room?'Room '+room.code+' · '+slots+' of 4 connected':(count>pads+2?'Connect '+(count-pads-2)+' more controller'+(count-pads>3?'s':''):devices||(navigator.getGamepads?'Press a controller button to connect':'Gamepads need a supported browser on HTTPS or localhost'));
@@ -146,7 +150,9 @@ function setup(selectedSide){
     return '<div class="team" style="--accent:'+logoColor+'"><label for="team'+s+'">'+(s?'Away':'Home')+' · '+attack(s)+'</label>'+sweater(t,uniform[s],kit(t,uniform[s]),numberColor(logoColor),s)+
       '<div class="name">'+button('prev-'+s,svg('left'),'prev')+'<select id="team'+s+'" data-side="'+s+'">'+teams.map((item,i)=>'<option value="'+i+'" '+(i===lineup[s]?'selected':'')+'>'+item.name+'</option>').join('')+'</select>'+button('next-'+s,svg('right'),'next')+'</div>'+
       picker(labels,uniform[s],'kit'+s)+'</div>';
-  }).join('<b>VS</b>')+'</div><div class="seats">'+(room?'':'<div class="eyebrow">Players</div>'+picker([1,2,3,4],count-1,'seats'))+'<p>'+info+'</p></div>'+
+  }).join('<b>VS</b>')+'</div><div class="seats">'+(room?'':'<div class="seatGroup"><div class="eyebrow">Players</div>'+picker([1,2,3,4],count-1,'seats')+'</div>')+
+    (solo?'<div class="seatGroup difficulty"><div class="eyebrow">Difficulty</div>'+picker(levels,quickLevel,'level')+'</div>':'')+
+    '<p>'+(solo?difficultyHint(quickLevel):info)+'</p></div>'+
     '<div class="launch">'+button('start','Drop puck '+svg('arrow'),'primary')+(pads?'<small class="padHelp">↑ ↓ &nbsp; Move &nbsp; · &nbsp; ← → &nbsp; Change &nbsp; · &nbsp; Start &nbsp; Play</small>':'')+'<p id="warning" role="status"></p></div>'));
   for(const e of main.querySelectorAll('[data-logo]')){
     const t=teams.find(item=>item.id===e.dataset.logo),src=crestURL(t);
@@ -202,10 +208,9 @@ function connect(code){
 function launch(fromNetwork=false){
   if(!room&&count>readPads().length+2){if(!$('#warning'))setup();
     $('#warning').textContent='Press a button on each extra controller or reduce the player count.';return false}
-  if(cup){
-    lineup[1]=cup.rivals[cup.round];
-    document.body.classList.toggle('family',cup.level===0);
-  }
+  const rookie=!room&&count===1&&(cup?.level??quickLevel)===0;
+  document.body.classList.toggle('family',rookie);
+  if(cup)lineup[1]=cup.rivals[cup.round];
   try{
     arena??=new Arena(canvas);
     arena.dress(names(),uniform);
@@ -217,6 +222,7 @@ function launch(fromNetwork=false){
   if(!fromNetwork){
     round++;match=new Match(room?.slots||Array.from({length:count},(_,i)=>i));
     if(cup)setCupRound(match,cup.round,cup.level===0);
+    else if(rookie)match.setRookie();
   }
   const now=performance.now();
   if(sound.running)sound.stop();
@@ -270,7 +276,10 @@ function act(id){
     case 'swap':
       lineup[0]=(lineup[0]+teams.length+(n?1:-1))%teams.length;
       cupSetup();main.querySelector('[data-do="'+id+'"]').focus();break;
-    case 'level':cup.level=n;cupSetup();main.querySelector('[data-do="'+id+'"]').focus();break;
+    case 'level':
+      if(cup){cup.level=n;cupSetup()}
+      else{quickLevel=n;setup()}
+      main.querySelector('[data-do="'+id+'"]').focus();break;
     case 'seats':count=n+1;setup();break;
     case 'next':case 'prev':
       lineup[n]=(lineup[n]+teams.length+(cmd==='next'?1:-1))%teams.length;
@@ -291,7 +300,7 @@ $('#pause').onclick=pause;window.district39Back=back;
 // Each setup row has one active option. Rebuilds keep focus on that row.
 function setupNav(key){
   const current=document.activeElement;
-  const rows=(screen==='cup'?['swap-0','level-'+cup.level,'start','back','audio']:['prev-0','kit0-'+uniform[0],'prev-1','kit1-'+uniform[1],'seats-'+(count-1),'start','back','audio'])
+  const rows=(screen==='cup'?['swap-0','level-'+cup.level,'start','back','audio']:['prev-0','kit0-'+uniform[0],'prev-1','kit1-'+uniform[1],'seats-'+(count-1),'level-'+quickLevel,'start','back','audio'])
     .filter(id=>{const el=main.querySelector('[data-do="'+id+'"]');return el&&el.offsetWidth});
   const currentID=current?.dataset?.do?.replace('next-','prev-').replace('swap-1','swap-0');
   let pos=rows.indexOf(currentID);

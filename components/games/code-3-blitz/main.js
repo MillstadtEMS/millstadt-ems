@@ -102,14 +102,23 @@ let rush = null,
   highScore = 0,
   summary = null,
   opening = null,
-  runAssist = false,
-  rushAssist = true;
+  soloLevel = 'rookie';
+const level = () => (rush ? 'rush' : players === 1 ? soloLevel : 'pro');
+const runAssist = { rookie: true, pro: false, rush: true };
 const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
 const touchMode = () => window.matchMedia('(pointer:coarse),(max-width:760px)').matches;
 const assistButton = () => {
-  const on = rush ? rushAssist : runAssist;
+  const on = runAssist[level()];
   return btn('assist', 'Run assist · ' + (on ? 'On' : 'Off'), 'assist', 'aria-pressed="' + on + '"');
 };
+function soloOptions() {
+  const choice = (id, name) =>
+    btn(id, name, soloLevel === id ? 'chosen' : '', 'aria-pressed="' + (soloLevel === id) + '"');
+  return (
+    '<div class="difficulty" role="group" aria-label="Solo difficulty and controls">' +
+    choice('rookie', 'Rookie · Easy') + choice('pro', 'Pro') + assistButton() + '</div>'
+  );
+}
 function ensureView() {
   canvas.hidden = false;
   if (!view) {
@@ -372,8 +381,12 @@ function setup(focus, intro) {
             .join('')}</div>`
     }
     ${!hosting && players > 1 ? btn('padslot', icon('pad') + 'First controller · P' + (firstPad + 1), 'padslot') : ''}
-    ${hosting ? '' : assistButton()}
-    ${startBtn('kick', hosting ? 'Create room' : 'Kick off')}${!hosting ? '<small>Tap a player to swap sides. CPU fills open spots.</small>' : ''}</section>`,
+    ${hosting ? '' : players === 1 ? soloOptions() : assistButton()}
+    ${startBtn('kick', hosting ? 'Create room' : 'Kick off')}${hosting ? '' : players > 1
+      ? '<small>Tap a player to swap sides. CPU fills open spots.</small>'
+      : soloLevel === 'rookie'
+        ? '<small>Take your time picking plays. The defense gives you more time to pass.</small>'
+        : '<small>Full-speed defense and a 20-second play timer.</small>'}</section>`,
     focus ? '[data-action="' + focus + '"]' : null,
   );
   if (intro != null) {
@@ -391,7 +404,8 @@ function help() {
     'help',
     top() +
       `<section class="sheet info"><h2>How to play</h2>
-    <p>Go upfield. Gain <b>30 yards in four downs</b> or hand the ball over. Touchdowns score 7. The two-minute clock runs between plays after each quarter’s first snap. The final second is saved for a live play.</p>
+    <p>Go upfield. Gain <b>30 yards in four downs</b> or hand the ball over. Touchdowns score 7. Each quarter lasts two minutes. The final second is saved for a live play.</p>
+    <p><b>Rookie</b> lets you pick plays with the clock stopped, gives you more time to pass and starts with run assist on. Try Fast Lane for a handoff. <b>Pro</b> brings back the 20-second play timer and full-speed defense.</p>
     <p><b>Overtime</b> Tied after four? A coin toss gives one team the ball at midfield. No clock. The first touchdown or two-point safety wins!</p>
     <div class="commands"><b>Action</b><b>Keyboard · P1</b><b>Pad / stick</b>
     <span>Move · turbo</span><span>WASD · L Shift</span><span>Stick · RB / RT</span>
@@ -495,7 +509,7 @@ function begin() {
     ? null
     : rush
       ? new Match([0], rush.seed + rush.round, rush.drive)
-      : new Match(sides.slice(0, players));
+      : new Match(sides.slice(0, players), undefined, null, level());
   state = match?.state();
   elapsed = 0;
   commentary = broadcast([team(0).name, team(1).name], sound.cue);
@@ -579,7 +593,7 @@ function playbook(s) {
     .join('');
   const advice = objective(s, offense);
   return `<section class="book"><div class="sub"><span style="color:${tint[state.callers[t]]}">P${rush ? rush.player + 1 : state.callers[t] + 1} · ${team(t).name}</span>
-  <h2>${offense ? 'Offense' : 'Defense'}</h2><span>${rush ? rush.drive.name : 'Pick play &nbsp; <b id="seconds"></b>'}</span></div>
+  <h2>${offense ? 'Offense' : 'Defense'}</h2><span>${rush ? rush.drive.name : s.rookie ? 'Rookie' : 'Pick play &nbsp; <b id="seconds"></b>'}</span></div>
   <div class="goal">${advice}</div><div class="plays">${cards}</div></section>`;
 }
 function controls(s) {
@@ -775,9 +789,12 @@ function action(id) {
     if (id === 'restartRush') rush = new TowerRush(rushCount);
     return startDrive();
   }
+  if (id === 'rookie' || id === 'pro') {
+    soloLevel = id;
+    return setup(id);
+  }
   if (id === 'assist') {
-    if (rush) rushAssist = !rushAssist;
-    else runAssist = !runAssist;
+    runAssist[level()] = !runAssist[level()];
     const b = $('.assist');
     b.outerHTML = assistButton();
     $('.assist').focus({ preventScroll: true });
@@ -917,7 +934,7 @@ function loop(now) {
       elapsed += dt;
       while (elapsed >= tick) {
         const inputs = match.s.seats.map((_, i) => ui.read(i));
-        if (rush ? rushAssist : runAssist) assist(match.s, inputs);
+        if (runAssist[level()]) assist(match.s, inputs);
         match.update(inputs);
         elapsed -= tick;
       }

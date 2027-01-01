@@ -3,6 +3,7 @@ import { teams } from './teams.js';
 import { kit, logoPath } from './kits.js';
 import { markers } from './arena.js';
 import { courts } from './art.js';
+import { rookieStarter } from './sim.js';
 const controls = ['CPU', 'WASD', 'Arrows', 'Pad 1', 'Pad 2', 'Pad 3', 'Pad 4'];
 const names = ['Home', 'Away', 'Alternate'];
 export const label = (i) => 'P' + (i + 1);
@@ -58,6 +59,7 @@ export function jersey(team, u) {
 }
 export function selections(cfg, assign, unlocked, room, seat) {
   const host = !room || room.host === seat;
+  const vsCPU = !room && rookieStarter(assign) >= 0;
   const side = (t) => {
     const team = teams[cfg.teams[t]],
       u = cfg.kits[t];
@@ -112,6 +114,7 @@ export function selections(cfg, assign, unlocked, room, seat) {
     side(1) +
     '</div>' +
     '<div class="settings">' +
+    (room ? '' : choices('difficulty', 'Difficulty', ['Rookie', 'Pro'], !vsCPU || cfg.pro ? 1 : 0, !vsCPU)) +
     choices(
       'surface',
       'Court',
@@ -139,7 +142,11 @@ export function selections(cfg, assign, unlocked, room, seat) {
         ? host
           ? 'You’re hosting. Open seats go to the CPU.'
           : 'Waiting for the host to start.'
-        : 'CPU fills empty slots. Xbox · Y picks players · X rotates · Menu starts play.') +
+        : !vsCPU
+          ? 'Rookie is available when everyone plays on the same team against the CPU.'
+          : cfg.pro
+            ? 'Pro · Full-speed opponents. Hold Turbo and Shoot near the hoop to dunk.'
+            : 'Rookie · Easier opponents, 20 seconds to shoot and one-button dunks.') +
     '</p>' +
     buttons(
       ['cancel', room ? 'Leave LAN' : 'Back'],
@@ -202,8 +209,9 @@ export function instructions() {
     ]
       .map((row) => '<tr><td>' + row.split('|').join('</td><td>') + '</td></tr>')
       .join('') +
-    '</tbody></table><h3>Above the rim</h3><p class="hint">Hold turbo and shoot inside the lane to dunk (RT + A on Xbox). Tap pass to call for the ball. Tap alley-oop with the receiver near the hoop for an automatic finish. Time a block as the shooter goes up. Shove within arm’s reach to knock the ball loose.</p>' +
-    '<h3>Four 2-minute quarters · 15-second shot clock</h3><p class="hint">Score three straight baskets with the same player for unlimited turbo and a longer dunk range. Any other scorer ends the streak. Dunk to unlock Night Watch. Catch fire to unlock Heat Wave. Progress saves on this device.</p>' +
+    '</tbody></table><h3>Rookie · Quick play</h3><p class="hint">Drive right in Quick play. Press Shoot near the hoop to dunk. On touchscreens, Shoot changes to Dunk when you’re in range. Rookie gives your team 20 seconds to shoot against slower opponents.</p>' +
+    '<h3>Above the rim</h3><p class="hint">Choose Pro in Set up game for the original challenge. Pro, head-to-head and LAN use a 15-second shot clock. Hold turbo and shoot inside the lane to dunk (RT + A on Xbox). Tap pass to call for the ball. Tap alley-oop with the receiver near the hoop for an automatic finish. Time a block as the shooter goes up. Shove within arm’s reach to knock the ball loose.</p>' +
+    '<h3>Four 2-minute quarters</h3><p class="hint">Score three straight baskets with the same player for unlimited turbo and a longer dunk range. Any other scorer ends the streak. Dunk to unlock Night Watch. Catch fire to unlock Heat Wave. Progress saves on this device.</p>' +
     '<p class="hint">Touch controls move the first local player. For a USB stick, choose its pad number or the matching keyboard layout. Use up or down to move through setup, left or right to change a selection, A to confirm and B to go back. Y opens player selection. X rotates the uniforms. Press Menu to start or pause.</p>' +
     buttons(['listen', 'Audio mix'], ['cancel', 'Back', 'primary'])
   );

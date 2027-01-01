@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { newMatch, step } from './sim.js';
+import { easyDunk, newMatch, rookieStarter, step } from './sim.js';
 import { lines } from './calls.js';
 
 const waiting = [{}, {}, {}, {}];
@@ -25,6 +25,60 @@ function slam(s, i = 0) {
   run(s, 22);
   assert.equal(s.ball.mode, 'net');
 }
+test('Rookie follows the human team, including co-op, while competitive and CPU games stay unassisted', () => {
+  for (const assign of [[1, 2, 0, 0], [0, 2, 0, 0], [0, 0, 4, 3], [0, 0, 0, 1]]) {
+    const i = assign.findIndex(Boolean);
+    const s = newMatch(39, rookieStarter(assign));
+    assert.equal(s.ball.owner, i);
+    assert.equal(s.shotClock, 20);
+    const inputs = [];
+    inputs[i] = { x: i < 2 ? 1 : -1 };
+    run(s, 132, inputs);
+    assert.ok(easyDunk(s, i));
+    inputs[i] = { shoot: true };
+    step(s, inputs);
+    assert.equal(s.players[i].action, 'dunk');
+    const saved = JSON.parse(JSON.stringify(s));
+    run(s, 115, inputs);
+    run(saved, 115, inputs);
+    assert.deepEqual(s, saved);
+    assert.equal(s.players[i].stats.dunks, 1);
+    assert.equal(s.score[i >> 1], 2);
+    assert.equal(s.offense, 1 - (i >> 1));
+    assert.ok(s.shotClock <= 15);
+    s.shotClock = 0.01;
+    step(s, inputs);
+    assert.equal(s.ball.owner, i);
+    assert.equal(s.shotClock, 20);
+  }
+  for (const assign of [[0, 0, 0, 0], [1, 0, 2, 0], [0, 1, 0, 3], [1, 2, 3, 4]]) {
+    assert.deepEqual(newMatch(39, rookieStarter(assign)), newMatch(39));
+  }
+  const pro = newMatch(39);
+  drive(pro, 0, 10, 0);
+  assert.equal(pro.shotClock, 15);
+  assert.equal(easyDunk(pro, 0), false);
+  press(pro, 0, { shoot: true });
+  assert.equal(pro.players[0].action, 'shoot');
+});
+
+test('A simple rightward drive and shot succeeds more often against Rookie defenders', () => {
+  function baskets(starter) {
+    let made = 0;
+    for (let seed = 1; seed <= 40; seed++) {
+      const s = newMatch(seed * 2654435761, starter);
+      run(s, 145, [{ x: 1 }]);
+      step(s, [{ shoot: true }]);
+      run(s, 100, [{}]);
+      if (s.players[0].stats.points) made++;
+    }
+    return made;
+  }
+  const pro = baskets(-1);
+  const rookie = baskets(0);
+  assert.ok(rookie >= 30 && rookie > pro + 10, JSON.stringify({ rookie, pro }));
+});
+
 test('Four players, 2-on-2, movement, turbo drain, recovery and court boundaries', () => {
   const s = newMatch(9),
     walk = newMatch(9);

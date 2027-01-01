@@ -45,6 +45,7 @@ const defense = [
   [6, 10],
 ];
 const cut = (n, dt) => Math.max(0, n - dt);
+const rookieOffense = (s) => s.rookie && s.off === s.seats[0];
 
 function totals() {
   return {
@@ -174,6 +175,8 @@ export function snap(s, offIndex, defIndex) {
   s.hesitate = random(s) < 0.36;
   if (s.attack === 2) s.read = 1.92;
   if (s.attack === 4) s.read += 0.21;
+  // Give a new defender a moment to close in before the CPU can throw.
+  if (s.rookie && !rookieOffense(s)) s.read += 0.32;
   s.call = '';
   s.callType = '';
 }
@@ -319,7 +322,7 @@ function transfer(s, id) {
   if (seat >= 0 && !s.controls.includes(id)) s.controls[seat] = id;
   s.carrier = id;
   s.canPass = false;
-  s.grace = 0.22;
+  s.grace = rookieOffense(s) && s.exchange === 0 ? 0.4 : 0.22;
   s.stride = 0.44;
 }
 
@@ -428,10 +431,10 @@ function pass(s, dt) {
       skill(s, 'swat', challenger);
       whistle(s, 'incomplete', s.los);
     }
-  } else if (gap < 1.1 && !receiver.fire && !jump && random(s) < 0.16 && defender.y < 100) {
+  } else if (gap < 1.1 && !receiver.fire && !jump && random(s) < (rookieOffense(s) ? 0.04 : 0.16) && defender.y < 100) {
     s.carrier = defender.id;
     whistle(s, 'pick', defender.y, defender);
-  } else if (gap < 1.8 && random(s) < (receiver.fire || jump ? 0.08 : 0.36)) {
+  } else if (gap < 1.8 && random(s) < (receiver.fire || jump || rookieOffense(s) ? 0.08 : 0.36)) {
     skill(s, 'swat', defender);
     whistle(s, 'incomplete', s.los);
   } else {
@@ -488,8 +491,9 @@ function runCPU(s, p) {
   let x = 0;
   if (Math.abs(p.x) > 20) x = -Math.sign(p.x) * 0.8;
   else if (gap < 8 && defender.y >= p.y) x = p.x >= defender.x ? 0.65 : -0.65;
-  const evade = gap < 3.1 && p.cool <= 0 && random(s) < 0.014;
-  return { x, y: 1, turbo: (gap < 4 && p.turbo > 0.42) || p.y > 85, a: evade && p.x >= 0, b: evade };
+  const evade = gap < 3.1 && p.cool <= 0 && random(s) < (s.rookie ? 0.004 : 0.014);
+  const turbo = s.rookie ? gap > 6 && p.y > 85 : (gap < 4 && p.turbo > 0.42) || p.y > 85;
+  return { x, y: 1, turbo, a: evade && p.x >= 0, b: evade };
 }
 
 function quarterback(s, p, input, dt) {
@@ -499,7 +503,7 @@ function quarterback(s, p, input, dt) {
     } else if (input.a || input.b || input.c) launch(s, input.a ? 1 : input.b ? 2 : 3);
     // Step up in the pocket without crossing the line before a first pass
     // press. Scramble releases the full forward stride immediately.
-    const forward = s.canPass && input.y > 0 ? input.y * 0.5 : input.y || 0;
+    const forward = s.canPass && input.y > 0 ? input.y * (rookieOffense(s) ? 0.2 : 0.5) : input.y || 0;
     move(p, input.x || 0, forward, 9.1, dt, input.turbo);
   } else {
     const danger = nearest(s, p, 1 - s.off);
@@ -650,6 +654,7 @@ function assignment(s, p, runner) {
 
 function defenseStep(s, inputs, dt) {
   const runner = s.players[s.carrier];
+  const rookie = rookieOffense(s);
   for (let seat = 0; seat < s.seats.length; seat++) {
     if (s.seats[seat] !== 1 - s.off || !inputs[seat]?.b) continue;
     const target = s.flight ? s.players[s.flight.id] : runner;
@@ -694,9 +699,16 @@ function defenseStep(s, inputs, dt) {
     } else {
       const chase = !s.passPlay && !s.exchange && !s.flight && role >= 3;
       const closing = chase && runner.y - p.y > -0.5 && dist(p, runner) < 14;
-      const speed = role < 3 ? (s.cover === 3 ? 9.6 : 8.45) : chase ? 10.95 : 9.6;
+      let speed = role < 3 ? (s.cover === 3 ? 9.6 : 8.45) : chase ? 10.95 : 9.6;
+      if (rookie) {
+        // Slow the initial rush, including the extra blitzers, without
+        // freezing the defenders or preventing a sack on a long dropback.
+        const rushing = role < 3 || (s.cover === 0 && role > 4) || (s.cover === 3 && role === 5);
+        if (s.passPlay && rushing && s.playTime < 1.8) speed *= 0.15;
+        else speed *= chase ? 0.94 : 0.9;
+      }
       // A corner who bit on a route must turn before closing on the pass.
-      if (!input && s.flight && s.flight.elapsed < (s.cover === 1 ? 0.06 : 0.13)) {
+      if (!input && s.flight && s.flight.elapsed < (rookie ? 0.25 : s.cover === 1 ? 0.06 : 0.13)) {
         p.x += p.vx * dt;
         p.y += p.vy * dt;
       } else
@@ -710,7 +722,7 @@ function defenseStep(s, inputs, dt) {
         );
     }
     // The pass rush can work around a blocker, who tires on a long dropback.
-    const blockTime = [1.16, 2.05, 2.45, 1.31, 2.18, 1.95][s.cover];
+    const blockTime = [1.16, 2.05, 2.45, 1.31, 2.18, 1.95][s.cover] + (rookie ? 1.4 : 0);
     if (!s.flight && s.playTime < blockTime && !p.dive) {
       for (let i = s.off * 7 + 4; i < s.off * 7 + 7; i++) {
         const blocker = s.players[i];

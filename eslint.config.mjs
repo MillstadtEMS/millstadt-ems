@@ -131,9 +131,9 @@ const eslintConfig = defineConfig([
     // Generated Three.js and QR bundle. The editable game modules stay under normal linting.
     verifyGameScript("public/games/code-3-rush/play.js", ["8751b73f2739c582c794a9c4971e232bcf6423163a704bc46afc5ac1761b04d5"]),
     // Offline Three.js bundles with recorded arena audio. Lint their source separately.
-    verifyGameScript("public/games/code-3-jam/play.js", ["fd2cf84c26295c54262bfe04438968f6f3ecf3fb68a7f8fb2da3d85a01533d86"]),
-    verifyGameScript("public/games/code-3-ice/game.js", ["ae2d3e68a44dbba4f181c8876161fa506b1d92cdca0653bd4b9334a5273be4b5"]),
-    verifyGameScript("public/games/code-3-blitz/play.js", ["911065954bbc5bc430fab88f72773dde5b53b4643554f0482ff15f5eeab30d0b"]),
+    verifyGameScript("public/games/code-3-jam/play.js", ["94ae8cb72e733c3c66a2743172a1cd58a5139e70275970129bea2decd6892a05"]),
+    verifyGameScript("public/games/code-3-ice/game.js", ["525878616ee670538a1edf5caf6b6abf985a6329e1c5e942cdd4b12f10408221"]),
+    verifyGameScript("public/games/code-3-blitz/play.js", ["b7b6a751e8e0b7e95782155dfd53182045a1631803558a461a2ec325c20d2644"]),
     verifyGameScript("public/games/code-3-slugfest/play.js", ["f3266ab8e0068165ce0388c9866967772b7becc91aadb6ae7e58b5ded7019320"]),
     // Shared soccer and tennis export with embedded team art, fonts and match audio.
     verifyGameScript("public/games/responder-sports/play.js", ["9244eb2509ffb07f9abdd979b58b7f0eb74db3d9f6263ebca38e7056ab846088"]),

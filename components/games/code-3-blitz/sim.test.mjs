@@ -16,6 +16,71 @@ function dead(s, inputs) {
   until(s, (g) => g.phase === 'dead', inputs);
 }
 
+test('Rookie waits for the solo caller and holds the quarter clock between plays', () => {
+  const m = new Match([0], 39, null, 'rookie');
+  assert.equal(m.choose(0, 3, m.round), true);
+  for (let i = 0; i < 1200 && m.stage !== 'dead'; i++) m.update([{ y: 1 }]);
+  assert.equal(m.stage, 'dead');
+  assert(m.s.clock < 120);
+  m.skip();
+  const clock = m.s.clock;
+  for (let i = 0; i < 1500; i++) m.update([{}]);
+  assert.equal(m.stage, 'pick');
+  assert.equal(m.s.clock, clock);
+  assert.equal(m.choose(0, 1, m.round), true);
+  m.update([{}]);
+  assert.equal(m.stage, 'set');
+});
+
+test('Pro, LAN defaults, shared screens and Tower Rush keep their original rules', () => {
+  const standard = new Match([0], 39);
+  const pro = new Match([0], 39, null, 'pro');
+  assert.deepEqual(pro.s, standard.s);
+  for (const m of [standard, pro, new Match([0, 1], 39, null, 'rookie')]) {
+    assert(!m.s.rookie);
+    for (let i = 0; i < 1210; i++) m.update([]);
+    assert.equal(m.stage, 'set');
+  }
+  const tower = new Match([0], 39, { yards: 30, calls: [2, 4, 1, 0] }, 'rookie');
+  assert(!tower.s.rookie);
+  assert.deepEqual(tower.picks, [null, 2]);
+});
+
+test('A Rookie quarterback gets two seconds to pass against every defense, on either team', () => {
+  for (const side of [0, 1]) {
+    for (let cover = 0; cover < DEF.length; cover++) {
+      const { s } = new Match([side], 39, null, 'rookie');
+      if (side) {
+        s.phase = 'dead';
+        s.end = { kind: 'touchdown', y: 100 };
+        advance(s);
+      }
+      assert.equal(s.off, side);
+      snap(s, 0, cover);
+      for (let i = 0; i < 120; i++) step(s, [{}]);
+      assert.equal(s.canPass, true, DEF[cover].name);
+      step(s, [{ a: true }]);
+      assert.equal(s.flight.id, side * 7 + 1);
+      dead(s, [{ y: 1 }]);
+      assert(s.caught && s.end.gain > 10);
+    }
+  }
+  const { s } = new Match([0], 39, null, 'pro');
+  snap(s, 0, 0);
+  for (let i = 0; i < 120; i++) step(s, [{}]);
+  assert.equal(s.end.kind, 'sack');
+});
+
+test('Rookie makes the opposing quarterback slower to throw without delaying the human', () => {
+  const read = (side, level) => {
+    const { s } = new Match([side], 71, null, level);
+    snap(s, 0, 0);
+    return s.read;
+  };
+  assert(read(1, 'rookie') > read(1, 'pro'));
+  assert.equal(read(0, 'rookie'), read(0, 'pro'));
+});
+
 test('Millstadt EMS vs Millstadt Fire starts 7 on 7 and goes the full four periods', () => {
   assert.equal(teams[0].id, 'millstadt-ems');
   assert.equal(teams[1].id, 'millstadt-fire');

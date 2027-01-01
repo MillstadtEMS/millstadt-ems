@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {Match,STEP,LINE} from './sim.js';
+import {Match,STEP,LINE,POST} from './sim.js';
 
 function fixture(slots=[0]){
   const m=new Match(slots,()=>.9);
@@ -8,6 +8,36 @@ function fixture(slots=[0]){
   for(let i=0;i<102;i++)m.step();
   assert.equal(m.mode,'play');return m;
 }
+test('Rookie allows a late start on a face-off and a beat before the first check',()=>{
+  const m=new Match([0],()=>0);
+  m.setRookie();
+  m.mode='play';
+  for(let i=0;i<14;i++)m.step();
+  assert.equal(m.players[4].x,1.9);
+  for(let i=0;i<6;i++)m.step({0:{x:1}});
+  assert.equal(m.puck.owner,0);
+  const rival=m.players[4];
+  rival.x=m.players[0].x+2.2;
+  assert.equal(m.cpu(rival).check,false);
+  m.players[0].held=.5;
+  assert.equal(m.cpu(rival).check,true);
+  m.step({0:{fight:true}});
+  assert.equal(m.mode,'play');
+});
+test('Rookie helps collect a loose puck and keeps full-tilt shots inside the posts',()=>{
+  for(const rookie of [false,true]){
+    const m=new Match([0],()=>.99);
+    if(rookie)m.setRookie();
+    m.players[0].x=-1.4;
+    m.slide();
+    assert.equal(m.puck.owner,rookie?0:-1);
+    m.take(m.players[0]);
+    m.shoot(m.players[0],1);
+    const b=m.puck,end=b.z+(LINE-b.x)*b.vz/b.vx;
+    assert.equal(end<POST,rookie);
+    assert(end>2,'Still aims at the selected post');
+  }
+});
 test('three skaters and a goalie per side, four seats, CPU vacancy',()=>{
   const m=fixture([0,1,2,3]);
   assert.deepEqual(m.slots,{0:0,1:4,2:1,3:5});

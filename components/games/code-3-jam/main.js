@@ -1,7 +1,7 @@
 import { defaultLooks, shuffleLooks } from './looks.js';
 import { teams } from './teams.js';
 import { gameKit } from './kits.js';
-import { newMatch, step } from './sim.js';
+import { easyDunk, newMatch, rookieStarter, step } from './sim.js';
 import { stage, markers, gymTour } from './arena.js';
 import { courts, defaultCourt, unlockedCourts, isGym } from './courts.js';
 import { pads, activePad, poll, listen, sample, sampled, clearInputs } from './input.js';
@@ -27,6 +27,7 @@ const fresh = () => ({
   teams: [0, 1],
   kits: [0, 0],
   big: false,
+  pro: false,
   court: defaultCourt,
 });
 let config = fresh(),
@@ -384,7 +385,8 @@ function setup(focus) {
     choose('team' + t, (n) => (config.teams[t] = n));
     choose('kit' + t, (n) => (config.kits[t] = n));
   }
-  if (!room)
+  if (!room) {
+    choose('difficulty', (n) => (config.pro = n === 1));
     assign.forEach((_, i) =>
       choose('slot' + i, (n) => {
         manualSlots = true;
@@ -393,6 +395,7 @@ function setup(focus) {
         assign[i] = n;
       }),
     );
+  }
   for (const opt of el('surface').options) opt.disabled = !unlocked[+opt.value];
   choose('surface', (n) => (config.court = n));
   el('heads').onclick = () => {
@@ -510,7 +513,10 @@ function showPaused(pause) {
         '</p>' +
         '<p class="hint">' +
         (room ? 'Play is paused on every device. ' : '') +
-        'The triangle marks the attacking team. The bar above each player shows turbo.</p>' +
+        (match.rookie
+          ? 'Rookie · Attack ' + (match.rookie.team ? 'left' : 'right') + '. Shoot near the hoop to dunk. No turbo needed.'
+          : 'The triangle marks the attacking team. The bar above each player shows turbo.') +
+        '</p>' +
         buttons(
           ['mute', audio ? 'Sound on' : 'Sound off'],
           ['mixer', 'Audio mix'],
@@ -572,7 +578,7 @@ async function launch() {
   transmit = 0;
   earned = [];
   el('call').textContent = '';
-  if (!room) match = newMatch();
+  if (!room) match = newMatch(undefined, config.pro ? -1 : rookieStarter(assign));
   try {
     const selected = config.teams.map((i) => teams[i]);
     const kits = await Promise.all(selected.map((team, i) => gameKit(team, config.kits[i])));
@@ -625,9 +631,12 @@ function hud(s, humans) {
     const text = humans[i] ? (room && i === seat ? 'YOU' : label(i)) : 'CPU';
     if (tag.firstChild.nodeValue !== text) tag.firstChild.nodeValue = text;
   }
-  const defending = Math.floor((room ? seat : assign.findIndex(Boolean)) / 2) !== s.offense;
-  updateText(document.querySelector('[data-action=shoot]'), defending ? 'Block' : 'Shoot');
-  updateText(document.querySelector('[data-action=pass]'), defending ? 'Shove' : 'Pass');
+  const local = room ? seat : assign.findIndex(Boolean);
+  const defending = Math.floor(local / 2) !== s.offense;
+  const canDunk = s.rookie && easyDunk(s, local);
+  const canCall = s.rookie && s.ball.owner === (local ^ 1) && !humans[local ^ 1];
+  updateText(document.querySelector('[data-action=shoot]'), defending ? 'Block' : canDunk ? 'Dunk' : 'Shoot');
+  updateText(document.querySelector('[data-action=pass]'), defending ? 'Shove' : canCall ? 'Call' : 'Pass');
   if (eventID !== s.event.id) {
     eventID = s.event.id;
     messageUntil = s.time + (s.phase === 'break' ? 2.5 : 1.53);
@@ -635,7 +644,10 @@ function hud(s, humans) {
       'flash',
       ['dunk', 'fire', 'shatter', 'oop', 'block', 'three'].includes(s.event.type),
     );
-    el('call').textContent = s.event.text;
+    if (s.rookie && s.event.type === 'tip' && s.quarter === 1) {
+      messageUntil = s.time + 3;
+      el('call').textContent = (s.rookie.team ? '← Go left' : 'Go right →') + ' · Shoot close to dunk';
+    } else el('call').textContent = s.event.text;
   }
   for (const [i, p] of s.players.entries()) {
     if (!humans[i] || (room && seat !== i)) continue;

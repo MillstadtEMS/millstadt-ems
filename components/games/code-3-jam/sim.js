@@ -10,6 +10,18 @@ const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 const dir = (p) => (p.team ? -1 : 1);
 const goal = (p) => ({ x: dir(p) * RIM, z: 0 });
+// Decide once from the assigned slots. A controller disconnect must never
+// turn on assists midway through a head-to-head match.
+export function rookieStarter(assign) {
+  const home = assign[0] || assign[1];
+  const away = assign[2] || assign[3];
+  return !!home === !!away ? -1 : assign.findIndex(Boolean);
+}
+const possessionTime = (s, team) => (s.rookie?.team === team ? 20 : CLOCK);
+export const easyDunk = (s, i) => {
+  const p = s.players[i];
+  return s.rookie?.team === p.team && s.ball.owner === i && dist(p, goal(p)) < 5.4;
+};
 const stats = () => ({
   dunks: 0,
   shatters: 0,
@@ -57,16 +69,18 @@ function hand(p, side, forward, up) {
 function hold(s, i) {
   const p = s.players[i];
   if (s.offense !== p.team) {
-    s.shotClock = CLOCK;
+    s.shotClock = possessionTime(s, p.team);
     s.passes = 0;
   }
   s.offense = p.team;
   s.ball = { mode: 'held', owner: i, ...hand(p, -0.45, 0.46, 1) };
   s.holdTime = 0;
   s.plan = random(s);
-  p.safe = 0.6;
+  p.safe = s.rookie?.team === p.team ? 1.5 : 0.6;
 }
-function setCourt(s, team, starter) {
+function setCourt(s, team) {
+  const assisted = s.rookie?.team === team;
+  const starter = assisted ? s.rookie.starter : team * 2;
   const d = team ? -1 : 1;
   for (const [i, p] of s.players.entries()) {
     const attacking = team === p.team;
@@ -85,12 +99,12 @@ function setCourt(s, team, starter) {
       ai: 0,
     });
   }
-  s.shotClock = CLOCK;
+  s.shotClock = possessionTime(s, team);
   s.passes = 0;
   hold(s, starter);
-  s.players[starter].safe = 1.05;
+  s.players[starter].safe = assisted ? 2.5 : 1.05;
 }
-export function newMatch(seed = Math.floor(Math.random() * 4294967296)) {
+export function newMatch(seed = Math.floor(Math.random() * 4294967296), starter = -1) {
   const players = [0, 0, 1, 1].map((team) => ({
     team,
     turbo: 1,
@@ -119,8 +133,10 @@ export function newMatch(seed = Math.floor(Math.random() * 4294967296)) {
     lastScorer: -1,
     breakTime: 0,
   };
-  setCourt(s, 0, 0);
-  announce(s, 'tip', 0);
+  // Only local games opt in. LAN and Pro retain their original match state.
+  if (Number.isInteger(starter) && players[starter]) s.rookie = { team: players[starter].team, starter };
+  setCourt(s, s.rookie?.team ?? 0);
+  announce(s, 'tip', s.ball.owner);
   return s;
 }
 
@@ -210,14 +226,15 @@ function takeOff(p, oop) {
   p.takeoff = { x: p.x, z: p.z };
   p.yaw = (dir(p) * Math.PI) / 2;
 }
-function startShot(p, turbo) {
+function startShot(p, turbo, assisted) {
   face(p, goal(p));
   if (
-    (p.fire || (turbo && !p.wind && p.turbo > 0.025)) &&
-    dist(p, goal(p)) < (p.fire ? 6.7 : 4.8)
+    assisted ||
+    ((p.fire || (turbo && !p.wind && p.turbo > 0.025)) &&
+      dist(p, goal(p)) < (p.fire ? 6.7 : 4.8))
   ) {
     takeOff(p, false);
-    if (!p.fire) p.turbo = Math.max(0, p.turbo - 0.13);
+    if (!p.fire && !assisted) p.turbo = Math.max(0, p.turbo - 0.13);
   } else pose(p, 'shoot', 0.68);
 }
 
@@ -238,6 +255,12 @@ function release(s, i) {
           : distance < 12
             ? 0.36
             : 0.1;
+  let accuracy = chance - (pressure ? 0.17 : 0);
+  if (s.rookie?.team === p.team && distance < 12) {
+    accuracy = Math.min(0.95, chance + 0.14) - (pressure ? 0.06 : 0);
+  } else if (s.rookie && p.team !== s.rookie.team) {
+    accuracy *= 0.75;
+  }
   const start = hand(p, 0, 0.52, 2.25);
   s.ball = {
     mode: 'shot',
@@ -248,7 +271,7 @@ function release(s, i) {
     t: 0,
     duration: 0.43 + distance * 0.047,
     points: three ? 3 : 2,
-    made: random(s) < (p.fire ? 0.98 : chance - (pressure ? 0.17 : 0)),
+    made: random(s) < (p.fire ? 0.98 : accuracy),
   };
 }
 function checkBlock(s, i, atRim = false) {
@@ -319,7 +342,7 @@ function flyBall(s, dt) {
         2,
         0.28,
       );
-      s.shotClock = CLOCK;
+      s.shotClock = possessionTime(s, s.offense);
       announce(s, 'miss', b.shooter);
     }
   } else if (!free(q)) loose(s, b.x, b.y, b.z, 0, 0, 0.5, 0.12);
@@ -375,6 +398,7 @@ function cpu(s, i, inputs) {
     d = dir(p);
   const r = dist(p, goal(p)),
     lane = i % 2 ? -1 : 1;
+  const gentle = s.rookie && s.rookie.team !== p.team;
   if (b.mode === 'loose') return steer(p, b.x, b.z, true);
   if (b.mode === 'shot') return steer(p, (s.offense ? -1 : 1) * 10.3, lane * 1.3);
   if (p.team !== s.offense) {
@@ -387,17 +411,17 @@ function cpu(s, i, inputs) {
     const atRim = mark.action === 'dunk' && mark.progress > 0.21;
     if (onBall && free(p) && (jumpShot || atRim) && p.jumpWait <= 0 && near < 4) {
       p.jumpWait = 0.94;
-      if (random(s) < (atRim ? 0.37 : 0.28)) return { shoot: true };
+      if (random(s) < (gentle ? 0.1 : atRim ? 0.37 : 0.28)) return { shoot: true };
     } else if (onBall && free(p) && p.ai <= 0 && near < 1.78 && mark.safe <= 0 && free(mark)) {
       p.ai = 1.35;
-      if (random(s) < 0.24) return { pass: true };
+      if (random(s) < (gentle ? 0.06 : 0.24)) return { pass: true };
     }
     const drive = mark.action === 'dunk';
     return steer(
       p,
-      drive ? -d * 11.8 : clamp(mark.x - d * (onBall ? 1.35 : 2), -12, 12),
+      drive ? -d * 11.8 : clamp(mark.x - d * (gentle ? 2.35 : onBall ? 1.35 : 2), -12, 12),
       drive ? 0 : mark.z * 0.86,
-      near > 4 && p.turbo > 0.28,
+      !gentle && near > 4 && p.turbo > 0.28,
     );
   }
   if (b.owner !== i) {
@@ -412,11 +436,11 @@ function cpu(s, i, inputs) {
       return { pass: true, oop: !inputs[i ^ 1] && s.plan < 0.16 };
     }
     if (r < 3.5 || (r < 7.9 && s.plan > 0.62) || s.holdTime > 4.5)
-      return { shoot: true, turbo: true };
+      return { shoot: true, turbo: !gentle || s.plan < 0.18 };
     if (r < 5.75 && s.plan > 0.42) return { shoot: true };
   }
   // Give human defenders a chance to meet the break, then accelerate.
-  const sprint = s.holdTime > 0.88 && r > 4 && p.turbo > 0.35 && s.plan < 0.52;
+  const sprint = !gentle && s.holdTime > 0.88 && r > 4 && p.turbo > 0.35 && s.plan < 0.52;
   return steer(p, d * 11.8, (r > 7 ? 3.6 : 0) * lane, sprint);
 }
 function readControls(s, inputs, i) {
@@ -437,7 +461,7 @@ function action(s, inputs, i, u) {
   if (!free(p) || s.clock <= 0) return;
   if (b.owner === i) {
     if (u.pass || u.oop) pass(s, i, u.oop);
-    else if (u.shoot) startShot(p, u.turbo);
+    else if (u.shoot) startShot(p, u.turbo, inputs[i] && easyDunk(s, i));
   } else if (s.offense !== p.team) {
     if (u.shoot) {
       face(p, b);
@@ -449,7 +473,7 @@ function action(s, inputs, i, u) {
     pass(s, i ^ 1, u.oop);
   }
 }
-function move(p, u, dt) {
+function move(p, u, dt, pace = 1) {
   p.ai = Math.max(0, p.ai - dt);
   p.jumpWait = Math.max(0, p.jumpWait - dt);
   p.cool = Math.max(0, p.cool - dt);
@@ -460,7 +484,7 @@ function move(p, u, dt) {
       z = u.z || 0,
       len = Math.hypot(x, z);
     boost = Boolean(u.turbo && len > 0.1 && ((p.turbo > 0 && !p.wind) || p.fire));
-    const speed = (boost ? 10.4 : 6.5) / Math.max(1, len);
+    const speed = ((boost ? 10.4 : 6.5) * pace) / Math.max(1, len);
     const accel = Math.min(1, dt * 17);
     p.vx += (x * speed - p.vx) * accel;
     p.vz += (z * speed - p.vz) * accel;
@@ -529,14 +553,13 @@ export function step(s, inputs = [], dt = 1 / 60) {
       s.quarter++;
       s.clock = s.quarter <= 4 ? 120 : 60;
       s.phase = 'play';
-      const team = (s.quarter - 1) % 2;
-      const starter = team * 2;
-      setCourt(s, team, starter);
+      const team = (s.quarter - 1 + (s.rookie?.team ?? 0)) % 2;
+      setCourt(s, team);
       for (const p of s.players) {
         p.turbo = 1;
         p.wind = false;
       }
-      announce(s, 'tip', starter);
+      announce(s, 'tip', s.ball.owner);
     }
     return;
   }
@@ -549,8 +572,7 @@ export function step(s, inputs = [], dt = 1 / 60) {
       // A made shot at the buzzer gets its normal net animation and one
       // scoring call before the break, overtime or winner is announced.
       if (!s.clock) return finishPeriod(s);
-      const team = 1 - s.offense;
-      setCourt(s, team, team * 2);
+      setCourt(s, 1 - s.offense);
     }
     return;
   }
@@ -568,7 +590,11 @@ export function step(s, inputs = [], dt = 1 / 60) {
   // Honor a human calling for the ball before a CPU teammate chooses to shoot.
   for (let i = 0; i < 4; i++) if (inputs[i]) action(s, inputs, i, controls[i]);
   for (let i = 0; i < 4; i++) if (!inputs[i]) action(s, inputs, i, controls[i]);
-  for (let i = 0; i < 4; i++) move(s.players[i], controls[i], dt);
+  for (let i = 0; i < 4; i++) {
+    const p = s.players[i];
+    const pace = s.rookie && p.team !== s.rookie.team ? 0.83 : 1;
+    move(p, controls[i], dt, pace);
+  }
   separate(s.players);
   if (s.ball.mode === 'held') heldBall(s, dt);
   else if (s.ball.mode === 'loose') bounce(s, dt);
@@ -589,8 +615,7 @@ export function step(s, inputs = [], dt = 1 / 60) {
     }
     finishPeriod(s);
   } else if (s.shotClock < 0.00001 && !inFlight && s.ball.mode !== 'net') {
-    const team = 1 - s.offense;
-    setCourt(s, team, team * 2);
-    announce(s, 'turnover', team * 2);
+    setCourt(s, 1 - s.offense);
+    announce(s, 'turnover', s.ball.owner);
   }
 }

@@ -56,6 +56,23 @@ test('The setup screen puts the three gyms first without renumbering LAN setting
   assert.match(guest, /<option value="4" selected>St\. James<\/option>/);
 });
 
+test('Setup offers Rookie by default only against a CPU team, with Pro available and LAN unchanged', (t) => {
+  globalThis.window = { JAM_LOGOS: {} };
+  t.after(() => { delete globalThis.window; });
+  const cfg = { teams: [0, 1], kits: [0, 0], court: defaultCourt };
+  const render = (assign, extra = {}, room) =>
+    selections({ ...cfg, ...extra }, assign, unlockedCourts(), room, 0);
+  const solo = render([1, 0, 0, 0]);
+  assert.match(solo, /<option value="0" selected>Rookie/);
+  assert.match(solo, /20 seconds to shoot/);
+  assert.match(render([1, 0, 0, 0], { pro: true }), /<option value="1" selected>Pro/);
+  const versus = render([1, 0, 2, 0]);
+  assert.match(versus, /<select id="difficulty" disabled>/);
+  assert.match(versus, /<option value="1" selected>Pro/);
+  const lobby = { host: 0, seats: [true, false, false, false] };
+  assert.doesNotMatch(render([], {}, lobby), /id="difficulty"|Rookie/);
+});
+
 test('33 distinct verified entries, 3 uniforms each and no fabricated marks', () => {
   assert.equal(teams.length, 33);
   assert.equal(new Set(teams.map((t) => t.id)).size, teams.length);
