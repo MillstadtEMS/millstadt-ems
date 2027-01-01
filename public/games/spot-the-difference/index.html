@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1,viewport-fit=cover"
+    />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; base-uri 'none'; form-action 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; media-src 'self'; connect-src 'none'; object-src 'none'; frame-src 'none'"
+    />
+    <meta name="referrer" content="no-referrer" />
+    <meta name="format-detection" content="telephone=no" />
+    <meta name="theme-color" content="#102653" />
+    <title>Millstadt EMS: Spot the Difference</title>
+    <link rel="icon" href="/images/millstadt-ems/logo.png" />
+    <link
+      rel="preload"
+      href="lilita.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link rel="stylesheet" href="style.css" />
+    <script type="module" src="game.js"></script>
+  </head>
+  <body>
+    <header>
+      <nav aria-label="Game">
+        <a class="arcade" href="/games" aria-label="Back to EMS Arcade"
+          ><i data-icon="ArrowLeft"></i>Arcade</a
+        >
+        <button class="brand" id="home" aria-label="Millstadt EMS, game menu">
+          <img alt="Millstadt EMS" src="/images/millstadt-ems/logo.png" /><span
+            >Spot the <b>Difference</b></span
+          >
+        </button>
+        <button id="mute" aria-label="Mute sound" aria-pressed="false">
+          <i data-icon="Volume2"></i><span>Sound on</span>
+        </button>
+        <button id="parents" aria-haspopup="dialog" aria-label="For Grown-Ups">
+          <i data-icon="BookOpen"></i><span>For Grown-Ups</span>
+        </button>
+      </nav>
+    </header>
+    <main id="main">
+      <section id="welcome" aria-label="Start game">
+        <div class="hero">
+          <div class="title">
+            <p class="kicker">
+              <i data-icon="Star"></i> MILLSTADT EMS <i data-icon="Star"></i>
+            </p>
+            <h1>Spot the <strong>Difference</strong></h1>
+            <p class="sub">
+              Find five changes in each picture and help the crew get ready!
+            </p>
+          </div>
+          <div class="print">
+            <img
+              class="poster"
+              src="art/station.webp"
+              fetchpriority="high"
+              alt="A Millstadt EMS ambulance and its crew in the sunshine outside the station"
+              width="1536"
+              height="1024"
+            />
+            <div class="lens" aria-hidden="true"></div>
+            <div class="shine" aria-hidden="true">✦</div>
+          </div>
+          <div class="setup">
+            <div id="modes" role="group" aria-label="Difficulty">
+              <button id="easy" aria-pressed="true">Easy</button
+              ><button id="challenge" aria-pressed="false">Challenge</button>
+            </div>
+            <label id="timing" hidden
+              ><input id="timed" type="checkbox" /> Show timer</label
+            >
+            <button class="primary" id="play">
+              <i data-icon="Play"></i><span>Play</span>
+            </button>
+            <button id="restart" hidden>
+              <i data-icon="RotateCcw"></i>Play from the start
+            </button>
+          </div>
+        </div>
+        <div class="ribbon"><div class="trip" id="trip"></div></div>
+      </section>
+      <section id="game" aria-labelledby="levelTitle" hidden>
+        <div class="gamebar">
+          <div class="name">
+            <button id="menu" aria-label="Game menu">
+              <i data-icon="House"></i>
+            </button>
+            <div>
+              <p class="eyebrow" id="levelNum"></p>
+              <h2 id="levelTitle" tabindex="-1"></h2>
+            </div>
+          </div>
+          <div class="score">
+            <span id="clock" role="timer" hidden></span>
+            <div id="stars" role="img" aria-label="0 of 5 stars"></div>
+          </div>
+          <button id="hint" class="yellow">
+            <i data-icon="Lightbulb"></i>Hint
+          </button>
+        </div>
+        <div id="pair"></div>
+        <div id="guide">
+          <img
+            class="dispatcher"
+            src="art/dispatcher.svg"
+            alt="Kids Club dispatcher"
+          />
+          <div class="quote">
+            <span id="lesson" role="status" aria-atomic="true"></span
+            ><span id="feedback" role="status"></span>
+          </div>
+          <button class="read" id="listen">
+            <i data-icon="Volume2"></i><span>Listen</span>
+          </button>
+          <button id="question" class="yellow" hidden>
+            Quiz<i data-icon="ArrowRight"></i>
+          </button>
+        </div>
+      </section>
+      <section id="certificate" hidden>
+        <article class="paper">
+          <div class="seal">
+            <img src="/images/millstadt-ems/logo.png" alt="Millstadt EMS" />
+          </div>
+          <p class="eyebrow">Millstadt EMS &nbsp; ★ &nbsp; Illinois</p>
+          <h2 tabindex="-1">Junior EMS Helper</h2>
+          <p>This certificate celebrates</p>
+          <p id="recipient" dir="auto"></p>
+          <p>
+            for finding all 25 differences and earning five safety badges with
+            Millstadt EMS.
+          </p>
+          <div id="medals"></div>
+          <b>Spot the Difference</b>
+        </article>
+        <div class="actions">
+          <label
+            >First name <small>(optional)</small>
+            <input
+              id="name"
+              type="text"
+              maxlength="25"
+              autocomplete="off"
+              autocorrect="off"
+              spellcheck="false"
+              autocapitalize="words"
+          /></label>
+          <button class="primary" id="print">
+            <i data-icon="Printer"></i>Print
+          </button>
+          <button id="again"><i data-icon="RotateCcw"></i>Play again</button>
+          <p>
+            We don’t save or send your name. You can leave the line blank and
+            write it in after printing.
+          </p>
+        </div>
+      </section>
+      <noscript>Please turn on JavaScript to play.</noscript>
+    </main>
+    <dialog id="modal" aria-labelledby="modalTitle"></dialog>
+    <dialog id="grown" aria-labelledby="grownHeading">
+      <div class="dialogtop">
+        <h2 id="grownHeading">For Grown-Ups</h2>
+        <button id="close" aria-label="Close"><i data-icon="X"></i></button>
+      </div>
+      <p>In an emergency, call 911.</p>
+      <p><strong>Poison Help: 1-800-222-1222</strong></p>
+      <p>
+        This game teaches safety basics. It does not replace first aid or CPR
+        training.
+      </p>
+      <h3>Play together</h3>
+      <p>
+        Ask your child what changed and why. Tap either picture or use Tab and
+        Enter or Space. Select a checkmark to hear its lesson again. You can use
+        as many hints as you like.
+      </p>
+      <p>
+        Easy has larger pictures and glowing hints. Challenge has smaller
+        pictures and an optional stopwatch. There’s no time limit.
+      </p>
+      <h3>Lessons and conversation starters</h3>
+      <div id="topics"></div>
+      <h3>Privacy</h3>
+      <p>
+        All calls are pretend. No phone in the game can make a call. This game
+        has no ads, accounts, chat or analytics. Stars and badges stay in this
+        browser. The optional first name appears only on this certificate.
+      </p>
+      <button id="return" class="yellow">Back to the game</button>
+    </dialog>
+  </body>
+</html>
