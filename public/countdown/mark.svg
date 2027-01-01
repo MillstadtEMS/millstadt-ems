@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 56 56" fill="none" stroke-linecap="round">
+  <defs>
+    <g id="ray" stroke="#ffda84">
+      <path stroke-width="2.2" d="M28 16.5V6"/>
+      <path stroke-width="1.6" d="M28 19V12" transform="rotate(22.5 28 28)"/>
+      <circle fill="#fff1b6" stroke="none" cx="28" cy="5.5" r="1.75" transform="rotate(22.5 28 28)"/>
+    </g>
+    <path id="spark" d="M0-6 Q1-1 5 0Q1 1 0 6 Q-1 1-5 0 Q-1-1 0-6" fill="#ffe9ae"/>
+  </defs>
+  <use href="#ray"/><use href="#ray" transform="rotate(45 28 28)"/>
+  <use href="#ray" transform="rotate(90 28 28)"/><use href="#ray" transform="rotate(135 28 28)"/>
+  <use href="#ray" transform="rotate(180 28 28)"/><use href="#ray" transform="rotate(225 28 28)"/>
+  <use href="#ray" transform="rotate(270 28 28)"/><use href="#ray" transform="rotate(315 28 28)"/>
+  <use href="#spark" transform="translate(28 28) scale(1.12)"/>
+  <use href="#spark" transform="translate(48 9) scale(.85)"/><use href="#spark" transform="translate(7 44) scale(.63)"/>
+</svg>

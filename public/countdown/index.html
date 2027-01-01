@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; object-src 'none'; form-action 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; font-src 'self'; connect-src 'self' https://time.exact-time.eu; worker-src 'self' blob:">
+  <meta name="referrer" content="no-referrer">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#020c3b">
+  <meta name="description" content="Ring in the new year with Millstadt, Illinois. Watch a live Central time countdown, an hour-long winter flight over District 39’s Millstadt and midnight fireworks.">
+  <title>Millstadt, Illinois • Live New Year’s Countdown</title>
+  <link rel="canonical" href="https://www.millstadtems.org/countdown">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://www.millstadtems.org/countdown">
+  <meta property="og:title" content="Millstadt, Illinois • Live New Year’s Countdown">
+  <meta property="og:description" content="Fly over a snowy, animated Millstadt and count down to midnight Central time. Watch a minute of fireworks over the Tin Man water tower.">
+  <meta property="og:image" content="https://www.millstadtems.org/countdown/millstadt-midnight.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:type" content="image/jpeg">
+  <meta property="og:image:alt" content="Fireworks over the illuminated Tin Man in District 39’s snowy Millstadt.">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="mark.svg" type="image/svg+xml">
+  <link rel="preload" as="font" href="fonts/outfit.woff2" type="font/woff2" crossorigin>
+  <link rel="preload" as="font" href="fonts/great-vibes.woff2" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="scene.css">
+  <script src="clock.js"></script>
+  <script src="setup.js"></script>
+  <script src="traffic.js" defer></script>
+  <script src="pyro.js" defer></script>
+  <script src="town.js" defer></script>
+  <script src="app.js" defer></script>
+  <script src="flight.js" defer></script>
+</head>
+<body data-phase="counter">
+  <div id="panorama" aria-hidden="true">
+    <picture>
+      <source media="(max-aspect-ratio: 4/5)" srcset="millstadt-tall.webp">
+      <img id="village" src="millstadt.webp" fetchpriority="high" alt="">
+    </picture>
+    <canvas id="street"></canvas>
+    <img id="stillTower" src="tower.webp" alt="">
+    <canvas id="air"></canvas>
+    <div id="cut"></div>
+    <div id="grade"></div>
+    <div id="veil"></div>
+    <canvas id="sky"></canvas>
+    <div id="wishes"></div>
+  </div>
+  <header>
+    <svg class="brand" role="img" aria-label="Millstadt, Illinois" viewBox="72 249 1273 526" xmlns="http://www.w3.org/2000/svg">
+      <image href="wordmark.png" width="1417" height="1417"/>
+    </svg>
+    <nav aria-label="Show controls">
+      <button id="sound" class="round glass" aria-label="Turn on sound" title="Turn on sound" aria-pressed="false">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M3 9h4l5-4v14l-5-4H3Z"/>
+          <path class="on" d="M15.5 8.5c2 2 2 5 0 7M18.5 5.5c3.5 3.5 3.5 9.5 0 13"/>
+          <path class="off" d="m16 10 5 5m0-5-5 5"/>
+        </svg>
+      </button>
+      <button id="fullscreen" class="round glass" aria-label="Full screen" title="Full screen" aria-pressed="false">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path class="off" d="M4 9V4H9M15 4H20V9M20 15V20H15M9 20H4V15"/>
+          <path class="on" d="M9 4V9H4M20 9H15V4M15 20V15H20M4 15H9V20"/>
+        </svg>
+      </button>
+    </nav>
+  </header>
+  <div class="flight-caption">
+    <div class="location"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg><span id="place"></span></div>
+    <a href="credits.html" target="_blank" rel="noopener noreferrer">District 39 · © OpenStreetMap contributors</a>
+  </div>
+  <main>
+    <div id="stage">
+      <section id="counter" aria-label="New Year’s countdown">
+        <h1 class="script"><span class="flourish"></span><span id="headline">Countdown to 2027</span><span class="flourish"></span></h1>
+        <div class="digits" id="digits" role="timer" aria-live="off">
+          <div class="unit" id="dayUnit" hidden><strong id="days"></strong><span>Days</span></div>
+          <i id="dayColon" hidden></i>
+          <div class="unit"><strong id="hours">00</strong><span>Hours</span></div>
+          <i></i>
+          <div class="unit"><strong id="minutes">00</strong><span>Minutes</span></div>
+          <i></i>
+          <div class="unit"><strong id="seconds">00</strong><span>Seconds</span></div>
+        </div>
+      </section>
+      <section id="milestone" hidden>
+        <div id="milestoneText"></div><div class="eyebrow" id="until"></div>
+      </section>
+      <section id="minute" hidden>
+        <div class="ring">
+          <svg viewBox="0 0 114 114" aria-hidden="true"><circle cx="57" cy="57" r="54" stroke="#fff3"/><circle id="arc" cx="57" cy="57" r="54" pathLength="60" stroke="#ffdc8b" stroke-dasharray="60 60" stroke-linecap="round"/></svg>
+          <strong id="smallSeconds"></strong><span>Seconds</span>
+        </div>
+        <div id="minuteTitle" class="eyebrow"></div>
+      </section>
+      <section id="final" hidden><strong id="giant"></strong></section>
+      <section id="show" hidden>
+        <div class="script">Happy New Year!</div>
+        <div class="year-line"><span class="flourish"></span><div id="happyYear"></div><span class="flourish"></span></div>
+      </section>
+      <button id="time" type="button" aria-expanded="false" aria-controls="timePanel" title="Clock synchronization details">
+        <span id="status"><b></b><span id="live">Live</span></span>
+        <span class="divider"></span><time id="local"></time>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+      </button>
+    </div>
+    <div id="timePanel" hidden>
+      <button id="close" aria-label="Close clock details"><svg viewBox="0 0 24 24"><path d="M6 6L18 18M6 18L18 6"/></svg></button>
+      <h2 id="syncTitle">Millstadt time</h2>
+      <p id="date"></p><p id="detail"></p>
+      <div class="panel-foot"><a href="https://exact-time.eu/time-api" target="_blank" rel="noopener noreferrer">Exact Time EU</a>
+      <button id="resync" class="glass">Sync again</button></div>
+    </div>
+    <div id="a11y" role="status" class="sr"></div>
+  </main>
+  <div id="toast" role="status" hidden></div>
+  <noscript>Enable JavaScript to watch the live Millstadt countdown.</noscript>
+</body>
+</html>
