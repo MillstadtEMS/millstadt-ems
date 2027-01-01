@@ -23,16 +23,6 @@ function tiles(digits) {
     .join("");
 }
 
-// Keep the medicine alone on the floor. No one handles it in either picture.
-const floor = `
-  <path d="M7 60H93L97 83Q50 94 3 83Z" fill="#f4daaf" stroke="none"/>
-  <path d="M5 60H95M13 82H87M30 60L23 81M69 60L76 81" stroke="#b57851" stroke-width="3"/>`;
-const pill = `
-  <g transform="translate(50 61) rotate(-20)">
-    <rect x="-28" y="-13" width="56" height="26" rx="13" fill="white"/>
-    <path d="M0 -13H-15A13 13 0 0 0 -15 13H0Z" fill="#6ba8eb"/>
-  </g>`;
-
 const drawings = {
   aed: `
     <path d="M33 24V15Q33 9 39 9H61Q67 9 67 15V24" stroke-width="8"/>
@@ -70,33 +60,6 @@ const drawings = {
       <path d="M36 78V84M46 78V84M56 78V84M66 78V84" stroke-width="3"/>
     </g>`,
 
-  pick: `${floor}${pill}
-    <path d="M43 36H57V24H69L50 7L31 24H43Z" fill="#ffb53a"/>`,
-
-  tell: `
-    <g stroke-width="3.4">
-      <path d="M47 92Q46 60 69 60Q92 60 95 92Z" fill="#286be1"/>
-      <circle cx="81" cy="17" r="10" fill="#523247"/>
-      <path d="M46 45Q38 13 68 14Q94 13 92 44Q88 58 80 60L53 56Z" fill="#523247"/>
-      <path d="M49 37Q60 37 69 27Q72 34 81 36Q89 34 87 44L82 48Q78 64 67 64Q47 64 49 37Z" fill="#d78b54"/>
-      <path d="M56 42v2M71 42v2" stroke-width="4.2"/>
-      <path d="M59 52q4 4 9 0" stroke-width="3"/>
-      <path d="M4 92Q5 74 23 74T47 92Z" fill="#ffbd3d"/>
-      <g transform="rotate(-15 24 58)">
-        <path d="M40 55Q47 72 27 78Q10 78 9 56Q10 43 24 43Q39 43 40 55Z" fill="#ffcd99"/>
-        <path d="M12 68Q-2 64 8 52Q6 42 15 44Q18 34 25 41Q42 37 41 53Q33 56 27 51Q20 60 14 57Z" fill="#753b30"/>
-        <path d="M24 60v2M36 59v2" stroke-width="4"/>
-        <ellipse cx="31" cy="69" rx="3" ry="3.5" fill="${navy}" stroke="none"/>
-      </g>
-      <path d="M14 8H34Q43 8 43 17V21Q43 28 35 28H30L22 36V28H14Q5 28 5 20V17Q5 8 14 8Z" fill="#89ddff"/>
-      <path d="M16 18h.1M24 18h.1M32 18h.1" stroke-width="4"/>
-    </g>`,
-
-  hide: `${floor}${pill}
-    <path d="M49 34L43 22Q40 13 50 17L59 21Q73 18 83 24L89 21Q98 17 94 29L91 37Q94 54 89 66L93 73Q97 84 86 78L80 75Q68 79 55 74L45 79Q35 83 40 72L44 66Q41 46 49 34Z" fill="#ab89ff"/>
-    <path d="M56 37Q65 29 77 33" stroke="white" stroke-width="4"/>
-    <path d="M53 63Q65 71 80 63" stroke="#7056ba" stroke-width="5"/>`,
-
   ice: `
     <ellipse cx="50" cy="84" rx="45" ry="8" fill="#a4ebff" stroke="none"/>
     <path d="M11 34Q9 29 17 26L52 13Q56 12 60 15L87 27Q91 29 90 35L86 71Q85 75 79 77L45 88Q42 89 36 86L12 72Z" fill="#c9faff"/>
@@ -125,12 +88,14 @@ const drawings = {
 };
 
 export function answerArt(id) {
-  if (id === "gloves" || id === "cot")
+  if (id === "ambulance")
+    return '<img src="/images/millstadt-ems/medic-3935.webp" alt="">';
+  if (["gloves", "cot", "bike", "bus"].includes(id))
     return `<img src="art/${id}.svg" alt="">`;
   const key = String(id);
   const picture = ["123", "555", "911"].includes(key)
     ? tiles(key)
     : Object.hasOwn(drawings, key) && drawings[key];
-  if (!picture) return "";
+  if (!picture) return `<img src="art/answers/${id}.webp" alt="">`;
   return `<svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" viewBox="0 0 100 100" fill="none" stroke="${navy}" stroke-width="4.4" stroke-linejoin="round" stroke-linecap="round">${picture}</svg>`;
 }

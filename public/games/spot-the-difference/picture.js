@@ -6,11 +6,14 @@ function image(src) {
   img.src = src;
   return img.decode().then(() => img);
 }
-export async function loadPicture(scene) {
+export async function loadPicture(level) {
+  const { scene } = level;
   const [base, sheet, { default: masks, vehicle }] = await Promise.all([
     image("art/" + scene + ".webp"),
     image("art/" + scene + "-oops.webp"),
-    import("./art/" + scene + ".js"),
+    level.items[0].path
+      ? { default: level.items, vehicle: level.vehicle }
+      : import("./art/" + scene + ".js"),
   ]);
   const rig = vehicle && (await image(vehicle.src));
   const parts = masks.map((mask) => ({
@@ -34,7 +37,26 @@ export async function loadPicture(scene) {
     if (rig) {
       ctx.save();
       ctx.scale(sx, sy);
-      vehicle.paint(ctx, rig);
+      if (vehicle.paint) vehicle.paint(ctx, rig);
+      else {
+        const [x, y, w, h] = vehicle.box;
+        ctx.save();
+        ctx.filter = "blur(4px)";
+        ctx.fillStyle = "#161b2b9c";
+        ctx.beginPath();
+        ctx.ellipse(
+          x + 0.47 * w,
+          y + 0.866 * h,
+          0.48 * w,
+          0.115 * h,
+          -0.1,
+          0,
+          2 * Math.PI,
+        );
+        ctx.fill();
+        ctx.restore();
+        ctx.drawImage(rig, x, y, w, h);
+      }
       ctx.restore();
     }
     if (ready) return;

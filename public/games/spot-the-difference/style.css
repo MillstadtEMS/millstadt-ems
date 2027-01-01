@@ -167,7 +167,7 @@ nav .arcade {
   display: flex;
   flex-direction: column;
   min-height: calc(100svh - 71px);
-  background: linear-gradient(#8ed9fd, #daf6ff 52%, #fffadf 87%);
+  background: linear-gradient(#8ed9fd, #daf6ff 380px, #fffadf 680px);
   overflow: hidden;
   isolation: isolate;
   position: relative;
@@ -175,7 +175,8 @@ nav .arcade {
 #welcome::before {
   content: "";
   position: absolute;
-  inset: 0;
+  inset: 0 0 auto;
+  height: 680px;
   background: repeating-conic-gradient(
     from 2deg at 68% 48%,
     transparent 0deg 10deg,
@@ -183,24 +184,26 @@ nav .arcade {
   );
   z-index: -2;
 }
-#welcome::after {
+.hero::after {
   content: "";
   position: absolute;
   inset: auto 0 0;
-  height: clamp(150px, 22vw, 310px);
+  height: clamp(150px, 21vw, 285px);
+  width: 100vw;
+  left: calc(50% - 50vw);
   background: url(art/hills.svg) bottom center/100% 100% no-repeat;
   z-index: -1;
 }
 .hero {
-  flex: auto;
-  width: min(91%, 1320px);
+  position: relative;
+  width: min(91%, 1240px);
   margin: 0 auto;
   display: grid;
   grid-template-columns: 42% 54%;
   grid-template-rows: 1fr auto auto 1fr;
   align-items: center;
   column-gap: 4%;
-  padding: 55px 0 65px;
+  padding: 42px 0 50px;
   text-align: center;
 }
 .title {
@@ -279,7 +282,7 @@ h1 strong {
       #fff5 20% 26%,
       transparent 26%
     ),
-    url(art/station.webp) 0% 68%/720% auto;
+    url(art/base.webp) 15% 62%/640% auto;
 }
 .lens::before {
   content: "";
@@ -361,49 +364,118 @@ h1 strong {
   background: var(--paper);
   border-top: 3px solid var(--navy);
 }
+#browse {
+  background: white;
+  border: 2px solid var(--navy);
+  box-shadow: 0 3px var(--navy);
+}
+#browse svg {
+  transform: rotate(90deg);
+}
+.galleryBar,
 .trip {
-  max-width: 1050px;
+  width: min(93%, 1250px);
   margin: auto;
+}
+.galleryBar {
   display: flex;
   align-items: center;
-  justify-content: center;
-  gap: 10px;
-  padding: 20px 12px;
+  gap: 20px;
+  flex-wrap: wrap;
+  padding: 24px 0 18px;
+}
+#gallery {
+  scroll-margin: 18px;
+}
+#total {
+  color: var(--teal);
+  font-weight: 1000;
+}
+#top {
+  margin-left: auto;
+  text-decoration: underline;
+}
+.trip {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 22px 16px;
+  padding-bottom: 48px;
 }
 .trip button {
-  flex: 1;
-  display: flex;
+  position: relative;
+  flex-direction: column;
+  overflow: hidden;
+  padding: 0;
+  gap: 0;
+  border: 2px solid var(--navy);
+  background: white;
+  box-shadow: 0 4px var(--navy);
   justify-content: flex-start;
-  text-align: left;
-  font-size: 0.95rem;
-  padding: 5px 8px;
+  font-size: clamp(0.91rem, 1.28vw, 1.08rem);
 }
-.trip button:disabled {
-  opacity: 1;
+.trip span {
+  padding: 10px 6px;
+  text-wrap: balance;
+  margin: auto;
 }
-.trip button + button {
-  border-left: 2px dashed #b9c0ca;
-  border-radius: 0;
+.trip img {
+  width: 100%;
+  height: auto;
+  border-bottom: 2px solid var(--navy);
+}
+.trip small,
+.trip b {
+  position: absolute;
+  top: 6px;
+  display: grid;
+  place-items: center;
+  background: var(--yellow);
+  border: 2px solid var(--navy);
+  border-radius: 50%;
+  width: 34px;
+  height: 34px;
+  left: 6px;
+  font: 400 1.1rem var(--title);
+}
+.trip b {
+  left: auto;
+  right: 6px;
+  background: var(--teal);
+  color: white;
+  font-family: Nunito;
+  font-weight: 1000;
+}
+.trip .won {
+  background: #d6ffef;
+}
+.trip em {
+  font-style: normal;
+  font-size: 0.8rem;
+  padding-bottom: 8px;
+}
+.cameo {
+  border-radius: 50%;
+  aspect-ratio: 1;
+  object-fit: cover;
+  border: 3px solid var(--yellow);
+  outline: 2px solid var(--navy);
+}
+.medallion .cameo {
+  border: 9px solid var(--yellow);
+  outline: 5px solid var(--navy);
+}
+.medallion:has(.cameo)::after {
+  content: "★";
+  font-size: 2.4rem;
+  position: absolute;
+  bottom: -18px;
+  color: var(--yellow);
+  -webkit-text-stroke: 2px var(--navy);
 }
 .rig-medal {
   background: url(art/station.svg) center / contain no-repeat;
   aspect-ratio: 1;
   object-fit: contain;
-}
-.trip img {
-  width: 54px;
-  height: 54px;
-  flex: none;
-}
-.trip small {
-  display: block;
-  color: #3b5783;
-  letter-spacing: 0.08em;
-  font-size: 0.68rem;
-  margin-bottom: 4px;
-}
-.trip .won small {
-  color: var(--teal);
 }
 #game {
   max-width: min(1420px, max(835px, calc(300svh - 955px)));
@@ -708,6 +780,7 @@ dialog::backdrop {
 .options svg {
   display: block;
   width: min(100%, 104px);
+  object-fit: contain;
   aspect-ratio: 1;
 }
 #retry {
@@ -778,14 +851,16 @@ dialog::backdrop {
   overflow-wrap: anywhere;
 }
 #medals {
-  display: flex;
-  gap: 14px;
-  margin: 12px 0;
-  justify-content: center;
+  display: grid;
+  grid-template-columns: repeat(10, minmax(0, 1fr));
+  gap: 9px;
+  margin: 14px auto;
+  width: min(96%, 580px);
 }
 #medals img {
-  width: 16%;
-  max-width: 94px;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1;
 }
 .actions {
   gap: 16px;
@@ -859,23 +934,15 @@ dialog::backdrop {
 }
 @media (max-width: 980px) {
   .trip {
-    gap: 4px;
-  }
-  .trip button {
-    flex-direction: column;
-    text-align: center;
-    align-self: stretch;
-    font-size: 0.84rem;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
   }
   .hero {
-    padding: 70px 0;
+    padding: 44px 0;
   }
   .brand span {
     font-size: 1.2rem;
   }
-  .trip button + button {
-    border: none;
-  }
+
   #game {
     width: 97%;
   }
@@ -972,23 +1039,32 @@ dialog::backdrop {
     font-size: 1.7rem;
   }
   .trip {
-    padding: 13px 2px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px 10px;
   }
   .trip button {
-    min-width: 0;
-    gap: 4px;
-    padding: 0;
+    font-size: 0.92rem;
   }
-  .trip img {
-    width: clamp(40px, 13vw, 55px);
-    height: auto;
+  .trip small,
+  .trip b {
+    width: 29px;
+    height: 29px;
+    font-size: 0.98rem;
   }
-  .trip .long {
-    display: none;
+  .galleryBar {
+    gap: 0 8px;
+    padding: 12px 0;
   }
-  .trip small {
-    font-size: 0.6rem;
-    letter-spacing: 0;
+  #gallery {
+    width: 100%;
+    font-size: 1.55rem;
+  }
+  #total,
+  #top {
+    font-size: 0.87rem;
+  }
+  #medals {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
   }
   .lens {
     bottom: 15%;
@@ -1121,6 +1197,7 @@ dialog::backdrop {
     gap: 5px;
   }
   .options button {
+    overflow-wrap: anywhere;
     font-size: clamp(0.74rem, 3.5vw, 1rem);
     padding: 9px 3px;
     overflow-wrap: anywhere;
@@ -1157,9 +1234,6 @@ dialog::backdrop {
   }
   .hero {
     padding: 25px 0 45px;
-  }
-  .trip {
-    padding: 10px 4px;
   }
 }
 @media print {
@@ -1206,8 +1280,10 @@ dialog::backdrop {
     min-height: 1.25em;
     max-width: 95%;
   }
-  #medals img {
-    width: 68px;
+  #medals {
+    width: 450px;
+    gap: 7px;
+    grid-template-columns: repeat(10, 1fr);
   }
 }
 .reminder {
