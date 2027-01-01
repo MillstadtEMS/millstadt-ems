@@ -16,7 +16,7 @@
   function towerTime() {
     var now = window.tvTime();
     var year = new Date(now - 21600000).getUTCFullYear();
-    return now - Date.UTC(year, 0, 1, 6) < 60000 || Date.UTC(year + 1, 0, 1, 6) - now <= 60000;
+    return now - Date.UTC(year, 0, 1, 6) < 120000 || Date.UTC(year + 1, 0, 1, 6) - now <= 60000;
   }
   function start() {
     if (finished || towerTime()) return;

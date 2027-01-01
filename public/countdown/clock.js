@@ -3,7 +3,7 @@
    America/Chicago so that daylight saving is observed during the year. */
 (function (root) {
   'use strict';
-  const HOUR = 3600000, DAY = HOUR * 24, SHOW = 60;
+  const HOUR = 3600000, DAY = HOUR * 24, SHOW = (typeof location !== 'undefined' && /[?&]broadcast=1(?:&|$)/.test(location.search)) ? 60 : 120;
   const midnight = year => Date.UTC(year, 0, 1, 6);
   const yearOf = now => new Date(now - 6 * HOUR).getUTCFullYear();
 

@@ -8,7 +8,7 @@
   }
   function two(n) { return n < 10 ? '0' + n : String(n); }
   function now() { return new Date().getTime(); }
-  var offset = 0, timer, showStart = 0;
+  var offset = 0, timer, showStart = 0, showSeconds = 120;
 
   window.tvTime = function () { return now() + offset; };
 
@@ -21,7 +21,7 @@
     var start = Date.UTC(year, 0, 1, 6);
     var remaining = Math.ceil((Date.UTC(year + 1, 0, 1, 6) - t) / 1000);
     var days = Math.floor(remaining / 86400);
-    var midnight = t - start < 60000;
+    var midnight = t - start < showSeconds * 1000;
     show('timer', !midnight);
     show('greeting', midnight);
     show('zone', !midnight);
@@ -114,7 +114,7 @@
     reveal();
   }
 
-  // Low-resolution effects run only for the minute after midnight. Clock
+  // Low-resolution effects run only for two minutes after midnight. Clock
   // updates and greetings remain independent of graphics support.
   function startFireworks() {
     var canvas = el('sky'), ctx;
@@ -127,16 +127,27 @@
     function frame() {
       var t = (now() + offset - showStart) / 1000;
       ctx.clearRect(0, 0, 960, 540);
-      if (!showStart || t < 0 || t >= 60) return;
-      var last = Math.floor(t * 2);
-      for (var n = last; n >= 0 && n > last - 4; n--) {
-        var age = t - n / 2;
+      if (!showStart || t < 0 || t >= showSeconds) return;
+      // Integrate a ramp from two to ten shells per second over the last
+      // 25 seconds. Invert it to recover every shell's age after a slow frame.
+      var finale = showSeconds - 25, u = Math.max(0, t - finale);
+      var last = Math.floor(2 * t + 0.16 * u * u);
+      for (var n = last; n >= 0 && n > last - 20; n--) {
+        var extra = n - 2 * finale;
+        var born = extra <= 0 ? n / 2 : finale + (Math.sqrt(4 + 0.64 * extra) - 2) / 0.32;
+        var age = t - born;
+        if (age >= 2) break;
+        var power = Math.max(0, born - finale) / 25;
         var x = (n % 2 ? 620 : 125) + (n * 131) % 210;
         var y = 70 + (n * 79) % 145;
-        var r = (95 + (n * 17) % 50) * (1 - Math.exp(-2.2 * age));
-        ctx.globalAlpha = Math.min(1, 1.35 - age * 0.68);
-        ctx.strokeStyle = colors[n % colors.length];
-        ctx.lineWidth = 1.9;
+        if (power && n % 3 === 0) {
+          x = 220 + (n * 83) % 520;
+          y = 85 + (n * 29) % 55;
+        }
+        var r = (1 + power * 0.55) * (95 + (n * 17) % 50) * (1 - Math.exp(-2.2 * age));
+        ctx.globalAlpha = Math.max(0, Math.min(1, 1.35 - age * 0.68, (showSeconds - t) * 2));
+        ctx.strokeStyle = power > 0.72 && n % 2 ? (n % 4 === 1 ? '#fff6d8' : '#ffc44d') : colors[n % colors.length];
+        ctx.lineWidth = 1.9 + power;
         ctx.lineCap = 'round';
         ctx.beginPath();
         ctx.fillStyle = '#fff5cc';

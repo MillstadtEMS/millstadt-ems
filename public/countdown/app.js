@@ -212,7 +212,7 @@
       currentShot=active;
     }
     const since=now-Countdown.midnight(Countdown.yearOf(now));
-    const boundary=Math.min(Math.abs(s.delta-73000),Math.abs(since-62000));
+    const boundary=Math.min(Math.abs(s.delta-73000),Math.abs(since-(s.duration+2)*1000));
     const fade=Math.min(1,Math.max(0,(1080-boundary)/730));
     if(fade!==lastFade){el('cut').style.opacity=fade;lastFade=fade}
   }

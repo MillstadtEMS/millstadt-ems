@@ -202,6 +202,20 @@
       add(f(5.546), .5, .187, 1.22, 'willow', 6);
       pair(f(5.788), .144, .312, 1.062, 'willow', 0, 0);
       pair(f(6.15), .276, .297, .764, 'palm', 6, 6);
+      if (duration === 120) {
+        // Crossing fans accelerate into a full-width gold canopy.
+        for (let i = 0; i < 6; i++) {
+          const t = duration - 24 + 5.1 * i - .31 * i * i;
+          sweep(t, i % 2 === 0, [1, 6, 2, 0], .409, .19 - .016*i, 'palm');
+          pair(t + 1.24, .18 + .025*i, .206, 1.24, 'peony', 4, 6);
+        }
+        sweep(f(3.89), false, [0, 6, 4], .38, .108, 'orbit');
+        sweep(f(4.06), true, [6, 1, 2], .435, .108, 'peony');
+        for (let i = 0; i < 4; i++) {
+          pair(f(5.46 + .24*i), .086 + .102*i, .31 - .042*i, .91 + .09*i, 'willow', 0, 6, .04);
+        }
+        add(f(6.38), .5, .21, 1.52, 'dahlia', 6);
+      }
       add(f(6.323), .5, .25, .717, 'orbit', 0);
     }
     return shots.sort((a, b) => a.at - b.at);
