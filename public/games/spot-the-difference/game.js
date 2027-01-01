@@ -1,4 +1,4 @@
-import { levels } from "./levels.js";
+import { levels, homeSafety } from "./levels.js";
 import { answerArt } from "./art/answers.js";
 import { loadPicture } from "./picture.js";
 import * as sound from "./sound.js";
@@ -9,13 +9,16 @@ const icon = (name, extra = "") =>
 document
   .querySelectorAll("[data-icon]")
   .forEach((el) => (el.innerHTML = icon(el.dataset.icon)));
+const thumbnail = (i) => "art/thumbs/" + levels[i].scene + ".webp";
 const badge = (i) =>
-  levels[i].scene === "station"
-    ? '<img class="rig-medal" src="/images/millstadt-ems/medic-3935.webp" alt="Rig Ready badge">'
-    : `<img src="art/${levels[i].scene}.svg" alt="${levels[i].badge} badge">`;
-const storageKey = "millstadt:spot-the-difference:v1";
+  levels[i].items[0].path
+    ? `<img class="cameo" src="${thumbnail(i)}" alt="${levels[i].badge} badge">`
+    : levels[i].scene === "station"
+      ? '<img class="rig-medal" src="/images/millstadt-ems/medic-3935.webp" alt="Rig Ready badge">'
+      : `<img src="art/${levels[i].scene}.svg" alt="${levels[i].badge} badge">`;
+const storageKey = "millstadt:spot-the-difference:v2";
 let current = 0,
-  medals = 0,
+  medals = new Set(),
   found = new Set(),
   mode = "easy",
   picture,
@@ -33,32 +36,61 @@ const count = levels.length;
 const modal = $("modal");
 const validIndex = (i, n) => Number.isInteger(i) && i >= 0 && i < n;
 
-// Persist only numeric game progress. Never store settings, input fields or timestamps.
+// Save just numbers. v1 had five levels in a fixed order and a single star list.
+const stars = levels.map(() => new Set());
 try {
-  const saved = JSON.parse(localStorage.getItem(storageKey));
-  if (
-    saved &&
-    validIndex(saved.medals, count + 1) &&
-    validIndex(saved.current, count) &&
-    saved.current <= saved.medals
-  ) {
+  const saved = JSON.parse(
+    localStorage.getItem(storageKey) ||
+      localStorage.getItem("millstadt:spot-the-difference:v1"),
+  );
+  if (saved && validIndex(saved.current, count)) {
     current = saved.current;
-    medals = saved.medals;
-    if (Array.isArray(saved.found))
-      found = new Set(saved.found.filter((i) => validIndex(i, 5)));
+    if (Array.isArray(saved.medals)) {
+      medals = new Set(saved.medals.filter((i) => validIndex(i, count)));
+      if (Array.isArray(saved.found)) {
+        stars.forEach((_, i) => {
+          if (Array.isArray(saved.found[i]))
+            stars[i] = new Set(saved.found[i].filter((n) => validIndex(n, 5)));
+        });
+      }
+    } else if (validIndex(saved.medals, 6) && current < 5) {
+      for (let i = 0; i < saved.medals; i++) medals.add(i);
+      if (Array.isArray(saved.found))
+        stars[current] = new Set(saved.found.filter((n) => validIndex(n, 5)));
+      if (medals.has(current) && stars[current].size === 5) {
+        stars[current].clear();
+        current = medals.size;
+      }
+    }
   }
 } catch {
   /* Private browsing can disable storage. */
 }
-function save(advance = false) {
-  const progress = advance
-    ? { current: current + 1, medals, found: [] }
-    : { current, medals, found: [...found] };
+found = stars[current];
+function save(next = current) {
+  const progress = {
+    current: next,
+    medals: [...medals],
+    found: stars.map((set) => [...set]),
+  };
   try {
     localStorage.setItem(storageKey, JSON.stringify(progress));
   } catch {
     /* Continue in memory. */
   }
+}
+function choose(index) {
+  current = index;
+  found = stars[index];
+  save();
+  play();
+}
+function nextIndex() {
+  for (let offset = 1; offset < count; offset++) {
+    const i = (current + offset) % count;
+    if (!medals.has(i)) return i;
+  }
+  return 0;
 }
 function setMode(next) {
   mode = next;
@@ -90,35 +122,35 @@ function view(id) {
 function menu() {
   stopRound();
   view("welcome");
-  if (medals > current && found.size === 5 && current < count - 1) {
-    current++;
-    found.clear();
-    save();
-  }
+  found = stars[current];
   $("play").querySelector("span").textContent =
-    medals === count && found.size === 5
+    medals.size === count && !found.size
       ? "Certificate"
-      : current || found.size
+      : current || found.size || medals.size
         ? "Continue"
         : "Play";
-  $("restart").hidden = !(current || found.size);
+  $("restart").hidden = !(current || found.size || medals.size);
+  $("total").textContent = `★ ${medals.size} of ${count} badges`;
   $("trip").innerHTML = levels
-    .map(
-      (level, i) =>
-        `<button ${i > medals ? "disabled" : ""} class="${medals > i ? "won" : ""}" aria-label="${i > medals ? "Locked" : medals > i ? "Replay" : "Choose"} level ${i + 1}, ${level.title}">${badge(i)}<span><small>${medals > i ? "★ EARNED" : "LEVEL " + (i + 1)}</small><span class="long">${level.title}</span></span></button>`,
-    )
+    .map((level, i) => {
+      const won = medals.has(i);
+      const n = stars[i].size;
+      const action = n ? "Continue" : won ? "Replay" : "Play";
+      return `<button class="${won ? "won" : ""}" aria-label="${action} level ${i + 1}, ${level.title}${won ? ", badge earned" : ""}${n ? ", " + n + " stars" : ""}">
+      <img src="${thumbnail(i)}" width="270" height="180" loading="lazy" alt="">
+      <small>${i + 1}</small>${won ? '<b aria-hidden="true">✓</b>' : ""}
+      <span>${level.title}</span>${n ? `<em>${n} of 5 stars</em>` : ""}
+      </button>`;
+    })
     .join("");
   Array.from($("trip").children).forEach(
-    (b, i) =>
-      (b.onclick = () => {
-        if (i !== current || i < medals) found.clear();
-        current = i;
-        save();
-        $("restart").hidden = !(current || found.size);
-        $("play").querySelector("span").textContent = "Play level " + (i + 1);
-        $("play").focus();
-      }),
+    (button, i) => (button.onclick = () => choose(i)),
   );
+}
+function gallery() {
+  menu();
+  $("trip").children[current].focus({ preventScroll: true });
+  $("trip").children[current].scrollIntoView({ block: "center" });
 }
 function audioButton(id, button) {
   if (muted) return;
@@ -313,7 +345,7 @@ async function play() {
   nextHint = 0;
   lastFind = [...found].at(-1);
   try {
-    const artwork = await loadPicture(level.scene);
+    const artwork = await loadPicture(level);
     if (turn !== generation) return;
     picture = artwork;
     $("pair").replaceChildren(scene("oops", level), scene("ready", level));
@@ -373,41 +405,37 @@ function quiz() {
   openModal("q" + (current + 1));
 }
 function win() {
-  medals = Math.max(medals, current + 1);
-  save(current < count - 1);
+  medals.add(current);
+  // Keep the solved pair visible while the badge is up, then start a fresh replay.
+  stars[current] = new Set();
+  save(nextIndex());
   sound.pop(true);
   const level = levels[current];
   modal.innerHTML =
     tools("You got it!") +
     `<div class="medallion">${badge(current)}</div>
     <h2 id="modalTitle" tabindex="-1">${level.badge}</h2>
-    <p class="badgeText">You earned a badge! ${medals} of ${count} collected.</p>
-    <button class="primary" id="next">${current === count - 1 ? "See certificate" : "Next level"} ${icon("ArrowRight")}</button>`;
+    <p class="badgeText">You earned a badge! ${medals.size} of ${count} collected.</p>
+    <button class="primary" id="next">${medals.size === count ? "See certificate" : "Next level"} ${icon("ArrowRight")}</button>`;
   openModal("badge");
   $("next").onclick = () => {
-    if (current === count - 1) certificate();
-    else {
-      current++;
-      found.clear();
-      save();
-      play();
-    }
+    if (medals.size === count) certificate();
+    else choose(nextIndex());
   };
   $("closeModal").onclick = () => modal.close();
 }
 function certificate() {
-  if (medals !== count) return;
+  if (medals.size !== count) return;
   stopRound();
+  found = stars[current];
   view("certificate");
   $("medals").innerHTML = levels.map((_, i) => badge(i)).join("");
   $("certificate").querySelector("h2").focus({ preventScroll: true });
   sound.read("finish", $("medals"));
 }
 function restart() {
-  current = 0;
-  found.clear();
-  save();
-  play();
+  stars[0].clear();
+  choose(0);
 }
 $("topics").innerHTML = levels
   .map(
@@ -415,12 +443,22 @@ $("topics").innerHTML = levels
       `<details><summary>${l.title}</summary><ul>${l.items.map((item) => "<li>" + item.lesson + "</li>").join("")}</ul><p><strong>Talk together</strong> ${l.starter}</p></details>`,
   )
   .join("");
+$("atHome").innerHTML =
+  `<h3>${homeSafety.title}</h3><ul>${homeSafety.items.map(({ lesson }) => "<li>" + lesson + "</li>").join("")}</ul><p><strong>Talk together</strong> ${homeSafety.starter}</p><p><strong>${homeSafety.question}</strong> ${homeSafety.answer}</p>`;
 $("home").onclick = menu;
-$("menu").onclick = menu;
+$("menu").onclick = gallery;
+$("browse").onclick = () => {
+  $("gallery").focus({ preventScroll: true });
+  $("gallery").scrollIntoView({ block: "start" });
+};
+$("top").onclick = () => {
+  $("play").focus({ preventScroll: true });
+  window.scrollTo(0, 0);
+};
 $("easy").onclick = () => setMode("easy");
 $("challenge").onclick = () => setMode("challenge");
 $("play").onclick = () => {
-  if (medals === count && found.size === 5) {
+  if (medals.size === count && !found.size) {
     sound.unlock();
     certificate();
   } else play();
@@ -444,10 +482,8 @@ modal.onclose = () => {
   if (modal.open || !$("certificate").hidden || !picture) return;
   sound.quiet();
   if ($("next")) {
-    if (current < count - 1) {
-      current++;
-      found.clear();
-    }
+    current = nextIndex();
+    found = stars[current];
     modal.replaceChildren();
     menu();
     $("play").focus();

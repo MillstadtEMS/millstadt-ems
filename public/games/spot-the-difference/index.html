@@ -53,15 +53,16 @@
             </p>
             <h1>Spot the <strong>Difference</strong></h1>
             <p class="sub">
-              Find five changes in each picture and help the crew get ready!
+              30 pictures, 150 differences! Find five in each scene to earn a
+              badge.
             </p>
           </div>
           <div class="print">
             <img
               class="poster"
-              src="art/station.webp"
+              src="art/base.webp"
               fetchpriority="high"
-              alt="A Millstadt EMS ambulance and its crew in the sunshine outside the station"
+              alt="Two Millstadt ambulances outside the 3935 and 3926 bays at 100 East Laurel Street"
               width="1536"
               height="1024"
             />
@@ -79,17 +80,27 @@
             <button class="primary" id="play">
               <i data-icon="Play"></i><span>Play</span>
             </button>
+            <button id="browse">
+              <i data-icon="ArrowRight"></i> Choose a picture
+            </button>
             <button id="restart" hidden>
               <i data-icon="RotateCcw"></i>Play from the start
             </button>
           </div>
         </div>
-        <div class="ribbon"><div class="trip" id="trip"></div></div>
+        <section class="ribbon" aria-labelledby="gallery">
+          <div class="galleryBar">
+            <h2 id="gallery" tabindex="-1">Pick a picture</h2>
+            <p id="total"></p>
+            <button id="top">Back to top</button>
+          </div>
+          <div class="trip" id="trip"></div>
+        </section>
       </section>
       <section id="game" aria-labelledby="levelTitle" hidden>
         <div class="gamebar">
           <div class="name">
-            <button id="menu" aria-label="Game menu">
+            <button id="menu" aria-label="Choose a picture">
               <i data-icon="House"></i>
             </button>
             <div>
@@ -134,7 +145,7 @@
           <p>This certificate celebrates</p>
           <p id="recipient" dir="auto"></p>
           <p>
-            for finding all 25 differences and earning five safety badges with
+            for finding all 150 differences and earning 30 safety badges with
             Millstadt EMS.
           </p>
           <div id="medals"></div>
@@ -178,9 +189,9 @@
       </p>
       <h3>Play together</h3>
       <p>
-        Ask your child what changed and why. Tap either picture or use Tab and
-        Enter or Space. Select a checkmark to hear its lesson again. You can use
-        as many hints as you like.
+        Choose any picture to play. Ask your child what changed and why. Tap
+        either picture or use Tab and Enter or Space. Select a checkmark to hear
+        its lesson again. You can use as many hints as you like.
       </p>
       <p>
         Easy has larger pictures and glowing hints. Challenge has smaller
@@ -188,11 +199,12 @@
       </p>
       <h3>Lessons and conversation starters</h3>
       <div id="topics"></div>
+      <section id="atHome"></section>
       <h3>Privacy</h3>
       <p>
-        All calls are pretend. No phone in the game can make a call. This game
-        has no ads, accounts, chat or analytics. Stars and badges stay in this
-        browser. The optional first name appears only on this certificate.
+        The phones in these pictures can’t make calls. This game has no ads,
+        accounts, chat or analytics. Stars and badges stay in this browser. The
+        optional first name appears only on this certificate.
       </p>
       <button id="return" class="yellow">Back to the game</button>
     </dialog>

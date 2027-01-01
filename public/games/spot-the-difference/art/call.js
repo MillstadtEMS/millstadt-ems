@@ -1,21 +1,12 @@
-// From the front porch, the door and the two windows tell the story
-// from left to right. Keep both practice labels in the shared painting.
+// Five separately removable patches on the station illustration.
 const masks = [
-  // Find a grown-up
-  { pin: [151, 354], path: "M66 200H207L215 274L265 293V544H87L72 514Z" },
-  // Reach the practice phone
+  { pin: [105, 395], path: "M0 254H185V386L185 391L190 424L182 439V600H0Z" },
   {
-    pin: [409, 326],
-    path: "M344 236H425L429 234H533L532 309L511 328L544 352L554 409H377L365 348L360 312L361 278L376 266H344Z",
+    pin: [429, 381],
+    path: "M302 435H372V481H302Z M382 317H449L452 343L488 351L530 350L568 401V471H379Z",
   },
-  // House number
-  { pin: [456, 83], path: "M416 55H503V111H416Z" },
-  // Keep listening
-  {
-    pin: [711, 328],
-    path: "M670 233H819V311L830 357L826 409H675L661 353L664 302L676 288Z",
-  },
-  // Porch light and the glow it casts on the siding
-  { pin: [166, 74], path: "M0 52L116 0H309L307 123H293V142H13L0 126Z" },
+  { pin: [112, 198], path: "M91 152H136V238H91Z" },
+  { pin: [716, 378], path: "M647 304H830V475H647Z" },
+  { pin: [573, 88], path: "M453 0H696V203H453Z" },
 ];
 export default masks;

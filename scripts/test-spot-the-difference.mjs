@@ -5,7 +5,10 @@ import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import test from "node:test";
 import { createCanvas, loadImage, Path2D } from "@napi-rs/canvas";
-import { levels } from "../public/games/spot-the-difference/levels.js";
+import {
+  levels,
+  homeSafety,
+} from "../public/games/spot-the-difference/levels.js";
 import { answerArt } from "../public/games/spot-the-difference/art/answers.js";
 
 const root = new URL("../public/games/spot-the-difference/", import.meta.url);
@@ -15,7 +18,7 @@ const answers = {
   station: "aed",
   streets: "helmet",
   call: "911",
-  home: "tell",
+  fleet: "ambulance",
   park: "water",
 };
 const labels = levels.flatMap((l) => l.items);
@@ -28,7 +31,7 @@ test("EMS Arcade opens the standalone game and all safety topics are included", 
     menu,
     /<a\b[^>]*href="\/games\/spot-the-difference\/index\.html"[^>]*>/,
   );
-  assert.match(menu, /src="\/games\/spot-the-difference\/art\/station\.webp"/);
+  assert.match(menu, /src="\/games\/spot-the-difference\/art\/base\.webp"/);
   assert.match(html, /<title>Millstadt EMS: Spot the Difference<\/title>/);
   assert.match(html, /In an emergency, call 911/);
   assert.match(html, /Poison Help: 1-800-222-1222/);
@@ -37,14 +40,17 @@ test("EMS Arcade opens the standalone game and all safety topics are included", 
     /This game teaches safety basics\. It does not replace first aid or CPR training\./,
   );
   assert.deepEqual(
-    levels.map((l) => l.scene),
+    levels.slice(0, 5).map((l) => l.scene),
     Object.keys(answers),
   );
   assert.equal(new Set(levels.map((l) => l.badge)).size, levels.length);
-  assert.equal(
-    new Set(labels.map((item) => item.lesson)).size,
-    levels.length * 5,
-  );
+  assert.equal(levels.length, 30);
+  for (const key of ["scene", "title", "question"])
+    assert.equal(new Set(levels.map((l) => l[key])).size, levels.length, key);
+  assert.equal(labels.length, 150);
+  assert.equal(homeSafety.items.length, 5);
+  assert.match(homeSafety.answer, /tell a grown-up/);
+  assert.doesNotMatch(html + read("levels.js"), /practice phone/i);
 });
 
 for (const [index, level] of levels.entries()) {
@@ -62,23 +68,40 @@ for (const [index, level] of levels.entries()) {
     ]) {
       assert.match(line, /\S/);
     }
-    assert.match(read(`art/${scene}.svg`), /<svg\b/);
+    assert.equal(new Set(items.map((i) => i.lesson)).size, 5);
+    assert.ok(
+      readFileSync(new URL(`art/thumbs/${scene}.webp`, root)).length > 1000,
+    );
+    if (!items[0].path) assert.match(read(`art/${scene}.svg`), /<svg\b/);
     assert.match(question, /\?$/);
     assert.equal(choices.length, 3);
     assert.equal(new Set(choices.map(([id]) => id)).size, 3);
-    assert.equal(correct, answers[scene]);
+    if (answers[scene]) assert.equal(correct, answers[scene]);
+    else
+      assert.ok(
+        items.some((item) => item.audio === correct.replace("-roll", "")),
+        correct,
+      );
     assert.ok(choices.some(([id]) => id === correct));
     for (const [id, label] of choices) {
       assert.match(label, /\S/);
       const picture = answerArt(id);
       assert.match(picture, /^<(?:img|svg)\b/, id);
       const file = picture.match(/<img src="([^"]+)"/)?.[1];
-      if (file) assert.match(read(file), /<svg\b/);
+      if (file?.endsWith(".svg")) assert.match(read(file), /<svg\b/);
+      if (file?.endsWith(".webp"))
+        assert.ok(
+          readFileSync(
+            new URL(file.startsWith("/") ? "../.." + file : file, root),
+          ).length > 500,
+        );
     }
   });
 
   test(`${scene} has five separate, reachable image changes`, async () => {
-    const { default: masks } = await import(new URL(`art/${scene}.js`, root));
+    const masks = items[0].path
+      ? items
+      : (await import(new URL(`art/${scene}.js`, root))).default;
     assert.equal(masks.length, items.length);
     const ctx = createCanvas(width, height).getContext("2d");
     const pixels = () => ctx.getImageData(0, 0, width, height).data;
@@ -94,6 +117,16 @@ for (const [index, level] of levels.entries()) {
       return image;
     };
     ctx.drawImage(await load(""), 0, 0, width, height);
+    if (level.vehicle) {
+      const { src, box } = level.vehicle;
+      assert.match(
+        src,
+        /^\/(?:games\/find-the-rig\/assets\/d-(?:m39(?:25|26|35)|f550)|images\/millstadt-ems\/medic-3935)\.webp$/,
+      );
+      const rig = await loadImage(readFileSync(new URL("../.." + src, root)));
+      assert.ok(Math.abs(rig.width / rig.height - box[2] / box[3]) < 0.025);
+      ctx.drawImage(rig, ...box);
+    }
     const ready = pixels();
     const sheet = await load("-oops");
     for (const [i, { box, label }] of items.entries()) {
@@ -165,8 +198,12 @@ function checkVoice(id) {
   );
 }
 
-test("Narration has unique lesson IDs and includes shared prompts", () => {
-  assert.equal(new Set(labels.map((item) => item.audio)).size, labels.length);
+test("Each reused lesson has identical narration and includes shared prompts", () => {
+  const lines = new Map();
+  for (const { audio, lesson } of labels) {
+    if (lines.has(audio)) assert.equal(lesson, lines.get(audio));
+    lines.set(audio, lesson);
+  }
   for (const id of ["intro", "look", "stars", "badge", "finish"])
     checkVoice(id);
 });
@@ -211,11 +248,11 @@ test("No real calls or network APIs, only local progress can be saved", () => {
     /https?:\/\//i,
   );
   const compact = source.replace(/\s+/g, "");
-  assert.equal(compact.match(/localStorage/g)?.length, 2);
+  assert.equal(compact.match(/localStorage/g)?.length, 3);
   assert.ok(compact.includes("localStorage.getItem(storageKey)"));
   assert.match(
     compact,
-    /constprogress=advance\?\{current:current\+1,medals,found:\[\],?\}:\{current,medals,found:\[\.\.\.found\],?\}/,
+    /constprogress=\{current:next,medals:\[\.\.\.medals\],found:stars\.map\(\(?set\)?=>\[\.\.\.set\]\),?\}/,
   );
   assert.match(
     compact,
