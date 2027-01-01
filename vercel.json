@@ -1,4 +1,10 @@
 {
+  "rewrites": [
+    {
+      "source": "/tv",
+      "destination": "/countdown/tv.html"
+    }
+  ],
   "redirects": [
     {
       "source": "/countdown(/)?",
