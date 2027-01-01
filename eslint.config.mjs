@@ -125,7 +125,7 @@ const eslintConfig = defineConfig([
     ...packagedGameLibraries,
     ...tvBundles,
     // The countdown worker bundles Three.js and the winter district model.
-    verifyGameScript("public/countdown/snow.js", ["f78ff2e9bc9468e3f8d83e50d170129d904f73c0e0d1539076ead0b779351ada"]),
+    verifyGameScript("public/countdown/snow.js", ["cbe3fab19354ba0d5336ba64c5b85e273725006b88b60d486ebc40dfa4aab731"]),
     ...bowlingLibraries,
     cupBundle,
     // Generated Three.js and QR bundle. The editable game modules stay under normal linting.
