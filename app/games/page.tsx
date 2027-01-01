@@ -14,7 +14,7 @@ import { fullTitle, title } from "@/lib/games/medic-munch/copy";
 
 export const metadata = {
   title: "Games",
-  description: "Play District 39: Emergency Response, Millstadt EMS Drone Simulator, Millstadt Backroads, Rig Vault, Find the Rig, Chief on Duty, Code 3 Knockout, Germ Invaders: Ambulance Defense, Rescue Roll, Station Bowl, First Responder Pinball, Medics vs Nurses, " + clearTitle + ", Millstadt Kart Rush, First Response Cup, Redline EMS, Escape the Ambulance, Code 3 Jam, Code 3 Ice, Code 3 Blitz, Code 3 SlugFest, Metro East First Responder Golf, Code 3 Rush, Code Yellow: Millstadt Medic, Siren Run, " + GAME_NAME + ", " + titles["stand-clear"] + ", " + titles["scene-safe"] + " and " + fullTitle + ", try the Lead II by Ten Eight cardiac monitor simulator or visit Kids Club for 68 family games.",
+  description: "Play District 39: Emergency Response, Millstadt EMS Drone Simulator, Code 3 Soccer, First Responder Smash Tennis, Millstadt Backroads, Rig Vault, Find the Rig, Chief on Duty, Code 3 Knockout, Germ Invaders: Ambulance Defense, Rescue Roll, Station Bowl, First Responder Pinball, Medics vs Nurses, " + clearTitle + ", Millstadt Kart Rush, First Response Cup, Redline EMS, Escape the Ambulance, Code 3 Jam, Code 3 Ice, Code 3 Blitz, Code 3 SlugFest, Metro East First Responder Golf, Code 3 Rush, Code Yellow: Millstadt Medic, Siren Run, " + GAME_NAME + ", " + titles["stand-clear"] + ", " + titles["scene-safe"] + " and " + fullTitle + ", try the Lead II by Ten Eight cardiac monitor simulator or visit Kids Club for 68 family games.",
 };
 
 export default function GamesPage() {
@@ -46,6 +46,28 @@ export default function GamesPage() {
           <p>Learn to hover, fly through rings and land at Rocket Park. Then explore Millstadt on foot and find all 45 drones.</p>
           <span><Play size={19} aria-hidden /> Play Drone Simulator</span>
           <small>Fly with touch, a keyboard or an Xbox controller. Choose Beginner or Advanced in free flight.</small>
+        </div>
+      </a>
+      <a id="soccer" href="/games/responder-sports/index.html#soccer" data-snow-own-click="" aria-label="Play Code 3 Soccer" className={styles.scene}>
+        <Image src="/games/responder-sports/soccer.webp" width={1672} height={941}
+          alt="A Millstadt EMS player races a firefighter and a Dalmatian to the ball"
+          sizes="(max-width: 719px) 100vw, 426px" unoptimized className="h-full w-full object-cover object-[83%_center]" />
+        <div>
+          <h2>Code 3 Soccer</h2>
+          <p>Pick one of 33 local teams for a 5-on-5 match. Chase the cup or take on the keeper in a penalty shootout.</p>
+          <span><Play size={19} aria-hidden /> Play soccer</span>
+          <small>One to four players. Play with touch, a keyboard or controllers.</small>
+        </div>
+      </a>
+      <a id="tennis" href="/games/responder-sports/index.html#tennis" data-snow-own-click="" aria-label="Play First Responder Smash Tennis" className={styles.scene}>
+        <Image src="/games/responder-sports/tennis.webp" width={1672} height={941}
+          alt="A Millstadt medic and a firefighter rally on the tennis court"
+          sizes="(max-width: 719px) 100vw, 426px" unoptimized className="h-full w-full object-cover object-[83%_center]" />
+        <div>
+          <h2>First Responder Smash</h2>
+          <p>Play singles or doubles on four Millstadt courts. Charge a Siren Serve in the tournament or try to hit a moving target in ten serves.</p>
+          <span><Play size={19} aria-hidden /> Play tennis</span>
+          <small>One to four players. Play with touch, a keyboard or controllers.</small>
         </div>
       </a>
       <a href="/games/rig-vault/index.html" data-snow-own-click="" aria-label="Play Rig Vault" className={styles.scene}>
