@@ -1,6 +1,11 @@
 {
   "redirects": [
     {
+      "source": "/countdown(/)?",
+      "destination": "/countdown/index.html",
+      "permanent": false
+    },
+    {
       "source": "/financial-transparency/audits/annual-audit-fy-2025-2026-draft.pdf",
       "destination": "/financial-transparency/audits/annual-audit-fy-2025-2026.pdf",
       "permanent": true

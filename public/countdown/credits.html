@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; object-src 'none'; form-action 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; font-src 'self'; connect-src 'self' https://time.exact-time.eu; worker-src 'self' blob:">
+  <meta name="referrer" content="no-referrer">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#020c3b">
+  <title>Credits • Millstadt New Year’s Countdown</title>
+  <link rel="icon" href="mark.svg" type="image/svg+xml">
+  <style>
+    @font-face{font-family:Outfit;src:url(fonts/outfit.woff2) format('woff2');font-weight:100 900;font-display:swap}
+    @font-face{font-family:Display;src:url(fonts/dm-serif-display.woff2) format('woff2');font-display:swap}
+    :root{color-scheme:dark;--gold:#ffda88;--paper:#fffbef;--rule:#dce4ff34}
+    *{box-sizing:border-box}
+    body{margin:0;background:radial-gradient(ellipse at 7% 0,#133067 0,transparent 43rem),linear-gradient(#020c3b,#040b25);color:#dae3f7;font:400 1.0625rem/1.6 Outfit,Arial,sans-serif}
+    main{max-width:56rem;margin:auto;padding:max(1.5rem,env(safe-area-inset-top)) max(clamp(1.35rem,6vw,4rem),env(safe-area-inset-right)) max(3rem,env(safe-area-inset-bottom)) max(clamp(1.35rem,6vw,4rem),env(safe-area-inset-left))}
+    a,summary{color:var(--gold);text-decoration-thickness:.06em;text-underline-offset:.2em}
+    a:hover,summary:hover{color:white}
+    a:focus-visible,summary:focus-visible{outline:2px solid var(--gold);outline-offset:5px;border-radius:3px}
+    nav{display:flex;align-items:center;justify-content:space-between;gap:.8rem;flex-wrap:wrap}
+    .place{width:clamp(6.5rem,30vw,10rem);height:auto;overflow:hidden;filter:drop-shadow(0 2px 6px #01071caa)}
+    .live{display:inline-flex;align-items:center;justify-content:center;text-decoration:none;min-height:2.875rem;border:1px solid #ffda8870;border-radius:2rem;padding:.6rem 1.2rem;font-size:1rem;font-weight:500}
+    .live:hover{background:#ffda8815}
+    header{padding:clamp(3rem,8vw,5rem) 0 2.25rem}
+    h1,h2{font-family:Display,Georgia,serif;color:var(--paper);font-weight:400;line-height:1.12;margin:0}
+    h1{font-size:clamp(3rem,8vw,5rem);letter-spacing:-.02em}
+    h2{font-size:clamp(1.65rem,4vw,2.1rem);margin-bottom:1.2rem}
+    .label{font-weight:500;font-size:.875rem;color:var(--gold);letter-spacing:.18em;text-transform:uppercase;margin:0 0 .7rem}
+    p{margin:1rem 0 0;text-wrap:pretty}
+    header p:last-child{font-size:1.18rem;max-width:59ch}
+    section,footer{padding:2rem 0;border-top:1px solid var(--rule)}
+    footer{padding-bottom:0}
+    strong{font-weight:600;color:var(--paper)}
+    summary{cursor:pointer;min-height:2.75rem;padding:.55rem 0}
+    details{margin-top:.6rem}
+    details p{font-size:.95rem;margin:.65rem 0;color:#c0cee6}
+    .download{display:inline-flex;align-items:center;gap:.55rem;margin-top:.5rem;min-height:2.75rem}
+    .download svg{flex:none;width:1.25rem;height:1.25rem}
+  </style>
+</head>
+<body>
+  <main>
+    <nav aria-label="Countdown">
+      <svg class="place" role="img" aria-label="Millstadt, Illinois" viewBox="72 249 1273 526" xmlns="http://www.w3.org/2000/svg">
+        <image href="wordmark.png" width="1417" height="1417"/>
+      </svg>
+      <a class="live" href="/countdown">Back to live</a>
+    </nav>
+    <header>
+      <p class="label">Millstadt, Illinois</p>
+      <h1>Show credits</h1>
+      <p>The countdown follows Central time. The winter flight uses Millstadt EMS District’s game <strong>District 39</strong> to bring the village to life. The snowfall, lights and traffic are animated.</p>
+      <p>Millstadt windmill lettering from Millstadt EMS. The <a href="https://www.villageofmillstadt.org/1203/Department-Logo-Information">Village of Millstadt</a> shares the story behind the design.</p>
+    </header>
+    <section>
+      <h2>Keeping time</h2>
+      <p>The clock checks <a href="https://exact-time.eu/time-api">Exact Time EU</a>, which synchronizes with Germany’s national time institute, PTB. The display estimates the network delay using the fastest valid reading. Connection and screen delays can still affect timing.</p>
+      <p>If the service is unavailable, the countdown uses its last successful synchronization or the device clock. Open the clock on the live display to see its current source.</p>
+    </section>
+    <section>
+      <h2>Mapping the village</h2>
+      <p><strong>Streets and terrain.</strong> Millstadt EMS provided the district outline. The map uses U.S. Census Bureau TIGER/Line 2026 roads, USGS 3DEP and <a href="https://chf.isgs.illinois.edu/distribute/district8/stclair/2020/stclair_2020_metadata.xml">Illinois 2020 elevation data</a>. USDA 2023 NAIP and <a href="https://clearinghouse.isgs.illinois.edu/data/imagery/illinois-911-aerial-acquisition/">Block 4 West 2025</a> from the State of Illinois and University of Illinois informed the landscape and street measurements.</p>
+      <p><strong>Buildings.</strong> Additional outlines come from <a href="https://www.arcgis.com/home/item.html?id=0ec8512ad21e4bb987d7e848d14e7e24">USA Structures</a> by Oak Ridge National Laboratory and the FEMA Geospatial Response Office, under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. District 39 filtered, projected and simplified the outlines and estimated their heights.</p>
+      <p><strong>Driveways and service lanes.</strong> Data © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>, via <a href="https://download.geofabrik.de/north-america/us/illinois/illinois-261215.osm.pbf">Geofabrik’s Illinois extract</a> of December 15, 2026. The game converted and clipped the lines, adjusted a bend and estimated lane widths. This separate dataset is available under the <a href="https://opendatacommons.org/licenses/odbl/1-0/">Open Database License 1.0</a>.</p>
+      <a class="download" href="osm-drives.json" download="osm-drives.json">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>
+        Download driveway and lane data (JSON, 338 KB)
+      </a>
+      <p>This is a simulated landscape. Please use official sources for navigation, property boundaries and emergency access. The Illinois source data is for planning only, supplied as is without warranty. The original agencies retain their rights. No source endorsement is implied.</p>
+    </section>
+    <section>
+      <h2>Animation and software</h2>
+      <p><strong>Walking motion.</strong> District 39 adapted <a href="https://www.ianxmason.com/100style/">The 100STYLE Dataset</a> by Ian Mason. A stride from <a href="https://drive.google.com/uc?id=1-TqZdIJvpr-QVvAmYJREUZkuAgpAQSfd&amp;export=download">Neutral_FW.bvh</a> was aligned, blended and resampled into a 40-frame loop. The game adjusts each step for pace and pavement height. The capture and adapted motion data are available under <a href="https://creativecommons.org/licenses/by/4.0/">Creative Commons Attribution 4.0 International</a>.</p>
+      <p><strong>Rendering.</strong> <a href="https://github.com/mrdoob/three.js/tree/r169">Three.js r169</a> renders the 3D village. <a href="https://github.com/101arrowz/fflate/blob/master/LICENSE">fflate 0.8.2</a> unpacks the map data.</p>
+      <details>
+        <summary>MIT license for Three.js and fflate</summary>
+        <p>Three.js © 2010–2024 three.js authors<br>fflate © Arjun Barrett (101arrowz) and contributors</p>
+        <p>Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:</p>
+        <p>The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.</p>
+        <p>THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.</p>
+      </details>
+      <p><strong>Typography.</strong> <a href="fonts/dm-serif-display-LICENSE.txt">DM Serif Display</a> by Adobe and Google, <a href="fonts/great-vibes-LICENSE.txt">Great Vibes</a> by the Great Vibes Pro Project Authors and <a href="fonts/outfit-LICENSE.txt">Outfit</a> by the Outfit Project Authors are distributed under the <a href="https://openfontlicense.org/">SIL Open Font License 1.1</a>.</p>
+    </section>
+    <footer><a class="live" href="/countdown">Back to live</a></footer>
+  </main>
+</body>
+</html>

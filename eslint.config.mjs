@@ -124,6 +124,8 @@ const eslintConfig = defineConfig([
     verifyGameScript("public/games/street-shift/airway-field.js", ["9a08e3f89fd7a261286ba139ec266098fddb638dc36add80d6554e1fccd2f4a2"], { esModule: true }),
     ...packagedGameLibraries,
     ...tvBundles,
+    // The countdown worker bundles Three.js and the winter district model.
+    verifyGameScript("public/countdown/snow.js", ["f78ff2e9bc9468e3f8d83e50d170129d904f73c0e0d1539076ead0b779351ada"]),
     ...bowlingLibraries,
     cupBundle,
     // Generated Three.js and QR bundle. The editable game modules stay under normal linting.

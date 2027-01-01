@@ -1,0 +1,253 @@
+@font-face{font-family:Outfit;src:url(fonts/outfit.woff2) format('woff2');font-weight:100 900;font-display:swap}
+@font-face{font-family:Vibes;src:url(fonts/great-vibes.woff2) format('woff2');font-display:swap}
+@font-face{font-family:Serif;src:url(fonts/dm-serif-display.woff2) format('woff2');font-display:swap}
+:root{color-scheme:dark;--gold:#ffda88;--cream:#fffbef;--space:clamp(20px,3.2vw,84px);--clock:min(13.55vw,22.5vh);--glass:#08163e8a;--button:clamp(44px,5.1vh,64px)}
+*{box-sizing:border-box}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#020b39}
+body{position:fixed;inset:0;color:var(--cream);font-family:Outfit,'Helvetica Neue',Arial,sans-serif;isolation:isolate;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+#panorama,main,#veil,#wishes,canvas{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+canvas{height:100%;width:100%}
+#village{display:block;position:absolute;bottom:0;left:50%;transform:translateX(-50%);width:clamp(100%,116vh,112%);height:min(100%,max(62%,68vw));mask-image:linear-gradient(transparent,black 10%)}
+#veil{transition:background-color .6s}
+[data-phase=final] #veil{background-color:rgba(4,6,41,.34)}
+[data-phase=show] #veil{background-color:rgba(4,6,41,.22)}
+header,nav,button,.script,.digits,.unit,#status,.ring,.panel-foot{display:flex;align-items:center}
+header{justify-content:space-between;position:absolute;top:max(env(safe-area-inset-top),clamp(20px,3.8vh,68px));left:max(env(safe-area-inset-left),var(--space));right:max(env(safe-area-inset-right),var(--space));z-index:5;transition:opacity .35s ease}
+.brand{position:absolute;left:0;top:-.9vh;width:clamp(128px,12.7vw,314px);height:auto;overflow:hidden;filter:drop-shadow(0 2px 6px #01071caa)}
+header nav{margin-left:auto}
+nav{gap:clamp(9px,.82vw,20px)}
+button{color:inherit;background:none;font:inherit;cursor:pointer;border:0;padding:0;justify-content:center;pointer-events:auto;touch-action:manipulation}
+button:focus-visible,a:focus-visible{outline:3px solid var(--gold);outline-offset:4px}
+button svg{width:1.38em;height:1.38em;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.glass{height:var(--button);border-radius:99em;line-height:1;gap:.6em;font-size:clamp(.94rem,1.04vw,1.475rem);background:var(--glass);border:1px solid #dae3ff56;box-shadow:inset 0 1px #ffffff0d;transition:background .18s,border-color .18s;backdrop-filter:blur(9px)}
+.round{width:var(--button);font-size:calc(var(--button)*.365)}
+button[aria-pressed=true] .off,button[aria-pressed=false] .on{display:none}
+#stage{position:absolute;left:0;right:0;top:37.2%;text-align:center;transform:translateY(-50%);display:flex;flex-direction:column;align-items:center}
+.script{justify-content:center;gap:.45em;font:400 min(5.25vw,8.3vh)/1.32 Vibes,'Brush Script MT',cursive;white-space:nowrap;color:var(--gold);text-shadow:0 1px 2px #16082673,0 0 .42em #f0a4483d;margin:0}
+.flourish{position:relative;width:1.34em;height:1px;background:linear-gradient(90deg,transparent,#f7c575 87%,transparent);margin-right:.07em}
+.flourish:last-child{transform:rotate(180deg);margin:0 0 0 .07em}
+.flourish:after,.flourish:before{content:"";display:block;position:absolute;top:50%;right:0;width:.24em;height:.34em;transform:translate(50%,-50%);background:#ffe3a0;clip-path:polygon(50% 0%,62% 37%,100% 50%,62% 63%,50% 100%,38% 63%,0 50%,38% 37%)}
+.flourish:before{right:22%;height:.14em;width:.09em}
+.digits{font-size:var(--clock);font-weight:530;justify-content:center;margin-top:.045em;align-items:start}
+.unit{flex-direction:column;width:1.265em}
+.unit strong,#giant,.ring strong,#happyYear{font-weight:inherit;font-variant-numeric:tabular-nums}
+.unit strong,.ring strong{line-height:1;letter-spacing:-.022em;text-indent:-.022em}
+.unit strong{padding-inline:.10em;color:#fffaf0;background:linear-gradient(to bottom,#fff 24%,#fffbec 92%);background-clip:text;-webkit-background-clip:text;-webkit-text-fill-color:transparent;filter:drop-shadow(0 .016em .066em #aebcff2c)}
+.unit span,.eyebrow,.ring span{text-transform:uppercase;font-weight:500;font-size:clamp(.875rem,calc(var(--clock)*.087),2rem);line-height:1.35;letter-spacing:.28em;padding-left:.28em;color:#ffe2a7;margin-top:.85em}
+.digits i{width:.355em;height:1em;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:.14em}
+.digits i:before,.digits i:after{content:"";width:.082em;height:.082em;border-radius:50%;background-color:#ffda83;box-shadow:0 0 .12em #ffaa4852}
+.digits.long{font-size:calc(var(--clock)*.729)}
+.long #dayUnit{width:1.83em}
+#time{padding:.64em 1em;gap:.77em;min-height:42px;margin-top:clamp(15px,3.7vh,68px);font-size:clamp(1rem,1.22vw,2rem);font-weight:400;letter-spacing:.028em;font-variant-numeric:tabular-nums;color:#fff9f1;line-height:1.15;border-radius:50px;text-shadow:0 2px 4px #05183e66;transition:background-color .25s}
+#status{gap:.64em;font-size:.78em;font-weight:600;text-transform:uppercase;letter-spacing:.15em}
+#status b{width:.58em;height:.58em;background:#6fffc0;box-shadow:0 0 .8em #6fffc0b0;border-radius:50%}
+[data-mode=device] #status b,[data-mode=hold] #status b,[data-mode=sync] #status b{background:var(--gold);box-shadow:0 0 .75em #ffd574b0}
+.divider{width:1px;height:.94em;background:#e4eaff66}
+#time svg{width:.8em;height:.8em;opacity:.78;margin-left:-.38em}
+#time[aria-expanded=true] svg{transform:rotate(180deg)}
+#timePanel,#toast{z-index:7;pointer-events:auto;position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);background:#081846f5;border:1px solid #c8d5f366;border-radius:22px;box-shadow:0 16px 100px #0008;padding:27px;width:min(370px,92vw);font-size:1rem;line-height:1.5;backdrop-filter:blur(15px)}
+#timePanel{max-height:92%;overflow:auto}
+#timePanel h2{font:normal 1.48rem/1.3 Serif,Georgia,serif;margin:0;color:var(--gold)}
+#timePanel p{margin:.5em 0}
+#date{color:#cddaff}
+#close{width:44px;height:44px;position:absolute;right:8px;top:8px}
+.panel-foot{margin-top:20px;justify-content:space-between}
+#resync{padding:0 1.1em;height:42px;font-size:.94rem}
+#resync:disabled{opacity:.64}
+a{color:#ffdc96;text-underline-offset:4px}
+#toast{top:auto;bottom:9%;text-align:center;transform:translateX(-50%);padding:14px 22px;width:max-content;max-width:90%}
+#milestoneText{font-size:min(14vw,23vh);line-height:1.1;font-weight:550;letter-spacing:-.045em;text-shadow:0 .02em .12em #001345}
+.eyebrow{font-size:min(2.8vw,4.4vh);color:#ffe19a}
+.ring{position:relative;justify-content:center;flex-direction:column;width:min(21vh,37vw);aspect-ratio:1;margin:auto}
+.ring svg{position:absolute;inset:0;fill:none;stroke-width:2;transform:rotate(-90deg)}
+.ring strong{font-size:min(9vh,16vw);font-weight:500}
+.ring span{font-size:clamp(.75rem,1.3vh,1.3rem);letter-spacing:.17em;margin-top:.32em}
+#minuteTitle{font-size:clamp(1rem,min(2.8vw,2.65vh),2.4rem)}
+#giant{display:block;font-size:min(67vw,75vh);line-height:1;font-weight:660;letter-spacing:-.066em;padding-right:.066em;color:#fff7dc;filter:drop-shadow(0 0 .065em #ffd46170);text-shadow:0 7px #d88f3f}
+[data-phase=final] #stage{top:47%}
+[data-phase=show] #stage{top:43%}
+[data-phase=show] #time,[data-phase=final] #time{display:none}
+[data-phase=show] .brand,[data-phase=final] .brand{visibility:hidden}
+#show{filter:drop-shadow(0 3px 8px #120328) drop-shadow(0 0 20px #080b32cc)}
+#show .script{font-size:min(11.6vw,17vh);line-height:1.15;color:#fff3cc;-webkit-text-stroke:.012em #ffe4a2}
+#happyYear{font-size:min(22vw,35vh);line-height:.94;letter-spacing:-.022em;padding-inline:.075em;font-weight:660;background:linear-gradient(#fff7d8 5%,#ffe1a2 36%,#ffc456 76%,#ffb749);background-clip:text;-webkit-background-clip:text;color:transparent;filter:drop-shadow(0 .01em #af562b)}
+.wish{position:absolute;font:normal min(3vw,4.5vh)/1 Vibes,cursive;color:#fff0ae;white-space:nowrap;opacity:0;text-shadow:0 2px 4px #030615,0 0 10px #180d37}
+.sr{position:absolute;overflow:hidden;clip-path:inset(50%);width:1px;height:1px}
+.immersive nav{opacity:0;pointer-events:none}
+nav{transition:opacity .32s ease}
+.immersive header *{pointer-events:none}
+.immersive{cursor:none}
+.immersive #time{cursor:none}
+@media(hover:hover){
+.glass:hover,#time:hover,#time[aria-expanded=true]{background-color:#263765aa;border-color:#e0e6fbaa}
+}
+@keyframes count{0%{transform:scale(1.16);opacity:.72}20%{transform:scale(1);opacity:1}100%{transform:scale(.935)}}
+@keyframes welcome{from{opacity:.45;transform:scale(.74)}to{opacity:1;transform:scale(1)}}
+@media(prefers-reduced-motion:no-preference){
+  #milestone:not([hidden]),#show:not([hidden]){animation:welcome .55s ease-out both}
+  .punch{animation:count .99s ease-out both}
+}
+@media(max-aspect-ratio:13/10) {
+  :root{--clock:14.55vw}
+  #stage{top:39%}
+  .script{font-size:6.2vw}
+  .digits{margin-top:.19em}
+  #time{margin-top:3.2vh}
+}
+@media(max-aspect-ratio:1/1) and (min-aspect-ratio:4/5) {
+  :root{--clock:16.4vw}
+  .script{font-size:7.35vw}
+  #stage{top:38.2%}
+}
+@media(max-aspect-ratio:4/5) {
+  :root{--clock:18.3vw}
+  #village{width:clamp(100%,51vh,115%);height:clamp(100%,152vw,120%)}
+  #stage{top:37%}
+  .script{font-size:8.9vw;gap:.35em}
+  .flourish{width:.9em}
+  .unit span{font-size:clamp(.75rem,2.8vw,1rem);letter-spacing:.18em;padding-left:.18em;margin-top:1em}
+  .long .unit span{font-size:clamp(.69rem,2.65vw,.94rem);letter-spacing:.1em}
+  #time{margin-top:4vh}
+  #milestoneText{font-size:17vw}
+  .eyebrow{font-size:4.2vw}
+  #giant{font-size:79vw}
+  #happyYear{font-size:32vw}
+  #show .script{font-size:12vw}
+  .wish{font-size:4.9vw}
+  .ring{width:37vw}
+}
+@media(max-width:700px),(max-height:510px) {
+  :root{--space:4vw;--button:40px}
+  header{top:max(calc(env(safe-area-inset-top) + 8px),2.7vh)}
+  .brand{width:clamp(94px,29vw,134px);top:0}
+  nav{gap:7px}
+  #time{font-size:.94rem}
+}
+@media(max-width:365px) {
+  :root{--button:36px}
+  #time{font-size:.84rem}
+}
+@media(max-height:510px) and (orientation:landscape){
+  :root{--clock:20vh;--button:36px;--space:2.8vw}
+  .script{font-size:8vh}
+  .brand{width:min(20vw,30vh);top:0}
+  #stage{top:39%}
+  .digits{margin-top:0}
+  .unit span{font-size:clamp(.65rem,2.8vh,.875rem);margin-top:.2em}
+  #time{margin-top:1.8vh;min-height:32px;padding:.35em .8em;font-size:.84rem}
+  .ring{width:24vh}
+  .ring span{font-size:.54rem}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+
+@supports (height:100dvh){body{height:100dvh}}
+/* Maintain a clear view of the streets and recognizable skyline. */
+#air,#grade{opacity:0;transition:opacity 1.45s ease}
+#grade{position:absolute;inset:0;background:linear-gradient(to bottom,rgba(3,8,33,.84) 0%,rgba(2,8,33,.42) 16%,transparent 39%,transparent 73%,#0209220c 79%,#020718c7 100%)}
+.flying #air,.flying #grade{opacity:1}
+.flight-caption{display:none}
+.flying .flight-caption{display:flex;align-items:end;justify-content:space-between;position:absolute;bottom:max(3vh,env(safe-area-inset-bottom));left:max(env(safe-area-inset-left),var(--space));right:max(env(safe-area-inset-right),var(--space));text-shadow:0 2px 7px #000c}
+.location{display:flex;align-items:center;gap:.52em;font-size:clamp(1.15rem,1.65vw,2.04rem);font-weight:480;line-height:1.15}
+.location svg{width:1.08em;flex:none;fill:none;stroke:var(--gold);stroke-linejoin:round;stroke-width:1.8}
+.flight-caption a{color:#e7eeff;font-size:clamp(.75rem,.86vw,1.05rem);text-underline-offset:.25em;text-decoration-color:#ebf1ff66}
+.flying #time{position:absolute;right:calc(var(--space) + 2 * var(--button) + 2 * clamp(9px,.82vw,20px));top:calc(max(env(safe-area-inset-top),clamp(20px,3.8vh,68px)) + var(--button) * .5);transform:translateY(-50%);margin:0;z-index:6;font-size:clamp(.9rem,1.14vw,1.6rem)}
+.flying[data-phase=counter]{--clock:min(7.5vw,12.6vh)}
+.flying[data-phase=counter] #stage{top:max(calc(env(safe-area-inset-top) + 8px),3.8vh);transform:none}
+.flying #counter .script{font-size:min(3.1vw,5.3vh);line-height:1.15}
+.flying .digits{margin-top:.09em}
+.flying .unit span{margin-top:.46em;font-size:clamp(.75rem,min(1vw,1.66vh),1.8rem);letter-spacing:.24em;color:#ffe2ac;text-shadow:0 1px 8px #010315}
+.flying #counter{filter:drop-shadow(0 2px 8px #00082bd9)}
+.flying[data-phase=milestone] #veil,.flying[data-phase=minute] #veil{background:rgba(2,8,32,.42)}
+.flying[data-phase=show] #veil{background:rgba(2,6,32,.49)}
+.flying[data-phase=final] #veil{background:rgba(3,5,30,.64)}
+.flying:not([data-phase=counter]) #stage{filter:drop-shadow(0 1px 15px #010317)}
+.flying[data-phase=show] .location,.flying[data-phase=final] .location{visibility:hidden}
+@media(max-width:1100px),(max-aspect-ratio:13/10){
+  .flying #time{right:var(--space);top:auto;transform:none;bottom:calc(max(3vh,env(safe-area-inset-bottom)) + 1.15em);padding-inline:0}
+  .flying[data-phase=counter]{--clock:min(9.5vw,12vh)}
+  .flying #counter .script{font-size:min(3.9vw,5.4vh)}
+  .flying .flight-caption{align-items:flex-start}
+}
+@media(max-width:720px),(max-aspect-ratio:9/10){
+  .flying[data-phase=counter]{--clock:min(15.75vw,10.5vh)}
+  .flying[data-phase=counter] #stage{top:max(calc(env(safe-area-inset-top) + 68px),12.2vh)}
+  .flying #counter .script{font-size:min(7.5vw,5.3vh)}
+  .flying .unit span{letter-spacing:.16em}
+  .flying .long .unit span{font-size:.66rem;letter-spacing:.07em}
+  .flying #time{top:calc(max(calc(env(safe-area-inset-top) + 8px),2.7vh) + var(--button)*.5);right:calc(var(--space) + 2 * var(--button) + 24px);bottom:auto;transform:translateY(-50%)}
+  .flying .flight-caption{flex-direction:column;gap:.58em;bottom:max(calc(env(safe-area-inset-bottom) + 8px),3.1vh)}
+  .location{font-size:1.22rem}
+  .flying #grade{background:linear-gradient(#030925db 0%,#03092388 24%,transparent 49%,transparent 73%,#030614cc 100%)}
+}
+@media(max-width:565px) and (orientation:portrait){
+  .flying #time{bottom:calc(max(calc(env(safe-area-inset-bottom) + 8px),3.1vh) + 53px);right:auto;left:var(--space);top:auto;transform:none;min-height:34px;font-size:.84rem}
+  .flying[data-phase=counter]{--clock:16.9vw}
+  .flying .location{font-size:min(4.55vw,1.2rem);white-space:nowrap}
+  .flying #place{max-width:82vw;overflow:hidden;text-overflow:ellipsis}
+}
+@media(max-height:510px) and (orientation:landscape){
+  .flying[data-phase=counter]{--clock:12vh}
+  .flying[data-phase=counter] #stage{top:3.5vh}
+  .flying #time{top:auto;bottom:calc(3vh + 12px);right:var(--space);left:auto;transform:none;font-size:.8rem}
+  .flying .flight-caption{flex-direction:row;align-items:end;gap:5px;bottom:3vh}
+  .flying #counter .script{font-size:5.2vh}
+  .flying .unit span{font-size:.66rem}
+  .location{font-size:1rem;max-width:51%}
+}
+
+/* New Year's Eve broadcast shot. The same camera render stays available
+   while the 3D renderer starts and on displays that cannot run WebGL. */
+#cut{position:absolute;inset:0;background:#040921;opacity:0;pointer-events:none}
+#stillTower{position:absolute;height:100%;width:auto;min-width:100%;top:0;left:50%;transform:translateX(-50%);opacity:0}
+.tower #stillTower,.tower #grade{opacity:1}
+.tower:not(.flying) #street{display:none}
+.tower:not(.flying) #stillTower{filter:brightness(.96)}
+body.tower #grade{background:linear-gradient(180deg,#02051e8f,transparent 43%,transparent 58%,#02091e42 73%,#01051ada 100%)}
+body.tower[data-phase] #veil{background:transparent}
+body.tower[data-phase=show] #veil{background:linear-gradient(180deg,#02022245 0%,transparent 47%,transparent 64%,#02041f42 100%)}
+body.tower[data-phase=show] #grade{background:linear-gradient(180deg,#04051d50,transparent 37%,transparent 58%,#02071d94 74%,#020515ee 100%)}
+.tower[data-phase=minute] #stage{top:20.5%}
+.tower[data-phase=minute] .ring{width:min(20vh,34vw);filter:drop-shadow(0 0 .6em #5870d763)}
+.tower[data-phase=minute] .ring strong{font-size:min(9.2vh,15vw)}
+.tower[data-phase=minute] #minuteTitle{font-size:clamp(.85rem,min(3.1vw,2.55vh),2rem);margin-top:.65em}
+.tower[data-phase=final] #stage{top:17.8%}
+.tower #giant{font-size:min(58vw,39.8vh);font-weight:650;text-shadow:0 .012em #b56b25,0 .02em .07em #06052c;filter:drop-shadow(0 0 .056em #fbc15c66)}
+.tower[data-phase=show] #stage{top:79.3%}
+.tower #show{filter:drop-shadow(0 2px 5px #00072a) drop-shadow(0 0 18px #060418c4)}
+.tower #show .script{font-size:min(12.8vw,13.2vh);line-height:1.05;color:#fff4cc;text-shadow:0 .015em .15em #ffb74270}
+.year-line{display:flex;align-items:center;justify-content:center;gap:.2em;font-size:min(15vw,10.3vh);margin-top:-.03em}
+.year-line .flourish{font-size:.53em;width:2em}
+.tower #happyYear{font-size:1em;letter-spacing:.045em;text-indent:.045em;line-height:1.05}
+.tower .wish{font-size:min(2.8vw,4.1vh);white-space:nowrap}
+.tower:not(.flying) .flight-caption{display:flex;position:absolute;bottom:max(2vh,env(safe-area-inset-bottom));right:var(--space);text-shadow:0 1px 3px #000}
+.tower:not(.flying) .location{display:none}
+.tower:not(.flying)[data-phase=minute] #time{position:absolute;top:66vh}
+.tower:not(.flying)[data-phase=counter] #stage{top:19%}
+.tower:not(.flying)[data-phase=counter]{--clock:min(15vw,11vh)}
+.tower:not(.flying)[data-phase=counter] #counter .script{font-size:min(7vw,5vh)}
+.tower:not(.flying)[data-phase=counter] #time{position:absolute;top:66vh}
+@media(max-aspect-ratio:9/10){
+  .tower[data-phase=show] .flight-caption,.tower[data-phase=final] .flight-caption{align-items:center;justify-content:center;left:0;right:0;bottom:max(1.6vh,env(safe-area-inset-bottom))}
+  .tower[data-phase=minute] #stage{top:22.5%}
+  .tower[data-phase=show] #stage{top:77.5%}
+  .tower #show .script{font-size:min(12.5vw,11vh)}
+  .tower .wish{font-size:3.6vw}
+  .tower[data-phase=show] .location,.tower[data-phase=final] .location{display:none}
+}
+@media(max-height:510px) and (orientation:landscape){
+  .tower[data-phase=minute] #stage{top:18%}
+  .tower[data-phase=minute] #minuteTitle{font-size:2.8vh;margin-top:.45em}
+  .tower #giant{font-size:38vh}
+}
+
+/* A tab or browser source can carry the live graphics without the controls. */
+.broadcast nav,.broadcast #time svg,.broadcast #timePanel,.broadcast #toast{display:none!important}
+.broadcast body,.broadcast body *{cursor:none}
+.broadcast #time,.broadcast .flight-caption a{pointer-events:none;text-decoration:none}
+.broadcast #time{background:none;border-color:transparent;color:#fff9f1;opacity:1}
+.broadcast .flying #time{right:max(var(--space),env(safe-area-inset-right));padding-inline:0}
+.broadcast .flight-caption a{font-size:clamp(.75rem, .9vw, 1.16rem)}
+@media(max-width:565px) and (orientation:portrait){
+  .broadcast .flying #time{right:auto}
+}
