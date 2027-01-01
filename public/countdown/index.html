@@ -33,12 +33,9 @@
 </head>
 <body data-phase="counter">
   <div id="panorama" aria-hidden="true">
-    <picture>
-      <source media="(max-aspect-ratio: 4/5)" srcset="millstadt-tall.webp">
-      <img id="village" src="millstadt.webp" fetchpriority="high" alt="">
-    </picture>
+    <div id="village" aria-hidden="true"></div>
     <canvas id="street"></canvas>
-    <img id="stillTower" src="tower.webp" alt="">
+    <img id="stillTower" src="tower.webp" fetchpriority="high" alt="">
     <canvas id="air"></canvas>
     <div id="cut"></div>
     <div id="grade"></div>

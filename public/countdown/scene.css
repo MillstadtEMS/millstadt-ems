@@ -143,9 +143,9 @@ nav{transition:opacity .32s ease}
 
 @supports (height:100dvh){body{height:100dvh}}
 /* Maintain a clear view of the streets and recognizable skyline. */
-#air,#grade{opacity:0;transition:opacity 1.45s ease}
+#air{opacity:0;transition:opacity 1.45s ease}
 #grade{position:absolute;inset:0;background:linear-gradient(to bottom,rgba(3,8,33,.84) 0%,rgba(2,8,33,.42) 16%,transparent 39%,transparent 73%,#0209220c 79%,#020718c7 100%)}
-.flying #air,.flying #grade{opacity:1}
+.flying #air{opacity:1}
 .flight-caption{display:none}
 .flying .flight-caption{display:flex;align-items:end;justify-content:space-between;position:absolute;bottom:max(3vh,env(safe-area-inset-bottom));left:max(env(safe-area-inset-left),var(--space));right:max(env(safe-area-inset-right),var(--space));text-shadow:0 2px 7px #000c}
 .location{display:flex;align-items:center;gap:.52em;font-size:clamp(1.15rem,1.65vw,2.04rem);font-weight:480;line-height:1.15}
@@ -199,10 +199,8 @@ nav{transition:opacity .32s ease}
 /* New Year's Eve broadcast shot. The same camera render stays available
    while the 3D renderer starts and on displays that cannot run WebGL. */
 #cut{position:absolute;inset:0;background:#040921;opacity:0;pointer-events:none}
-#stillTower{position:absolute;height:100%;width:auto;min-width:100%;top:0;left:50%;transform:translateX(-50%);opacity:0}
-.tower #stillTower,.tower #grade{opacity:1}
-.tower:not(.flying) #street{display:none}
-.tower:not(.flying) #stillTower{filter:brightness(.96)}
+#stillTower{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+#street{display:none}
 body.tower #grade{background:linear-gradient(180deg,#02051e8f,transparent 43%,transparent 58%,#02091e42 73%,#01051ada 100%)}
 body.tower[data-phase] #veil{background:transparent}
 body.tower[data-phase=show] #veil{background:linear-gradient(180deg,#02022245 0%,transparent 47%,transparent 64%,#02041f42 100%)}
@@ -220,14 +218,19 @@ body.tower[data-phase=show] #grade{background:linear-gradient(180deg,#04051d50,t
 .year-line .flourish{font-size:.53em;width:2em}
 .tower #happyYear{font-size:1em;letter-spacing:.045em;text-indent:.045em;line-height:1.05}
 .tower .wish{font-size:min(2.8vw,4.1vh);white-space:nowrap}
-.tower:not(.flying) .flight-caption{display:flex;position:absolute;bottom:max(2vh,env(safe-area-inset-bottom));right:var(--space);text-shadow:0 1px 3px #000}
-.tower:not(.flying) .location{display:none}
+body:not(.flying) .flight-caption{display:flex;position:absolute;bottom:max(2vh,env(safe-area-inset-bottom));right:var(--space);text-shadow:0 1px 3px #000}
+body:not(.flying) .location{display:none}
 .tower:not(.flying)[data-phase=minute] #time{position:absolute;top:66vh}
-.tower:not(.flying)[data-phase=counter] #stage{top:19%}
-.tower:not(.flying)[data-phase=counter]{--clock:min(15vw,11vh)}
-.tower:not(.flying)[data-phase=counter] #counter .script{font-size:min(7vw,5vh)}
-.tower:not(.flying)[data-phase=counter] #time{position:absolute;top:66vh}
+/* Keep the tank lettering clear while WebGL loads or motion is disabled. */
+body:not(.flying):is([data-phase=counter],[data-phase=milestone]) #stage{top:32%;transform:translateY(-100%)}
+body:not(.flying)[data-phase=counter]{--clock:min(14vw,10vh)}
+body:not(.flying) #counter .script{font-size:min(6.5vw,4.3vh);line-height:1.15}
+body:not(.flying) .digits{margin-top:.08em}
+body:not(.flying) .unit span{margin-top:.45em}
+body:not(.flying) #milestoneText{font-size:min(12vw,14vh)}
+body:not(.flying):is([data-phase=counter],[data-phase=milestone]) #time{position:absolute;top:calc(100% + 50vh);margin:0;white-space:nowrap}
 @media(max-aspect-ratio:9/10){
+  body:not(.flying):is([data-phase=counter],[data-phase=milestone]) .brand{max-width:11vh}
   .tower[data-phase=show] .flight-caption,.tower[data-phase=final] .flight-caption{align-items:center;justify-content:center;left:0;right:0;bottom:max(1.6vh,env(safe-area-inset-bottom))}
   .tower[data-phase=minute] #stage{top:22.5%}
   .tower[data-phase=show] #stage{top:77.5%}
