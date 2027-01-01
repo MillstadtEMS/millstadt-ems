@@ -14,7 +14,7 @@ import { fullTitle, title } from "@/lib/games/medic-munch/copy";
 
 export const metadata = {
   title: "Games",
-  description: "Play Pack the Rig, Code Word, Crossword to the Rescue, Ready, Set, Safe! Bingo, Millstadt EMS: Spot the Difference, District 39: Emergency Response, Millstadt EMS Drone Simulator, Code 3 Soccer, First Responder Smash Tennis, Millstadt Backroads, Rig Vault, Find the Rig, Chief on Duty, Code 3 Knockout, Germ Invaders: Ambulance Defense, Rescue Roll, Station Bowl, First Responder Pinball, Medics vs Nurses, " + clearTitle + ", Millstadt Kart Rush, First Response Cup, Redline EMS, Escape the Ambulance, Code 3 Jam, Code 3 Ice, Code 3 Blitz, Code 3 SlugFest, Metro East First Responder Golf, Code 3 Rush, Code Yellow: Millstadt Medic, Siren Run, " + GAME_NAME + ", " + titles["stand-clear"] + ", " + titles["scene-safe"] + " and " + fullTitle + ", try the Lead II by Ten Eight cardiac monitor simulator or visit Kids Club for 68 family games.",
+  description: "Play Pack the Rig, Code Word, Crossword to the Rescue, Ready, Set, Safe! Bingo, Gear Match, Millstadt EMS: Spot the Difference, District 39: Emergency Response, Millstadt EMS Drone Simulator, Code 3 Soccer, First Responder Smash Tennis, Millstadt Backroads, Rig Vault, Find the Rig, Chief on Duty, Code 3 Knockout, Germ Invaders: Ambulance Defense, Rescue Roll, Station Bowl, First Responder Pinball, Medics vs Nurses, " + clearTitle + ", Millstadt Kart Rush, First Response Cup, Redline EMS, Escape the Ambulance, Code 3 Jam, Code 3 Ice, Code 3 Blitz, Code 3 SlugFest, Metro East First Responder Golf, Code 3 Rush, Code Yellow: Millstadt Medic, Siren Run, " + GAME_NAME + ", " + titles["stand-clear"] + ", " + titles["scene-safe"] + " and " + fullTitle + ", try the Lead II by Ten Eight cardiac monitor simulator or visit Kids Club for 68 family games.",
 };
 
 export default function GamesPage() {
@@ -123,6 +123,17 @@ export default function GamesPage() {
           <p>Get five in a row or go for Blackout. Never call 911 to practice or to fill a square.</p>
           <span><Play size={19} aria-hidden /> Play Ready, Set, Safe! Bingo</span>
           <small>Play on screen or print 1, 4 or 30 cards.</small>
+        </div>
+      </a>
+      <a id="gear-match" href="/games/gear-match/index.html" data-snow-own-click="" aria-label="Play Gear Match" className={styles.scene}>
+        <Image src="/games/gear-match/cover.webp" width={1200} height={840}
+          alt="Medic 3935 and illustrated equipment cards"
+          sizes="(max-width: 719px) 100vw, 426px" unoptimized className="h-full w-full object-contain" />
+        <div>
+          <h2>Gear Match</h2>
+          <p>Turn over two cards at a time. Match pictures or pair each piece of gear with its job.</p>
+          <span><Play size={19} aria-hidden /> Play Gear Match</span>
+          <small>Choose 6, 8 or 12 pairs. Turn on More time for a longer look.</small>
         </div>
       </a>
       <a id="spot-the-difference" href="/games/spot-the-difference/index.html" data-snow-own-click="" aria-label="Play Millstadt EMS: Spot the Difference" className={styles.scene}>
