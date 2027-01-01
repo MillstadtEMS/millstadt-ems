@@ -7,6 +7,11 @@
   ],
   "redirects": [
     {
+      "source": "/fireworks",
+      "destination": "/countdown/index.html?replay=2027",
+      "permanent": false
+    },
+    {
       "source": "/countdown(/)?",
       "destination": "/countdown/index.html",
       "permanent": false
