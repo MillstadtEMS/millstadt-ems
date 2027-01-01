@@ -10,6 +10,8 @@
   <link rel="stylesheet" href="/countdown/tv.css">
 </head>
 <body>
+  <video id="flight" muted loop playsinline webkit-playsinline aria-hidden="true"></video>
+  <div id="shade"></div>
   <canvas id="sky" width="960" height="540" aria-hidden="true"></canvas>
   <img id="logo" src="/countdown/wordmark.png" alt="Millstadt EMS, Illinois">
   <div id="timer" role="timer" aria-live="off">
@@ -26,9 +28,12 @@
   </div>
   <div id="greeting">Happy New Year!<strong id="year"></strong></div>
   <div id="zone">Millstadt, Illinois &nbsp;·&nbsp; Central Time</div>
+  <button id="sound" type="button" aria-pressed="false">OK · Play music</button>
   <button id="screen" type="button">Full screen</button>
   <a href="/countdown/credits.html">District 39 · © OpenStreetMap contributors</a>
   <noscript>Enable JavaScript in your TV browser to run the countdown.</noscript>
   <script src="/countdown/tv.js"></script>
+  <script src="/countdown/party.js"></script>
+  <script src="/countdown/tv-flight.js"></script>
 </body>
 </html>

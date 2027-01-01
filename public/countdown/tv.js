@@ -10,11 +10,13 @@
   function now() { return new Date().getTime(); }
   var offset = 0, timer, showStart = 0;
 
+  window.tvTime = function () { return now() + offset; };
+
   function tick() {
     clearTimeout(timer);
     // January 1 in Millstadt is always CST. Recompute from absolute time on
     // every tick so a sleeping or throttled browser jumps to the right second.
-    var t = now() + offset;
+    var t = window.tvTime();
     var year = new Date(t - 21600000).getUTCFullYear();
     var start = Date.UTC(year, 0, 1, 6);
     var remaining = Math.ceil((Date.UTC(year + 1, 0, 1, 6) - t) / 1000);
@@ -89,16 +91,23 @@
       if (pending && pending.then) pending.then(reveal, reveal);
     } catch (ignore) { /* Browser display mode only. */ }
   }
+  document.addEventListener('keydown', function (e) {
+    if (e.target.tagName === 'A' || e.target.tagName === 'BUTTON' || e.repeat) return;
+    if (requestFull) reveal();
+    var sound = el('sound');
+    var ok = e.keyCode === 13 || e.keyCode === 23 || e.key === 'Enter' || e.key === 'Select' || e.key === 'OK';
+    if (e.keyCode === 77 || e.key === 'MediaPlayPause') {
+      e.preventDefault();
+      sound.click();
+    } else if (ok) {
+      e.preventDefault();
+      var full = document.fullscreenElement || document.webkitFullscreenElement;
+      if (sound.getAttribute('aria-pressed') !== 'true' || full || !requestFull) sound.click();
+      if (requestFull && !full) fullscreen();
+    }
+  });
   if (requestFull) {
     el('screen').onclick = fullscreen;
-    document.addEventListener('keydown', function (e) {
-      if (e.target.tagName === 'A' || e.target.tagName === 'BUTTON') return;
-      reveal();
-      if (!e.repeat && (e.keyCode === 13 || e.keyCode === 23 || e.key === 'Enter' || e.key === 'Select')) {
-        e.preventDefault();
-        fullscreen();
-      }
-    });
     document.addEventListener('mousemove', reveal);
     document.addEventListener('fullscreenchange', reveal);
     document.addEventListener('webkitfullscreenchange', reveal);
