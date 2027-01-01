@@ -3,9 +3,21 @@
    America/Chicago so that daylight saving is observed during the year. */
 (function (root) {
   'use strict';
-  const HOUR = 3600000, DAY = HOUR * 24, SHOW = (typeof location !== 'undefined' && /[?&]broadcast=1(?:&|$)/.test(location.search)) ? 60 : 120;
+  const query = typeof location !== 'undefined' ? location.search : '';
+  const broadcast = /[?&]broadcast=1(?:&|$)/.test(query);
+  const replay = /[?&]replay=2027(?:&|$)/.test(query);
+  const HOUR = 3600000, DAY = HOUR * 24, SHOW = broadcast ? 60 : 120;
   const midnight = year => Date.UTC(year, 0, 1, 6);
   const yearOf = now => new Date(now - 6 * HOUR).getUTCFullYear();
+  const start2027 = midnight(2027);
+
+  // Keep the fireworks, tower lights and new arrivals on the same loop.
+  function replayElapsed(now) {
+    const age = now - start2027;
+    if (broadcast || (!replay && (age < 0 || age >= DAY))) return null;
+    const period = SHOW * 1000;
+    return ((age % period + period) % period) / 1000;
+  }
 
   // This is a function of absolute time. Opening a new tab partway through
   // the show or resuming a sleeping display lands on the same cue.
@@ -17,6 +29,10 @@
     const result = {year:year+1, delta, total:s, phase:'counter', duration,
       days:Math.floor(s / 86400), hours:Math.floor(s / 3600) % 24,
       minutes:Math.floor(s / 60) % 60, seconds:s % 60};
+    const loop = replayElapsed(now);
+    if (loop !== null) {
+      return {...result, phase:'show', year:2027, duration:SHOW, elapsed:loop, replay:true};
+    }
     if (into >= 0 && into < duration) {
       return {...result, phase:'show', year, elapsed:into};
     }
@@ -34,6 +50,8 @@
   }
 
   function towerCue(now) {
+    const loop = replayElapsed(now);
+    if (loop !== null) return loop;
     const year=yearOf(now);
     const midnightAge=(now-midnight(year))/1000;
     if(midnightAge<SHOW+2)return midnightAge;

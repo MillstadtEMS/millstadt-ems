@@ -8,7 +8,13 @@
   }
   function two(n) { return n < 10 ? '0' + n : String(n); }
   function now() { return new Date().getTime(); }
-  var offset = 0, timer, showStart = 0, showSeconds = 120;
+  var offset = 0, timer, showStart = 0, showSeconds = 120, frameTimer;
+  var replay = /[?&]replay=2027(?:&|$)/.test(location.search);
+  var newYear = Date.UTC(2027, 0, 1, 6);
+
+  window.tvReplay = function (t) {
+    return replay || (t >= newYear && t < newYear + 86400000);
+  };
 
   window.tvTime = function () { return now() + offset; };
 
@@ -21,14 +27,15 @@
     var start = Date.UTC(year, 0, 1, 6);
     var remaining = Math.ceil((Date.UTC(year + 1, 0, 1, 6) - t) / 1000);
     var days = Math.floor(remaining / 86400);
-    var midnight = t - start < showSeconds * 1000;
+    var looping = window.tvReplay(t);
+    var midnight = looping || t - start < showSeconds * 1000;
     show('timer', !midnight);
     show('greeting', midnight);
     show('zone', !midnight);
     show('counter', remaining > 10);
     show('final', remaining <= 10);
     if (midnight) {
-      put('year', year);
+      put('year', looping ? 2027 : year);
     } else if (remaining <= 10) {
       put('final', remaining);
     } else {
@@ -41,7 +48,8 @@
     }
     timer = setTimeout(tick, 1000 - t % 1000);
     if (midnight && !showStart) {
-      showStart = start;
+      showStart = looping ? newYear : start;
+      clearTimeout(frameTimer);
       startFireworks();
     } else if (!midnight) {
       showStart = 0;
@@ -114,8 +122,8 @@
     reveal();
   }
 
-  // Low-resolution effects run only for two minutes after midnight. Clock
-  // updates and greetings remain independent of graphics support.
+  // Sample the same two-minute show on every TV, even after a sleep or
+  // a mid-show reload. The clock and greeting do not depend on canvas.
   function startFireworks() {
     var canvas = el('sky'), ctx;
     try {
@@ -125,9 +133,11 @@
     if (!ctx) return;
     var colors = ['#ffd57a', '#ff80aa', '#84e9ff', '#cda2ff', '#93ffca'];
     function frame() {
-      var t = (now() + offset - showStart) / 1000;
       ctx.clearRect(0, 0, 960, 540);
-      if (!showStart || t < 0 || t >= showSeconds) return;
+      if (!showStart) return;
+      var period = showSeconds * 1000;
+      var elapsed = window.tvTime() - showStart;
+      var t = ((elapsed % period + period) % period) / 1000;
       // Integrate a ramp from two to ten shells per second over the last
       // 25 seconds. Invert it to recover every shell's age after a slow frame.
       var finale = showSeconds - 25, u = Math.max(0, t - finale);
@@ -161,7 +171,7 @@
         }
         ctx.stroke();
       }
-      setTimeout(frame, 50);
+      frameTimer = setTimeout(frame, 50);
     }
     frame();
   }

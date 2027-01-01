@@ -33,7 +33,7 @@
   function controls() {
     clearTimeout(timer);
     body.classList.remove('immersive');
-    if(inFull() || ['final','show'].includes(body.dataset.phase)) {
+    if(!body.classList.contains('replay') && (inFull() || ['final','show'].includes(body.dataset.phase))) {
       timer=setTimeout(()=>{
         if(el('timePanel').hidden && !document.querySelector('header :focus-visible'))body.classList.add('immersive');
       },2800);
@@ -161,6 +161,7 @@
     if(changed){
       previous=phase;lastSecond=undefined;
       body.dataset.phase=phase;
+      if(!feed)body.classList.toggle('replay',!!s.replay);
       for(const id of phases)el(id).hidden=id!==phase;
       if(phase!=='counter')panel(false);
       controls();
@@ -212,7 +213,7 @@
       currentShot=active;
     }
     const since=now-Countdown.midnight(Countdown.yearOf(now));
-    const boundary=Math.min(Math.abs(s.delta-73000),Math.abs(since-(s.duration+2)*1000));
+    const boundary=s.replay ? Infinity : Math.min(Math.abs(s.delta-73000),Math.abs(since-(s.duration+2)*1000));
     const fade=Math.min(1,Math.max(0,(1080-boundary)/730));
     if(fade!==lastFade){el('cut').style.opacity=fade;lastFade=fade}
   }

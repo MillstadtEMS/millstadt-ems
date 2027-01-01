@@ -10,8 +10,12 @@
   if (track.canPlayType && !track.canPlayType('audio/mpeg')) return;
   var active = false, started = false, generation = 0;
   var repeat = 40, midnight = 80;
+  var replay = /[?&]replay=2027(?:&|$)/.test(location.search);
+  var start = Date.UTC(2027, 0, 1, 6);
+  function looping(t) { return replay || (t >= start && t < start + 86400000); }
   function position() {
     var t = tv ? window.tvTime() : window.liveClock.read();
+    if (looping(t)) return midnight + (((t - start) % 120000 + 120000) % 120000) / 1000;
     var y = new Date(t - 21600000).getUTCFullYear();
     var age = (t - Date.UTC(y, 0, 1, 6)) / 1000;
     if (age < 120) return midnight + age;
@@ -62,7 +66,13 @@
     label(true);
   });
   track.addEventListener('error', function () { started = false; stop(); });
-  track.addEventListener('ended', stop);
+  track.addEventListener('ended', function () {
+    if (!active || !looping(tv ? window.tvTime() : window.liveClock.read())) { stop(); return; }
+    if (document.hidden) return;
+    // Avoid briefly replaying the lead-in if the decoder ends just before the clock.
+    try { track.currentTime = midnight; } catch (ignore) {}
+    play();
+  });
   track.addEventListener('pause', function () { label(false); });
   document.addEventListener('visibilitychange', function () {
     if (document.hidden) {

@@ -4,7 +4,8 @@
   if (/[?&]broadcast=1(?:&|$)/.test(location.search)) return;
 
   function useTV() {
-    location.replace('/countdown/tv.html');
+    var replay = /[?&]replay=2027(?:&|$)/.test(location.search);
+    location.replace('/countdown/tv.html' + (replay ? '?replay=2027' : ''));
   }
 
   var television = /smart[ _-]?tv|tizen|web[o0]s|netcast|hbbtv|viera|bravia|googletv|android tv|\bAFT\w*\b|silk\/|roku|vizio|hisense|vidaa|appletv|crkey|\btv\b/i;
