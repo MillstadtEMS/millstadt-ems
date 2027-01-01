@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; object-src 'none'; form-action 'none'">
+  <meta name="referrer" content="no-referrer">
+  <title>Millstadt EMS • New Year’s Countdown for TV</title>
+  <link rel="canonical" href="https://www.millstadtems.org/countdown">
+  <link rel="stylesheet" href="/countdown/tv.css">
+</head>
+<body>
+  <canvas id="sky" width="960" height="540" aria-hidden="true"></canvas>
+  <img id="logo" src="/countdown/wordmark.png" alt="Millstadt EMS, Illinois">
+  <div id="timer" role="timer" aria-live="off">
+    <div id="counter">
+      <h1 id="headline">New Year’s Countdown</h1>
+      <div class="digits">
+        <div id="dayUnit"><strong id="days"></strong>Days</div>
+        <div><strong id="hours">–</strong>Hours</div>
+        <div><strong id="minutes">–</strong>Minutes</div>
+        <div><strong id="seconds">–</strong>Seconds</div>
+      </div>
+    </div>
+    <strong id="final"></strong>
+  </div>
+  <div id="greeting">Happy New Year!<strong id="year"></strong></div>
+  <div id="zone">Millstadt, Illinois &nbsp;·&nbsp; Central Time</div>
+  <button id="screen" type="button">Full screen</button>
+  <a href="/countdown/credits.html">District 39 · © OpenStreetMap contributors</a>
+  <noscript>Enable JavaScript in your TV browser to run the countdown.</noscript>
+  <script src="/countdown/tv.js"></script>
+</body>
+</html>
