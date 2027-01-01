@@ -4,6 +4,8 @@ Open `/games/code-3-ice/index.html` on the site, or pick Code 3 Ice at any of Di
 
 Select **Quick match**, choose both teams and uniforms, then **Drop puck**. One to four local players can share the rink. P1 and P3 attack right, P2 and P4 attack left. The other skaters and both goalies are automated. Three three-minute periods lead to sudden death if tied.
 
+Solo Quick Match starts on **Rookie**. Computer opponents skate slower, give you a moment to collect the puck before checking, and react later on face-offs when tied or trailing. Your skater can pick up the puck from a little farther away and tilted shots stay inside the posts. Goalies can still save them. Glove contests are off. Choose **Pro** for the original match rules. The choice lasts while the page is open. Shared-screen and LAN matches always use the original rules.
+
 | Action | P1 | P2 | Gamepad or arcade stick |
 | --- | --- | --- | --- |
 | Skate and aim | WASD or arrows in solo play | Arrows | Left stick or D-pad |
@@ -23,7 +25,7 @@ In landscape, home attacks right. On narrow portrait screens, home attacks up. S
 
 ## Millstadt Tower Cup
 
-Choose **Tower Cup** on the title screen and pick any local team. Face three rivals in 39-second rounds, each with sudden-death overtime for a tie. Win a round to earn one star. Complete three passes or keep a shutout for one extra star each. A loss lets you retry that round. Pause to see how close you are to the bonuses. Best scores stay in memory for this session only. The Family setting slows computer opponents and removes glove contests. Arcade ramps up to standard match speed.
+Choose **Tower Cup** on the title screen and pick any local team. Face three rivals in 39-second rounds, each with sudden-death overtime for a tie. Win a round to earn one star. Complete three passes or keep a shutout for one extra star each. A loss lets you retry that round. Pause to see how close you are to the bonuses. Best scores stay in memory for this session only. Rookie includes the solo assists throughout all three rounds. Pro ramps up to standard match speed.
 
 The Millstadt water tower on the title, bracket, awards and neutral-zone ice is original artwork. Signs sway in the stands with the action. Reduced motion disables the traveling wave and camera shake. During a goal replay, P1 can press Shoot to skip it. LAN guests follow the host.
 

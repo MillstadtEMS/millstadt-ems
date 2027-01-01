@@ -1372,6 +1372,35 @@ h2,
 .assist[aria-pressed='true'] {
   color: var(--yellow);
 }
+.difficulty {
+  display: flex;
+  align-items: stretch;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 1.25vh;
+}
+.difficulty button:not(.assist) {
+  font-size: clamp(14px, 2.1vmin, 21px);
+  padding: 0.35em 0.7em;
+  border: 1px solid #5d686d;
+}
+.difficulty button {
+  min-height: clamp(28px, 9vh, 40px);
+}
+.difficulty button:not(.chosen) {
+  background: #12171b;
+}
+.setup .difficulty .assist {
+  margin: 0;
+}
+@media (max-width: 350px) {
+  .difficulty button:not(.assist),
+  .setup .difficulty .assist {
+    padding-inline: 0.45em;
+    letter-spacing: 0.01em;
+  }
+}
 .setup .sheet {
   max-height: 91dvh;
   margin-top: 6vh;

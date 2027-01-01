@@ -34,7 +34,7 @@ test('each short game ends at 39 seconds or continues into sudden death',()=>{
     assert.equal(tie.mode,'final');assert.equal(tie.winner,1);
   }
 });
-test('Family mode suppresses automatic and manual contests while checks still work',()=>{
+test('Rookie mode suppresses automatic and manual contests while checks still work',()=>{
   const m=setCupRound(new Match([0,1]),0,true);
   assert.equal(m.friendly,true);m.mode='play';m.heat=5;
   m.step({0:{fight:true}});assert.equal(m.mode,'play');

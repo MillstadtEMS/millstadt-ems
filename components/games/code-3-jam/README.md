@@ -12,7 +12,11 @@ See [the reference notes](GYMS.md) for school photographs and the limits of the 
 
 ## Play
 
-Four two-minute quarters use a 15-second shot clock. A live shot can beat the horn. Ties go to one-minute overtime periods until one team wins. The home team attacks right. The triangle under the score marks possession.
+Quick play starts on **Rookie**. Drive right and press Shoot near the hoop to dunk with one button. On touchscreens, Shoot changes to Dunk within 5.4 metres. Pass changes to Call when your CPU teammate holds the ball. Your team gets 20 seconds to shoot, extra protection after a catch, and more accurate jump shots inside 12 metres. Opponents run slower, give you room and attempt fewer blocks and shoves.
+
+Choose **Set up game → Difficulty → Pro** for the original challenge. Rookie is available solo or with both players on the same team. Both teams in Pro, head-to-head and LAN games use the original 15-second clock and turbo dunk controls. The game determines the difficulty at tip-off, so unplugging a controller cannot change it.
+
+Four two-minute quarters make up a game. A live shot can beat the horn. Ties go to one-minute overtime periods until one team wins. The home team attacks right and the away team attacks left. The triangle under the score marks possession.
 
 | Action | Keyboard 1 | Keyboard 2 | Xbox controller or USB stick |
 | --- | --- | --- | --- |

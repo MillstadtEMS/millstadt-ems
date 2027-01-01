@@ -25,6 +25,13 @@ export class Match {
     this.totals=[0,1].map(()=>({shots:0,saves:0,hits:0,passes:0}));
     this.setSlots(slots);this.faceoff();
   }
+  // Quick Match opts in only for one local player. A disconnected rival
+  // must never turn on assistance during a competitive match.
+  setRookie(){
+    this.friendly=true;
+    this.visitorPace=.9;
+    this.visitorGoalie=.84;
+  }
   setSlots(slots){
     for(const key in this.slots)if(!slots.includes(+key)){
       delete this.slots[key];delete this.prev[key];
@@ -101,8 +108,10 @@ export class Match {
     const target=Math.abs(lean)>.24?Math.sign(lean)*(1.58+.86*Math.abs(lean)):
       (g.z+g.vz*.08>.02?-1:1)*(1.75+this.rng()*.6);
     const length=Math.abs(d*LINE-p.x);
-    const scatter=(this.rng()-.5)*Math.max(0,length-10)*(assisted ? .073 : .115);
-    this.release(p,d*LINE-p.x,target+scatter-p.z,(one?56:assisted?43:39)+(this.fire===p.side?12:0),p.side);
+    const rookie=this.friendly&&assisted&&p.side===0;
+    const scatter=(this.rng()-.5)*Math.max(0,length-10)*(rookie ? .035 : assisted ? .073 : .115);
+    const aimZ=rookie?clamp(target+scatter,-POST+.24,POST-.24):target+scatter;
+    this.release(p,d*LINE-p.x,aimZ-p.z,(one?56:assisted?43:39)+(this.fire===p.side?12:0),p.side);
     this.puck.power=one||this.fire===p.side;
     this.cue(one?'one':'shot',p.side,p.x,p.z);this.totals[p.side].shots++;
   }
@@ -149,6 +158,9 @@ export class Match {
   }
   cpu(p){
     const b=this.puck,o=this.players[b.owner],d=sign(p.side),side=p.side;
+    const rival=this.friendly&&side===1;
+    // Leave time to steer into the draw when tied or trailing.
+    if(rival&&!o&&b.last===-1&&this.loose<.3&&this.score[0]<=this.score[1])return {};
     const enemy=this.nearest(1-side,p),near=dist(p,enemy);
     const ready=this.nearest(side,b),toNet=LINE-d*p.x;
     const cover=!o && this.loose>.72 && ids(side).filter(i=>this.slot(i)==null)
@@ -156,7 +168,7 @@ export class Match {
     let target=b,shoot=false,boost=false,pass=false,check=false,deke=false;
     if(o===p){
       target={x:d*21,z:Math.sin(p.i+this.tick*.035)*2.9};
-      shoot=p.held>.27 && toNet<13 && (toNet<6||this.rng()<.032);
+      shoot=p.held>(rival ? .45 : .27) && toNet<13 && (toNet<6||this.rng()<.032);
       pass=!shoot && p.held>.38 && (near<2.7||this.rng()<.004) && this.rng()<.24;
       deke=near<3.8 && p.held>.25 && this.rng()<.06;
       boost=toNet>9 && near<5;
@@ -167,7 +179,7 @@ export class Match {
       if(p.k===2)target.z=-target.z*.72;
     }else if(cover || p===ready || (this.slot(ready.i)!=null && p===this.nearest(side,b,ready.i) && dist(ready,b)>4)){
       target={x:b.x+b.vx*.10,z:b.z+b.vz*.10};
-      check=!!o && dist(p,o)<2.7 && !p.lock && this.rng()<.055;
+      check=!!o && (!rival||o.held>.28) && dist(p,o)<2.7 && !p.lock && this.rng()<(rival ? .035 : .055);
       boost=dist(p,b)>6 && p.energy>.22;
     }else{
       target={x:clamp(b.x-d*(p.k===2?11:6),-20,20),z:b.z*.38+(p.k===1?-4:3)};
@@ -284,7 +296,8 @@ export class Match {
       b.pass=-1;b.shot=-1;
     }
     if(b.safe>0 && b.pass<0)return;
-    const available=this.players.filter(q=>q.k<3&&!q.down&&dist(q,b)<(q.i===b.pass?1.95:1.22)
+    const pickup=q=>q.i===b.pass?1.95:this.friendly&&q.i===this.slots[0]?1.45:1.22;
+    const available=this.players.filter(q=>q.k<3&&!q.down&&dist(q,b)<pickup(q)
       && !(b.shot>=0 && (q.side===b.shot || dist(q,b)>.60)) && !(q.i===b.last&&b.pass>=0));
     available.sort((a,c)=>dist(a,b)-dist(c,b));
     if(available.length){

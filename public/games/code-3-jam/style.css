@@ -214,6 +214,13 @@ nav > button b {
   font-size: 1.5em;
   line-height: 0.6;
 }
+#quick span {
+  padding: 0.25em 0.45em;
+  background: var(--ink);
+  color: var(--gold);
+  font: 0.74em/1 Block, sans-serif;
+  letter-spacing: 0.04em;
+}
 .primary {
   background: var(--gold);
   box-shadow: -0.17em 0.15em var(--orange);
@@ -998,6 +1005,10 @@ nav > .primary {
   }
 }
 @media (max-height: 360px) and (orientation: landscape) {
+  #quick {
+    padding-inline: 0.48em;
+    gap: 0.24em;
+  }
   .sides select,
   .settings select {
     min-height: 29px;
@@ -1103,7 +1114,7 @@ nav > .primary {
   gap: .3em;
 }
 .settings:has(#viewGyms) {
-  grid-template-columns: minmax(0, 1fr) auto minmax(7.5em, .59fr);
+  grid-template-columns: minmax(5.5em, .52fr) minmax(0, 1fr) auto minmax(7.5em, .59fr);
   gap: .65em;
 }
 #viewGyms { color: var(--ice); }
@@ -1170,8 +1181,7 @@ nav > .primary {
 }
 #useGym:hover { background: var(--cream); }
 @media(max-width: 560px) {
-  .settings:has(#viewGyms) { grid-template-columns: 1fr auto; gap: .45em; }
-  .settings:has(#viewGyms) #heads { grid-column: 1/-1; }
+  .settings:has(#viewGyms) { grid-template-columns: minmax(0, .76fr) minmax(0, 1fr); gap: .45em; }
   .gymBottom { display: grid; grid-template-columns: auto 1fr auto; }
   #useGym { grid-column: 1/-1; }
   #gymLocation { font-size: .83em; }

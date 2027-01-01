@@ -74,6 +74,8 @@ select option{color:#111;background:white;font:600 16px Manrope,sans-serif}
 .picker button{background:#303337;font-size:clamp(15px,1.3vw,21px);padding:.5em 1em;min-height:39px}
 .picker button[aria-pressed=true]{color:var(--ink);background:var(--ice)}
 .seats{margin:1.8vh auto;display:flex;align-items:center;flex-wrap:wrap;justify-content:center;gap:14px}
+.seatGroup{display:flex;align-items:center;gap:10px}
+.seats .difficulty .picker button{width:auto;padding-inline:.85em}
 .seats p,.note{color:#d1d4d8;font-size:clamp(13px,1.12vw,17px);text-align:center}
 .seats .picker button{font-size:19px;width:40px}
 .launch{display:grid;justify-items:center;gap:.75vh}
@@ -161,6 +163,10 @@ th{color:var(--ice);font:var(--font);text-transform:uppercase;font-size:1.18em;l
  .name select{order:-1;font-size:clamp(16px,4.4vw,30px)}
  .sweater{height:clamp(100px,33vw,245px)}
  .seats p{width:100%}
+ .seats{gap:10px}
+ .seatGroup{flex-direction:column;gap:6px}
+ .seats .picker button{font-size:16px;width:clamp(31px,9vw,40px);padding-inline:0}
+ .seats .difficulty .picker button{padding-inline:.75em}
  #score{left:3vw;transform:none;font-size:clamp(11px,3.5vw,20px)}
  #score label,#score span{padding:.47em .45em}
  #announcer{top:10vh;font-size:12px}
@@ -186,6 +192,9 @@ th{color:var(--ice);font:var(--font);text-transform:uppercase;font-size:1.18em;l
  .sweater{height:27vh;min-height:63px}
  .name button{height:33px}
  .seats{margin:1.4vh auto;font-size:13px;gap:9px}
+ .seats .difficulty .picker button{padding-inline:.7em}
+ .seats{row-gap:3px}
+ .seatGroup{gap:7px}
  .picker button{min-height:30px;font-size:14px;padding:.25em .65em}
  .seats .picker button{width:32px;font-size:15px}
  .primary,.option{font-size:20px;min-height:37px}
@@ -333,6 +342,7 @@ th{color:var(--ice);font:var(--font);text-transform:uppercase;font-size:1.18em;l
 }
 .cupPause{font:var(--font);font-size:clamp(15px,2.4vh,24px);color:#d7e4f5;text-align:center;line-height:1.4;text-transform:uppercase;letter-spacing:.05em}
 @media(max-height:420px) and (min-aspect-ratio:1/1){.cupPause{font-size:12px}}
+@media(max-height:340px) and (min-aspect-ratio:1/1){[data-screen=setup] .sweater{height:24vh}}
 #mixer .mixActions{display:flex;gap:.4rem;max-width:450px;margin:auto}
 #mixer .mixActions .option{padding:.46em .4em;font-size:clamp(17px,3.2vh,24px)}
 #mixer [data-sample]{background:var(--ice);color:var(--ink)}
