@@ -120,7 +120,7 @@ nav{transition:opacity .32s ease}
 @media(max-width:700px),(max-height:510px) {
   :root{--space:4vw;--button:40px}
   header{top:max(calc(env(safe-area-inset-top) + 8px),2.7vh)}
-  .brand{width:clamp(94px,29vw,134px);top:0}
+  .brand{width:clamp(88px,26vw,116px);top:0}
   nav{gap:7px}
   #time{font-size:.94rem}
 }
@@ -171,7 +171,7 @@ nav{transition:opacity .32s ease}
 }
 @media(max-width:720px),(max-aspect-ratio:9/10){
   .flying[data-phase=counter]{--clock:min(15.75vw,10.5vh)}
-  .flying[data-phase=counter] #stage{top:max(calc(env(safe-area-inset-top) + 90px),calc(2.7vh + 80px),12.2vh)}
+  .flying[data-phase=counter] #stage{top:max(calc(env(safe-area-inset-top) + 102px),calc(2.7vh + 94px),12.2vh)}
   .flying #counter .script{font-size:min(7.5vw,5.3vh)}
   .flying .unit span{letter-spacing:.16em}
   .flying .long .unit span{font-size:.66rem;letter-spacing:.07em}
