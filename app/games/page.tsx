@@ -82,12 +82,12 @@ export default function GamesPage() {
         </div>
       </a>
       <a id="spot-the-difference" href="/games/spot-the-difference/index.html" data-snow-own-click="" aria-label="Play Millstadt EMS: Spot the Difference" className={styles.scene}>
-        <Image src="/games/spot-the-difference/art/station.webp" width={1536} height={1024}
-          alt="A Millstadt EMS crew checking a yellow ambulance and stretcher outside the station"
+        <Image src="/games/spot-the-difference/art/base.webp" width={1536} height={1024}
+          alt="Two ambulances outside the Millstadt EMS base at 100 East Laurel Street"
           sizes="(max-width: 719px) 100vw, 426px" unoptimized className="h-full w-full object-cover" />
         <div>
           <h2>Millstadt EMS: Spot the Difference</h2>
-          <p>Can you spot five changes? Help the crew get ready, explore Millstadt and earn a Junior EMS Helper certificate.</p>
+          <p>Explore 30 pictures with the Millstadt crew. Find five differences in each one to earn a Junior EMS Helper certificate.</p>
           <span><Play size={19} aria-hidden /> Play Spot the Difference</span>
           <small>Ages 5–10. Play with pictures, read-aloud lessons and unlimited hints.</small>
         </div>
